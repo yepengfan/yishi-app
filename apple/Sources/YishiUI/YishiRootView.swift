@@ -40,7 +40,9 @@ public struct YishiRootView: View {
         #if os(iOS)
         TabView(selection: $selectedTab) {
             Tab(YishiTab.focus.title, systemImage: YishiTab.focus.systemImage, value: YishiTab.focus) {
-                FocusScreenView(engine: engine)
+                FocusScreenView(engine: engine) {
+                    selectedTab = .tasks
+                }
             }
 
             Tab(YishiTab.tasks.title, systemImage: YishiTab.tasks.systemImage, value: YishiTab.tasks) {
@@ -63,7 +65,9 @@ public struct YishiRootView: View {
         Group {
             switch selectedTab {
             case .focus:
-                FocusScreenView(engine: engine)
+                FocusScreenView(engine: engine) {
+                    selectedTab = .tasks
+                }
             case .tasks:
                 NavigationStack {
                     PlanningScreenView(engine: engine) {

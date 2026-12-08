@@ -75,11 +75,10 @@ struct PlanningStandardTaskRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let isQ1 = evaluation.quadrant == .q1
         let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
         let borderColor: Color = isSelected
-            ? (isQ1 ? YishiPalette.focus : YishiPalette.overrun)
+            ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
 
         HStack(spacing: 10) {
@@ -159,11 +158,7 @@ struct PlanningStandardTaskRow: View {
     }
 
     private func quadrantColor(_ quadrant: EisenhowerQuadrant) -> Color {
-        switch quadrant {
-        case .q1: YishiPalette.focus
-        case .q2: YishiPalette.overrun
-        case .q3, .q4: .secondary
-        }
+        YishiPalette.quadrantAccent(for: quadrant)
     }
 }
 

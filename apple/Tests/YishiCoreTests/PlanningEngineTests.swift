@@ -363,4 +363,69 @@ struct PlanningEngineTests {
             }
         }
     }
+
+    @Test("stopFocusSession records actual time, keeps task open, and inspects it for Planning return")
+    func stopFocusSessionKeepsTaskOpenAndInspectsIt() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        guard let task = engine.addTask(
+            title: "Active work",
+            importanceScore: 0.80,
+            deadline: referenceDate.addingTimeInterval(16 * 3600),
+            userOverrideMinutes: 100
+        ) else {
+            Issue.record("Expected task creation")
+            return
+        }
+
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 12 * 60)
+        let recorded = engine.stopFocusSession()
+
+        #expect(recorded != nil)
+        #expect(recorded?.outcome == .interrupted)
+        #expect(recorded?.actualSeconds == TimeInterval(12 * 60))
+        #expect(engine.phase == .ready)
+        #expect(engine.tasks.first(where: { $0.id == task.id })?.isCompleted == false)
+        #expect(engine.inspectedTaskID == task.id)
+    }
+
+    @Test("completeFocusedTask finishes active or ready task, advances Next #1, and clears inspection")
+    func completeFocusedTaskFinishesSessionAndAdvancesNext() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        guard let q1 = engine.addTask(
+            title: "Urgent Q1",
+            importanceScore: 0.85,
+            deadline: referenceDate.addingTimeInterval(10 * 3600),
+            userOverrideMinutes: 120
+        ),
+        let q2 = engine.addTask(
+            title: "Next Q2",
+            importanceScore: 0.72,
+            deadline: referenceDate.addingTimeInterval(72 * 3600),
+            userOverrideMinutes: 50,
+            select: false
+        ) else {
+            Issue.record("Expected tasks to be created")
+            return
+        }
+
+        engine.launchFocus(on: q1.id)
+        clock.advance(by: 18 * 60)
+        let completed = engine.completeFocusedTask()
+
+        #expect(completed?.id == q1.id)
+        #expect(engine.phase == .ready)
+        #expect(engine.tasks.first(where: { $0.id == q1.id })?.isCompleted == true)
+        #expect(abs(engine.actualMinutes(for: q1.id) - 18.0) < 0.01)
+        #expect(engine.selectedTaskID == q2.id)
+        #expect(engine.inspectedTaskID == nil)
+
+        // Completing while in .ready (no active session) also marks current task done cleanly
+        let completedSecond = engine.completeFocusedTask()
+        #expect(completedSecond?.id == q2.id)
+        #expect(engine.tasks.first(where: { $0.id == q2.id })?.isCompleted == true)
+        #expect(engine.rankedPlan().isEmpty)
+    }
 }

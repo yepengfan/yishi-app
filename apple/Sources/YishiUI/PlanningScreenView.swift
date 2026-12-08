@@ -184,6 +184,16 @@ public struct PlanningScreenView: View {
                     #endif
                 }
             }
+            .onAppear {
+                guard let targetID = engine.inspectedTaskID else { return }
+                proxy.scrollTo(targetID, anchor: .center)
+            }
+            .onChange(of: engine.inspectedTaskID) { _, targetID in
+                guard let targetID else { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(targetID, anchor: .center)
+                }
+            }
             .onChange(of: scrollRequestID) { _, targetID in
                 guard let targetID else { return }
                 withAnimation(.easeInOut(duration: 0.25)) {

@@ -297,38 +297,6 @@ public final class PomodoroEngine {
         persist()
     }
 
-    public func toggleTaskCompletion(_ taskID: UUID) {
-        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        tasks[index].isCompleted.toggle()
-        tasks[index].completedAt = tasks[index].isCompleted ? clock.now() : nil
-
-        if tasks[index].isCompleted {
-            if inspectedTaskID == taskID {
-                inspectedTaskID = nil
-            }
-            if selectedTaskID == taskID && activeSession == nil {
-                selectedTaskID = nextTaskEvaluation()?.task.id
-                    ?? tasks.first(where: { !$0.isCompleted })?.id
-                    ?? taskID
-            }
-        }
-        persist()
-    }
-
-    public func deleteTask(_ taskID: UUID) {
-        guard activeSession?.taskID != taskID else { return }
-        tasks.removeAll { $0.id == taskID }
-        if inspectedTaskID == taskID {
-            inspectedTaskID = nil
-        }
-        if selectedTaskID == taskID {
-            selectedTaskID = nextTaskEvaluation()?.task.id
-                ?? tasks.first(where: { !$0.isCompleted })?.id
-                ?? tasks.first?.id
-        }
-        persist()
-    }
-
     public func startFocus() {
         let now = clock.now()
         tick(at: now)
@@ -411,7 +379,12 @@ public final class PomodoroEngine {
         if markTaskCompleted, let idx = tasks.firstIndex(where: { $0.id == active.taskID }) {
             tasks[idx].isCompleted = true
             tasks[idx].completedAt = now
-            if let nextOpen = tasks.first(where: { !$0.isCompleted }) {
+            if inspectedTaskID == active.taskID {
+                inspectedTaskID = nil
+            }
+            if let nextPlanned = nextTaskEvaluation(at: now)?.task {
+                selectedTaskID = nextPlanned.id
+            } else if let nextOpen = tasks.first(where: { !$0.isCompleted }) {
                 selectedTaskID = nextOpen.id
             }
         }

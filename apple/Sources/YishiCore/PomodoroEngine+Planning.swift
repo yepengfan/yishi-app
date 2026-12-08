@@ -134,6 +134,38 @@ extension PomodoroEngine {
         persist()
     }
 
+    public func toggleTaskCompletion(_ taskID: UUID) {
+        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
+        tasks[index].isCompleted.toggle()
+        tasks[index].completedAt = tasks[index].isCompleted ? currentDate : nil
+
+        if tasks[index].isCompleted {
+            if inspectedTaskID == taskID {
+                inspectedTaskID = nil
+            }
+            if selectedTaskID == taskID && activeSession == nil {
+                selectedTaskID = nextTaskEvaluation()?.task.id
+                    ?? tasks.first(where: { !$0.isCompleted })?.id
+                    ?? taskID
+            }
+        }
+        persist()
+    }
+
+    public func deleteTask(_ taskID: UUID) {
+        guard activeSession?.taskID != taskID else { return }
+        tasks.removeAll { $0.id == taskID }
+        if inspectedTaskID == taskID {
+            inspectedTaskID = nil
+        }
+        if selectedTaskID == taskID {
+            selectedTaskID = nextTaskEvaluation()?.task.id
+                ?? tasks.first(where: { !$0.isCompleted })?.id
+                ?? tasks.first?.id
+        }
+        persist()
+    }
+
     public func launchFocus(on taskID: UUID) {
         guard tasks.contains(where: { $0.id == taskID }) else { return }
         selectTask(taskID)
@@ -143,5 +175,43 @@ extension PomodoroEngine {
         } else if phase == .paused {
             resumeFocus()
         }
+    }
+
+    /// Stops the active Pomodoro session, records its elapsed focus time without completing the task,
+    /// and highlights that task for seamless return to the Planning tab.
+    @discardableResult
+    public func stopFocusSession() -> FocusSession? {
+        guard let active = activeSession else { return nil }
+        let focusedTaskID = active.taskID
+        let elapsed = active.elapsedActiveSeconds(at: currentDate)
+        let outcome: SessionOutcome = elapsed >= active.plannedSeconds ? .completed : .interrupted
+        let recorded = finishSession(
+            outcome: outcome,
+            markTaskCompleted: false,
+            startBreak: false
+        )
+        inspectPlanningTask(focusedTaskID)
+        return recorded
+    }
+
+    /// Completes the currently focused (or selected) task directly from Focus: finishes and records
+    /// any active Pomodoro session first, marks the task done, advances `selectedTaskID` to the new
+    /// `Next #1`, and clears planning inspection so Planning opens cleanly at the top.
+    @discardableResult
+    public func completeFocusedTask() -> TaskItem? {
+        if let active = activeSession {
+            let targetID = active.taskID
+            _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
+            clearPlanningInspection()
+            return tasks.first(where: { $0.id == targetID })
+        }
+
+        guard let targetID = selectedTaskID,
+              let target = tasks.first(where: { $0.id == targetID && !$0.isCompleted }) else {
+            return nil
+        }
+        completeTask(target.id)
+        clearPlanningInspection()
+        return tasks.first(where: { $0.id == targetID })
     }
 }

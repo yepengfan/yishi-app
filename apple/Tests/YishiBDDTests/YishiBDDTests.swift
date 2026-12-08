@@ -242,6 +242,16 @@ struct YishiBDDTests {
             let session = world.engine.logAndStartBreak()
             #expect(session != nil)
         }
+
+        try registry.register("I stop the active focus session") { world, _ in
+            let session = world.engine.stopFocusSession()
+            #expect(session != nil)
+        }
+
+        try registry.register("I complete the focused task directly from Focus") { world, _ in
+            let completed = world.engine.completeFocusedTask()
+            #expect(completed != nil)
+        }
     }
 
     private static func registerAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -321,6 +331,16 @@ struct YishiBDDTests {
         try registry.register("task \"([^\"]+)\" should not appear in the active ranked plan") { world, captures in
             let plan = world.engine.rankedPlan()
             #expect(!plan.contains(where: { $0.task.title == captures[0] }))
+        }
+
+        try registry.register("task \"([^\"]+)\" should remain in the active ranked plan") { world, captures in
+            let plan = world.engine.rankedPlan()
+            #expect(plan.contains(where: { $0.task.title == captures[0] }))
+        }
+
+        try registry.register("the active focus task should be \"([^\"]+)\"") { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.selectedTaskID == task.id)
         }
 
         try registry.register("the Pomodoro phase should be (\\w+)") { world, captures in

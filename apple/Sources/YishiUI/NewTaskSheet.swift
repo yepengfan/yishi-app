@@ -193,9 +193,7 @@ public struct NewTaskSheet: View {
 
     private var liveQuadrantBanner: some View {
         let preview = previewEvaluation
-        let badgeColor: Color = preview.quadrant == .q1
-            ? YishiPalette.focus
-            : (preview.quadrant == .q2 ? YishiPalette.overrun : .secondary)
+        let badgeColor = YishiPalette.quadrantAccent(for: preview.quadrant)
 
         return HStack {
             Text("自动落位：\(PlanningFormatting.quadrantPreviewLabel(for: preview.quadrant))")

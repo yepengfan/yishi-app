@@ -112,7 +112,7 @@ public struct PlanningRadarView: View {
                 }
                 .accessibilityHidden(true)
 
-            quadrantTintZones(width: width, guardX: guardX, midY: midY)
+            quadrantTintZones(width: width, height: height, guardX: guardX, midY: midY)
 
             Rectangle()
                 .fill(YishiPalette.radarAxis)
@@ -168,28 +168,52 @@ public struct PlanningRadarView: View {
     }
 
     @ViewBuilder
-    private func quadrantTintZones(width: CGFloat, guardX: CGFloat, midY: CGFloat) -> some View {
-        let leftWidth = max(0, guardX - 3)
-        let rightWidth = max(0, width - guardX - 3)
-        let topHeight = max(0, midY - 3)
+    private func quadrantTintZones(
+        width: CGFloat,
+        height: CGFloat,
+        guardX: CGFloat,
+        midY: CGFloat
+    ) -> some View {
+        let gap: CGFloat = 3
+        let inset: CGFloat = 2
+        let leftWidth = max(0, guardX - gap - inset)
+        let rightX = guardX + gap
+        let rightWidth = max(0, width - rightX - inset)
+        let topHeight = max(0, midY - gap - inset)
+        let bottomY = midY + gap
+        let bottomHeight = max(0, height - bottomY - inset)
 
-        let leftTint = axisDirection == .urgencyRightward
-            ? YishiPalette.calmZoneTint
-            : YishiPalette.guardZoneTint
-        let rightTint = axisDirection == .urgencyRightward
-            ? YishiPalette.guardZoneTint
-            : YishiPalette.calmZoneTint
+        let topLeftQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q1 : .q2
+        let topRightQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q2 : .q1
+        let bottomLeftQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q3 : .q4
+        let bottomRightQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q4 : .q3
 
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(leftTint)
-            .frame(width: leftWidth, height: topHeight)
-            .offset(x: 2, y: 2)
-            .allowsHitTesting(false)
+        quadrantTile(topLeftQ, width: leftWidth, height: topHeight, corner: .topLeading)
+            .offset(x: inset, y: inset)
+        quadrantTile(topRightQ, width: rightWidth, height: topHeight, corner: .topTrailing)
+            .offset(x: rightX, y: inset)
+        quadrantTile(bottomLeftQ, width: leftWidth, height: bottomHeight, corner: .bottomLeading)
+            .offset(x: inset, y: bottomY)
+        quadrantTile(bottomRightQ, width: rightWidth, height: bottomHeight, corner: .bottomTrailing)
+            .offset(x: rightX, y: bottomY)
+    }
 
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(rightTint)
-            .frame(width: rightWidth, height: topHeight)
-            .offset(x: guardX + 1, y: 2)
+    private func quadrantTile(
+        _ quadrant: EisenhowerQuadrant,
+        width: CGFloat,
+        height: CGFloat,
+        corner: Alignment
+    ) -> some View {
+        RoundedRectangle(cornerRadius: 11, style: .continuous)
+            .fill(YishiPalette.quadrantFill(for: quadrant))
+            .overlay(alignment: corner) {
+                Text(quadrant.rawValue)
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(YishiPalette.quadrantAccent(for: quadrant).opacity(0.68))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+            }
+            .frame(width: width, height: height)
             .allowsHitTesting(false)
     }
 
@@ -216,24 +240,27 @@ public struct PlanningRadarView: View {
             : (isHighEffort ? 7.4 : 5.8)
         let displayRadius = (isNext || isSelected) ? baseRadius + 1.1 : baseRadius
 
-        let isEffectiveImportant = effectiveImportance >= TaskItem.importanceThreshold
+        let effectiveQuadrant = quadrantFor(
+            isImportant: effectiveImportance >= TaskItem.importanceThreshold,
+            isUrgent: evaluation.isUrgent
+        )
         let dotFill: Color = isNext
-            ? YishiPalette.focus
-            : (isEffectiveImportant ? YishiPalette.overrun : Color.secondary.opacity(0.45))
+            ? YishiPalette.quadrantQ1Accent
+            : YishiPalette.quadrantDot(for: effectiveQuadrant)
+        let ringColor: Color = isNext
+            ? YishiPalette.quadrantQ1Accent
+            : YishiPalette.quadrantAccent(for: effectiveQuadrant)
 
         return ZStack {
             if isNext {
                 Circle()
-                    .fill(YishiPalette.focus.opacity(0.18))
+                    .fill(YishiPalette.quadrantQ1Accent.opacity(0.22))
                     .frame(width: (baseRadius + 6) * 2, height: (baseRadius + 6) * 2)
             }
 
             if isSelected {
                 Circle()
-                    .stroke(
-                        isNext ? YishiPalette.focus : YishiPalette.overrun,
-                        lineWidth: 1.8
-                    )
+                    .stroke(ringColor, lineWidth: 1.8)
                     .frame(width: (baseRadius + 5.5) * 2, height: (baseRadius + 5.5) * 2)
             }
 
@@ -352,7 +379,8 @@ public struct PlanningRadarView: View {
 
         return HStack(spacing: 6) {
             Text(leftCue)
-                .foregroundStyle(leftIsUrgent ? YishiPalette.focus : Color.secondary)
+                .fontWeight(.semibold)
+                .foregroundStyle(leftIsUrgent ? YishiPalette.quadrantQ1Accent : YishiPalette.quadrantQ2Accent)
             Spacer(minLength: 4)
             Text(footerCenterHint)
                 .foregroundStyle(.secondary)
@@ -360,7 +388,8 @@ public struct PlanningRadarView: View {
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
             Text(rightCue)
-                .foregroundStyle(leftIsUrgent ? Color.secondary : YishiPalette.focus)
+                .fontWeight(.semibold)
+                .foregroundStyle(leftIsUrgent ? YishiPalette.quadrantQ2Accent : YishiPalette.quadrantQ1Accent)
         }
         .font(.caption2)
         .padding(.horizontal, 4)

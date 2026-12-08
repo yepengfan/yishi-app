@@ -1,4 +1,5 @@
 import SwiftUI
+import YishiCore
 
 #if canImport(UIKit)
 import UIKit
@@ -6,44 +7,114 @@ import UIKit
 import AppKit
 #endif
 
-/// Semantic adaptive color tokens for Palette D (Muted Terracotta + Cool Slate Blue)
-/// paired with native Apple system neutral surfaces.
+/// Semantic adaptive color tokens for Next - 一事 across Focus (Palette D) and
+/// the 4-quadrant Planning radar (Palette A - Matte Semantic Tints).
 public enum YishiPalette {
-    /// Active focus accent: Light `#9E4B39`, Dark `#C96F5B`.
+    /// Active focus accent & Q1 red-line solid: Light `#9E4B39`, Dark `#C96F5B`.
     public static let focus = adaptiveColor(
         light: RGB(158, 75, 57),
         dark: RGB(201, 111, 91)
     )
 
-    /// Subtle progress ring track / Q1 soft accent: Light `#9E4B39` @ 14%, Dark `#C96F5B` @ 18%.
+    /// Subtle progress ring track / Q1 soft border: Light `#9E4B39` @ 14%, Dark `#C96F5B` @ 18%.
     public static let focusTrack = adaptiveColor(
         light: RGB(158, 75, 57, alpha: 0.14),
         dark: RGB(201, 111, 91, alpha: 0.18)
     )
 
-    /// Second-lap flow overrun & Q2 important accent: Light `#4B5F75`, Dark `#7D97B3`.
+    /// Second-lap flow overrun overlay: Light `#4B5F75`, Dark `#7D97B3`.
     public static let overrun = adaptiveColor(
         light: RGB(75, 95, 117),
         dark: RGB(125, 151, 179)
     )
 
-    /// Subtle selection glow / soft slate tint: Light `#4B5F75` @ 14%, Dark `#7D97B3` @ 20%.
+    /// Subtle slate track: Light `#4B5F75` @ 14%, Dark `#7D97B3` @ 20%.
     public static let overrunTrack = adaptiveColor(
         light: RGB(75, 95, 117, alpha: 0.14),
         dark: RGB(125, 151, 179, alpha: 0.20)
     )
 
-    /// Faint Q2 calm quadrant wash inside the 2D planning radar.
-    public static let calmZoneTint = adaptiveColor(
-        light: RGB(75, 95, 117, alpha: 0.055),
-        dark: RGB(125, 151, 179, alpha: 0.09)
+    // MARK: - Palette A: Semantic 4-Quadrant Radar Tokens
+
+    /// Q1 (Top-Left, Red-Line / Action) matte terracotta wash: Light `#9E4B39` @ 13%, Dark `#C96F5B` @ 22%.
+    public static let quadrantQ1Fill = adaptiveColor(
+        light: RGB(158, 75, 57, alpha: 0.13),
+        dark: RGB(201, 111, 91, alpha: 0.22)
     )
 
-    /// Faint Q1 guard-rail quadrant wash inside the 2D planning radar.
-    public static let guardZoneTint = adaptiveColor(
-        light: RGB(158, 75, 57, alpha: 0.06),
-        dark: RGB(201, 111, 91, alpha: 0.10)
+    /// Q1 solid accent: Light `#9E4B39`, Dark `#C96F5B`.
+    public static let quadrantQ1Accent = focus
+
+    /// Q2 (Top-Right, Healthy Calm Zone) muted sage green wash: Light `#3B7A57` @ 11%, Dark `#5FA882` @ 18%.
+    public static let quadrantQ2Fill = adaptiveColor(
+        light: RGB(59, 122, 87, alpha: 0.11),
+        dark: RGB(95, 168, 130, alpha: 0.18)
     )
+
+    /// Q2 solid accent (dots, Q2 micro-label, footer, list badge): Light `#3B7A57`, Dark `#63B088`.
+    public static let quadrantQ2Accent = adaptiveColor(
+        light: RGB(59, 122, 87),
+        dark: RGB(99, 176, 136)
+    )
+
+    /// Q3 (Bottom-Left, Urgent Chore) warm sand amber wash: Light `#B5843B` @ 11%, Dark `#D9AA62` @ 15%.
+    public static let quadrantQ3Fill = adaptiveColor(
+        light: RGB(181, 132, 59, alpha: 0.11),
+        dark: RGB(217, 170, 98, alpha: 0.15)
+    )
+
+    /// Q3 solid accent (dots, Q3 micro-label, list badge): Light `#B5843B`, Dark `#D9AA62`.
+    public static let quadrantQ3Accent = adaptiveColor(
+        light: RGB(181, 132, 59),
+        dark: RGB(217, 170, 98)
+    )
+
+    /// Q4 (Bottom-Right, Quiet Background) neutral mist gray wash: Light `#8E8E93` @ 8%, Dark `#787880` @ 12%.
+    public static let quadrantQ4Fill = adaptiveColor(
+        light: RGB(142, 142, 147, alpha: 0.08),
+        dark: RGB(120, 120, 128, alpha: 0.12)
+    )
+
+    /// Q4 subtle accent (Q4 micro-label, list badge): Light `#9A9AA0`, Dark `#63636A`.
+    public static let quadrantQ4Accent = adaptiveColor(
+        light: RGB(154, 154, 160),
+        dark: RGB(99, 99, 106)
+    )
+
+    /// Q4 quiet dot fill: Light `#A8A8B0`, Dark `#6E6E76`.
+    public static let quadrantQ4Dot = adaptiveColor(
+        light: RGB(168, 168, 176),
+        dark: RGB(110, 110, 118)
+    )
+
+    public static func quadrantFill(for quadrant: EisenhowerQuadrant) -> Color {
+        switch quadrant {
+        case .q1: quadrantQ1Fill
+        case .q2: quadrantQ2Fill
+        case .q3: quadrantQ3Fill
+        case .q4: quadrantQ4Fill
+        }
+    }
+
+    public static func quadrantAccent(for quadrant: EisenhowerQuadrant) -> Color {
+        switch quadrant {
+        case .q1: quadrantQ1Accent
+        case .q2: quadrantQ2Accent
+        case .q3: quadrantQ3Accent
+        case .q4: quadrantQ4Accent
+        }
+    }
+
+    public static func quadrantDot(for quadrant: EisenhowerQuadrant) -> Color {
+        switch quadrant {
+        case .q1: quadrantQ1Accent
+        case .q2: quadrantQ2Accent
+        case .q3: quadrantQ3Accent
+        case .q4: quadrantQ4Dot
+        }
+    }
+
+    // MARK: - Neutral System Surfaces & Controls
 
     /// Native Apple grouped/window canvas background.
     public static var canvasBackground: Color {
@@ -96,7 +167,7 @@ public enum YishiPalette {
         dark: RGB(17, 17, 19)
     )
 
-    /// Hairline divider and axis stroke adapting to Light and Dark modes.
+    /// Hairline divider adapting to Light and Dark modes.
     public static var hairline: Color {
         #if canImport(UIKit)
         Color(uiColor: .separator).opacity(0.45)

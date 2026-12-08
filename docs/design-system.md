@@ -26,9 +26,11 @@ Hard constraints:
 
 The Focus screen is a quiet execution surface, not a dashboard.
 
-- **Single user-text budget on the Focus screen**: keep ONLY the active task title as user text on the primary Focus view, alongside tabular timer numerals, minimal ribbon hour ticks, and the unobtrusive preset pill (`15m` / `25m` / `45m`) while in `.ready`.
+- **Single user-text budget on the Focus screen**: keep ONLY the active task title (preceded by a clean `○` completion check circle, with no redundant `⌄⌃` task-picker menu) as user text on the primary Focus view, alongside tabular timer numerals, minimal ribbon hour ticks, and the unobtrusive preset pill (`15m` / `25m` / `45m`) while in `.ready`.
 - **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through ring geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`.
-- **No text-heavy action buttons**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `checkmark`, `cup.and.saucer`, `forward.end`). Descriptive text lives inside native secondary disclosures (`Menu`, `.popover`, `MenuBarExtra`, `.sheet`).
+- **No text-heavy action buttons & seamless Focus-to-Planning return loop**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `stop.fill`, `checkmark`, `cup.and.saucer`, `forward.end`).
+  - Tapping the check circle (`○`) left of the task title completes the current task directly (finishing any active session first), advances `Next #1`, and switches back to the Planning tab.
+  - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
 - **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` (or `H:MM:SS` at >= 1 hour).
 
 ## 3. Flow Overrun Visual Contract
@@ -61,7 +63,8 @@ When a planned Pomodoro completes, focus continues uninterrupted into flow overr
 
 The Planning ("规划") screen replaces cluttered quadrant boxes and manual urgency switches with a calm, label-free 2D radar paired with an independently scrollable prioritized task list:
 
-- **100% label-free dots at rest**: every active task renders as a clean circle on both iOS and macOS with zero resting text labels. `Next #1` uses Matte Terracotta (`YishiPalette.focus`) with a subtle halo; other important tasks use Cool Slate Blue (`YishiPalette.overrun`); normal tasks use muted neutral `.secondary`.
+- **100% label-free dots at rest**: every active task renders as a clean circle on both iOS and macOS with zero resting text labels. `Next #1` uses Matte Terracotta (`YishiPalette.quadrantQ1Accent`) with a subtle halo regardless of quadrant; other dots match their quadrant's Palette A semantic accent (Q1 Terracotta, Q2 Muted Sage Green, Q3 Warm Sand Amber, Q4 Neutral Mist Gray).
+- **Palette A 4-quadrant semantic tiles**: all four quadrants render as crisp `cornerRadius: 11` rounded tiles separated by a 3pt breathing gap around the horizontal midline and 37% vertical dashed guard line, with restrained corner micro-labels (`Q1`, `Q2`, `Q3`, `Q4` at ~68% opacity).
 - **Classic Covey + timeline orientation (`slackRightward`)**: X represents remaining slack growing rightward (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right), with the dashed anti-slip guard line at 37% width so tasks visibly drift right-to-left toward the red line as deadlines tighten.
 - **Single-axis user control (Y-axis only)**: users never set urgency manually. Dragging any dot vertically adjusts `importanceScore` (`0.0...1.0`) while showing a locked vertical dashed guide line through the App-computed slack X-coordinate and live tier feedback (`核心重要` / `重要` / `常规`).
 - **Bidirectional radar-list linkage**:
@@ -83,9 +86,11 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 | --- | --- | --- | --- |
 | `YishiPalette.focus` | `#9E4B39` | `#C96F5B` | **Matte Terracotta** - active focus ring, overrun base ring, active 6h ribbon segment, "Now" `RuleMark`, active effort pip, `.glassProminent` primary button tint, app `.tint` |
 | `YishiPalette.focusTrack` | `#9E4B39` @ 14% | `#C96F5B` @ 18% | **Terracotta Track** - subtle background ring track during `.ready`, `.focusing`, and `.paused` |
-| `YishiPalette.overrun` | `#4B5F75` | `#7D97B3` | **Cool Slate Blue** - clockwise second-lap flow overrun arc overlaid on `focus`, Q2 important radar dots & selection accents |
-| `YishiPalette.calmZoneTint` | `#4B5F75` @ 5.5% | `#7D97B3` @ 9% | **Q2 Calm Wash** - faint background tint for the Q2 calm region inside the 2D planning radar |
-| `YishiPalette.guardZoneTint` | `#9E4B39` @ 6% | `#C96F5B` @ 10% | **Q1 Guard Wash** - faint background tint for the Q1 guard-rail region inside the 2D planning radar |
+| `YishiPalette.overrun` | `#4B5F75` | `#7D97B3` | **Cool Slate Blue** - clockwise second-lap flow overrun arc overlaid on `focus` |
+| `YishiPalette.quadrantQ1Fill` / `quadrantQ1Accent` | `#9E4B39` @ 13% / `#9E4B39` | `#C96F5B` @ 22% / `#C96F5B` | **Q1 Matte Terracotta (Palette A)** - top-left red-line tile wash, `Next #1` dot & halo, Q1 micro-label, footer & list badge |
+| `YishiPalette.quadrantQ2Fill` / `quadrantQ2Accent` | `#3B7A57` @ 11% / `#3B7A57` | `#5FA882` @ 18% / `#63B088` | **Q2 Muted Sage Green (Palette A)** - top-right calm healthy tile wash, Q2 dots, micro-label, footer & list badge |
+| `YishiPalette.quadrantQ3Fill` / `quadrantQ3Accent` | `#B5843B` @ 11% / `#B5843B` | `#D9AA62` @ 15% / `#D9AA62` | **Q3 Warm Sand Amber (Palette A)** - bottom-left urgent chore tile wash, Q3 dots, micro-label & list badge |
+| `YishiPalette.quadrantQ4Fill` / `quadrantQ4Accent` | `#8E8E93` @ 8% / `#9A9AA0` | `#787880` @ 12% / `#63636A` | **Q4 Neutral Mist Gray (Palette A)** - bottom-right quiet background tile wash, Q4 dots, micro-label & list badge |
 
 ### Neutral & Break Semantics
 
