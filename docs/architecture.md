@@ -94,16 +94,16 @@ All client, API, MCP, and eval layers share five canonical entities:
 
 | Entity | Role | Key Fields |
 | --- | --- | --- |
-| `Task` | Unit of actionable work | `task_id`, `title`, `notes`, `status` (`inbox`, `active`, `completed`, `archived`), `importance` (`high`, `normal`), `deadline_at` (optional), `estimated_minutes_p50`, `estimated_minutes_p80`, `estimate_source` (`user_override`, `ai_v1`, `baseline_v0`, `default`), `actual_minutes_spent`, `tags`, `version`, `created_at`, `updated_at`, `completed_at` |
+| `Task` | Unit of actionable work | `task_id`, `title`, `notes`, `status` (`inbox`, `active`, `completed`, `archived`), `importance` (`high`, `normal`), `deadline_at` (optional), `user_override_minutes` (optional), `estimated_minutes_p50`, `estimated_minutes_p80`, `estimate_source` (`user_override`, `ai_v1`, `baseline_v0`, `default`), `actual_minutes_spent`, `tags`, `version`, `created_at`, `updated_at`, `completed_at` |
 | `FocusSession` | Task-bound Pomodoro record providing ground-truth duration | `session_id`, `task_id`, `queue_id` (optional), `started_at`, `ended_at`, `planned_minutes`, `actual_minutes`, `outcome` (`completed`, `interrupted`, `abandoned`), `client_device`, `idempotency_key` |
 | `EstimateEvent` | Immutable append-only record of every estimate or user override | `event_id`, `task_id`, `created_at`, `estimator_version`, `input_snapshot`, `retrieved_task_ids`, `predicted_p50_minutes`, `predicted_p80_minutes`, `rationale`, `model_id`, `prompt_version`, `latency_ms`, `input_tokens`, `output_tokens`, `estimated_cost_usd` |
-| `BudgetQueue` | Recurring priority queue governed by a rolling time budget | `queue_id`, `name`, `budget_period` (`daily`, `weekly`), `budget_minutes`, `timezone`, `period_spent_minutes`, `active`, `created_at`, `updated_at` |
+| `BudgetQueue` | Recurring priority queue governed by a rolling time budget | `queue_id`, `name`, `budget_period` (`daily`, `weekly`), `budget_minutes`, `timezone`, `current_period_key`, `period_spent_minutes`, `active`, `created_at`, `updated_at` |
 | `QueueItem` | Ordered entry linking a `Task` into a `BudgetQueue` | `item_id`, `queue_id`, `task_id`, `priority_rank`, `status` (`queued`, `active`, `completed`, `dropped`), `added_at`, `completed_at` |
 
 Design notes:
 
-- **Task-bound focus sessions**: Every `FocusSession` references a `Task`. When a `Task` belongs to a `BudgetQueue` via a `QueueItem`, finishing a `FocusSession` atomically rolls `actual_minutes` into `Task.actual_minutes_spent` and deducts the same duration from the current period budget of the parent `BudgetQueue`.
-- **Immutable `EstimateEvent` log**: Estimates are never overwritten in place. A new model run or a manual user override appends a new `EstimateEvent` and updates the active estimate pointer/fields on `Task`. This guarantees exact point-in-time provenance for offline replay.
+- **Task-bound focus sessions & period-safe budget deduction**: Every `FocusSession` references a `Task`. When a `Task` belongs to a `BudgetQueue` via a `QueueItem`, finishing a `FocusSession` atomically rolls `actual_minutes` into `Task.actual_minutes_spent` and attributes budget deduction to the period key derived from `FocusSession.ended_at` in the queue's `timezone` (e.g., `YYYY-MM-DD` for `daily`, ISO week `YYYY-Www` for `weekly`) rather than server sync time. If the session's period key is newer than `BudgetQueue.current_period_key`, the conditional DynamoDB write atomically rolls `current_period_key` forward and resets `period_spent_minutes` to that session's `actual_minutes`; if it matches, it increments `period_spent_minutes`; if an offline session syncs late for an already-closed prior period, it still updates `Task.actual_minutes_spent` without mutating the current period's counter.
+- **Immutable `EstimateEvent` log & explicit user overrides**: Estimates are never overwritten in place. A new model run appends an `EstimateEvent` and updates `estimated_minutes_p50` / `estimated_minutes_p80`. Manual duration entry (including Phase 1 capture) writes `Task.user_override_minutes`, sets `estimate_source` to `user_override`, and appends a corresponding `EstimateEvent` without erasing any prior AI `estimated_minutes_p50` / `estimated_minutes_p80` values - preserving exact provenance for offline replay and override-rate metrics.
 - **Offline sync safety**: Client writes carry an `idempotency_key` and optimistic concurrency `version` so retries from the mobile/desktop sync queue are safe and conflicts are explicit.
 
 ### Urgency-Axis Slack Logic
@@ -111,25 +111,29 @@ Design notes:
 Instead of asking the user to manually tag urgency and maintain it as deadlines approach, urgency is derived continuously from slack:
 
 ```text
-active_estimate   = user_override ?? estimated_minutes_p80 ?? estimated_minutes_p50 ?? default_minutes
+active_estimate   = user_override_minutes ?? estimated_minutes_p80 ?? estimated_minutes_p50 ?? default_minutes
 remaining_minutes = max(0, active_estimate - actual_minutes_spent)
 time_to_deadline  = deadline_at - now
 slack_minutes     = time_to_deadline - remaining_minutes
 ```
 
-Classification rules (starting rule-based in Phase 1, with AI refining `active_estimate` in Phase 4):
+Classification rules (starting rule-based in Phase 1, with AI refining `estimated_minutes_p50` / `estimated_minutes_p80` in Phase 4):
 
 - **No deadline**: defaults to `not_urgent`. Items can still surface into the focus view through explicit `high` importance or an active `BudgetQueue` with remaining period budget.
-- **`slack_minutes <= 0` (critical / overdue)**: classified as `urgent` with highest priority; signals the task must start immediately or be re-scoped/rescheduled.
+- **`slack_minutes <= 0` (critical / overdue)**: classified as `urgent` (critical tier); signals the task must start immediately or be re-scoped/rescheduled.
 - **`0 < slack_minutes <= urgent_slack_threshold`**: classified as `urgent`. The threshold is configurable (for example, a rolling window such as 24-48 hours of calendar or working-hour slack).
 - **`slack_minutes > urgent_slack_threshold`**: classified as `not_urgent`.
 
-Using `P80` (when available) as the default planning estimate biases urgency toward protecting deadlines against optimistic underestimation, while still displaying `P50` as expected effort.
+Using `P80` (when available and not overridden by `user_override_minutes`) as the default planning estimate biases urgency toward protecting deadlines against optimistic underestimation, while still displaying `P50` as expected effort.
 
 ### Quadrants & Single-Focus "Next" View
 
 - **Eisenhower Quadrants**: plot explicit `importance` (`high` / `normal`) against derived `urgency` (`urgent` / `not_urgent`).
-- **"Next" View**: surfaces one primary candidate at a time, prioritizing Urgent + Important tasks ordered by lowest `slack_minutes`, then Important + Not Urgent tasks and `BudgetQueue` items whose estimated effort fits the user's current available focus block and remaining period budget.
+- **"Next" View**: surfaces one primary candidate at a time using a deterministic tier order:
+  1. **Urgent + Important**: ordered by lowest `slack_minutes` (overdue/critical first).
+  2. **Urgent + Normal**: ordered by lowest `slack_minutes` (ensuring overdue or soon-due normal-importance tasks are surfaced rather than silently dropped).
+  3. **Important + Not Urgent & Active `BudgetQueue` Items**: important non-urgent tasks alongside top-priority queued items whose estimated effort fits the user's current available focus block and remaining period budget.
+  4. **Not Urgent + Normal**: surfaced only when higher tiers are empty (or selected manually from the quadrant view).
 
 ## 4. AWS Serverless Design
 
