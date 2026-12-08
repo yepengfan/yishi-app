@@ -22,19 +22,22 @@ public final class NoOpFocusLiveActivityCoordinator: FocusLiveActivityCoordinati
     }
 }
 
-#if os(iOS) && canImport(ActivityKit)
-/// Production ActivityKit coordinator with serialized, coalesced updates and safe authorization handling.
+/// Serialized, latest-snapshot coalescing queue that only caches snapshots after `apply` succeeds.
 @MainActor
-public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
+final class FocusLiveActivitySyncQueue {
+    private let applyHandler: @Sendable (FocusLiveActivitySnapshot?) async -> Bool
     private var lastAppliedSnapshot: FocusLiveActivitySnapshot?
     private var hasSyncedOnce: Bool = false
     private var pendingSnapshot: FocusLiveActivitySnapshot?
     private var hasPendingUpdate: Bool = false
     private var isProcessing: Bool = false
+    private var activeTask: Task<Void, Never>?
 
-    public init() {}
+    init(applyHandler: @escaping @Sendable (FocusLiveActivitySnapshot?) async -> Bool) {
+        self.applyHandler = applyHandler
+    }
 
-    public func sync(_ snapshot: FocusLiveActivitySnapshot?) {
+    func sync(_ snapshot: FocusLiveActivitySnapshot?) {
         if hasSyncedOnce && snapshot == lastAppliedSnapshot && !hasPendingUpdate {
             return
         }
@@ -44,13 +47,26 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
 
         guard !isProcessing else { return }
         isProcessing = true
-        Task { @MainActor [weak self] in
+        activeTask = Task { @MainActor [weak self] in
             await self?.drainQueue()
         }
     }
 
+    /// Awaits completion of any in-flight drain loop (used by deterministic tests).
+    func waitUntilIdle() async {
+        while let task = activeTask {
+            await task.value
+            if !isProcessing {
+                break
+            }
+        }
+    }
+
     private func drainQueue() async {
-        defer { isProcessing = false }
+        defer {
+            isProcessing = false
+            activeTask = nil
+        }
 
         while hasPendingUpdate {
             let nextSnapshot = pendingSnapshot
@@ -60,21 +76,42 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
                 continue
             }
 
-            await Self.applySnapshot(nextSnapshot)
-            lastAppliedSnapshot = nextSnapshot
-            hasSyncedOnce = true
+            let applied = await applyHandler(nextSnapshot)
+            if applied {
+                lastAppliedSnapshot = nextSnapshot
+                hasSyncedOnce = true
+            } else {
+                lastAppliedSnapshot = nil
+                hasSyncedOnce = false
+            }
         }
     }
+}
 
-    private nonisolated static func applySnapshot(_ snapshot: FocusLiveActivitySnapshot?) async {
+#if os(iOS) && canImport(ActivityKit)
+/// Production ActivityKit coordinator with serialized, coalesced updates and safe authorization handling.
+@MainActor
+public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
+    private let queue: FocusLiveActivitySyncQueue
+
+    public init() {
+        self.queue = FocusLiveActivitySyncQueue(applyHandler: Self.applySnapshot)
+    }
+
+    public func sync(_ snapshot: FocusLiveActivitySnapshot?) {
+        queue.sync(snapshot)
+    }
+
+    /// Applies `snapshot` to ActivityKit, returning `true` only when the target state is reflected.
+    private nonisolated static func applySnapshot(_ snapshot: FocusLiveActivitySnapshot?) async -> Bool {
         guard let snapshot else {
             await endAllActivities()
-            return
+            return true
         }
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             await endAllActivities()
-            return
+            return false
         }
 
         let contentState = FocusActivityAttributes.ContentState(snapshot: snapshot)
@@ -91,7 +128,7 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
             await matching.update(content)
-            return
+            return true
         }
 
         await endAllActivities()
@@ -103,8 +140,10 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
                 content: content,
                 pushType: nil
             )
+            return true
         } catch {
-            // Live Activities can fail when backgrounded or restricted by system policy; fail silently.
+            // Live Activities can fail when backgrounded or restricted by system policy; retry on next sync.
+            return false
         }
     }
 

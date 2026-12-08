@@ -275,11 +275,14 @@ private struct FocusLiveRingBadge: View {
 
     var body: some View {
         ZStack {
-            if isOverrunStyle {
+            if effectiveMode == .overrun {
+                Circle()
+                    .stroke(YishiPalette.overrun, lineWidth: 2.5)
+            } else if isOverrunStyle {
                 Circle()
                     .stroke(YishiPalette.focus, lineWidth: 2.5)
                 Circle()
-                    .trim(from: 0, to: effectiveMode == .paused ? snapshot.pausedProgress : 0.35)
+                    .trim(from: 0, to: snapshot.pausedProgress)
                     .stroke(
                         YishiPalette.overrun,
                         style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
