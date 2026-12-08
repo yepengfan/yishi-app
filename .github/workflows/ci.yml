@@ -1,0 +1,64 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate workflow definitions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+      - name: Check repository hygiene
+        run: |
+          set -euo pipefail
+          git diff --check "$(git hash-object -t tree /dev/null)" --
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+          import yaml
+
+          tracked = [
+              Path(p)
+              for p in subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")
+              if p
+          ]
+
+          readme = Path("README.md")
+          if readme not in tracked or not readme.read_text(encoding="utf-8").strip():
+              sys.exit("README.md must be tracked and non-empty")
+
+          workflows = [
+              p
+              for p in tracked
+              if p.parent == Path(".github/workflows") and p.suffix.lower() in {".yml", ".yaml"}
+          ]
+          if not workflows:
+              sys.exit("No tracked workflow files found under .github/workflows/")
+
+          yaml_files = [p for p in tracked if p.suffix.lower() in {".yml", ".yaml"}]
+          for path in yaml_files:
+              text = path.read_text(encoding="utf-8")
+              if not text.strip():
+                  sys.exit(f"{path} must be non-empty")
+              try:
+                  docs = list(yaml.safe_load_all(text))
+              except yaml.YAMLError as exc:
+                  sys.exit(f"{path}: invalid YAML: {exc}")
+              if not any(doc is not None for doc in docs):
+                  sys.exit(f"{path} contains no YAML documents")
+
+          print(f"Verified README.md and {len(yaml_files)} YAML file(s).")
+          PY
