@@ -72,6 +72,36 @@ class CheckArchitectureTests(unittest.TestCase):
             violations = check_architecture.check_yishi_ui(root)
             self.assertEqual(len(violations), 5)
 
+    def test_yishi_ui_catches_multiline_colors_color_spaces_and_platform_palettes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiUI/SneakyColorsView.swift",
+                (
+                    "import SwiftUI\n"
+                    "let srgbMulti = Color(\n"
+                    "    .sRGB,\n"
+                    "    red: 1, green: 0.5, blue: 0\n"
+                    ")\n"
+                    "let redMulti = Color(\n"
+                    "    red: 0.9, green: 0.1, blue: 0.1\n"
+                    ")\n"
+                    "let p3 = Color(.displayP3, red: 0.8, green: 0.2, blue: 0.2)\n"
+                    "let linear = Color(.sRGBLinear, white: 0.5)\n"
+                    "let nsPalette = Color(nsColor: NSColor.orange)\n"
+                    "let uiPalette = Color(uiColor: UIColor.blue)\n"
+                ),
+            )
+            violations = check_architecture.check_yishi_ui(root)
+            self.assertEqual(len(violations), 6)
+            self.assertTrue(any(":2:" in v and "RGBColorSpace" in v for v in violations))
+            self.assertTrue(any(":6:" in v and "Color(red:" in v for v in violations))
+            self.assertTrue(any(":9:" in v and ".displayP3" in v for v in violations))
+            self.assertTrue(any(":10:" in v and ".sRGBLinear" in v for v in violations))
+            self.assertTrue(any(":11:" in v and "NSColor.orange" in v for v in violations))
+            self.assertTrue(any(":12:" in v and "UIColor.blue" in v for v in violations))
+
     def test_em_dash_ban_checks_target_extensions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

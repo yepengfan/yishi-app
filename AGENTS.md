@@ -46,8 +46,8 @@ All UI work must follow [docs/design-system.md](docs/design-system.md):
 python3 scripts/check-architecture.py
 swiftlint lint --strict
 swift test --package-path apple -Xswiftc -warnings-as-errors
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
 ```
 
 ## Engineering & PR Hygiene

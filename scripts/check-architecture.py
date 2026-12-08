@@ -38,7 +38,10 @@ UI_FILE_IO_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 UI_HARDCODED_COLOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Color(red: ...)", re.compile(r"\bColor\s*\(\s*red\s*:")),
-    ("Color(.sRGB, ...)", re.compile(r"\bColor\s*\(\s*\.sRGB\b")),
+    (
+        "Color(RGBColorSpace, ...)",
+        re.compile(r"\bColor\s*\(\s*\.(?:sRGB|sRGBLinear|displayP3)\b"),
+    ),
     ("Color(hue: ...)", re.compile(r"\bColor\s*\(\s*hue\s*:")),
     ("Color(white: ...)", re.compile(r"\bColor\s*\(\s*white\s*:")),
     ("UIColor(...)", re.compile(r"\bUIColor\s*\(")),
@@ -47,7 +50,7 @@ UI_HARDCODED_COLOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "hardcoded palette color",
         re.compile(
             r"(?<![A-Za-z0-9_])"
-            r"(?:Color)?\.(?:orange|blue|red|green|yellow|purple|pink|indigo|teal|cyan|mint|brown)\b"
+            r"(?:(?:UI|NS)?Color)?\.(?:orange|blue|red|green|yellow|purple|pink|indigo|teal|cyan|mint|brown)\b"
         ),
     ),
 )
@@ -143,21 +146,35 @@ def check_yishi_ui(root: Path) -> list[str]:
         rel = path.relative_to(root).as_posix()
         cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
         is_palette = path.name == "YishiPalette.swift"
+        file_hits: list[tuple[int, int, str]] = []
 
-        for lineno, line in enumerate(cleaned.splitlines(), start=1):
-            for label, pattern in UI_FILE_IO_PATTERNS:
-                if pattern.search(line):
-                    violations.append(
-                        f"{rel}:{lineno}: YishiUI must not perform direct file I/O ({label})"
+        for label, pattern in UI_FILE_IO_PATTERNS:
+            for match in pattern.finditer(cleaned):
+                lineno = cleaned.count("\n", 0, match.start()) + 1
+                file_hits.append(
+                    (
+                        lineno,
+                        match.start(),
+                        f"{rel}:{lineno}: YishiUI must not perform direct file I/O ({label})",
                     )
-            if not is_palette:
-                for label, pattern in UI_HARDCODED_COLOR_PATTERNS:
-                    match = pattern.search(line)
-                    if match:
-                        violations.append(
+                )
+
+        if not is_palette:
+            for label, pattern in UI_HARDCODED_COLOR_PATTERNS:
+                for match in pattern.finditer(cleaned):
+                    lineno = cleaned.count("\n", 0, match.start()) + 1
+                    snippet = " ".join(match.group(0).split())
+                    file_hits.append(
+                        (
+                            lineno,
+                            match.start(),
                             f"{rel}:{lineno}: YishiUI must use YishiPalette or system semantic colors "
-                            f"instead of {label} ('{match.group(0)}')"
+                            f"instead of {label} ('{snippet}')",
                         )
+                    )
+
+        file_hits.sort(key=lambda item: (item[0], item[1]))
+        violations.extend(message for _, _, message in file_hits)
     return violations
 
 

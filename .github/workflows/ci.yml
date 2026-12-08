@@ -66,8 +66,8 @@ jobs:
       - name: Check architecture boundaries and guardrails
         run: |
           set -euo pipefail
-          python3 scripts/check-architecture.py
-          python3 -m unittest -v scripts/test_check_architecture.py
+          python3 -B scripts/check-architecture.py
+          python3 -B -m unittest -v scripts/test_check_architecture.py
 
   apple-checks:
     runs-on: macos-26
@@ -107,6 +107,7 @@ jobs:
           -scheme Yishi
           -destination 'generic/platform=iOS'
           CODE_SIGNING_ALLOWED=NO
+          SWIFT_SUPPRESS_WARNINGS=NO
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
           -quiet
           build
@@ -118,6 +119,7 @@ jobs:
           -scheme Yishi
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO
+          SWIFT_SUPPRESS_WARNINGS=NO
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
           -quiet
           build
