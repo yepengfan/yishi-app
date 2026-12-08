@@ -19,6 +19,23 @@ Serve as a hands-on AI system design playground with first-class observability, 
 - [Architecture](docs/architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
 - [Development Roadmap](docs/roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
 
+## Apple App (`apple/`)
+
+The native macOS 26+ / iOS 26+ SwiftUI Pomodoro vertical slice lives in `apple/` (`YishiCore`, `YishiUI`, the SwiftPM `YishiApp` executable, and the thin multiplatform `apple/Yishi.xcodeproj` host).
+
+Run unit tests or launch on macOS from the command line:
+
+```sh
+swift test --package-path apple
+swift run --package-path apple YishiApp
+```
+
+Run on a physical iPhone (or iOS Simulator / macOS) via Xcode:
+
+1. Run `open apple/Yishi.xcodeproj`.
+2. Select the `Yishi` target -> **Signing & Capabilities** -> pick your Apple ID / Team.
+3. Choose your paired iPhone (or Simulator / My Mac) in the scheme destination bar and click **Run** (`Cmd+R`).
+
 ## Status
 
-Repository bootstrap, CI/review foundation, architecture, and Phase 0-5 roadmap are in place. Phase 0 planning and foundation setup (domain contracts, monorepo skeleton, CDK deployment pipeline, and telemetry baseline) are underway.
+Repository bootstrap, CI/review foundation, architecture, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.
