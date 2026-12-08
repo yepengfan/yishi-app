@@ -26,62 +26,106 @@ This document defines the system architecture for **Next - 一事** (`yepengfan/
 ### System Context (C4 Level 1)
 
 ```mermaid
-C4Context
-    title System Context - Next - 一事
+flowchart TB
+    owner["`**Owner**
+    [Person]
+    Plans work, tracks Pomodoros & reviews evals`"]:::person
 
-    Person(owner, "Owner", "Plans daily work, runs Pomodoro focus sessions, monitors metrics, and runs offline evals")
-    System(yishi, "Next - 一事", "Personal low-cognitive-load planner with Pomodoro ground truth, AI duration estimation, budget queues, MCP tools, and evals")
-    System_Ext(mcp_clients, "External MCP Clients", "AI agents such as Claude and Orca working with tasks, focus sessions, and queues")
-    System_Ext(llm_provider, "External LLM Provider", "Generates structured P50/P80 duration estimates with rationale and task embeddings")
+    mcp_clients["`**External MCP Clients**
+    [External System]
+    Claude, Orca & agent workflows`"]:::external
 
-    Rel(owner, yishi, "Captures tasks, tracks Pomodoros, monitors metrics, runs evals", "iOS / macOS / AWS Console / CLI")
-    Rel(owner, mcp_clients, "Delegates task lookup, capture, and queue workflows")
-    Rel(mcp_clients, yishi, "Reads and mutates tasks, focus sessions, and queues", "Streamable HTTP / MCP")
-    Rel(yishi, llm_provider, "Requests duration estimates, embeddings, and offline eval replays", "HTTPS / JSON")
+    yishi["`**Next - 一事**
+    [Software System]
+    Personal planner with Pomodoro ground truth, AI estimation, budget queues & MCP`"]:::system
 
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    llm_provider["`**External LLM Provider**
+    [External System]
+    Structured P50/P80 estimates & task embeddings`"]:::external
+
+    owner -->|"Uses apps & CLI"| yishi
+    owner -->|"Delegates workflows"| mcp_clients
+    mcp_clients -->|"MCP over HTTPS"| yishi
+    yishi -->|"Estimates & embeddings<br/>HTTPS / JSON"| llm_provider
+
+    classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,stroke-width:1.5px
+    classDef system fill:#1168BD,stroke:#0B4884,color:#FFFFFF,stroke-width:1.5px
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF,stroke-width:1.5px
 ```
 
 ### Container Architecture (C4 Level 2)
 
 ```mermaid
-C4Container
-    title Container Architecture - Next - 一事
+flowchart TB
+    owner["`**Owner**
+    [Person]
+    Daily execution, monitoring & evals`"]:::person
 
-    Person(owner, "Owner", "Plans daily work, tracks Pomodoros, monitors metrics, and runs evals")
-    System_Ext(mcp_clients, "External MCP Clients", "AI agents such as Claude and Orca")
-    System_Ext(llm_provider, "External LLM Provider", "LLM structured estimation and embedding API")
+    mcp_clients["`**External MCP Clients**
+    [External System]
+    Claude, Orca & agent workflows`"]:::external
 
-    System_Boundary(yishi, "Next - 一事") {
-        Container(apple_clients, "iOS & macOS Clients", "SwiftUI, Shared Swift Package", "Offline-first task capture, quadrants, Next view, Pomodoro timer, local cache, and sync queue")
-        Container(api_gw, "API Gateway", "Amazon API Gateway HTTP API", "Authenticated HTTPS ingress routing client API and Streamable HTTP /mcp traffic")
-        Container(core_api_mcp, "Core API & MCP Lambda", "AWS Lambda / Python", "Client REST API and Streamable HTTP /mcp handlers sharing one Python domain service layer")
-        ContainerDb(dynamodb, "Operational Store", "Amazon DynamoDB + Streams / EventBridge", "Zero-idle-cost tables and change-event streams for tasks, sessions, estimates, and queues")
-        Container(ai_worker, "Async AI Estimator & Archival Lambda", "AWS Lambda / Python", "In-memory embedding retrieval, structured LLM P50/P80 estimation, and immutable S3 archival")
-        ContainerDb(s3_archive, "Eval & Embedding Archive", "Amazon S3", "Immutable date-partitioned EstimateEvent/session snapshots and lightweight personal task embeddings")
-        Container(cloudwatch, "Monitoring & Alarms", "Amazon CloudWatch (JSON Logs / EMF)", "Dashboards and alarms for API/MCP SLOs, AI spend, override rate, and estimation drift")
-        Container(eval_harness, "Offline Eval Harness", "Python CLI (evals/)", "Point-in-time replay benchmarks (Baseline v0 vs. AI v1) for MAE/MAPE, P80 coverage, urgency P/R, latency, and cost")
-    }
+    subgraph yishi["Next - 一事 [Software System]"]
+        apple_clients["`**iOS & macOS Clients**
+        [Container: SwiftUI + Swift Package]
+        Offline cache, sync queue & Pomodoro`"]:::container
 
-    Rel(owner, apple_clients, "Captures tasks, runs Pomodoros, views Next and queues", "iOS / macOS UI")
-    Rel(owner, mcp_clients, "Delegates planning and task workflows")
-    Rel(owner, cloudwatch, "Monitors SLOs, AI cost, and drift alarms", "AWS Console")
-    Rel(owner, eval_harness, "Runs replay benchmarks and compares estimators", "CLI")
+        api_gw["`**API Gateway**
+        [Container: AWS HTTP API]
+        Authenticated HTTPS ingress`"]:::container
 
-    Rel(apple_clients, api_gw, "Syncs tasks, sessions, and queues", "HTTPS / JSON")
-    Rel(mcp_clients, api_gw, "Invokes MCP tools", "Streamable HTTP /mcp")
-    Rel(api_gw, core_api_mcp, "Authenticates and routes requests", "Lambda Proxy")
-    Rel(core_api_mcp, dynamodb, "Reads and writes domain entities", "DynamoDB API")
-    Rel(dynamodb, ai_worker, "Triggers async estimation, embeddings, and archival", "Streams / EventBridge")
-    Rel(ai_worker, dynamodb, "Writes EstimateEvents and updates task estimates", "DynamoDB API")
-    Rel(ai_worker, s3_archive, "Reads/writes personal embeddings and archives snapshots", "S3 API")
-    Rel(ai_worker, llm_provider, "Requests structured P50/P80 estimates and embeddings", "HTTPS / JSON")
-    Rel(core_api_mcp, cloudwatch, "Emits structured logs, audit events, and EMF metrics", "CloudWatch Logs / EMF")
-    Rel(ai_worker, cloudwatch, "Emits estimation latency, cost, and realized quality metrics", "CloudWatch Logs / EMF")
-    Rel(eval_harness, s3_archive, "Reads immutable point-in-time replay datasets", "S3 API")
-    Rel(eval_harness, llm_provider, "Replays candidate prompts, models, and embeddings", "HTTPS / JSON")
+        core_api_mcp["`**Core API & MCP Lambda**
+        [Container: Python Lambda]
+        REST API & /mcp over shared domain`"]:::container
 
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+        cloudwatch["`**Monitoring & Alarms**
+        [Container: CloudWatch Logs / EMF]
+        SLOs, AI spend, override & drift alarms`"]:::container
+
+        dynamodb[("`**Operational Store**
+        [Container: DynamoDB + Streams / EventBridge]
+        Tasks, sessions, estimates & queues`")]:::datastore
+
+        ai_worker["`**Async AI & Archival Lambda**
+        [Container: Python Lambda]
+        In-memory retrieval, P50/P80 & archival`"]:::container
+
+        s3_archive[("`**Eval & Embedding Archive**
+        [Container: Amazon S3]
+        Immutable snapshots & task embeddings`")]:::datastore
+
+        eval_harness["`**Offline Eval Harness**
+        [Container: Python CLI (evals/)]
+        Point-in-time replay: Baseline v0 vs AI v1`"]:::container
+    end
+
+    llm_provider["`**External LLM Provider**
+    [External System]
+    Structured P50/P80 estimates & embeddings`"]:::external
+
+    owner -->|"iOS / macOS UI"| apple_clients
+    owner -->|"Agent chat"| mcp_clients
+    apple_clients -->|"HTTPS / JSON"| api_gw
+    mcp_clients -->|"MCP over HTTPS"| api_gw
+    api_gw -->|"Lambda proxy"| core_api_mcp
+
+    core_api_mcp -->|"Logs & EMF"| cloudwatch
+    core_api_mcp -->|"DynamoDB API"| dynamodb
+
+    dynamodb -->|"Streams / EventBridge"| ai_worker
+    ai_worker -->|"Writes estimates"| dynamodb
+    ai_worker -->|"AI metrics & EMF"| cloudwatch
+    ai_worker -->|"Embeddings & archive"| s3_archive
+    ai_worker -->|"Estimates & embeddings"| llm_provider
+
+    s3_archive -->|"Replay snapshots (S3)"| eval_harness
+    eval_harness -->|"Eval replays (HTTPS)"| llm_provider
+
+    classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,stroke-width:1.5px
+    classDef container fill:#438DD5,stroke:#2E6295,color:#FFFFFF,stroke-width:1.5px
+    classDef datastore fill:#438DD5,stroke:#2E6295,color:#FFFFFF,stroke-width:1.5px
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF,stroke-width:1.5px
+    style yishi fill:none,stroke:#1168BD,stroke-width:1.5px,stroke-dasharray:6 4,color:#1168BD
 ```
 
 ### Component Responsibilities
