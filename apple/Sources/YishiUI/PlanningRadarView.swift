@@ -82,7 +82,7 @@ public struct PlanningRadarView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             Spacer()
-            Text("X 轴由松弛度锁死")
+            Text("X 轴 = 松弛时间（自动锁死）")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -329,12 +329,12 @@ public struct PlanningRadarView: View {
         let leftIsUrgent: Bool
 
         if axisDirection == .urgencyRightward {
-            leftCue = isCompact ? "Q2 从容" : "← 余量充裕（Q2）"
-            rightCue = isCompact ? "红线" : "逼近红线（Q1）→"
+            leftCue = isCompact ? "从容 Q2" : "← 余量充裕（Q2）"
+            rightCue = isCompact ? "红线 Q1" : "逼近红线（Q1）→"
             leftIsUrgent = false
         } else {
-            leftCue = isCompact ? "红线" : "← 逼近红线（Q1）"
-            rightCue = isCompact ? "Q2 从容" : "余量充裕（Q2）→"
+            leftCue = isCompact ? "红线 Q1" : "← 逼近红线（Q1）"
+            rightCue = isCompact ? "从容 Q2" : "余量充裕（Q2）→"
             leftIsUrgent = true
         }
 

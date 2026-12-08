@@ -83,7 +83,7 @@ public enum PlanningEngine {
     public static let defaultDailyFocusCapacityHours: Double = 4.0
     public static let urgencyGuardThreshold: Double = 0.63
     public static let importanceAxisY: Double = 0.50
-    public static let defaultXAxisDirection: RadarXAxisDirection = .urgencyRightward
+    public static let defaultXAxisDirection: RadarXAxisDirection = .slackRightward
 
     /// Single isolated helper mapping normalized urgency (`0 = calm`, `1 = overdue`) to radar X (`0...1`).
     public static func mapUrgencyToRadarX(

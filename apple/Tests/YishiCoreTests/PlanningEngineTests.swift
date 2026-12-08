@@ -149,26 +149,27 @@ struct PlanningEngineTests {
         let plan = PlanningEngine.evaluate(
             tasks: [noDeadline, calmTask, guardRailTask, overdueTask],
             sessions: [],
-            now: referenceDate,
-            axisDirection: .urgencyRightward
+            now: referenceDate
         )
 
+        #expect(PlanningEngine.defaultXAxisDirection == .slackRightward)
+        #expect(abs(PlanningEngine.guardLineX() - 0.37) < 0.000_001)
         #expect(plan.map(\.task.title) == ["Overdue", "Tight 18 hours", "Calm 4 days", "No DDL"])
         #expect(plan[0].slackStatus == .overdue)
         #expect(plan[0].quadrant == .q1)
-        #expect(plan[0].radarX >= 0.94 && plan[0].radarX <= 0.96)
+        #expect(plan[0].radarX >= 0.04 && plan[0].radarX <= 0.06)
 
         #expect(plan[1].slackStatus == .guardRail)
         #expect(plan[1].quadrant == .q1)
-        #expect(plan[1].radarX >= 0.65 && plan[1].radarX <= 0.93)
+        #expect(plan[1].radarX >= 0.07 && plan[1].radarX <= 0.35)
 
         #expect(plan[2].slackStatus == .calm)
         #expect(plan[2].quadrant == .q2)
-        #expect(plan[2].radarX >= 0.16 && plan[2].radarX <= 0.58)
+        #expect(plan[2].radarX >= 0.42 && plan[2].radarX <= 0.84)
 
         #expect(plan[3].slackStatus == .noDeadline)
         #expect(plan[3].quadrant == .q2)
-        #expect(plan[3].radarX >= 0.12 && plan[3].radarX <= 0.24)
+        #expect(plan[3].radarX >= 0.76 && plan[3].radarX <= 0.88)
     }
 
     @Test("RadarXAxisDirection cleanly mirrors X coordinates and guard line between urgencyRightward and slackRightward")

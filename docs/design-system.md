@@ -62,6 +62,7 @@ When a planned Pomodoro completes, focus continues uninterrupted into flow overr
 The Planning ("规划") screen replaces cluttered quadrant boxes and manual urgency switches with a calm, label-free 2D radar paired with an independently scrollable prioritized task list:
 
 - **100% label-free dots at rest**: every active task renders as a clean circle on both iOS and macOS with zero resting text labels. `Next #1` uses Matte Terracotta (`YishiPalette.focus`) with a subtle halo; other important tasks use Cool Slate Blue (`YishiPalette.overrun`); normal tasks use muted neutral `.secondary`.
+- **Classic Covey + timeline orientation (`slackRightward`)**: X represents remaining slack growing rightward (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right), with the dashed anti-slip guard line at 37% width so tasks visibly drift right-to-left toward the red line as deadlines tighten.
 - **Single-axis user control (Y-axis only)**: users never set urgency manually. Dragging any dot vertically adjusts `importanceScore` (`0.0...1.0`) while showing a locked vertical dashed guide line through the App-computed slack X-coordinate and live tier feedback (`核心重要` / `重要` / `常规`).
 - **Bidirectional radar-list linkage**:
   - Tapping a dot highlights it, reveals a compact frosted `.regularMaterial` callout (`Title` + `Qx · 约 Xm · DDL`), and smoothly scrolls the prioritized list to that exact row (`ScrollViewReader`).

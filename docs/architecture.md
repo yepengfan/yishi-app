@@ -150,16 +150,16 @@ runway_ratio           = available_focus_hours / max(remaining_hours, 0.25)
 
 Classification rules (implemented deterministically in `YishiCore.PlanningEngine` and `YishiCore.DurationEstimator`, with AI refining `P50` / `P80` in Phase 4):
 
-- **No deadline (`noDeadline`)**: classified as `not_urgent` and placed calmly on the left of the guard threshold.
-- **Overdue (`deadline <= now`, `overdue`)**: classified as `urgent` at the extreme edge beyond the guard threshold.
-- **Guard rail (`runway_ratio <= 2.0` or `slack_hours <= 2.0`, `guardRail`)**: classified as `urgent`; crosses the dashed anti-slip guard line (`0.63` normalized urgency) so high-effort tasks surface before deadlines are missed.
-- **Calm (`runway_ratio > 2.0` and `slack_hours > 2.0`, `calm`)**: classified as `not_urgent`, drifting smoothly toward the guard line as runway tightens.
+- **No deadline (`noDeadline`)**: classified as `not_urgent` and placed calmly on the far right (`slackRightward`, `x` in `0.76...0.88`).
+- **Overdue (`deadline <= now`, `overdue`)**: classified as `urgent` at the far left red-line edge (`x` in `0.04...0.06`).
+- **Guard rail (`runway_ratio <= 2.0` or `slack_hours <= 2.0`, `guardRail`)**: classified as `urgent`; crosses leftward past the dashed anti-slip guard line (`x = 0.37`, `x` in `0.07...0.35`) so high-effort tasks surface before deadlines are missed.
+- **Calm (`runway_ratio > 2.0` and `slack_hours > 2.0`, `calm`)**: classified as `not_urgent` (`x` in `0.42...0.84`), drifting right-to-left toward the guard line as runway tightens.
 
 Using `P80` (when >= 3 completed historical tasks exist and `user_override_minutes` is unset) as the planning estimate protects deadlines against optimistic underestimation while letting user overrides take immediate precedence.
 
 ### Quadrants, Vertical Importance Drag & Anti-Slip "Next" Ranking
 
-- **2D Quadrant Radar**: plots explicit continuous `importanceScore` (`0.0...1.0`, `>= 0.5` = Important, `< 0.5` = Normal) on the Y-axis against App-derived slack urgency on the X-axis. Vertical drag updates `importanceScore` only while keeping the slack-derived X coordinate strictly immutable.
+- **2D Quadrant Radar (`slackRightward`, classic Covey + timeline)**: plots explicit continuous `importanceScore` (`0.0...1.0`, `>= 0.5` = Important, `< 0.5` = Normal) on the Y-axis against App-derived slack runway growing rightward on the X-axis (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right, dashed guard line at `x = 0.37`). Vertical drag updates `importanceScore` only while keeping the slack-derived X coordinate strictly immutable.
 - **Anti-Slip "Next" Ranking**: ranks active (incomplete) tasks deterministically so important work finishes calmly in Q2 before slipping into Q1:
   1. **Q1 (Important + Urgent / Guard Rail / Overdue)**: overdue first, then smallest `slack_hours` / highest urgency, then higher importance.
   2. **Q2 (Important + Calm)**: ordered by tighter slack and higher importance so important work progresses calmly before crossing the guard threshold.
