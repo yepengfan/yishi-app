@@ -108,12 +108,21 @@ public final class InMemoryFocusStore: FocusStoreProtocol, @unchecked Sendable {
 
 /// First-launch seed data so the 6-hour ribbon and task picker are immediately tangible.
 public enum FocusSeedData {
-    public static func makeInitialSnapshot(now: Date) -> FocusStoreSnapshot {
-        let primaryTaskID = UUID(uuidString: "11111111-1111-1111-1111-111111111111") ?? UUID()
-        let secondTaskID = UUID(uuidString: "22222222-2222-2222-2222-222222222222") ?? UUID()
-        let thirdTaskID = UUID(uuidString: "33333333-3333-3333-3333-333333333333") ?? UUID()
+    private static let primaryTaskID = UUID(uuidString: "11111111-1111-1111-1111-111111111111") ?? UUID()
+    private static let secondTaskID = UUID(uuidString: "22222222-2222-2222-2222-222222222222") ?? UUID()
+    private static let thirdTaskID = UUID(uuidString: "33333333-3333-3333-3333-333333333333") ?? UUID()
 
-        let tasks: [TaskItem] = [
+    public static func makeInitialSnapshot(now: Date) -> FocusStoreSnapshot {
+        FocusStoreSnapshot(
+            tasks: makeSeedTasks(now: now),
+            sessions: makeSeedSessions(now: now),
+            selectedTaskID: primaryTaskID,
+            selectedPresetMinutes: FocusPreset.classic.minutes
+        )
+    }
+
+    private static func makeSeedTasks(now: Date) -> [TaskItem] {
+        [
             TaskItem(
                 id: primaryTaskID,
                 title: "Design Pomodoro vertical slice",
@@ -136,8 +145,10 @@ public enum FocusSeedData {
                 createdAt: now.addingTimeInterval(-4 * 3600)
             )
         ]
+    }
 
-        let sessions: [FocusSession] = [
+    private static func makeSeedSessions(now: Date) -> [FocusSession] {
+        [
             FocusSession(
                 id: UUID(uuidString: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa") ?? UUID(),
                 taskID: secondTaskID,
@@ -179,12 +190,5 @@ public enum FocusSeedData {
                 outcome: .completed
             )
         ]
-
-        return FocusStoreSnapshot(
-            tasks: tasks,
-            sessions: sessions,
-            selectedTaskID: primaryTaskID,
-            selectedPresetMinutes: FocusPreset.classic.minutes
-        )
     }
 }

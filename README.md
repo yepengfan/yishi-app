@@ -17,7 +17,9 @@ Serve as a hands-on AI system design playground with first-class observability, 
 ## Documentation
 
 - [Architecture](docs/architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
+- [Design System](docs/design-system.md): locked Apple-native iOS 26+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
 - [Development Roadmap](docs/roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
+- [Agent & Engineering Guardrails](AGENTS.md): architecture layering rules, testing standards, and PR hygiene (also referenced by [CLAUDE.md](CLAUDE.md)).
 
 ## Apple App (`apple/`)
 
@@ -36,6 +38,21 @@ Run on a physical iPhone (or iOS Simulator / macOS) via Xcode:
 2. Select the `Yishi` target -> **Signing & Capabilities** -> pick your Apple ID / Team.
 3. Choose your paired iPhone (or Simulator / My Mac) in the scheme destination bar and click **Run** (`Cmd+R`).
 
+## Quality Gates
+
+Every pull request and `main` push runs the required `verify` gate (`.github/workflows/ci.yml`), aggregating:
+
+- **Repository & architecture checks (`repo-checks`)**: `actionlint`, repository hygiene, and `scripts/check-architecture.py` (enforcing `YishiCore` UI-free isolation, `YishiUI` `YishiPalette`-only color discipline and no `FileManager` I/O, and zero Unicode em dashes).
+- **Apple native checks (`apple-checks`)**: `swiftlint lint --strict` (`.swiftlint.yml`), `swift test --package-path apple -Xswiftc -warnings-as-errors`, and multiplatform `xcodebuild` builds (`generic/platform=iOS` and `platform=macOS`) with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`.
+
+Run the full local guardrail suite before opening a PR:
+
+```sh
+python3 scripts/check-architecture.py
+swiftlint lint --strict
+swift test --package-path apple -Xswiftc -warnings-as-errors
+```
+
 ## Status
 
-Repository bootstrap, CI/review foundation, architecture, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.
+Repository bootstrap, CI/review foundation, architecture, design system & automated quality guardrails, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.

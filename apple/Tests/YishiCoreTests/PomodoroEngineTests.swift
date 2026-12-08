@@ -10,7 +10,7 @@ struct PomodoroEngineTests {
     private func makeEngine(
         seedIfEmpty: Bool = false,
         store: InMemoryFocusStore? = nil
-    ) -> (PomodoroEngine, ManualFocusClock, InMemoryFocusStore) {
+    ) -> (engine: PomodoroEngine, clock: ManualFocusClock) {
         let clock = ManualFocusClock(initialDate: baseDate)
         let backingStore = store ?? InMemoryFocusStore()
         let engine = PomodoroEngine(
@@ -18,12 +18,12 @@ struct PomodoroEngineTests {
             store: backingStore,
             seedIfEmpty: seedIfEmpty
         )
-        return (engine, clock, backingStore)
+        return (engine, clock)
     }
 
     @Test("Start, pause, and resume exclude paused wall-clock time from elapsed and recorded duration")
     func startPauseResumeAccuracy() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         let task = engine.addTask(title: "Write engine tests", estimatedPomodoros: 2)
         #expect(task != nil)
         #expect(engine.phase == .ready)
@@ -66,7 +66,7 @@ struct PomodoroEngineTests {
 
     @Test("Flow overrun transitions cleanly, formats without + prefix, and computes two-lap blue progress")
     func flowOverrunProgressAndFormatting() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         _ = engine.addTask(title: "Deep work block", estimatedPomodoros: 2)
 
         engine.startFocus()
@@ -118,7 +118,7 @@ struct PomodoroEngineTests {
 
     @Test("Overrun logAndStartBreak logs total actual duration and runs 5-minute break")
     func overrunLogAndStartBreak() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         _ = engine.addTask(title: "Architecture review", estimatedPomodoros: 1)
 
         engine.startFocus()
@@ -145,7 +145,7 @@ struct PomodoroEngineTests {
 
     @Test("Overrun logAndCompleteTask marks task done and advances selection")
     func overrunLogAndCompleteTask() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         let secondTask = engine.addTask(title: "Second task", estimatedPomodoros: 2, select: false)
         let firstTask = engine.addTask(title: "First task", estimatedPomodoros: 1, select: true)
         #expect(firstTask != nil && secondTask != nil)
@@ -164,7 +164,7 @@ struct PomodoroEngineTests {
 
     @Test("Overrun logAndContinueFocus logs completed session and starts fresh focus block")
     func overrunLogAndContinueFocus() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         let task = engine.addTask(title: "Keep flowing", estimatedPomodoros: 3)
         #expect(task != nil)
 
@@ -203,7 +203,7 @@ struct PomodoroEngineTests {
 
     @Test("Effort pips reflect completed, active, and remaining estimated Pomodoros")
     func effortPipsCalculation() {
-        let (engine, clock, _) = makeEngine()
+        let (engine, clock) = makeEngine()
         guard let task = engine.addTask(title: "Pip test", estimatedPomodoros: 3) else {
             Issue.record("Expected task to be created")
             return

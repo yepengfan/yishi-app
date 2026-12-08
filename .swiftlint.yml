@@ -1,0 +1,75 @@
+# SwiftLint configuration for Next - 一事 (yepengfan/yishi-app)
+# Run strictly in CI: swiftlint lint --strict
+
+included:
+  - apple/Sources
+  - apple/Tests
+  - apple/YishiAppHost
+
+excluded:
+  - apple/.build
+  - apple/DerivedData
+  - .build
+
+opt_in_rules:
+  - empty_count
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - redundant_nil_coalescing
+  - sorted_imports
+
+disabled_rules:
+  - trailing_comma
+
+# Safety rules: strict errors against unsafe force operations
+force_cast: error
+force_try: error
+force_unwrapping:
+  severity: error
+implicitly_unwrapped_optional:
+  severity: error
+
+# Anti-decay complexity and size guardrails
+file_length:
+  warning: 500
+  error: 650
+  ignore_comment_only_lines: true
+
+type_body_length:
+  warning: 400
+  error: 550
+
+function_body_length:
+  warning: 70
+  error: 110
+
+cyclomatic_complexity:
+  warning: 10
+  error: 15
+
+nesting:
+  type_level:
+    warning: 2
+    error: 3
+  function_level:
+    warning: 3
+    error: 5
+
+line_length:
+  warning: 130
+  error: 160
+  ignores_urls: true
+  ignores_comments: true
+  ignores_interpolated_strings: true
+
+identifier_name:
+  min_length:
+    warning: 2
+    error: 1
+  excluded:
+    - id
+    - r
+    - g
+    - b
+    - x
+    - y
