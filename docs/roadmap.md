@@ -165,7 +165,7 @@ See [Architecture](architecture.md) for the locked system design and domain mode
 
 Concrete, PR-sized milestones to kick off implementation cleanly:
 
-1. **P0.1 - Domain Contracts & Shared Test Vectors**: Define canonical JSON schemas (and Pydantic/Swift contract definitions) for `Task`, `FocusSession`, `EstimateEvent`, `BudgetQueue`, and `QueueItem`, plus shared slack-urgency edge-case test vectors.
+1. **P0.1 - Domain Contracts & Shared Test Vectors**: Define canonical JSON schemas (and Pydantic/Swift contract definitions) for `Task`, `FocusSession`, `EstimateEvent`, `BudgetQueue`, and `QueueItem`, plus shared test vectors for slack-urgency classification, `active_estimate`/`estimate_source` precedence, and `BudgetQueue` period-rollover reads.
 2. **P0.2 - Monorepo Skeleton & CI Checks**: Initialize minimal `apple/`, `backend/`, `infra/`, and `evals/` directories with reproducible local lint, typecheck, and unit test commands wired into `.github/workflows/ci.yml`.
 3. **P0.3 - AWS CDK Bootstrap & Four-Stage Deployment Pipeline**: Scaffold `infra/` in TypeScript CDK with baseline stack resources and configure the `check-deployment-source` -> `check-deployment-trust` -> `plan` -> `apply` workflow with scoped OIDC trust and protected environment approval.
 4. **P0.4 - Telemetry & EMF Baseline**: Implement the shared Python structured JSON logging, correlation context, and CloudWatch EMF metric utility with unit tests and a smoke-tested health Lambda.
