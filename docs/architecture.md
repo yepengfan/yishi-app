@@ -23,47 +23,65 @@ This document defines the system architecture for **Next - 一事** (`yepengfan/
 
 ## 2. High-Level Architecture & Monorepo Layout
 
-### System Overview
+### System Context (C4 Level 1)
 
 ```mermaid
-flowchart LR
-    subgraph Clients["Native Apple Clients (SwiftUI)"]
-        iOS["iOS App + Live Activity"]
-        macOS["macOS App + Menu Bar"]
-        Core["Shared Swift Package (Models, Offline Cache, Sync Queue)"]
-        iOS --> Core
-        macOS --> Core
-    end
+C4Context
+    title System Context - Next - 一事
 
-    Agents["MCP Clients / AI Agents"]
+    Person(owner, "Owner", "Plans daily work, runs Pomodoro focus sessions, monitors metrics, and runs offline evals")
+    System(yishi, "Next - 一事", "Personal low-cognitive-load planner with Pomodoro ground truth, AI duration estimation, budget queues, MCP tools, and evals")
+    System_Ext(mcp_clients, "External MCP Clients", "AI agents such as Claude and Orca working with tasks, focus sessions, and queues")
+    System_Ext(llm_provider, "External LLM Provider", "Generates structured P50/P80 duration estimates with rationale and task embeddings")
 
-    subgraph AWS["AWS Serverless Backend (Python)"]
-        APIGW["API Gateway (HTTP API)"]
-        ClientLambda["Client API Lambda"]
-        MCPLambda["Streamable HTTP MCP Lambda"]
-        Domain["Shared Python Domain Service Layer"]
-        DDB["DynamoDB (Operational Store)"]
-        Events["DynamoDB Streams / EventBridge"]
-        WorkerLambda["Async Worker Lambda (AI Estimation & Archival)"]
-        S3["S3 (Eval Archive & Lightweight Embeddings)"]
-        CW["CloudWatch (JSON Logs, EMF Metrics, Alarms)"]
+    Rel(owner, yishi, "Captures tasks, tracks Pomodoros, monitors metrics, runs evals", "iOS / macOS / AWS Console / CLI")
+    Rel(owner, mcp_clients, "Delegates task lookup, capture, and queue workflows")
+    Rel(mcp_clients, yishi, "Reads and mutates tasks, focus sessions, and queues", "Streamable HTTP / MCP")
+    Rel(yishi, llm_provider, "Requests duration estimates, embeddings, and offline eval replays", "HTTPS / JSON")
 
-        APIGW --> ClientLambda
-        APIGW --> MCPLambda
-        ClientLambda --> Domain
-        MCPLambda --> Domain
-        Domain --> DDB
-        DDB --> Events
-        Events --> WorkerLambda
-        WorkerLambda --> DDB
-        WorkerLambda --> S3
-        ClientLambda --> CW
-        MCPLambda --> CW
-        WorkerLambda --> CW
-    end
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
 
-    Core -- "HTTPS + Auth" --> APIGW
-    Agents -- "Streamable HTTP (/mcp)" --> APIGW
+### Container Architecture (C4 Level 2)
+
+```mermaid
+C4Container
+    title Container Architecture - Next - 一事
+
+    Person(owner, "Owner", "Plans daily work, tracks Pomodoros, monitors metrics, and runs evals")
+    System_Ext(mcp_clients, "External MCP Clients", "AI agents such as Claude and Orca")
+    System_Ext(llm_provider, "External LLM Provider", "LLM structured estimation and embedding API")
+
+    System_Boundary(yishi, "Next - 一事") {
+        Container(apple_clients, "iOS & macOS Clients", "SwiftUI, Shared Swift Package", "Offline-first task capture, quadrants, Next view, Pomodoro timer, local cache, and sync queue")
+        Container(api_gw, "API Gateway", "Amazon API Gateway HTTP API", "Authenticated HTTPS ingress routing client API and Streamable HTTP /mcp traffic")
+        Container(core_api_mcp, "Core API & MCP Lambda", "AWS Lambda / Python", "Client REST API and Streamable HTTP /mcp handlers sharing one Python domain service layer")
+        ContainerDb(dynamodb, "Operational Store", "Amazon DynamoDB + Streams / EventBridge", "Zero-idle-cost tables and change-event streams for tasks, sessions, estimates, and queues")
+        Container(ai_worker, "Async AI Estimator & Archival Lambda", "AWS Lambda / Python", "In-memory embedding retrieval, structured LLM P50/P80 estimation, and immutable S3 archival")
+        ContainerDb(s3_archive, "Eval & Embedding Archive", "Amazon S3", "Immutable date-partitioned EstimateEvent/session snapshots and lightweight personal task embeddings")
+        Container(cloudwatch, "Monitoring & Alarms", "Amazon CloudWatch (JSON Logs / EMF)", "Dashboards and alarms for API/MCP SLOs, AI spend, override rate, and estimation drift")
+        Container(eval_harness, "Offline Eval Harness", "Python CLI (evals/)", "Point-in-time replay benchmarks (Baseline v0 vs. AI v1) for MAE/MAPE, P80 coverage, urgency P/R, latency, and cost")
+    }
+
+    Rel(owner, apple_clients, "Captures tasks, runs Pomodoros, views Next and queues", "iOS / macOS UI")
+    Rel(owner, mcp_clients, "Delegates planning and task workflows")
+    Rel(owner, cloudwatch, "Monitors SLOs, AI cost, and drift alarms", "AWS Console")
+    Rel(owner, eval_harness, "Runs replay benchmarks and compares estimators", "CLI")
+
+    Rel(apple_clients, api_gw, "Syncs tasks, sessions, and queues", "HTTPS / JSON")
+    Rel(mcp_clients, api_gw, "Invokes MCP tools", "Streamable HTTP /mcp")
+    Rel(api_gw, core_api_mcp, "Authenticates and routes requests", "Lambda Proxy")
+    Rel(core_api_mcp, dynamodb, "Reads and writes domain entities", "DynamoDB API")
+    Rel(dynamodb, ai_worker, "Triggers async estimation, embeddings, and archival", "Streams / EventBridge")
+    Rel(ai_worker, dynamodb, "Writes EstimateEvents and updates task estimates", "DynamoDB API")
+    Rel(ai_worker, s3_archive, "Reads/writes personal embeddings and archives snapshots", "S3 API")
+    Rel(ai_worker, llm_provider, "Requests structured P50/P80 estimates and embeddings", "HTTPS / JSON")
+    Rel(core_api_mcp, cloudwatch, "Emits structured logs, audit events, and EMF metrics", "CloudWatch Logs / EMF")
+    Rel(ai_worker, cloudwatch, "Emits estimation latency, cost, and realized quality metrics", "CloudWatch Logs / EMF")
+    Rel(eval_harness, s3_archive, "Reads immutable point-in-time replay datasets", "S3 API")
+    Rel(eval_harness, llm_provider, "Replays candidate prompts, models, and embeddings", "HTTPS / JSON")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### Component Responsibilities
@@ -149,9 +167,8 @@ Using `P80` (when available and not overridden by `user_override_minutes`) as th
 
 - **Amazon API Gateway (HTTP API)**: low-cost, low-latency HTTPS ingress with scoped authentication for Apple clients and MCP clients.
 - **AWS Lambda (Python)**:
-  - **Client API Lambda**: handles task CRUD, Pomodoro lifecycle, queue management, and delta sync endpoints.
-  - **Streamable HTTP MCP Lambda (`/mcp`)**: exposes Model Context Protocol tools over the exact same Python domain service layer as the client API, ensuring shared validation, authz, idempotency, and telemetry.
-  - **Async Worker Lambdas**: process DynamoDB Streams / EventBridge events for AI duration estimation, embedding updates, and S3 archival without adding latency to interactive writes.
+  - **Core API & MCP Lambda**: hosts both the client REST API (task CRUD, Pomodoro lifecycle, queue management, delta sync) and the Streamable HTTP MCP endpoint (`/mcp`) over one shared Python domain service layer (deployable as a single Lambda or route-split Lambdas from the same codebase) so validation, authz, idempotency, and telemetry never diverge.
+  - **Async AI Estimator & Archival Lambda**: processes DynamoDB Streams / EventBridge events for AI duration estimation, personal embedding updates, and immutable S3 archival without adding latency to interactive writes.
 
 ### Storage & Event-Driven Flow
 
