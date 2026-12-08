@@ -91,10 +91,18 @@ public struct PlanningRadarView: View {
     private func radarPlot(in size: CGSize) -> some View {
         let width = max(1, size.width)
         let height = max(1, size.height)
-        let padX = width * 0.085
-        let padY = height * 0.11
-        let guardX = width * PlanningEngine.guardLineX(for: axisDirection)
-        let midY = height * PlanningEngine.importanceAxisY
+        let padX = width * PlanningEngine.radarHorizontalPaddingRatio
+        let padY = height * PlanningEngine.radarVerticalPaddingRatio
+        let guardX = PlanningEngine.projectedX(
+            for: PlanningEngine.guardLineX(for: axisDirection),
+            width: width,
+            paddingX: padX
+        )
+        let midY = PlanningEngine.projectedY(
+            for: PlanningEngine.importanceAxisY,
+            height: height,
+            paddingY: padY
+        )
 
         return ZStack(alignment: .topLeading) {
             Color.clear
@@ -123,7 +131,11 @@ public struct PlanningRadarView: View {
 
             if let draggingID = draggingTaskID,
                let dragged = evaluations.first(where: { $0.id == draggingID }) {
-                let lockedX = padX + dragged.radarX * (width - padX * 2)
+                let lockedX = PlanningEngine.projectedX(
+                    for: dragged.radarX,
+                    width: width,
+                    paddingX: padX
+                )
                 VerticalLineShape()
                     .stroke(
                         YishiPalette.focus.opacity(0.6),
@@ -193,8 +205,8 @@ public struct PlanningRadarView: View {
             : evaluation.task.importanceScore
         let effectiveY = 1.0 - effectiveImportance
 
-        let cx = padX + evaluation.radarX * (size.width - padX * 2)
-        let cy = padY + effectiveY * (size.height - padY * 2)
+        let cx = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
+        let cy = PlanningEngine.projectedY(for: effectiveY, height: size.height, paddingY: padY)
 
         let isNext = evaluation.id == nextTaskID
         let isSelected = evaluation.id == selectedTaskID || isDraggingThis
@@ -290,8 +302,8 @@ public struct PlanningRadarView: View {
             isUrgent: evaluation.isUrgent
         )
 
-        let cx = padX + evaluation.radarX * (size.width - padX * 2)
-        let cy = padY + effectiveY * (size.height - padY * 2)
+        let cx = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
+        let cy = PlanningEngine.projectedY(for: effectiveY, height: size.height, paddingY: padY)
         let placeBelow = cy < size.height * 0.36
         let clampedX = min(max(cx, 114), max(114, size.width - 114))
         let targetY = placeBelow ? min(size.height - 26, cy + 34) : max(26, cy - 34)

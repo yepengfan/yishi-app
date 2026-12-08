@@ -141,8 +141,10 @@ Instead of asking the user to manually tag urgency and maintain it as deadlines 
 active_estimate        = user_override_minutes ?? baseline_p80 ?? planned_or_default_50m
 active_estimate_source = user_override | historical_baseline (>= 3 completed tasks) | default_prior
 remaining_hours        = max(0, active_estimate - actual_minutes_spent) / 60
+knee_focus_hours       = min(4 * 0.65, daily_focus_capacity_hours * 0.5)
 available_focus_hours  = hours_to_deadline <= 0  ? 0
-                       : hours_to_deadline <= 12 ? hours_to_deadline * 0.65
+                       : hours_to_deadline <= 4  ? hours_to_deadline * (knee_focus_hours / 4)
+                       : hours_to_deadline <= 24 ? knee_focus_hours + ((hours_to_deadline - 4) / 20) * (daily_focus_capacity_hours - knee_focus_hours)
                                                  : (hours_to_deadline / 24) * daily_focus_capacity_hours (default 4.0h)
 slack_hours            = available_focus_hours - remaining_hours
 runway_ratio           = available_focus_hours / max(remaining_hours, 0.25)

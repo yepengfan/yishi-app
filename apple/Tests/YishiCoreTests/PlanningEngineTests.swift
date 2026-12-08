@@ -290,4 +290,77 @@ struct PlanningEngineTests {
         #expect(quadrants == Set(EisenhowerQuadrant.allCases))
         #expect(ranked.first?.quadrant == .q1)
     }
+
+    @Test("Available focus hours and urgency are continuous and monotonic as now approaches deadline")
+    func availableFocusHoursAndUrgencyMonotonicity() {
+        let deadline = referenceDate.addingTimeInterval(36 * 3600)
+        let task = TaskItem(
+            id: UUID(uuidString: "30000000-0000-0000-0000-000000000001") ?? UUID(),
+            title: "Monotonicity check",
+            importanceScore: 0.80,
+            deadline: deadline,
+            userOverrideMinutes: 120,
+            createdAt: referenceDate
+        )
+
+        var previousAvailable: Double = .infinity
+        var previousUrgency: Double = -.infinity
+
+        // Step hour-by-hour across 36h -> 1h (including 24h, 13h, 12h, 11h, and 4h boundaries)
+        for hoursRemaining in stride(from: 36.0, through: 1.0, by: -1.0) {
+            let now = deadline.addingTimeInterval(-hoursRemaining * 3600)
+            let eval = PlanningEngine.evaluateSingle(
+                task: task,
+                allTasks: [task],
+                sessions: [],
+                now: now
+            )
+            let available = eval.availableFocusHours ?? -1
+            #expect(available <= previousAvailable + 0.000_001)
+            #expect(eval.urgencyScore >= previousUrgency - 0.000_001)
+            previousAvailable = available
+            previousUrgency = eval.urgencyScore
+        }
+    }
+
+    @Test("Projected guard line always separates guard-rail dots from calm dots in plot coordinates")
+    func projectedGuardLineSeparatesGuardRailAndCalmDots() {
+        let width = 320.0
+        let height = 172.0
+        let padX = width * PlanningEngine.radarHorizontalPaddingRatio
+        let padY = height * PlanningEngine.radarVerticalPaddingRatio
+
+        let lowestPressureGuardUrgency = 0.65
+        let tightestCalmUrgency = 0.58
+
+        for direction in [RadarXAxisDirection.slackRightward, .urgencyRightward] {
+            let guardNormalized = PlanningEngine.guardLineX(for: direction)
+            let guardRailNormalized = PlanningEngine.mapUrgencyToRadarX(
+                lowestPressureGuardUrgency,
+                direction: direction
+            )
+            let calmNormalized = PlanningEngine.mapUrgencyToRadarX(
+                tightestCalmUrgency,
+                direction: direction
+            )
+
+            let guardX = PlanningEngine.projectedX(for: guardNormalized, width: width, paddingX: padX)
+            let guardRailX = PlanningEngine.projectedX(for: guardRailNormalized, width: width, paddingX: padX)
+            let calmX = PlanningEngine.projectedX(for: calmNormalized, width: width, paddingX: padX)
+            let midY = PlanningEngine.projectedY(
+                for: PlanningEngine.importanceAxisY,
+                height: height,
+                paddingY: padY
+            )
+
+            #expect(abs(midY - height * 0.5) < 0.000_001)
+            if direction == .slackRightward {
+                #expect(guardRailX < guardX)
+                #expect(calmX > guardX)
+            } else {
+                #expect(guardRailX > guardX)
+                #expect(calmX < guardX)
+            }
+        }
+    }
 }

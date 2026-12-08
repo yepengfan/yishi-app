@@ -203,7 +203,7 @@ public enum FocusSeedData {
                 title: "续费域名与检查 SSL 自动续期",
                 estimatedPomodoros: 1,
                 importanceScore: 0.17,
-                deadline: now.addingTimeInterval(13 * 3600),
+                deadline: now.addingTimeInterval(4.5 * 3600),
                 userOverrideMinutes: 20,
                 isCompleted: false,
                 createdAt: now.addingTimeInterval(-2.5 * 3600)

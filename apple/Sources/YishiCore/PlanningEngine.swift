@@ -84,6 +84,8 @@ public enum PlanningEngine {
     public static let urgencyGuardThreshold: Double = 0.63
     public static let importanceAxisY: Double = 0.50
     public static let defaultXAxisDirection: RadarXAxisDirection = .slackRightward
+    public static let radarHorizontalPaddingRatio: Double = 0.085
+    public static let radarVerticalPaddingRatio: Double = 0.11
 
     /// Single isolated helper mapping normalized urgency (`0 = calm`, `1 = overdue`) to radar X (`0...1`).
     public static func mapUrgencyToRadarX(
@@ -104,6 +106,42 @@ public enum PlanningEngine {
         for direction: RadarXAxisDirection = defaultXAxisDirection
     ) -> Double {
         mapUrgencyToRadarX(urgencyGuardThreshold, direction: direction)
+    }
+
+    /// Projects a normalized X coordinate (`0...1`) into padded radar plot coordinates.
+    public static func projectedX(
+        for normalizedX: Double,
+        width: Double,
+        paddingX: Double
+    ) -> Double {
+        paddingX + normalizedX * max(0.0, width - paddingX * 2.0)
+    }
+
+    /// Projects a normalized Y coordinate (`0...1`) into padded radar plot coordinates.
+    public static func projectedY(
+        for normalizedY: Double,
+        height: Double,
+        paddingY: Double
+    ) -> Double {
+        paddingY + normalizedY * max(0.0, height - paddingY * 2.0)
+    }
+
+    /// Continuous, strictly non-decreasing conversion from calendar hours remaining to realistic focus hours.
+    public static func availableFocusHours(
+        hoursUntilDeadline: Double,
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
+    ) -> Double {
+        let capacity = max(0.5, dailyFocusCapacityHours)
+        guard hoursUntilDeadline > 0 else { return 0.0 }
+        let kneeHours = 4.0
+        let kneeFocusHours = min(kneeHours * 0.65, capacity * 0.5)
+        if hoursUntilDeadline <= kneeHours {
+            return hoursUntilDeadline * (kneeFocusHours / kneeHours)
+        }
+        if hoursUntilDeadline <= 24.0 {
+            return kneeFocusHours + ((hoursUntilDeadline - kneeHours) / (24.0 - kneeHours)) * (capacity - kneeFocusHours)
+        }
+        return (hoursUntilDeadline / 24.0) * capacity
     }
 
     /// Evaluates and ranks all active (incomplete) tasks deterministically at `now`.
@@ -226,14 +264,10 @@ public enum PlanningEngine {
         let hoursUntil = timeUntilSeconds / 3600.0
         let remainingHours = max(0.0, remainingMinutes / 60.0)
 
-        let availableHours: Double
-        if hoursUntil <= 0 {
-            availableHours = 0.0
-        } else if hoursUntil <= 12.0 {
-            availableHours = hoursUntil * 0.65
-        } else {
-            availableHours = (hoursUntil / 24.0) * dailyFocusCapacityHours
-        }
+        let availableHours = availableFocusHours(
+            hoursUntilDeadline: hoursUntil,
+            dailyFocusCapacityHours: dailyFocusCapacityHours
+        )
 
         let slackHours = availableHours - remainingHours
         let runwayRatio = availableHours / max(remainingHours, 0.25)
