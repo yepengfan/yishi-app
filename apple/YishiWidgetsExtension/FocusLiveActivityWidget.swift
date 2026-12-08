@@ -11,27 +11,28 @@ struct FocusLiveActivityWidget: Widget {
             let snapshot = context.attributes.makeSnapshot(state: context.state)
             FocusLiveActivityLockScreenView(snapshot: snapshot, isStale: context.isStale)
                 .widgetURL(FocusLiveActivitySnapshot.deepLinkURL)
+                .activityBackgroundTint(.clear)
         } dynamicIsland: { context in
             let snapshot = context.attributes.makeSnapshot(state: context.state)
             let isStale = context.isStale
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FocusDynamicIslandExpandedHeaderView(snapshot: snapshot, isStale: isStale)
+                    FocusLiveProgressRing(snapshot: snapshot, isStale: isStale, size: 34)
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     FocusLiveTimerText(
                         snapshot: snapshot,
                         isStale: isStale,
-                        font: .title3.weight(.semibold),
+                        font: .system(size: 26, weight: .light),
                         isCompact: false
                     )
-                    .frame(maxWidth: 80, alignment: .trailing)
+                    .frame(maxWidth: 92, alignment: .trailing)
                     .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    FocusLiveProgressBar(snapshot: snapshot, isStale: isStale)
+                    FocusDynamicIslandExpandedHeaderView(snapshot: snapshot, isStale: isStale)
                         .padding(.horizontal, 4)
                         .padding(.top, 4)
                 }
