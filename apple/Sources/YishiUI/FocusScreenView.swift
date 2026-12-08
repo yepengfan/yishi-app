@@ -25,8 +25,8 @@ public struct FocusScreenView: View {
                 }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet { title, estimate in
-                engine.addTask(title: title, estimatedPomodoros: estimate, select: true)
+            NewTaskSheet(engine: engine) { createdID in
+                engine.selectTask(createdID)
             }
         }
     }

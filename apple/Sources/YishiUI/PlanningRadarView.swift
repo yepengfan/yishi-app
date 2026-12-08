@@ -1,0 +1,388 @@
+import SwiftUI
+import YishiCore
+
+/// Pure Apple-native 2D label-free quadrant slack radar with tap-to-inspect and vertical-only importance drag.
+public struct PlanningRadarView: View {
+    private let evaluations: [PlannedTaskEvaluation]
+    private let selectedTaskID: UUID?
+    private let now: Date
+    private let axisDirection: RadarXAxisDirection
+    private let isCompact: Bool
+    private let onSelectTask: (UUID) -> Void
+    private let onClearSelection: () -> Void
+    private let onCommitImportance: (UUID, Double) -> Void
+
+    @State private var draggingTaskID: UUID?
+    @State private var draggingImportance: Double?
+
+    public init(
+        evaluations: [PlannedTaskEvaluation],
+        selectedTaskID: UUID?,
+        now: Date,
+        axisDirection: RadarXAxisDirection = PlanningEngine.defaultXAxisDirection,
+        isCompact: Bool = true,
+        onSelectTask: @escaping (UUID) -> Void,
+        onClearSelection: @escaping () -> Void,
+        onCommitImportance: @escaping (UUID, Double) -> Void
+    ) {
+        self.evaluations = evaluations
+        self.selectedTaskID = selectedTaskID
+        self.now = now
+        self.axisDirection = axisDirection
+        self.isCompact = isCompact
+        self.onSelectTask = onSelectTask
+        self.onClearSelection = onClearSelection
+        self.onCommitImportance = onCommitImportance
+    }
+
+    private var nextTaskID: UUID? {
+        evaluations.first?.id
+    }
+
+    private var activeCalloutEvaluation: PlannedTaskEvaluation? {
+        let targetID = draggingTaskID ?? selectedTaskID
+        guard let targetID else { return nil }
+        return evaluations.first(where: { $0.id == targetID })
+    }
+
+    public var body: some View {
+        VStack(spacing: isCompact ? 6 : 8) {
+            if !isCompact {
+                desktopSummaryHeader
+            }
+
+            GeometryReader { proxy in
+                radarPlot(in: proxy.size)
+            }
+            .frame(minHeight: isCompact ? 168 : 260, maxHeight: isCompact ? 176 : .infinity)
+
+            radarFooter
+        }
+        .padding(isCompact ? 11 : 16)
+        .background(
+            RoundedRectangle(cornerRadius: isCompact ? 22 : 18, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: isCompact ? 22 : 18, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+    }
+
+    private var desktopSummaryHeader: some View {
+        let q1Count = evaluations.filter { $0.quadrant == .q1 }.count
+        let q2Count = evaluations.filter { $0.quadrant == .q2 }.count
+        let summaryText = q1Count > 0
+            ? "Q2 从容 \(q2Count) 项 · \(q1Count) 项逼近红线"
+            : "全局稳态 · \(q2Count) 项稳在 Q2 从容区"
+
+        return HStack {
+            Text(summaryText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            Spacer()
+            Text("X 轴由松弛度锁死")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private func radarPlot(in size: CGSize) -> some View {
+        let width = max(1, size.width)
+        let height = max(1, size.height)
+        let padX = width * 0.085
+        let padY = height * 0.11
+        let guardX = width * PlanningEngine.guardLineX(for: axisDirection)
+        let midY = height * PlanningEngine.importanceAxisY
+
+        return ZStack(alignment: .topLeading) {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    onClearSelection()
+                }
+                .accessibilityHidden(true)
+
+            quadrantTintZones(width: width, guardX: guardX, midY: midY)
+
+            Rectangle()
+                .fill(YishiPalette.radarAxis)
+                .frame(width: max(0, width - 4), height: 1)
+                .offset(x: 2, y: midY)
+                .allowsHitTesting(false)
+
+            VerticalLineShape()
+                .stroke(
+                    YishiPalette.radarAxis,
+                    style: StrokeStyle(lineWidth: 1, dash: [3.5, 3.5])
+                )
+                .frame(width: 1, height: max(0, height - 4))
+                .offset(x: guardX, y: 2)
+                .allowsHitTesting(false)
+
+            if let draggingID = draggingTaskID,
+               let dragged = evaluations.first(where: { $0.id == draggingID }) {
+                let lockedX = padX + dragged.radarX * (width - padX * 2)
+                VerticalLineShape()
+                    .stroke(
+                        YishiPalette.focus.opacity(0.6),
+                        style: StrokeStyle(lineWidth: 1.3, dash: [3, 3])
+                    )
+                    .frame(width: 1.3, height: max(0, height - 12))
+                    .offset(x: lockedX, y: 6)
+                    .allowsHitTesting(false)
+            }
+
+            ForEach(evaluations) { evaluation in
+                dotView(
+                    evaluation: evaluation,
+                    size: size,
+                    padX: padX,
+                    padY: padY
+                )
+            }
+
+            if let calloutEval = activeCalloutEvaluation {
+                calloutView(
+                    evaluation: calloutEval,
+                    size: size,
+                    padX: padX,
+                    padY: padY
+                )
+            }
+        }
+        .coordinateSpace(name: "yishiRadarPlot")
+    }
+
+    @ViewBuilder
+    private func quadrantTintZones(width: CGFloat, guardX: CGFloat, midY: CGFloat) -> some View {
+        let leftWidth = max(0, guardX - 3)
+        let rightWidth = max(0, width - guardX - 3)
+        let topHeight = max(0, midY - 3)
+
+        let leftTint = axisDirection == .urgencyRightward
+            ? YishiPalette.calmZoneTint
+            : YishiPalette.guardZoneTint
+        let rightTint = axisDirection == .urgencyRightward
+            ? YishiPalette.guardZoneTint
+            : YishiPalette.calmZoneTint
+
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(leftTint)
+            .frame(width: leftWidth, height: topHeight)
+            .offset(x: 2, y: 2)
+            .allowsHitTesting(false)
+
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(rightTint)
+            .frame(width: rightWidth, height: topHeight)
+            .offset(x: guardX + 1, y: 2)
+            .allowsHitTesting(false)
+    }
+
+    private func dotView(
+        evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padX: CGFloat,
+        padY: CGFloat
+    ) -> some View {
+        let isDraggingThis = draggingTaskID == evaluation.id
+        let effectiveImportance = isDraggingThis
+            ? (draggingImportance ?? evaluation.task.importanceScore)
+            : evaluation.task.importanceScore
+        let effectiveY = 1.0 - effectiveImportance
+
+        let cx = padX + evaluation.radarX * (size.width - padX * 2)
+        let cy = padY + effectiveY * (size.height - padY * 2)
+
+        let isNext = evaluation.id == nextTaskID
+        let isSelected = evaluation.id == selectedTaskID || isDraggingThis
+        let isHighEffort = evaluation.estimate.activeEstimateMinutes >= 100
+        let baseRadius: CGFloat = isCompact
+            ? (isHighEffort ? 5.8 : 4.7)
+            : (isHighEffort ? 7.4 : 5.8)
+        let displayRadius = (isNext || isSelected) ? baseRadius + 1.1 : baseRadius
+
+        let isEffectiveImportant = effectiveImportance >= TaskItem.importanceThreshold
+        let dotFill: Color = isNext
+            ? YishiPalette.focus
+            : (isEffectiveImportant ? YishiPalette.overrun : Color.secondary.opacity(0.45))
+
+        return ZStack {
+            if isNext {
+                Circle()
+                    .fill(YishiPalette.focus.opacity(0.18))
+                    .frame(width: (baseRadius + 6) * 2, height: (baseRadius + 6) * 2)
+            }
+
+            if isSelected {
+                Circle()
+                    .stroke(
+                        isNext ? YishiPalette.focus : YishiPalette.overrun,
+                        lineWidth: 1.8
+                    )
+                    .frame(width: (baseRadius + 5.5) * 2, height: (baseRadius + 5.5) * 2)
+            }
+
+            Circle()
+                .fill(dotFill)
+                .frame(width: displayRadius * 2, height: displayRadius * 2)
+        }
+        .frame(width: 34, height: 34)
+        .contentShape(Circle())
+        .position(x: cx, y: cy)
+        .gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("雷达点：\(evaluation.task.title)")
+        .accessibilityValue(
+            "\(evaluation.quadrant.rawValue), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))"
+        )
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default) {
+            onSelectTask(evaluation.id)
+        }
+    }
+
+    private func dotDragGesture(
+        for evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padY: CGFloat
+    ) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("yishiRadarPlot"))
+            .onChanged { value in
+                let dx = abs(value.translation.width)
+                let dy = abs(value.translation.height)
+                if draggingTaskID == nil && dy > 6 && dy >= dx * 0.7 {
+                    draggingTaskID = evaluation.id
+                }
+                guard draggingTaskID == evaluation.id else { return }
+                let usableHeight = max(1, size.height - padY * 2)
+                let normalizedY = min(0.93, max(0.07, (value.location.y - padY) / usableHeight))
+                draggingImportance = TaskItem.clampedImportance(1.0 - normalizedY)
+            }
+            .onEnded { _ in
+                if draggingTaskID == evaluation.id, let updated = draggingImportance {
+                    draggingTaskID = nil
+                    draggingImportance = nil
+                    onCommitImportance(evaluation.id, updated)
+                } else {
+                    draggingTaskID = nil
+                    draggingImportance = nil
+                    onSelectTask(evaluation.id)
+                }
+            }
+    }
+
+    private func calloutView(
+        evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padX: CGFloat,
+        padY: CGFloat
+    ) -> some View {
+        let isDraggingThis = draggingTaskID == evaluation.id
+        let effectiveImportance = isDraggingThis
+            ? (draggingImportance ?? evaluation.task.importanceScore)
+            : evaluation.task.importanceScore
+        let effectiveY = 1.0 - effectiveImportance
+        let previewQuadrant = quadrantFor(
+            isImportant: effectiveImportance >= TaskItem.importanceThreshold,
+            isUrgent: evaluation.isUrgent
+        )
+
+        let cx = padX + evaluation.radarX * (size.width - padX * 2)
+        let cy = padY + effectiveY * (size.height - padY * 2)
+        let placeBelow = cy < size.height * 0.36
+        let clampedX = min(max(cx, 114), max(114, size.width - 114))
+        let targetY = placeBelow ? min(size.height - 26, cy + 34) : max(26, cy - 34)
+
+        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
+        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
+
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(evaluation.task.title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text("\(previewQuadrant.rawValue) · \(durText) · \(ddlText)")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: 224, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .shadow(color: Color.primary.opacity(0.08), radius: 8, y: 4)
+        .position(x: clampedX, y: targetY)
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
+
+    private var radarFooter: some View {
+        let leftCue: String
+        let rightCue: String
+        let leftIsUrgent: Bool
+
+        if axisDirection == .urgencyRightward {
+            leftCue = isCompact ? "Q2 从容" : "← 余量充裕（Q2）"
+            rightCue = isCompact ? "红线" : "逼近红线（Q1）→"
+            leftIsUrgent = false
+        } else {
+            leftCue = isCompact ? "红线" : "← 逼近红线（Q1）"
+            rightCue = isCompact ? "Q2 从容" : "余量充裕（Q2）→"
+            leftIsUrgent = true
+        }
+
+        return HStack(spacing: 6) {
+            Text(leftCue)
+                .foregroundStyle(leftIsUrgent ? YishiPalette.focus : Color.secondary)
+            Spacer(minLength: 4)
+            Text(footerCenterHint)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: 4)
+            Text(rightCue)
+                .foregroundStyle(leftIsUrgent ? Color.secondary : YishiPalette.focus)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 4)
+    }
+
+    private var footerCenterHint: String {
+        guard let draggingID = draggingTaskID,
+              let score = draggingImportance,
+              let eval = evaluations.first(where: { $0.id == draggingID }) else {
+            return "轻点跳列表 · 上下拖改重要度"
+        }
+        let tier = PlanningFormatting.importanceTierLabel(for: score)
+        let targetQ = quadrantFor(
+            isImportant: score >= TaskItem.importanceThreshold,
+            isUrgent: eval.isUrgent
+        )
+        return "松手设为：\(tier)（\(targetQ.rawValue) · X 轴锁死）"
+    }
+
+    private func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {
+        switch (isImportant, isUrgent) {
+        case (true, true): .q1
+        case (true, false): .q2
+        case (false, true): .q3
+        case (false, false): .q4
+        }
+    }
+}
+
+private struct VerticalLineShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
+    }
+}

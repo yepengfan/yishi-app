@@ -112,15 +112,21 @@ class CheckArchitectureTests(unittest.TestCase):
                 "apple/Sources/YishiCore/Bad.swift",
                 f"// comment {check_architecture.EM_DASH} bad\n",
             )
+            bad_feature = self._write(
+                root,
+                "specs/features/bad.feature",
+                f"Feature: Bad {check_architecture.EM_DASH} feature\n",
+            )
             ignored_txt = self._write(root, "notes.txt", f"ignored {check_architecture.EM_DASH}\n")
 
             violations = check_architecture.check_em_dashes(
                 root,
-                files=[good_md, bad_md, bad_swift, ignored_txt],
+                files=[good_md, bad_md, bad_swift, bad_feature, ignored_txt],
             )
-            self.assertEqual(len(violations), 2)
+            self.assertEqual(len(violations), 3)
             self.assertTrue(any("docs/bad.md:1" in v for v in violations))
             self.assertTrue(any("Bad.swift:1" in v for v in violations))
+            self.assertTrue(any("specs/features/bad.feature:1" in v for v in violations))
 
     def test_yishi_core_rejects_activitykit_and_widgetkit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

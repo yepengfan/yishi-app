@@ -12,7 +12,7 @@ struct YishiMacApp: App {
             YishiRootView(engine: engine)
         }
         .windowToolbarStyle(.unified)
-        .defaultSize(width: 460, height: 640)
+        .defaultSize(width: 840, height: 640)
 
         MenuBarExtra {
             YishiMenuBarControlsView(engine: engine)

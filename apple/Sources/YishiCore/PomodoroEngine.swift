@@ -5,12 +5,13 @@ import Observation
 @MainActor
 @Observable
 public final class PomodoroEngine {
-    public private(set) var tasks: [TaskItem]
-    public private(set) var sessions: [FocusSession]
-    public private(set) var selectedTaskID: UUID?
+    public internal(set) var tasks: [TaskItem]
+    public internal(set) var sessions: [FocusSession]
+    public internal(set) var selectedTaskID: UUID?
+    public internal(set) var inspectedTaskID: UUID?
     public private(set) var selectedPreset: FocusPreset
     public private(set) var phase: PomodoroPhase
-    public private(set) var activeSession: ActiveSessionContext?
+    public internal(set) var activeSession: ActiveSessionContext?
     public private(set) var breakContext: BreakContext?
     public private(set) var lastPersistenceError: String?
 
@@ -57,6 +58,7 @@ public final class PomodoroEngine {
 
         self.tasks = snapshot.tasks
         self.sessions = snapshot.sessions
+        self.inspectedTaskID = nil
         self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
@@ -256,7 +258,12 @@ public final class PomodoroEngine {
             nextID += 1
         }
 
-        let estimated = task.estimatedPomodoros ?? 0
+        let estimated: Int
+        if let overrideMinutes = task.userOverrideMinutes {
+            estimated = max(1, Int((Double(overrideMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded()))
+        } else {
+            estimated = task.estimatedPomodoros ?? 0
+        }
         let accounted = completed + (isFocusingTask ? 1 : 0)
         let remaining = max(0, estimated - accounted)
         for _ in 0..<remaining {
@@ -290,32 +297,20 @@ public final class PomodoroEngine {
         persist()
     }
 
-    @discardableResult
-    public func addTask(title: String, estimatedPomodoros: Int? = nil, select: Bool = true) -> TaskItem? {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        let task = TaskItem(
-            title: trimmed,
-            estimatedPomodoros: estimatedPomodoros,
-            isCompleted: false,
-            createdAt: clock.now()
-        )
-        tasks.insert(task, at: 0)
-        if select || selectedTaskID == nil {
-            selectTask(task.id)
-        } else {
-            persist()
-        }
-        return task
-    }
-
     public func toggleTaskCompletion(_ taskID: UUID) {
         guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
         tasks[index].isCompleted.toggle()
         tasks[index].completedAt = tasks[index].isCompleted ? clock.now() : nil
 
-        if tasks[index].isCompleted && selectedTaskID == taskID && activeSession == nil {
-            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id ?? taskID
+        if tasks[index].isCompleted {
+            if inspectedTaskID == taskID {
+                inspectedTaskID = nil
+            }
+            if selectedTaskID == taskID && activeSession == nil {
+                selectedTaskID = nextTaskEvaluation()?.task.id
+                    ?? tasks.first(where: { !$0.isCompleted })?.id
+                    ?? taskID
+            }
         }
         persist()
     }
@@ -323,8 +318,13 @@ public final class PomodoroEngine {
     public func deleteTask(_ taskID: UUID) {
         guard activeSession?.taskID != taskID else { return }
         tasks.removeAll { $0.id == taskID }
+        if inspectedTaskID == taskID {
+            inspectedTaskID = nil
+        }
         if selectedTaskID == taskID {
-            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id ?? tasks.first?.id
+            selectedTaskID = nextTaskEvaluation()?.task.id
+                ?? tasks.first(where: { !$0.isCompleted })?.id
+                ?? tasks.first?.id
         }
         persist()
     }
@@ -458,7 +458,7 @@ public final class PomodoroEngine {
 
     // MARK: - Persistence
 
-    private func persist() {
+    func persist() {
         let snapshot = FocusStoreSnapshot(
             tasks: tasks,
             sessions: sessions,

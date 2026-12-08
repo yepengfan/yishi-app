@@ -133,39 +133,39 @@ Design notes:
   - `override_cleared`: requires only the common fields (`event_id`, `task_id`, `created_at`, `event_type`), with all optional payload fields `null`. An explicit "clear override" action sets `Task.user_override_minutes` to `null` and appends `override_cleared`. An explicit user-triggered AI re-estimation clears `Task.user_override_minutes` to `null` (appending `override_cleared` when an override was set) and enqueues the async estimation worker; while that async run is pending, `active_estimate` falls back deterministically to the existing model estimate (if present) or `default_minutes`, and switches to the new estimate once the worker writes the `estimate` event and updates `Task`.
 - **Offline sync safety**: Client writes carry an `idempotency_key` and optimistic concurrency `version` so retries from the mobile/desktop sync queue are safe and conflicts are explicit.
 
-### Urgency-Axis Slack Logic
+### Urgency-Axis Slack Logic & Local Baseline (`baseline_v0`)
 
-Instead of asking the user to manually tag urgency and maintain it as deadlines approach, urgency is derived continuously from slack:
+Instead of asking the user to manually tag urgency and maintain it as deadlines approach, urgency is derived continuously from available focus runway vs remaining estimated effort:
 
 ```text
-active_estimate        = user_override_minutes ?? estimated_minutes_p80 ?? estimated_minutes_p50 ?? default_minutes
-active_estimate_source = user_override_minutes != null
-                         ? "user_override"
-                         : ((estimated_minutes_p80 != null || estimated_minutes_p50 != null)
-                            ? model_estimate_source
-                            : "default")
-remaining_minutes      = max(0, active_estimate - actual_minutes_spent)
-time_to_deadline       = deadline_at - now
-slack_minutes          = time_to_deadline - remaining_minutes
+active_estimate        = user_override_minutes ?? baseline_p80 ?? planned_or_default_50m
+active_estimate_source = user_override | historical_baseline (>= 3 completed tasks) | default_prior
+remaining_hours        = max(0, active_estimate - actual_minutes_spent) / 60
+available_focus_hours  = hours_to_deadline <= 0  ? 0
+                       : hours_to_deadline <= 12 ? hours_to_deadline * 0.65
+                                                 : (hours_to_deadline / 24) * daily_focus_capacity_hours (default 4.0h)
+slack_hours            = available_focus_hours - remaining_hours
+runway_ratio           = available_focus_hours / max(remaining_hours, 0.25)
 ```
 
-Classification rules (starting rule-based in Phase 1, with AI refining `estimated_minutes_p50` / `estimated_minutes_p80` in Phase 4):
+Classification rules (implemented deterministically in `YishiCore.PlanningEngine` and `YishiCore.DurationEstimator`, with AI refining `P50` / `P80` in Phase 4):
 
-- **No deadline**: defaults to `not_urgent`. Items can still surface into the focus view through explicit `high` importance or an active `BudgetQueue` with remaining period budget.
-- **`slack_minutes <= 0` (critical / overdue)**: classified as `urgent` (critical tier); signals the task must start immediately or be re-scoped/rescheduled.
-- **`0 < slack_minutes <= urgent_slack_threshold`**: classified as `urgent`. The threshold is configurable (for example, a rolling window such as 24-48 hours of calendar or working-hour slack).
-- **`slack_minutes > urgent_slack_threshold`**: classified as `not_urgent`.
+- **No deadline (`noDeadline`)**: classified as `not_urgent` and placed calmly on the left of the guard threshold.
+- **Overdue (`deadline <= now`, `overdue`)**: classified as `urgent` at the extreme edge beyond the guard threshold.
+- **Guard rail (`runway_ratio <= 2.0` or `slack_hours <= 2.0`, `guardRail`)**: classified as `urgent`; crosses the dashed anti-slip guard line (`0.63` normalized urgency) so high-effort tasks surface before deadlines are missed.
+- **Calm (`runway_ratio > 2.0` and `slack_hours > 2.0`, `calm`)**: classified as `not_urgent`, drifting smoothly toward the guard line as runway tightens.
 
-Using `P80` (when available and not overridden by `user_override_minutes`) as the default planning estimate biases urgency toward protecting deadlines against optimistic underestimation, while still displaying `P50` as expected effort.
+Using `P80` (when >= 3 completed historical tasks exist and `user_override_minutes` is unset) as the planning estimate protects deadlines against optimistic underestimation while letting user overrides take immediate precedence.
 
-### Quadrants & Single-Focus "Next" View
+### Quadrants, Vertical Importance Drag & Anti-Slip "Next" Ranking
 
-- **Eisenhower Quadrants**: plot explicit `importance` (`high` / `normal`) against derived `urgency` (`urgent` / `not_urgent`).
-- **"Next" View**: surfaces one primary candidate at a time using a deterministic tier order:
-  1. **Urgent + Important**: ordered by lowest `slack_minutes` (overdue/critical first).
-  2. **Urgent + Normal**: ordered by lowest `slack_minutes` (ensuring overdue or soon-due normal-importance tasks are surfaced rather than silently dropped).
-  3. **Important + Not Urgent & Active `BudgetQueue` Items**: important non-urgent tasks alongside top-priority queued items whose estimated effort fits the user's current available focus block and remaining period budget.
-  4. **Not Urgent + Normal**: surfaced only when higher tiers are empty (or selected manually from the quadrant view).
+- **2D Quadrant Radar**: plots explicit continuous `importanceScore` (`0.0...1.0`, `>= 0.5` = Important, `< 0.5` = Normal) on the Y-axis against App-derived slack urgency on the X-axis. Vertical drag updates `importanceScore` only while keeping the slack-derived X coordinate strictly immutable.
+- **Anti-Slip "Next" Ranking**: ranks active (incomplete) tasks deterministically so important work finishes calmly in Q2 before slipping into Q1:
+  1. **Q1 (Important + Urgent / Guard Rail / Overdue)**: overdue first, then smallest `slack_hours` / highest urgency, then higher importance.
+  2. **Q2 (Important + Calm)**: ordered by tighter slack and higher importance so important work progresses calmly before crossing the guard threshold.
+  3. **Q3 (Normal + Urgent)**: smallest `slack_hours` first so imminent chores are cleared cleanly.
+  4. **Q4 (Normal + Calm)**: higher importance and creation order tie-breaker.
+- Completed tasks exit the active radar and Next list immediately while preserving their recorded `FocusSession` durations as historical ground truth for `baseline_v0`.
 
 ## 4. AWS Serverless Design
 

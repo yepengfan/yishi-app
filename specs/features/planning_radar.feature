@@ -1,0 +1,71 @@
+Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
+
+  Scenario: Adding a task with title only places it calmly in Q2 using default prior
+    Given an empty planning workspace at reference time
+    When I add a task titled "Read DDIA Chapter 7" with title only
+    Then task "Read DDIA Chapter 7" should be in quadrant Q2
+    And task "Read DDIA Chapter 7" should have slack status noDeadline
+    And task "Read DDIA Chapter 7" should have estimate source defaultPrior of 50 minutes
+    And task "Read DDIA Chapter 7" should be on the calm side of the guard line
+
+  Scenario: Anti-slip urgency pulls a tight high-effort important task into Q1 as Next #1
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize DynamoDB table design" due in 18 hours with manual duration 120 minutes
+    And I add an important task "Polish Liquid Glass animation" due in 96 hours with manual duration 25 minutes
+    Then task "Finalize DynamoDB table design" should be in quadrant Q1
+    And task "Finalize DynamoDB table design" should have slack status guardRail
+    And task "Polish Liquid Glass animation" should be in quadrant Q2
+    And task "Polish Liquid Glass animation" should have slack status calm
+    And task "Finalize DynamoDB table design" should be ranked Next #1
+
+  Scenario: Manual duration override takes precedence over statistical baseline and recalculates quadrant
+    Given an empty planning workspace at reference time
+    And 3 completed historical tasks with recorded durations 25, 30, and 35 minutes
+    When I add an important task "Write offline eval harness" due in 24 hours
+    Then task "Write offline eval harness" should have estimate source historicalBaseline
+    And task "Write offline eval harness" should be in quadrant Q2
+    When I set manual duration override of 180 minutes on "Write offline eval harness"
+    Then task "Write offline eval harness" should have estimate source userOverride of 180 minutes
+    And task "Write offline eval harness" should be in quadrant Q1
+    And task "Write offline eval harness" should be on the urgent side of the guard line
+
+  Scenario: Vertical importance drag updates quadrant and re-ranks Next while locking radar X
+    Given an empty planning workspace at reference time
+    When I add an important task "Review CDK IAM policy" due in 120 hours with manual duration 50 minutes
+    And I add a normal task "Archive downloads folder" with no deadline
+    Then task "Archive downloads folder" should be in quadrant Q4
+    And I record the radar X position of "Archive downloads folder"
+    When I drag the importance of "Archive downloads folder" to 0.92
+    Then task "Archive downloads folder" should be in quadrant Q2
+    And the radar X position of "Archive downloads folder" should remain unchanged
+    And task "Archive downloads folder" should be ranked Next #1
+
+  Scenario: Selecting a radar dot and clearing selection manages bidirectional list linkage
+    Given an empty planning workspace at reference time
+    When I add an important task "Ship planning radar" due in 16 hours with manual duration 100 minutes
+    And I add a normal task "Renew domain SSL" with no deadline
+    Then no planning task should be inspected
+    When I select radar dot for "Renew domain SSL"
+    Then the inspected planning task should be "Renew domain SSL"
+    When I tap empty space on the radar
+    Then no planning task should be inspected
+    And task "Ship planning radar" should be ranked Next #1
+
+  Scenario: Completing a task removes it from active radar while preserving ground truth for baseline_v0
+    Given an empty planning workspace at reference time
+    And 2 completed historical tasks with recorded durations 40 and 50 minutes
+    When I add an important task "Benchmark SnapStart latency" due in 48 hours
+    And I launch focus on "Benchmark SnapStart latency"
+    And 60 minutes of focus elapse
+    And I log and complete the active focus task
+    Then task "Benchmark SnapStart latency" should not appear in the active ranked plan
+    When I add an important task "Draft Phase 4 replay dataset" with no deadline
+    Then task "Draft Phase 4 replay dataset" should have estimate source historicalBaseline
+    And task "Draft Phase 4 replay dataset" should have baseline sample count 3
+
+  Scenario: Launching focus from a planned task binds the active Pomodoro session to that task
+    Given an empty planning workspace at reference time
+    When I add an important task "Audit Live Activity transitions" due in 24 hours with manual duration 50 minutes
+    And I launch focus on "Audit Live Activity transitions"
+    Then the Pomodoro phase should be focusing
+    And the active focus session should be bound to "Audit Live Activity transitions"

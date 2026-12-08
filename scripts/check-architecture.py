@@ -10,8 +10,8 @@ Checks enforced:
    apple/Sources/YishiLiveActivity/, and apple/YishiWidgetsExtension/ must not
    use FileManager (direct file I/O) and must not hardcode colors outside
    YishiPalette.swift.
-3. Em dash ban: tracked .md, .swift, .yml, .yaml, and .py files must not contain
-   the Unicode em dash (U+2014).
+3. Em dash ban: tracked .md, .swift, .yml, .yaml, .py, and .feature files must
+   not contain the Unicode em dash (U+2014).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 EM_DASH = "\u2014"
-EM_DASH_EXTENSIONS = {".md", ".swift", ".yml", ".yaml", ".py"}
+EM_DASH_EXTENSIONS = {".md", ".swift", ".yml", ".yaml", ".py", ".feature"}
 
 FORBIDDEN_CORE_IMPORTS = (
     "SwiftUI",

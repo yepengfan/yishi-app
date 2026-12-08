@@ -11,9 +11,9 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .focus: "Focus"
-        case .tasks: "Tasks"
-        case .queue: "Queue"
+        case .focus: "专注"
+        case .tasks: "规划"
+        case .queue: "队列"
         }
     }
 
@@ -29,10 +29,11 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 /// Multiplatform root view adopting native iOS 26+ Liquid Glass TabView and macOS unified toolbar.
 public struct YishiRootView: View {
     @Bindable private var engine: PomodoroEngine
-    @State private var selectedTab: YishiTab = .focus
+    @State private var selectedTab: YishiTab
 
-    public init(engine: PomodoroEngine) {
+    public init(engine: PomodoroEngine, initialTab: YishiTab = .focus) {
         self.engine = engine
+        _selectedTab = State(initialValue: initialTab)
     }
 
     public var body: some View {
@@ -44,7 +45,7 @@ public struct YishiRootView: View {
 
             Tab(YishiTab.tasks.title, systemImage: YishiTab.tasks.systemImage, value: YishiTab.tasks) {
                 NavigationStack {
-                    TasksListView(engine: engine) {
+                    PlanningScreenView(engine: engine) {
                         selectedTab = .focus
                     }
                 }
@@ -57,11 +58,7 @@ public struct YishiRootView: View {
             }
         }
         .tint(YishiPalette.focus)
-        .onOpenURL { url in
-            if url.scheme == "yishi" && url.host == "focus" {
-                selectedTab = .focus
-            }
-        }
+        .onOpenURL(perform: handleDeepLink)
         #else
         Group {
             switch selectedTab {
@@ -69,7 +66,7 @@ public struct YishiRootView: View {
                 FocusScreenView(engine: engine)
             case .tasks:
                 NavigationStack {
-                    TasksListView(engine: engine) {
+                    PlanningScreenView(engine: engine) {
                         selectedTab = .focus
                     }
                 }
@@ -79,22 +76,36 @@ public struct YishiRootView: View {
                 }
             }
         }
-        .frame(minWidth: 420, idealWidth: 460, minHeight: 580, idealHeight: 620)
+        .frame(minWidth: 720, idealWidth: 840, minHeight: 580, idealHeight: 640)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $selectedTab) {
                     ForEach(YishiTab.allCases) { tab in
                         Label(tab.title, systemImage: tab.systemImage)
-                            .labelStyle(.iconOnly)
                             .tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 156)
+                .frame(width: 210)
                 .accessibilityLabel("Navigation")
             }
         }
         .tint(YishiPalette.focus)
+        .onOpenURL(perform: handleDeepLink)
         #endif
+    }
+
+    private func handleDeepLink(_ url: URL) {
+        guard url.scheme == "yishi" else { return }
+        switch url.host {
+        case "focus":
+            selectedTab = .focus
+        case "planning", "tasks":
+            selectedTab = .tasks
+        case "queue":
+            selectedTab = .queue
+        default:
+            break
+        }
     }
 }
