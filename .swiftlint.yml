@@ -5,6 +5,7 @@ included:
   - apple/Sources
   - apple/Tests
   - apple/YishiAppHost
+  - apple/YishiWidgetsExtension
 
 excluded:
   - apple/.build

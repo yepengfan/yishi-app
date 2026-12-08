@@ -11,12 +11,48 @@
 		A10000040000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000003 /* Assets.xcassets */; };
 		A10000040000000000000003 /* YishiCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000001 /* YishiCore */; };
 		A10000040000000000000004 /* YishiUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000002 /* YishiUI */; };
+		A10000040000000000000005 /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000003 /* YishiLiveActivity */; };
+		A10000040000000000000006 /* YishiWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000030000000000000005 /* YishiWidgetsExtension.appex */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000040000000000000007 /* YishiWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000006 /* YishiWidgetsBundle.swift */; };
+		A10000040000000000000008 /* FocusLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000007 /* FocusLiveActivityWidget.swift */; };
+		A10000040000000000000009 /* YishiCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000004 /* YishiCore */; };
+		A1000004000000000000000A /* YishiUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000005 /* YishiUI */; };
+		A1000004000000000000000B /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000006 /* YishiLiveActivity */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A100000B0000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000060000000000000002;
+			remoteInfo = YishiWidgetsExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000050000000000000004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000040000000000000006 /* YishiWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000030000000000000001 /* Yishi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yishi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000030000000000000002 /* YishiAppEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiAppEntry.swift; sourceTree = "<group>"; };
 		A10000030000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000030000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000030000000000000005 /* YishiWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YishiWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000030000000000000006 /* YishiWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiWidgetsBundle.swift; sourceTree = "<group>"; };
+		A10000030000000000000007 /* FocusLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLiveActivityWidget.swift; sourceTree = "<group>"; };
+		A10000030000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -26,6 +62,17 @@
 			files = (
 				A10000040000000000000003 /* YishiCore in Frameworks */,
 				A10000040000000000000004 /* YishiUI in Frameworks */,
+				A10000040000000000000005 /* YishiLiveActivity in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000050000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000040000000000000009 /* YishiCore in Frameworks */,
+				A1000004000000000000000A /* YishiUI in Frameworks */,
+				A1000004000000000000000B /* YishiLiveActivity in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -36,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000020000000000000002 /* YishiAppHost */,
+				A10000020000000000000004 /* YishiWidgetsExtension */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -45,6 +93,7 @@
 			children = (
 				A10000030000000000000002 /* YishiAppEntry.swift */,
 				A10000030000000000000003 /* Assets.xcassets */,
+				A10000030000000000000004 /* Info.plist */,
 			);
 			path = YishiAppHost;
 			sourceTree = "<group>";
@@ -53,8 +102,19 @@
 			isa = PBXGroup;
 			children = (
 				A10000030000000000000001 /* Yishi.app */,
+				A10000030000000000000005 /* YishiWidgetsExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000020000000000000004 /* YishiWidgetsExtension */ = {
+			isa = PBXGroup;
+			children = (
+				A10000030000000000000006 /* YishiWidgetsBundle.swift */,
+				A10000030000000000000007 /* FocusLiveActivityWidget.swift */,
+				A10000030000000000000008 /* Info.plist */,
+			);
+			path = YishiWidgetsExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -67,19 +127,44 @@
 				A10000050000000000000001 /* Sources */,
 				A10000050000000000000002 /* Frameworks */,
 				A10000050000000000000003 /* Resources */,
+				A10000050000000000000004 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A100000C0000000000000001 /* PBXTargetDependency */,
 			);
 			name = Yishi;
 			packageProductDependencies = (
 				A10000080000000000000001 /* YishiCore */,
 				A10000080000000000000002 /* YishiUI */,
+				A10000080000000000000003 /* YishiLiveActivity */,
 			);
 			productName = Yishi;
 			productReference = A10000030000000000000001 /* Yishi.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A10000060000000000000002 /* YishiWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000090000000000000003 /* Build configuration list for PBXNativeTarget "YishiWidgetsExtension" */;
+			buildPhases = (
+				A10000050000000000000005 /* Sources */,
+				A10000050000000000000006 /* Frameworks */,
+				A10000050000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YishiWidgetsExtension;
+			packageProductDependencies = (
+				A10000080000000000000004 /* YishiCore */,
+				A10000080000000000000005 /* YishiUI */,
+				A10000080000000000000006 /* YishiLiveActivity */,
+			);
+			productName = YishiWidgetsExtension;
+			productReference = A10000030000000000000005 /* YishiWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -92,6 +177,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					A10000060000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					A10000060000000000000002 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -113,6 +201,7 @@
 			projectRoot = "";
 			targets = (
 				A10000060000000000000001 /* Yishi */,
+				A10000060000000000000002 /* YishiWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -123,6 +212,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000050000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -137,7 +233,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000050000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000040000000000000007 /* YishiWidgetsBundle.swift in Sources */,
+				A10000040000000000000008 /* FocusLiveActivityWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A100000C0000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				ios,
+			);
+			target = A10000060000000000000002 /* YishiWidgetsExtension */;
+			targetProxy = A100000B0000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A100000A0000000000000001 /* Debug */ = {
@@ -192,6 +308,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YishiAppHost/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -233,6 +350,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YishiAppHost/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -262,6 +380,66 @@
 			};
 			name = Release;
 		};
+		A100000A0000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A100000A0000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -279,6 +457,15 @@
 			buildConfigurations = (
 				A100000A0000000000000003 /* Debug */,
 				A100000A0000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000090000000000000003 /* Build configuration list for PBXNativeTarget "YishiWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000A0000000000000005 /* Debug */,
+				A100000A0000000000000006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -302,6 +489,26 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
 			productName = YishiUI;
+		};
+		A10000080000000000000003 /* YishiLiveActivity */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiLiveActivity;
+		};
+		A10000080000000000000004 /* YishiCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiCore;
+		};
+		A10000080000000000000005 /* YishiUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiUI;
+		};
+		A10000080000000000000006 /* YishiLiveActivity */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiLiveActivity;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

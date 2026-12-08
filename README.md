@@ -35,8 +35,14 @@ swift run --package-path apple YishiApp
 Run on a physical iPhone (or iOS Simulator / macOS) via Xcode:
 
 1. Run `open apple/Yishi.xcodeproj`.
-2. Select the `Yishi` target -> **Signing & Capabilities** -> pick your Apple ID / Team.
+2. Select the `Yishi` target (and `YishiWidgetsExtension` for physical iPhone Live Activities) -> **Signing & Capabilities** -> pick your Apple ID / Team.
 3. Choose your paired iPhone (or Simulator / My Mac) in the scheme destination bar and click **Run** (`Cmd+R`).
+
+Testing iOS Live Activity & Dynamic Island in Simulator:
+
+1. Start a focus session in the app on an iPhone Simulator with Dynamic Island (such as `iPhone 18 Pro`).
+2. Press `Shift+Cmd+H` to return to the Home Screen and inspect the compact Dynamic Island pill (long-press the pill to expand it).
+3. Press `Cmd+L` to lock the Simulator and inspect the Lock Screen Live Activity banner (tap it to jump straight back to the Focus tab).
 
 ## Quality Gates
 
