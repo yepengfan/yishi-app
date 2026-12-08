@@ -36,7 +36,7 @@ public struct FocusScreenView: View {
     private func focusContent(at now: Date) -> some View {
         let phase = engine.effectivePhase(at: now)
         let segments = engine.ribbonSegments(at: now)
-        let selectedTask = engine.selectedTask
+        let selectedTask = engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
 
         VStack(spacing: 0) {
             FocusRibbon6hView(segments: segments, now: now)

@@ -427,5 +427,27 @@ struct PlanningEngineTests {
         #expect(completedSecond?.id == q2.id)
         #expect(engine.tasks.first(where: { $0.id == q2.id })?.isCompleted == true)
         #expect(engine.rankedPlan().isEmpty)
+        #expect(engine.selectedTaskID == nil)
+        #expect(engine.selectedTask == nil)
+    }
+
+    @Test("Completing the last open task while actively focusing clears selectedTask and startFocus never reuses it")
+    func completingLastOpenTaskClearsSelection() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        guard let onlyTask = engine.addTask(title: "Only open task") else {
+            Issue.record("Expected task creation")
+            return
+        }
+
+        engine.launchFocus(on: onlyTask.id)
+        clock.advance(by: 10 * 60)
+        _ = engine.completeFocusedTask()
+
+        #expect(engine.selectedTaskID == nil)
+        #expect(engine.selectedTask == nil)
+
+        engine.startFocus()
+        #expect(engine.activeSession?.taskID != onlyTask.id)
     }
 }

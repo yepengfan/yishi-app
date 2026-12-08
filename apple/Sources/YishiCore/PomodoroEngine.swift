@@ -62,10 +62,10 @@ public final class PomodoroEngine {
         self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
-           snapshot.tasks.contains(where: { $0.id == storedSelectedID }) {
+           snapshot.tasks.contains(where: { $0.id == storedSelectedID && !$0.isCompleted }) {
             self.selectedTaskID = storedSelectedID
         } else {
-            self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id ?? snapshot.tasks.first?.id
+            self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id
         }
     }
 
@@ -303,14 +303,14 @@ public final class PomodoroEngine {
         guard phase == .ready || phase == .breakTime else { return }
 
         let targetTask: TaskItem
-        if let selected = selectedTask {
+        if let selected = selectedTask, !selected.isCompleted {
             targetTask = selected
+        } else if let nextPlanned = nextTaskEvaluation(at: now)?.task {
+            selectedTaskID = nextPlanned.id
+            targetTask = nextPlanned
         } else if let firstOpen = tasks.first(where: { !$0.isCompleted }) {
             selectedTaskID = firstOpen.id
             targetTask = firstOpen
-        } else if let firstAny = tasks.first {
-            selectedTaskID = firstAny.id
-            targetTask = firstAny
         } else {
             let fallback = TaskItem(title: "Focus Session", estimatedPomodoros: 1, createdAt: now)
             tasks.append(fallback)
@@ -382,11 +382,8 @@ public final class PomodoroEngine {
             if inspectedTaskID == active.taskID {
                 inspectedTaskID = nil
             }
-            if let nextPlanned = nextTaskEvaluation(at: now)?.task {
-                selectedTaskID = nextPlanned.id
-            } else if let nextOpen = tasks.first(where: { !$0.isCompleted }) {
-                selectedTaskID = nextOpen.id
-            }
+            selectedTaskID = nextTaskEvaluation(at: now)?.task.id
+                ?? tasks.first(where: { !$0.isCompleted })?.id
         }
 
         if startNextFocus {

@@ -129,7 +129,6 @@ extension PomodoroEngine {
         if selectedTaskID == taskID && activeSession == nil {
             selectedTaskID = nextTaskEvaluation()?.task.id
                 ?? tasks.first(where: { !$0.isCompleted })?.id
-                ?? taskID
         }
         persist()
     }
@@ -146,7 +145,6 @@ extension PomodoroEngine {
             if selectedTaskID == taskID && activeSession == nil {
                 selectedTaskID = nextTaskEvaluation()?.task.id
                     ?? tasks.first(where: { !$0.isCompleted })?.id
-                    ?? taskID
             }
         }
         persist()
@@ -161,7 +159,6 @@ extension PomodoroEngine {
         if selectedTaskID == taskID {
             selectedTaskID = nextTaskEvaluation()?.task.id
                 ?? tasks.first(where: { !$0.isCompleted })?.id
-                ?? tasks.first?.id
         }
         persist()
     }
