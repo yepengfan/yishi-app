@@ -94,16 +94,16 @@ All client, API, MCP, and eval layers share five canonical entities:
 
 | Entity | Role | Key Fields |
 | --- | --- | --- |
-| `Task` | Unit of actionable work | `task_id`, `title`, `notes`, `status` (`inbox`, `active`, `completed`, `archived`), `importance` (`high`, `normal`), `deadline_at` (optional), `user_override_minutes` (optional), `estimated_minutes_p50`, `estimated_minutes_p80`, `estimate_source` (`user_override`, `ai_v1`, `baseline_v0`, `default`), `actual_minutes_spent`, `tags`, `version`, `created_at`, `updated_at`, `completed_at` |
+| `Task` | Unit of actionable work | `task_id`, `title`, `notes`, `status` (`inbox`, `active`, `completed`, `archived`), `importance` (`high`, `normal`), `deadline_at` (optional), `user_override_minutes` (optional), `estimated_minutes_p50` (optional), `estimated_minutes_p80` (optional), `model_estimate_source` (optional: `ai_v1`, `baseline_v0`), `actual_minutes_spent`, `tags`, `version`, `created_at`, `updated_at`, `completed_at` |
 | `FocusSession` | Task-bound Pomodoro record providing ground-truth duration | `session_id`, `task_id`, `queue_id` (optional), `started_at`, `ended_at`, `planned_minutes`, `actual_minutes`, `outcome` (`completed`, `interrupted`, `abandoned`), `client_device`, `idempotency_key` |
-| `EstimateEvent` | Immutable append-only record of every estimate or user override | `event_id`, `task_id`, `created_at`, `estimator_version`, `input_snapshot`, `retrieved_task_ids`, `predicted_p50_minutes`, `predicted_p80_minutes`, `rationale`, `model_id`, `prompt_version`, `latency_ms`, `input_tokens`, `output_tokens`, `estimated_cost_usd` |
+| `EstimateEvent` | Immutable append-only record of every estimate or user override change | `event_id`, `task_id`, `created_at`, `event_type` (`estimate`, `override_set`, `override_cleared`), `estimator_version` (optional), `override_minutes` (optional), `input_snapshot`, `retrieved_task_ids`, `predicted_p50_minutes` (optional), `predicted_p80_minutes` (optional), `rationale`, `model_id`, `prompt_version`, `latency_ms`, `input_tokens`, `output_tokens`, `estimated_cost_usd` |
 | `BudgetQueue` | Recurring priority queue governed by a rolling time budget | `queue_id`, `name`, `budget_period` (`daily`, `weekly`), `budget_minutes`, `timezone`, `current_period_key`, `period_spent_minutes`, `active`, `created_at`, `updated_at` |
 | `QueueItem` | Ordered entry linking a `Task` into a `BudgetQueue` | `item_id`, `queue_id`, `task_id`, `priority_rank`, `status` (`queued`, `active`, `completed`, `dropped`), `added_at`, `completed_at` |
 
 Design notes:
 
 - **Task-bound focus sessions & period-safe budget deduction**: Every `FocusSession` references a `Task`. When a `Task` belongs to a `BudgetQueue` via a `QueueItem`, finishing a `FocusSession` atomically rolls `actual_minutes` into `Task.actual_minutes_spent` and attributes budget deduction to the period key derived from `FocusSession.ended_at` in the queue's `timezone` (e.g., `YYYY-MM-DD` for `daily`, ISO week `YYYY-Www` for `weekly`) rather than server sync time. If the session's period key is newer than `BudgetQueue.current_period_key`, the conditional DynamoDB write atomically rolls `current_period_key` forward and resets `period_spent_minutes` to that session's `actual_minutes`; if it matches, it increments `period_spent_minutes`; if an offline session syncs late for an already-closed prior period, it still updates `Task.actual_minutes_spent` without mutating the current period's counter. On read (in both the Python backend and the shared Swift Package), readers derive the active period key for `now` in the queue's `timezone`: whenever that key is newer than `current_period_key`, effective spent minutes are treated as `0` (`remaining_budget_minutes = budget_minutes`) without requiring a write or scheduled reset job.
-- **Immutable `EstimateEvent` log & explicit user overrides**: Estimates are never overwritten in place. A new model run appends an `EstimateEvent` and updates `estimated_minutes_p50` / `estimated_minutes_p80`. Manual duration entry (including Phase 1 capture) writes `Task.user_override_minutes`, sets `estimate_source` to `user_override`, and appends a corresponding `EstimateEvent` without erasing any prior AI `estimated_minutes_p50` / `estimated_minutes_p80` values - preserving exact provenance for offline replay and override-rate metrics. An explicit "clear override" action or an explicit user-triggered AI re-estimation clears `Task.user_override_minutes` to `null` (appending an `EstimateEvent`) so the AI/baseline/default estimate takes effect immediately. Invariant: `estimate_source` always names the exact source driving `active_estimate` (`user_override` if and only if `user_override_minutes` is non-null).
+- **Immutable `EstimateEvent` log & explicit user overrides**: Estimates are never overwritten in place. A model or baseline run appends an `EstimateEvent` with `event_type = estimate` (populating `predicted_p50_minutes`, `predicted_p80_minutes`, and `estimator_version`) and updates `Task.estimated_minutes_p50`, `Task.estimated_minutes_p80`, and `Task.model_estimate_source`. Manual duration entry (including Phase 1 capture) sets `Task.user_override_minutes` and appends an `EstimateEvent` with `event_type = override_set` and `override_minutes` without erasing `estimated_minutes_p50`, `estimated_minutes_p80`, or `model_estimate_source` - preserving exact provenance for offline replay and override-rate metrics. An explicit "clear override" action sets `Task.user_override_minutes` to `null` and appends an `EstimateEvent` with `event_type = override_cleared`. An explicit user-triggered AI re-estimation clears `Task.user_override_minutes` to `null` (appending `override_cleared` when an override was set) and enqueues the async estimation worker; while that async run is pending, `active_estimate` falls back deterministically to the existing model estimate (if present) or `default_minutes`, and switches to the new estimate once the worker writes the `estimate` event and updates `Task`.
 - **Offline sync safety**: Client writes carry an `idempotency_key` and optimistic concurrency `version` so retries from the mobile/desktop sync queue are safe and conflicts are explicit.
 
 ### Urgency-Axis Slack Logic
@@ -111,10 +111,15 @@ Design notes:
 Instead of asking the user to manually tag urgency and maintain it as deadlines approach, urgency is derived continuously from slack:
 
 ```text
-active_estimate   = user_override_minutes ?? estimated_minutes_p80 ?? estimated_minutes_p50 ?? default_minutes
-remaining_minutes = max(0, active_estimate - actual_minutes_spent)
-time_to_deadline  = deadline_at - now
-slack_minutes     = time_to_deadline - remaining_minutes
+active_estimate        = user_override_minutes ?? estimated_minutes_p80 ?? estimated_minutes_p50 ?? default_minutes
+active_estimate_source = user_override_minutes != null
+                         ? "user_override"
+                         : ((estimated_minutes_p80 != null || estimated_minutes_p50 != null)
+                            ? model_estimate_source
+                            : "default")
+remaining_minutes      = max(0, active_estimate - actual_minutes_spent)
+time_to_deadline       = deadline_at - now
+slack_minutes          = time_to_deadline - remaining_minutes
 ```
 
 Classification rules (starting rule-based in Phase 1, with AI refining `estimated_minutes_p50` / `estimated_minutes_p80` in Phase 4):
