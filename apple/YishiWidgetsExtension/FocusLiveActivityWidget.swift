@@ -11,8 +11,6 @@ struct FocusLiveActivityWidget: Widget {
             let snapshot = context.attributes.makeSnapshot(state: context.state)
             FocusLiveActivityLockScreenView(snapshot: snapshot, isStale: context.isStale)
                 .widgetURL(FocusLiveActivitySnapshot.deepLinkURL)
-                .activityBackgroundTint(nil)
-                .activitySystemActionForegroundColor(.primary)
         } dynamicIsland: { context in
             let snapshot = context.attributes.makeSnapshot(state: context.state)
             let isStale = context.isStale
@@ -29,6 +27,7 @@ struct FocusLiveActivityWidget: Widget {
                         font: .title3.weight(.semibold),
                         isCompact: false
                     )
+                    .frame(maxWidth: 80, alignment: .trailing)
                     .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {

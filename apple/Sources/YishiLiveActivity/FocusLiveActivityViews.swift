@@ -21,13 +21,13 @@ public struct FocusLiveActivityLockScreenView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(alignment: .center, spacing: 11) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 FocusLiveRingBadge(snapshot: snapshot, isStale: isStale)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(snapshot.taskTitle)
-                        .font(.headline.weight(.medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -38,9 +38,7 @@ public struct FocusLiveActivityLockScreenView: View {
                         maxVisible: 8
                     )
                 }
-                .layoutPriority(1)
-
-                Spacer(minLength: 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 FocusLiveTimerText(
                     snapshot: snapshot,
@@ -48,7 +46,7 @@ public struct FocusLiveActivityLockScreenView: View {
                     font: .title3.weight(.semibold),
                     isCompact: false
                 )
-                .fixedSize(horizontal: true, vertical: false)
+                .frame(width: 74, alignment: .trailing)
             }
 
             FocusLiveProgressBar(snapshot: snapshot, isStale: isStale)
