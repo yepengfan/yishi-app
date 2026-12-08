@@ -26,27 +26,17 @@ This document defines the system architecture for **Next - 一事** (`yepengfan/
 ### System Context (C4 Level 1)
 
 ```mermaid
-flowchart TB
-    owner["`**Owner**
-    [Person]
-    Plans work, tracks Pomodoros & reviews evals`"]:::person
+%%{init: {'flowchart': {'nodeSpacing': 36, 'rankSpacing': 42}}}%%
+flowchart LR
+    owner["<b>Owner</b><br/>[Person]<br/>Plans & tracks work"]:::person
+    mcp_clients["<b>MCP Clients</b><br/>[External System]<br/>Claude & Orca agents"]:::external
+    yishi["<b>Next - 一事</b><br/>[Software System]<br/>Planner, Pomodoro,<br/>AI & MCP"]:::system
+    llm_provider["<b>LLM Provider</b><br/>[External System]<br/>P50/P80 & embeddings"]:::external
 
-    mcp_clients["`**External MCP Clients**
-    [External System]
-    Claude, Orca & agent workflows`"]:::external
-
-    yishi["`**Next - 一事**
-    [Software System]
-    Personal planner with Pomodoro ground truth, AI estimation, budget queues & MCP`"]:::system
-
-    llm_provider["`**External LLM Provider**
-    [External System]
-    Structured P50/P80 estimates & task embeddings`"]:::external
-
-    owner -->|"Uses apps & CLI"| yishi
-    owner -->|"Delegates workflows"| mcp_clients
-    mcp_clients -->|"MCP over HTTPS"| yishi
-    yishi -->|"Estimates & embeddings<br/>HTTPS / JSON"| llm_provider
+    owner -->|"Apps / CLI"| yishi
+    owner -->|"Delegates"| mcp_clients
+    mcp_clients -->|"MCP"| yishi
+    yishi -->|"HTTPS"| llm_provider
 
     classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,stroke-width:1.5px
     classDef system fill:#1168BD,stroke:#0B4884,color:#FFFFFF,stroke-width:1.5px
@@ -56,70 +46,42 @@ flowchart TB
 ### Container Architecture (C4 Level 2)
 
 ```mermaid
-flowchart TB
-    owner["`**Owner**
-    [Person]
-    Daily execution, monitoring & evals`"]:::person
-
-    mcp_clients["`**External MCP Clients**
-    [External System]
-    Claude, Orca & agent workflows`"]:::external
+%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 22, 'padding': 10}}}%%
+flowchart LR
+    owner["<b>Owner</b><br/>[Person]<br/>Daily work<br/>& evals"]:::person
+    mcp_clients["<b>MCP Clients</b><br/>[External]<br/>Claude &<br/>Orca"]:::external
 
     subgraph yishi["Next - 一事 [Software System]"]
-        apple_clients["`**iOS & macOS Clients**
-        [Container: SwiftUI + Swift Package]
-        Offline cache, sync queue & Pomodoro`"]:::container
-
-        api_gw["`**API Gateway**
-        [Container: AWS HTTP API]
-        Authenticated HTTPS ingress`"]:::container
-
-        core_api_mcp["`**Core API & MCP Lambda**
-        [Container: Python Lambda]
-        REST API & /mcp over shared domain`"]:::container
-
-        cloudwatch["`**Monitoring & Alarms**
-        [Container: CloudWatch Logs / EMF]
-        SLOs, AI spend, override & drift alarms`"]:::container
-
-        dynamodb[("`**Operational Store**
-        [Container: DynamoDB + Streams / EventBridge]
-        Tasks, sessions, estimates & queues`")]:::datastore
-
-        ai_worker["`**Async AI & Archival Lambda**
-        [Container: Python Lambda]
-        In-memory retrieval, P50/P80 & archival`"]:::container
-
-        s3_archive[("`**Eval & Embedding Archive**
-        [Container: Amazon S3]
-        Immutable snapshots & task embeddings`")]:::datastore
-
-        eval_harness["`**Offline Eval Harness**
-        [Container: Python CLI (evals/)]
-        Point-in-time replay: Baseline v0 vs AI v1`"]:::container
+        direction LR
+        apple_clients["<b>iOS & macOS</b><br/>[Container]<br/>SwiftUI cache<br/>& Pomodoro"]:::container
+        api_gw["<b>API Gateway</b><br/>[Container]<br/>AWS HTTP API<br/>& auth"]:::container
+        core_api_mcp["<b>Core API / MCP</b><br/>[Container]<br/>Python Lambda<br/>shared domain"]:::container
+        dynamodb[("<b>Operational DB</b><br/>[Container]<br/>DynamoDB +<br/>Streams")]:::datastore
+        cloudwatch["<b>Monitoring</b><br/>[Container]<br/>CloudWatch<br/>EMF & alarms"]:::container
+        ai_worker["<b>Async AI</b><br/>[Container]<br/>Python Lambda<br/>P50/P80 & S3"]:::container
+        s3_archive[("<b>Eval Archive</b><br/>[Container]<br/>Amazon S3<br/>logs & vectors")]:::datastore
+        eval_harness["<b>Offline Evals</b><br/>[Container]<br/>Python CLI<br/>v0 vs AI v1"]:::container
     end
 
-    llm_provider["`**External LLM Provider**
-    [External System]
-    Structured P50/P80 estimates & embeddings`"]:::external
+    llm_provider["<b>LLM Provider</b><br/>[External]<br/>P50/P80 &<br/>embeddings"]:::external
 
-    owner -->|"iOS / macOS UI"| apple_clients
-    owner -->|"Agent chat"| mcp_clients
-    apple_clients -->|"HTTPS / JSON"| api_gw
-    mcp_clients -->|"MCP over HTTPS"| api_gw
-    api_gw -->|"Lambda proxy"| core_api_mcp
+    owner -->|"Apps"| apple_clients
+    owner -->|"Agents"| mcp_clients
+    apple_clients -->|"HTTPS"| api_gw
+    mcp_clients -->|"MCP"| api_gw
+    api_gw -->|"Proxy"| core_api_mcp
 
-    core_api_mcp -->|"Logs & EMF"| cloudwatch
-    core_api_mcp -->|"DynamoDB API"| dynamodb
+    core_api_mcp -->|"DynamoDB"| dynamodb
+    core_api_mcp -->|"EMF"| cloudwatch
 
-    dynamodb -->|"Streams / EventBridge"| ai_worker
-    ai_worker -->|"Writes estimates"| dynamodb
-    ai_worker -->|"AI metrics & EMF"| cloudwatch
-    ai_worker -->|"Embeddings & archive"| s3_archive
-    ai_worker -->|"Estimates & embeddings"| llm_provider
+    dynamodb -->|"Streams"| ai_worker
+    ai_worker -->|"Estimates"| dynamodb
+    ai_worker -->|"EMF"| cloudwatch
+    ai_worker -->|"S3"| s3_archive
+    ai_worker -->|"HTTPS"| llm_provider
 
-    s3_archive -->|"Replay snapshots (S3)"| eval_harness
-    eval_harness -->|"Eval replays (HTTPS)"| llm_provider
+    eval_harness -->|"S3"| s3_archive
+    eval_harness -->|"HTTPS"| llm_provider
 
     classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,stroke-width:1.5px
     classDef container fill:#438DD5,stroke:#2E6295,color:#FFFFFF,stroke-width:1.5px
