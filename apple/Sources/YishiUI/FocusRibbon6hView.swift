@@ -37,7 +37,7 @@ public struct FocusRibbon6hView: View {
                 yStart: .value("Bottom", 0.16),
                 yEnd: .value("Top", 0.84)
             )
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(YishiPalette.focus)
             .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         .chartXScale(domain: windowBounds)
@@ -110,7 +110,7 @@ public struct FocusRibbon6hView: View {
         case .interrupted:
             return Color.secondary.opacity(isHovered ? 0.45 : 0.28)
         case .active:
-            return Color.orange
+            return YishiPalette.focus
         }
     }
 
@@ -181,7 +181,7 @@ private struct SegmentDetailPopover: View {
         case .interrupted:
             return .secondary
         case .active:
-            return .orange
+            return YishiPalette.focus
         }
     }
 }

@@ -241,7 +241,7 @@ public struct FocusScreenView: View {
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
-        .tint(.orange)
+        .tint(YishiPalette.focus)
         .accessibilityLabel(label)
     }
 
@@ -314,7 +314,7 @@ public struct FocusScreenView: View {
         case .completed:
             return .primary
         case .active:
-            return .orange
+            return YishiPalette.focus
         case .remaining:
             return .secondary.opacity(0.65)
         }

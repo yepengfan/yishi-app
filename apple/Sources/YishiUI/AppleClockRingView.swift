@@ -1,7 +1,7 @@
 import SwiftUI
 import YishiCore
 
-/// Pure Apple Clock circular progress ring with two-lap blue-over-orange flow overrun.
+/// Pure Apple Clock circular progress ring with two-lap slate-blue-over-terracotta flow overrun.
 public struct AppleClockRingView: View {
     private let timeText: String
     private let progress: Double
@@ -75,23 +75,24 @@ public struct AppleClockRingView: View {
     private var ringLayers: some View {
         if isOverrunStyle {
             Circle()
-                .stroke(Color.orange, style: StrokeStyle(lineWidth: lineWidth))
+                .stroke(YishiPalette.focus, style: StrokeStyle(lineWidth: lineWidth))
 
             if clampedOverrunProgress > 0 {
                 Circle()
                     .trim(from: 0, to: clampedOverrunProgress)
                     .stroke(
-                        Color.blue,
+                        YishiPalette.overrun,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.35), value: clampedOverrunProgress)
             }
         } else {
-            let accentColor: Color = phase == .breakTime ? .secondary : .orange
+            let trackColor: Color = phase == .breakTime ? Color.secondary.opacity(0.16) : YishiPalette.focusTrack
+            let accentColor: Color = phase == .breakTime ? .secondary : YishiPalette.focus
 
             Circle()
-                .stroke(accentColor.opacity(0.16), style: StrokeStyle(lineWidth: lineWidth))
+                .stroke(trackColor, style: StrokeStyle(lineWidth: lineWidth))
 
             Circle()
                 .trim(from: 0, to: clampedProgress)

@@ -56,7 +56,7 @@ public struct YishiRootView: View {
                 }
             }
         }
-        .tint(.orange)
+        .tint(YishiPalette.focus)
         #else
         Group {
             switch selectedTab {
@@ -89,7 +89,7 @@ public struct YishiRootView: View {
                 .accessibilityLabel("Navigation")
             }
         }
-        .tint(.orange)
+        .tint(YishiPalette.focus)
         #endif
     }
 }

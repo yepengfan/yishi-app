@@ -92,7 +92,7 @@ public struct TasksListView: View {
             if isSelected {
                 Image(systemName: "timer")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(YishiPalette.focus)
                     .accessibilityLabel("Selected for focus")
             }
         }
@@ -134,7 +134,7 @@ public struct TasksListView: View {
         case .completed:
             return .primary
         case .active:
-            return .orange
+            return YishiPalette.focus
         case .remaining:
             return .secondary.opacity(0.6)
         }
