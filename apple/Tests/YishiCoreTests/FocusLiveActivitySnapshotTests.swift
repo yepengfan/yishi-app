@@ -1,0 +1,179 @@
+import Foundation
+import Testing
+@testable import YishiCore
+
+@MainActor
+@Suite("FocusLiveActivitySnapshot")
+struct FocusLiveActivitySnapshotTests {
+    private let baseDate = Date(timeIntervalSince1970: 1_765_171_200) // 2025-12-08 05:20:00 UTC
+
+    private func makeEngine() -> (engine: PomodoroEngine, clock: ManualFocusClock) {
+        let clock = ManualFocusClock(initialDate: baseDate)
+        let engine = PomodoroEngine(
+            clock: clock,
+            store: InMemoryFocusStore(),
+            seedIfEmpty: false
+        )
+        return (engine, clock)
+    }
+
+    @Test("Ready and break phases produce nil snapshot")
+    func readyAndBreakProduceNil() {
+        let (engine, clock) = makeEngine()
+        _ = engine.addTask(title: "Ship Live Activity", estimatedPomodoros: 3)
+
+        #expect(engine.liveActivitySnapshot() == nil)
+
+        engine.startFocus()
+        clock.advance(by: 25 * 60)
+        engine.tick()
+        #expect(engine.liveActivitySnapshot() != nil)
+
+        _ = engine.logAndStartBreak()
+        #expect(engine.phase == .breakTime)
+        #expect(engine.liveActivitySnapshot() == nil)
+
+        engine.skipBreak()
+        #expect(engine.phase == .ready)
+        #expect(engine.liveActivitySnapshot() == nil)
+    }
+
+    @Test("Focusing snapshot exposes stable countdown interval across wall-clock ticks")
+    func focusingIntervalIsStableAcrossTicks() {
+        let (engine, clock) = makeEngine()
+        _ = engine.addTask(title: "Design Live Activity", estimatedPomodoros: 4)
+
+        engine.startFocus()
+        let initial = engine.liveActivitySnapshot()
+        #expect(initial != nil)
+        #expect(initial?.mode == .focusing)
+        #expect(initial?.taskTitle == "Design Live Activity")
+        #expect(initial?.startedAt == baseDate)
+        #expect(initial?.plannedEndAt == baseDate.addingTimeInterval(25 * 60))
+        #expect(initial?.pausedRemainingSeconds == nil)
+        #expect(initial?.pausedOverrunSeconds == nil)
+        #expect(initial?.completedPomodoros == 0)
+        #expect(initial?.estimatedPomodoros == 4)
+        #expect(initial?.effortPips.map(\.kind) == [.active, .remaining, .remaining, .remaining])
+
+        // Advancing 10 minutes while focusing must produce an equal snapshot (no redundant ActivityKit updates)
+        clock.advance(by: 10 * 60)
+        let later = engine.liveActivitySnapshot()
+        #expect(later == initial)
+    }
+
+    @Test("Pause and resume shift countdown interval cleanly without losing active time")
+    func pauseAndResumeSnapshotAccuracy() {
+        let (engine, clock) = makeEngine()
+        _ = engine.addTask(title: "Write widget tests", estimatedPomodoros: 2)
+
+        engine.startFocus()
+        clock.advance(by: 10 * 60) // 10m active, 15m remaining
+
+        engine.pauseFocus()
+        let paused = engine.liveActivitySnapshot()
+        #expect(paused?.mode == .paused)
+        #expect(paused?.pausedRemainingSeconds == TimeInterval(15 * 60))
+        #expect(paused?.pausedOverrunSeconds == nil)
+        #expect(paused?.isPausedInOverrun == false)
+        #expect(paused?.formattedPausedTime == "15:00")
+        #expect(paused?.autoTransitionDate == nil)
+
+        // Stay paused for 7m; paused snapshot remains identical
+        clock.advance(by: 7 * 60)
+        #expect(engine.liveActivitySnapshot() == paused)
+
+        // Resume at baseDate + 17m -> plannedEndAt should be baseDate + 32m, effective startedAt = baseDate + 7m
+        engine.resumeFocus()
+        let resumed = engine.liveActivitySnapshot()
+        #expect(resumed?.mode == .focusing)
+        #expect(resumed?.pausedRemainingSeconds == nil)
+        #expect(resumed?.plannedEndAt == baseDate.addingTimeInterval(32 * 60))
+        #expect(resumed?.startedAt == baseDate.addingTimeInterval(7 * 60))
+        #expect(resumed?.plannedDuration == TimeInterval(25 * 60))
+    }
+
+    @Test("Flow overrun snapshot anchors plannedEndAt for count-up without + prefix")
+    func overrunSnapshotAndPausedOverrun() {
+        let (engine, clock) = makeEngine()
+        _ = engine.addTask(title: "Deep focus block", estimatedPomodoros: 2)
+
+        engine.startFocus()
+        clock.advance(by: 30 * 60) // 25m planned + 5m overrun
+        engine.tick()
+
+        let overrun = engine.liveActivitySnapshot()
+        #expect(overrun?.mode == .overrun)
+        #expect(overrun?.isOverrunStyle() == true)
+        #expect(overrun?.plannedEndAt == baseDate.addingTimeInterval(25 * 60))
+        #expect(overrun?.startedAt == baseDate)
+        #expect(overrun?.overrunLapEndAt == baseDate.addingTimeInterval(50 * 60))
+        #expect(overrun?.autoTransitionDate == nil)
+
+        // Pause during overrun -> formats elapsed overrun with NO '+' prefix
+        engine.pauseFocus()
+        let pausedOverrun = engine.liveActivitySnapshot()
+        #expect(pausedOverrun?.mode == .paused)
+        #expect(pausedOverrun?.isPausedInOverrun == true)
+        #expect(pausedOverrun?.isOverrunStyle() == true)
+        #expect(pausedOverrun?.pausedRemainingSeconds == nil)
+        #expect(pausedOverrun?.pausedOverrunSeconds == TimeInterval(5 * 60))
+        #expect(pausedOverrun?.formattedPausedTime == "05:00")
+        #expect(pausedOverrun?.formattedPausedTime.contains("+") == false)
+    }
+
+    @Test("Stale focusing snapshot resolves to overrun style for suspended background handoff")
+    func staleFocusingResolvesToOverrun() {
+        let (engine, _) = makeEngine()
+        _ = engine.addTask(title: "Background transition", estimatedPomodoros: 1)
+        engine.startFocus()
+
+        let focusing = engine.liveActivitySnapshot()
+        #expect(focusing?.effectiveMode(isStale: false) == .focusing)
+        #expect(focusing?.effectiveMode(isStale: true) == .overrun)
+        #expect(focusing?.isOverrunStyle(isStale: false) == false)
+        #expect(focusing?.isOverrunStyle(isStale: true) == true)
+    }
+
+    @Test("Completing or interrupting returns nil and continuing focus updates sessionID and pips")
+    func finishInterruptAndContinueTransitions() {
+        let (engine, clock) = makeEngine()
+        let secondTask = engine.addTask(title: "Second task", estimatedPomodoros: 2, select: false)
+        _ = engine.addTask(title: "First task", estimatedPomodoros: 3, select: true)
+
+        engine.startFocus()
+        let firstSnapshot = engine.liveActivitySnapshot()
+        #expect(firstSnapshot?.completedPomodoros == 0)
+
+        // Switching task mid-session updates title and estimate
+        if let secondTask {
+            engine.selectTask(secondTask.id)
+        }
+        let switched = engine.liveActivitySnapshot()
+        #expect(switched?.sessionID == firstSnapshot?.sessionID)
+        #expect(switched?.taskTitle == "Second task")
+        #expect(switched?.estimatedPomodoros == 2)
+
+        // Interrupting returns nil
+        _ = engine.finishSession(outcome: .interrupted)
+        #expect(engine.liveActivitySnapshot() == nil)
+
+        // Start -> overrun -> logAndContinueFocus creates a new sessionID with incremented completedPomodoros
+        engine.startFocus()
+        let beforeContinue = engine.liveActivitySnapshot()
+        clock.advance(by: 28 * 60)
+        engine.tick()
+
+        _ = engine.logAndContinueFocus()
+        let continued = engine.liveActivitySnapshot()
+        #expect(continued != nil)
+        #expect(continued?.mode == .focusing)
+        #expect(continued?.sessionID != beforeContinue?.sessionID)
+        #expect(continued?.completedPomodoros == 1)
+        #expect(continued?.effortPips.map(\.kind) == [.completed, .active])
+
+        // Completing task returns nil
+        _ = engine.logAndCompleteTask()
+        #expect(engine.liveActivitySnapshot() == nil)
+    }
+}

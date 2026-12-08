@@ -17,6 +17,10 @@ let package = Package(
             name: "YishiUI",
             targets: ["YishiUI"]
         ),
+        .library(
+            name: "YishiLiveActivity",
+            targets: ["YishiLiveActivity"]
+        ),
         .executable(
             name: "YishiApp",
             targets: ["YishiApp"]
@@ -30,6 +34,10 @@ let package = Package(
             name: "YishiUI",
             dependencies: ["YishiCore"]
         ),
+        .target(
+            name: "YishiLiveActivity",
+            dependencies: ["YishiCore", "YishiUI"]
+        ),
         .executableTarget(
             name: "YishiApp",
             dependencies: ["YishiCore", "YishiUI"]
@@ -37,6 +45,10 @@ let package = Package(
         .testTarget(
             name: "YishiCoreTests",
             dependencies: ["YishiCore"]
+        ),
+        .testTarget(
+            name: "YishiLiveActivityTests",
+            dependencies: ["YishiCore", "YishiLiveActivity"]
         )
     ]
 )

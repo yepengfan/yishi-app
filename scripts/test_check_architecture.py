@@ -122,6 +122,38 @@ class CheckArchitectureTests(unittest.TestCase):
             self.assertTrue(any("docs/bad.md:1" in v for v in violations))
             self.assertTrue(any("Bad.swift:1" in v for v in violations))
 
+    def test_yishi_core_rejects_activitykit_and_widgetkit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiCore/LeakyActivity.swift",
+                "import Foundation\nimport ActivityKit\nimport WidgetKit\n",
+            )
+            violations = check_architecture.check_yishi_core(root)
+            self.assertEqual(len(violations), 2)
+            self.assertIn("ActivityKit", violations[0])
+            self.assertIn("WidgetKit", violations[1])
+
+    def test_live_activity_and_widgets_enforce_palette_and_no_file_io(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiLiveActivity/BadLiveActivity.swift",
+                "import SwiftUI\nlet c = Color.orange\nlet fm = FileManager.default\n",
+            )
+            self._write(
+                root,
+                "apple/YishiWidgetsExtension/BadWidget.swift",
+                "import SwiftUI\nlet c = Color(red: 1, green: 0, blue: 0)\n",
+            )
+            violations = check_architecture.check_yishi_ui(root)
+            self.assertEqual(len(violations), 3)
+            self.assertTrue(any("YishiLiveActivity" in v and "Color.orange" in v for v in violations))
+            self.assertTrue(any("YishiLiveActivity" in v and "FileManager" in v for v in violations))
+            self.assertTrue(any("YishiWidgetsExtension" in v and "Color(red:" in v for v in violations))
+
 
 if __name__ == "__main__":
     unittest.main()

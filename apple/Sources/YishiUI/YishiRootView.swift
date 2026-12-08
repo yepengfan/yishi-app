@@ -57,6 +57,11 @@ public struct YishiRootView: View {
             }
         }
         .tint(YishiPalette.focus)
+        .onOpenURL { url in
+            if url.scheme == "yishi" && url.host == "focus" {
+                selectedTab = .focus
+            }
+        }
         #else
         Group {
             switch selectedTab {

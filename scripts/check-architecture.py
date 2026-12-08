@@ -5,9 +5,11 @@ Zero third-party dependencies (Python stdlib only).
 
 Checks enforced:
 1. YishiCore boundary: files under apple/Sources/YishiCore/ must not import
-   SwiftUI, Charts, UIKit, or AppKit.
-2. YishiUI boundary: files under apple/Sources/YishiUI/ must not use FileManager
-   (direct file I/O) and must not hardcode colors outside YishiPalette.swift.
+   SwiftUI, Charts, UIKit, AppKit, ActivityKit, or WidgetKit.
+2. UI & Widget boundary: files under apple/Sources/YishiUI/,
+   apple/Sources/YishiLiveActivity/, and apple/YishiWidgetsExtension/ must not
+   use FileManager (direct file I/O) and must not hardcode colors outside
+   YishiPalette.swift.
 3. Em dash ban: tracked .md, .swift, .yml, .yaml, and .py files must not contain
    the Unicode em dash (U+2014).
 """
@@ -23,7 +25,19 @@ from pathlib import Path
 EM_DASH = "\u2014"
 EM_DASH_EXTENSIONS = {".md", ".swift", ".yml", ".yaml", ".py"}
 
-FORBIDDEN_CORE_IMPORTS = ("SwiftUI", "Charts", "UIKit", "AppKit")
+FORBIDDEN_CORE_IMPORTS = (
+    "SwiftUI",
+    "Charts",
+    "UIKit",
+    "AppKit",
+    "ActivityKit",
+    "WidgetKit",
+)
+UI_CHECK_DIRS = (
+    ("YishiUI", Path("apple/Sources/YishiUI")),
+    ("YishiLiveActivity", Path("apple/Sources/YishiLiveActivity")),
+    ("YishiWidgetsExtension", Path("apple/YishiWidgetsExtension")),
+)
 CORE_IMPORT_RE = re.compile(
     r"^\s*(?:@\w+\s+)?"
     r"(?:(?:public|package|internal|fileprivate|private)\s+)?"
@@ -136,45 +150,47 @@ def check_yishi_core(root: Path) -> list[str]:
 
 
 def check_yishi_ui(root: Path) -> list[str]:
-    """Ensure YishiUI avoids direct FileManager I/O and hardcoded colors outside YishiPalette."""
+    """Ensure UI, Live Activity, and Widget sources avoid FileManager I/O and hardcoded colors."""
     violations: list[str] = []
-    ui_dir = root / "apple" / "Sources" / "YishiUI"
-    if not ui_dir.is_dir():
-        return violations
 
-    for path in sorted(ui_dir.rglob("*.swift")):
-        rel = path.relative_to(root).as_posix()
-        cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
-        is_palette = path.name == "YishiPalette.swift"
-        file_hits: list[tuple[int, int, str]] = []
+    for scope_name, rel_dir in UI_CHECK_DIRS:
+        ui_dir = root / rel_dir
+        if not ui_dir.is_dir():
+            continue
 
-        for label, pattern in UI_FILE_IO_PATTERNS:
-            for match in pattern.finditer(cleaned):
-                lineno = cleaned.count("\n", 0, match.start()) + 1
-                file_hits.append(
-                    (
-                        lineno,
-                        match.start(),
-                        f"{rel}:{lineno}: YishiUI must not perform direct file I/O ({label})",
-                    )
-                )
+        for path in sorted(ui_dir.rglob("*.swift")):
+            rel = path.relative_to(root).as_posix()
+            cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
+            is_palette = scope_name == "YishiUI" and path.name == "YishiPalette.swift"
+            file_hits: list[tuple[int, int, str]] = []
 
-        if not is_palette:
-            for label, pattern in UI_HARDCODED_COLOR_PATTERNS:
+            for label, pattern in UI_FILE_IO_PATTERNS:
                 for match in pattern.finditer(cleaned):
                     lineno = cleaned.count("\n", 0, match.start()) + 1
-                    snippet = " ".join(match.group(0).split())
                     file_hits.append(
                         (
                             lineno,
                             match.start(),
-                            f"{rel}:{lineno}: YishiUI must use YishiPalette or system semantic colors "
-                            f"instead of {label} ('{snippet}')",
+                            f"{rel}:{lineno}: {scope_name} must not perform direct file I/O ({label})",
                         )
                     )
 
-        file_hits.sort(key=lambda item: (item[0], item[1]))
-        violations.extend(message for _, _, message in file_hits)
+            if not is_palette:
+                for label, pattern in UI_HARDCODED_COLOR_PATTERNS:
+                    for match in pattern.finditer(cleaned):
+                        lineno = cleaned.count("\n", 0, match.start()) + 1
+                        snippet = " ".join(match.group(0).split())
+                        file_hits.append(
+                            (
+                                lineno,
+                                match.start(),
+                                f"{rel}:{lineno}: {scope_name} must use YishiPalette or system semantic colors "
+                                f"instead of {label} ('{snippet}')",
+                            )
+                        )
+
+            file_hits.sort(key=lambda item: (item[0], item[1]))
+            violations.extend(message for _, _, message in file_hits)
     return violations
 
 

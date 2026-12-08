@@ -1,0 +1,70 @@
+#if os(iOS) && canImport(ActivityKit)
+import ActivityKit
+import Foundation
+import YishiCore
+
+/// Shared ActivityKit attributes bridging the main iOS app and `YishiWidgetsExtension`.
+public struct FocusActivityAttributes: ActivityAttributes, Sendable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var taskTitle: String
+        public var mode: FocusLiveActivitySnapshot.Mode
+        public var startedAt: Date
+        public var plannedEndAt: Date
+        public var pausedRemainingSeconds: TimeInterval?
+        public var pausedOverrunSeconds: TimeInterval?
+        public var completedPomodoros: Int
+        public var estimatedPomodoros: Int?
+
+        public init(
+            taskTitle: String,
+            mode: FocusLiveActivitySnapshot.Mode,
+            startedAt: Date,
+            plannedEndAt: Date,
+            pausedRemainingSeconds: TimeInterval? = nil,
+            pausedOverrunSeconds: TimeInterval? = nil,
+            completedPomodoros: Int,
+            estimatedPomodoros: Int?
+        ) {
+            self.taskTitle = taskTitle
+            self.mode = mode
+            self.startedAt = startedAt
+            self.plannedEndAt = plannedEndAt
+            self.pausedRemainingSeconds = pausedRemainingSeconds
+            self.pausedOverrunSeconds = pausedOverrunSeconds
+            self.completedPomodoros = completedPomodoros
+            self.estimatedPomodoros = estimatedPomodoros
+        }
+
+        public init(snapshot: FocusLiveActivitySnapshot) {
+            self.taskTitle = snapshot.taskTitle
+            self.mode = snapshot.mode
+            self.startedAt = snapshot.startedAt
+            self.plannedEndAt = snapshot.plannedEndAt
+            self.pausedRemainingSeconds = snapshot.pausedRemainingSeconds
+            self.pausedOverrunSeconds = snapshot.pausedOverrunSeconds
+            self.completedPomodoros = snapshot.completedPomodoros
+            self.estimatedPomodoros = snapshot.estimatedPomodoros
+        }
+    }
+
+    public let sessionID: UUID
+
+    public init(sessionID: UUID) {
+        self.sessionID = sessionID
+    }
+
+    public func makeSnapshot(state: ContentState) -> FocusLiveActivitySnapshot {
+        FocusLiveActivitySnapshot(
+            sessionID: sessionID,
+            taskTitle: state.taskTitle,
+            mode: state.mode,
+            startedAt: state.startedAt,
+            plannedEndAt: state.plannedEndAt,
+            pausedRemainingSeconds: state.pausedRemainingSeconds,
+            pausedOverrunSeconds: state.pausedOverrunSeconds,
+            completedPomodoros: state.completedPomodoros,
+            estimatedPomodoros: state.estimatedPomodoros
+        )
+    }
+}
+#endif
