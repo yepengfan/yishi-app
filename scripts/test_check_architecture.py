@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/check-architecture.py (Python stdlib only)."""
+
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT_PATH = Path(__file__).resolve().parent / "check-architecture.py"
+SPEC = importlib.util.spec_from_file_location("check_architecture", SCRIPT_PATH)
+assert SPEC is not None and SPEC.loader is not None
+check_architecture = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(check_architecture)
+
+
+class CheckArchitectureTests(unittest.TestCase):
+    def _write(self, root: Path, rel: str, content: str) -> Path:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_yishi_core_rejects_ui_imports_but_allows_comments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiCore/Clean.swift",
+                "// import SwiftUI\n/* import Charts */\nimport Foundation\n",
+            )
+            self.assertEqual(check_architecture.check_yishi_core(root), [])
+
+            self._write(
+                root,
+                "apple/Sources/YishiCore/Leaky.swift",
+                "import Foundation\nimport SwiftUI\n@testable import AppKit\n",
+            )
+            violations = check_architecture.check_yishi_core(root)
+            self.assertEqual(len(violations), 2)
+            self.assertIn("SwiftUI", violations[0])
+            self.assertIn("AppKit", violations[1])
+
+    def test_yishi_ui_rejects_file_manager_and_hardcoded_colors_except_palette(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiUI/YishiPalette.swift",
+                "import SwiftUI\nlet c = Color(.sRGB, red: 0.5, green: 0.2, blue: 0.1)\nlet u = UIColor(red: 1, green: 0, blue: 0, alpha: 1)\n",
+            )
+            self._write(
+                root,
+                "apple/Sources/YishiUI/CleanView.swift",
+                "import SwiftUI\n// Do not use .orange or Color(red: 1, green: 0, blue: 0)\nlet x = YishiPalette.focus\n",
+            )
+            self.assertEqual(check_architecture.check_yishi_ui(root), [])
+
+            self._write(
+                root,
+                "apple/Sources/YishiUI/BadView.swift",
+                (
+                    "import SwiftUI\n"
+                    "let fm = FileManager.default\n"
+                    "let a = Color(red: 1, green: 0, blue: 0)\n"
+                    "let b = Color.orange\n"
+                    "let c = Text(\"hi\").foregroundStyle(.blue)\n"
+                    "let d = NSColor(white: 1, alpha: 1)\n"
+                ),
+            )
+            violations = check_architecture.check_yishi_ui(root)
+            self.assertEqual(len(violations), 5)
+
+    def test_yishi_ui_catches_multiline_colors_color_spaces_and_platform_palettes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                "apple/Sources/YishiUI/SneakyColorsView.swift",
+                (
+                    "import SwiftUI\n"
+                    "let srgbMulti = Color(\n"
+                    "    .sRGB,\n"
+                    "    red: 1, green: 0.5, blue: 0\n"
+                    ")\n"
+                    "let redMulti = Color(\n"
+                    "    red: 0.9, green: 0.1, blue: 0.1\n"
+                    ")\n"
+                    "let p3 = Color(.displayP3, red: 0.8, green: 0.2, blue: 0.2)\n"
+                    "let linear = Color(.sRGBLinear, white: 0.5)\n"
+                    "let nsPalette = Color(nsColor: NSColor.orange)\n"
+                    "let uiPalette = Color(uiColor: UIColor.blue)\n"
+                ),
+            )
+            violations = check_architecture.check_yishi_ui(root)
+            self.assertEqual(len(violations), 6)
+            self.assertTrue(any(":2:" in v and "RGBColorSpace" in v for v in violations))
+            self.assertTrue(any(":6:" in v and "Color(red:" in v for v in violations))
+            self.assertTrue(any(":9:" in v and ".displayP3" in v for v in violations))
+            self.assertTrue(any(":10:" in v and ".sRGBLinear" in v for v in violations))
+            self.assertTrue(any(":11:" in v and "NSColor.orange" in v for v in violations))
+            self.assertTrue(any(":12:" in v and "UIColor.blue" in v for v in violations))
+
+    def test_em_dash_ban_checks_target_extensions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good_md = self._write(root, "docs/ok.md", "Plain dash - only.\n")
+            bad_md = self._write(root, "docs/bad.md", f"Bad {check_architecture.EM_DASH} dash.\n")
+            bad_swift = self._write(
+                root,
+                "apple/Sources/YishiCore/Bad.swift",
+                f"// comment {check_architecture.EM_DASH} bad\n",
+            )
+            ignored_txt = self._write(root, "notes.txt", f"ignored {check_architecture.EM_DASH}\n")
+
+            violations = check_architecture.check_em_dashes(
+                root,
+                files=[good_md, bad_md, bad_swift, ignored_txt],
+            )
+            self.assertEqual(len(violations), 2)
+            self.assertTrue(any("docs/bad.md:1" in v for v in violations))
+            self.assertTrue(any("Bad.swift:1" in v for v in violations))
+
+
+if __name__ == "__main__":
+    unittest.main()

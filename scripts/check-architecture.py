@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Mechanical architecture and repo hygiene guardrails for yepengfan/yishi-app.
+
+Zero third-party dependencies (Python stdlib only).
+
+Checks enforced:
+1. YishiCore boundary: files under apple/Sources/YishiCore/ must not import
+   SwiftUI, Charts, UIKit, or AppKit.
+2. YishiUI boundary: files under apple/Sources/YishiUI/ must not use FileManager
+   (direct file I/O) and must not hardcode colors outside YishiPalette.swift.
+3. Em dash ban: tracked .md, .swift, .yml, .yaml, and .py files must not contain
+   the Unicode em dash (U+2014).
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+EM_DASH = "\u2014"
+EM_DASH_EXTENSIONS = {".md", ".swift", ".yml", ".yaml", ".py"}
+
+FORBIDDEN_CORE_IMPORTS = ("SwiftUI", "Charts", "UIKit", "AppKit")
+CORE_IMPORT_RE = re.compile(
+    r"^\s*(?:@\w+\s+)?"
+    r"(?:(?:public|package|internal|fileprivate|private)\s+)?"
+    r"import\s+"
+    r"(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?"
+    r"(" + "|".join(FORBIDDEN_CORE_IMPORTS) + r")\b"
+)
+
+UI_FILE_IO_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("FileManager", re.compile(r"\bFileManager\b")),
+)
+
+UI_HARDCODED_COLOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("Color(red: ...)", re.compile(r"\bColor\s*\(\s*red\s*:")),
+    (
+        "Color(RGBColorSpace, ...)",
+        re.compile(r"\bColor\s*\(\s*\.(?:sRGB|sRGBLinear|displayP3)\b"),
+    ),
+    ("Color(hue: ...)", re.compile(r"\bColor\s*\(\s*hue\s*:")),
+    ("Color(white: ...)", re.compile(r"\bColor\s*\(\s*white\s*:")),
+    ("UIColor(...)", re.compile(r"\bUIColor\s*\(")),
+    ("NSColor(...)", re.compile(r"\bNSColor\s*\(")),
+    (
+        "hardcoded palette color",
+        re.compile(
+            r"(?<![A-Za-z0-9_])"
+            r"(?:(?:UI|NS)?Color)?\.(?:orange|blue|red|green|yellow|purple|pink|indigo|teal|cyan|mint|brown)\b"
+        ),
+    ),
+)
+
+
+def strip_swift_comments(source: str) -> str:
+    """Remove Swift // and nested /* ... */ comments while preserving line numbers."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    block_depth = 0
+    in_string = False
+
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+
+        if block_depth > 0:
+            if ch == "/" and nxt == "*":
+                block_depth += 1
+                out.append("  ")
+                i += 2
+            elif ch == "*" and nxt == "/":
+                block_depth -= 1
+                out.append("  ")
+                i += 2
+            elif ch == "\n":
+                out.append("\n")
+                i += 1
+            else:
+                out.append(" ")
+                i += 1
+            continue
+
+        if in_string:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+            continue
+
+        if ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif ch == "/" and nxt == "/":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch == "/" and nxt == "*":
+            block_depth = 1
+            out.append("  ")
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+
+    return "".join(out)
+
+
+def check_yishi_core(root: Path) -> list[str]:
+    """Ensure YishiCore does not import UI frameworks."""
+    violations: list[str] = []
+    core_dir = root / "apple" / "Sources" / "YishiCore"
+    if not core_dir.is_dir():
+        return violations
+
+    for path in sorted(core_dir.rglob("*.swift")):
+        rel = path.relative_to(root).as_posix()
+        cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
+        for lineno, line in enumerate(cleaned.splitlines(), start=1):
+            match = CORE_IMPORT_RE.match(line)
+            if match:
+                module = match.group(1)
+                violations.append(
+                    f"{rel}:{lineno}: YishiCore must remain UI-free; forbidden import '{module}'"
+                )
+    return violations
+
+
+def check_yishi_ui(root: Path) -> list[str]:
+    """Ensure YishiUI avoids direct FileManager I/O and hardcoded colors outside YishiPalette."""
+    violations: list[str] = []
+    ui_dir = root / "apple" / "Sources" / "YishiUI"
+    if not ui_dir.is_dir():
+        return violations
+
+    for path in sorted(ui_dir.rglob("*.swift")):
+        rel = path.relative_to(root).as_posix()
+        cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
+        is_palette = path.name == "YishiPalette.swift"
+        file_hits: list[tuple[int, int, str]] = []
+
+        for label, pattern in UI_FILE_IO_PATTERNS:
+            for match in pattern.finditer(cleaned):
+                lineno = cleaned.count("\n", 0, match.start()) + 1
+                file_hits.append(
+                    (
+                        lineno,
+                        match.start(),
+                        f"{rel}:{lineno}: YishiUI must not perform direct file I/O ({label})",
+                    )
+                )
+
+        if not is_palette:
+            for label, pattern in UI_HARDCODED_COLOR_PATTERNS:
+                for match in pattern.finditer(cleaned):
+                    lineno = cleaned.count("\n", 0, match.start()) + 1
+                    snippet = " ".join(match.group(0).split())
+                    file_hits.append(
+                        (
+                            lineno,
+                            match.start(),
+                            f"{rel}:{lineno}: YishiUI must use YishiPalette or system semantic colors "
+                            f"instead of {label} ('{snippet}')",
+                        )
+                    )
+
+        file_hits.sort(key=lambda item: (item[0], item[1]))
+        violations.extend(message for _, _, message in file_hits)
+    return violations
+
+
+def list_tracked_files(root: Path) -> list[Path]:
+    """Return tracked files via git ls-files, falling back to directory walk if not a git repo."""
+    try:
+        output = subprocess.check_output(
+            ["git", "ls-files", "-z"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return [root / p for p in output.split("\0") if p and (root / p).is_file()]
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return [
+            p
+            for p in sorted(root.rglob("*"))
+            if p.is_file() and ".git" not in p.parts and ".build" not in p.parts
+        ]
+
+
+def check_em_dashes(root: Path, files: list[Path] | None = None) -> list[str]:
+    """Fail if any tracked .md, .swift, .yml, .yaml, or .py file contains U+2014."""
+    violations: list[str] = []
+    candidates = files if files is not None else list_tracked_files(root)
+
+    for path in sorted(candidates):
+        if path.suffix.lower() not in EM_DASH_EXTENSIONS:
+            continue
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if EM_DASH in line:
+                violations.append(
+                    f"{rel}:{lineno}: contains Unicode em dash (U+2014); use plain '-' instead"
+                )
+    return violations
+
+
+def run_all_checks(root: Path, files: list[Path] | None = None) -> list[str]:
+    violations: list[str] = []
+    violations.extend(check_yishi_core(root))
+    violations.extend(check_yishi_ui(root))
+    violations.extend(check_em_dashes(root, files=files))
+    return violations
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify architecture boundaries and repo guardrails.")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="Repository root directory (defaults to parent of scripts/).",
+    )
+    args = parser.parse_args(argv)
+    root = args.root.resolve()
+
+    violations = run_all_checks(root)
+    if violations:
+        print("Architecture and guardrail check FAILED:", file=sys.stderr)
+        for violation in violations:
+            print(f"  - {violation}", file=sys.stderr)
+        return 1
+
+    print("Architecture and guardrail checks passed (YishiCore, YishiUI, em-dash check).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

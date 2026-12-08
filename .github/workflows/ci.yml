@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  repo-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -62,3 +62,83 @@ jobs:
 
           print(f"Verified README.md and {len(yaml_files)} YAML file(s).")
           PY
+
+      - name: Check architecture boundaries and guardrails
+        run: |
+          set -euo pipefail
+          python3 -B scripts/check-architecture.py
+          python3 -B -m unittest -v scripts/test_check_architecture.py
+
+  apple-checks:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inspect Xcode and Swift toolchain
+        run: |
+          set -euo pipefail
+          sw_vers
+          ls -d /Applications/Xcode*.app || true
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Ensure SwiftLint is available
+        run: |
+          set -euo pipefail
+          if ! command -v swiftlint >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install swiftlint
+          fi
+          swiftlint version
+
+      - name: Run SwiftLint (strict)
+        run: swiftlint lint --strict
+
+      - name: Run SwiftPM unit tests (warnings as errors)
+        run: swift test --package-path apple -Xswiftc -warnings-as-errors
+
+      - name: Build iOS target (warnings as errors)
+        run: >-
+          xcodebuild
+          -project apple/Yishi.xcodeproj
+          -scheme Yishi
+          -destination 'generic/platform=iOS'
+          CODE_SIGNING_ALLOWED=NO
+          SWIFT_SUPPRESS_WARNINGS=NO
+          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+          -quiet
+          build
+
+      - name: Build macOS target (warnings as errors)
+        run: >-
+          xcodebuild
+          -project apple/Yishi.xcodeproj
+          -scheme Yishi
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
+          SWIFT_SUPPRESS_WARNINGS=NO
+          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+          -quiet
+          build
+
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [repo-checks, apple-checks]
+    if: always()
+    steps:
+      - name: Require all validation jobs to succeed
+        env:
+          REPO_CHECKS_RESULT: ${{ needs.repo-checks.result }}
+          APPLE_CHECKS_RESULT: ${{ needs.apple-checks.result }}
+        run: |
+          set -euo pipefail
+          echo "repo-checks: ${REPO_CHECKS_RESULT}"
+          echo "apple-checks: ${APPLE_CHECKS_RESULT}"
+          if [[ "${REPO_CHECKS_RESULT}" != "success" || "${APPLE_CHECKS_RESULT}" != "success" ]]; then
+            echo "One or more required validation jobs did not succeed." >&2
+            exit 1
+          fi
