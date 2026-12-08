@@ -19,6 +19,15 @@ Serve as a hands-on AI system design playground with first-class observability, 
 - [Architecture](docs/architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
 - [Development Roadmap](docs/roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
 
+## Apple App (`apple/`)
+
+The native macOS 26+ / iOS 26+ SwiftUI Pomodoro vertical slice lives in `apple/` (`YishiCore`, `YishiUI`, and the runnable macOS `YishiApp` target):
+
+```sh
+swift test --package-path apple
+swift run --package-path apple YishiApp
+```
+
 ## Status
 
-Repository bootstrap, CI/review foundation, architecture, and Phase 0-5 roadmap are in place. Phase 0 planning and foundation setup (domain contracts, monorepo skeleton, CDK deployment pipeline, and telemetry baseline) are underway.
+Repository bootstrap, CI/review foundation, architecture, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.
