@@ -3,6 +3,8 @@ import YishiCore
 
 /// Main Pomodoro focus screen combining the 6h ribbon, Apple Clock ring, task pips, and Liquid Glass controls.
 public struct FocusScreenView: View {
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     @Bindable private var engine: PomodoroEngine
     private let overrideNow: Date?
 
@@ -16,7 +18,7 @@ public struct FocusScreenView: View {
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
             let now = overrideNow ?? context.date
             focusContent(at: now)
                 .onChange(of: context.date) { _, newDate in

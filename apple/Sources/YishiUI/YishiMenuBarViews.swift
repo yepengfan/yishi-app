@@ -5,6 +5,8 @@ import YishiCore
 
 /// Compact live timer label shared by the macOS MenuBarExtra host targets.
 public struct YishiMenuBarTimerLabel: View {
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     @Bindable private var engine: PomodoroEngine
 
     public init(engine: PomodoroEngine) {
@@ -12,16 +14,20 @@ public struct YishiMenuBarTimerLabel: View {
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            HStack(spacing: 4) {
-                Image(systemName: "timer")
-                if let timeText = engine.menuBarCompactTimeText(at: context.date) {
-                    Text(timeText)
-                        .monospacedDigit()
+        if engine.phase == .ready {
+            Image(systemName: "timer")
+        } else {
+            TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
+                HStack(spacing: 4) {
+                    Image(systemName: "timer")
+                    if let timeText = engine.menuBarCompactTimeText(at: context.date) {
+                        Text(timeText)
+                            .monospacedDigit()
+                    }
                 }
-            }
-            .onChange(of: context.date) { _, newDate in
-                engine.tick(at: newDate)
+                .onChange(of: context.date) { _, newDate in
+                    engine.tick(at: newDate)
+                }
             }
         }
     }
@@ -29,6 +35,8 @@ public struct YishiMenuBarTimerLabel: View {
 
 /// Quick Pomodoro menu bar controls shared by the macOS MenuBarExtra host targets.
 public struct YishiMenuBarControlsView: View {
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     @Bindable private var engine: PomodoroEngine
 
     public init(engine: PomodoroEngine) {
@@ -36,7 +44,7 @@ public struct YishiMenuBarControlsView: View {
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
             let now = context.date
             let phase = engine.effectivePhase(at: now)
 

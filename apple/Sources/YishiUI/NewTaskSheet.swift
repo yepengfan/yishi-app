@@ -16,7 +16,7 @@ public struct NewTaskSheet: View {
     private enum DurationChoice: Hashable {
         case auto
         case minutes25
-        case minutes50
+        case minutes60
         case minutes120
         case custom
     }
@@ -60,7 +60,7 @@ public struct NewTaskSheet: View {
             if let overrideMinutes = task.userOverrideMinutes {
                 switch overrideMinutes {
                 case 25: _durationChoice = State(initialValue: .minutes25)
-                case 50: _durationChoice = State(initialValue: .minutes50)
+                case 60: _durationChoice = State(initialValue: .minutes60)
                 case 120: _durationChoice = State(initialValue: .minutes120)
                 default: _durationChoice = State(initialValue: .custom)
                 }
@@ -98,7 +98,7 @@ public struct NewTaskSheet: View {
         switch durationChoice {
         case .auto: nil
         case .minutes25: 25
-        case .minutes50: 50
+        case .minutes60: 60
         case .minutes120: 120
         case .custom: customMinutes
         }
@@ -255,13 +255,13 @@ public struct NewTaskSheet: View {
                 chipButton("25m", isSelected: durationChoice == .minutes25) {
                     durationChoice = .minutes25
                 }
-                chipButton("50m", isSelected: durationChoice == .minutes50) {
-                    durationChoice = .minutes50
+                chipButton("1h", isSelected: durationChoice == .minutes60) {
+                    durationChoice = .minutes60
                 }
                 chipButton("2h", isSelected: durationChoice == .minutes120) {
                     durationChoice = .minutes120
                 }
-                chipButton("自定", isSelected: durationChoice == .custom) {
+                chipButton("自定义", isSelected: durationChoice == .custom) {
                     durationChoice = .custom
                 }
             }

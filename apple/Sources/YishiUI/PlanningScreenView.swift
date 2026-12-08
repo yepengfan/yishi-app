@@ -3,6 +3,8 @@ import YishiCore
 
 /// Planning screen combining the label-free 2D quadrant slack radar with the bidirectional anti-slip Next list.
 public struct PlanningScreenView: View {
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     @Bindable private var engine: PomodoroEngine
     private let overrideNow: Date?
     private let onLaunchFocus: () -> Void
@@ -23,7 +25,7 @@ public struct PlanningScreenView: View {
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
+        TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { context in
             let now = overrideNow ?? context.date
             let plan = engine.rankedPlan(at: now)
             planningContent(plan: plan, now: now)
