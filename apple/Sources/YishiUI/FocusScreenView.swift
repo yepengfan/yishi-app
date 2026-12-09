@@ -36,7 +36,11 @@ public struct FocusScreenView: View {
     private func focusContent(at now: Date) -> some View {
         let phase = engine.effectivePhase(at: now)
         let segments = engine.ribbonSegments(at: now)
-        let selectedTask = engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
+        let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {
+            engine.tasks.first(where: { $0.id == activeID })
+        } else {
+            engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
+        }
 
         VStack(spacing: 0) {
             FocusRibbon6hView(segments: segments, now: now)
@@ -79,18 +83,26 @@ public struct FocusScreenView: View {
     private func taskTitleRow(selectedTask: TaskItem?) -> some View {
         if let selectedTask {
             HStack(spacing: 10) {
-                Button {
-                    _ = engine.completeFocusedTask()
-                    onReturnToPlanning?()
-                } label: {
-                    Image(systemName: "circle")
+                if selectedTask.isCompleted {
+                    Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                         .frame(width: 28, height: 28)
-                        .contentShape(Circle())
+                        .accessibilityLabel("已完成 \(selectedTask.title)")
+                } else {
+                    Button {
+                        _ = engine.completeFocusedTask()
+                        onReturnToPlanning?()
+                    } label: {
+                        Image(systemName: "circle")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("完成任务 \(selectedTask.title)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("完成任务 \(selectedTask.title)")
 
                 Text(selectedTask.title)
                     .font(.title3.weight(.medium))

@@ -382,6 +382,9 @@ public final class PomodoroEngine {
             if inspectedTaskID == active.taskID {
                 inspectedTaskID = nil
             }
+        }
+
+        if markTaskCompleted || selectedTask?.isCompleted == true {
             selectedTaskID = nextTaskEvaluation(at: now)?.task.id
                 ?? tasks.first(where: { !$0.isCompleted })?.id
         }

@@ -363,6 +363,12 @@ struct PlanningEngineTests {
             }
         }
     }
+}
+
+@MainActor
+@Suite("FocusCompletionFlow")
+struct FocusCompletionFlowTests {
+    private let referenceDate = Date(timeIntervalSince1970: 1_765_171_200)
 
     @Test("stopFocusSession records actual time, keeps task open, and inspects it for Planning return")
     func stopFocusSessionKeepsTaskOpenAndInspectsIt() {
@@ -449,5 +455,36 @@ struct PlanningEngineTests {
 
         engine.startFocus()
         #expect(engine.activeSession?.taskID != onlyTask.id)
+    }
+
+    @Test("Completing active task from Planning during a session then stopping re-picks next open task or nil")
+    func completingDuringSessionThenStoppingRepicksSelection() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        guard let taskA = engine.addTask(title: "Task A"),
+              let taskB = engine.addTask(title: "Task B", select: false) else {
+            Issue.record("Expected tasks to be created")
+            return
+        }
+
+        engine.launchFocus(on: taskA.id)
+        clock.advance(by: 5 * 60)
+        // Complete taskA from Planning while its focus session is still running
+        engine.completeTask(taskA.id)
+        _ = engine.stopFocusSession()
+
+        #expect(engine.selectedTaskID == taskB.id)
+        #expect(engine.selectedTask?.isCompleted == false)
+        #expect(engine.inspectedTaskID == nil)
+
+        // Same case when taskB is the last open task
+        engine.launchFocus(on: taskB.id)
+        clock.advance(by: 5 * 60)
+        engine.completeTask(taskB.id)
+        _ = engine.stopFocusSession()
+
+        #expect(engine.selectedTaskID == nil)
+        #expect(engine.selectedTask == nil)
+        #expect(engine.inspectedTaskID == nil)
     }
 }
