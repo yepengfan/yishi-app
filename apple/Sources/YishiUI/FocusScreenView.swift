@@ -79,9 +79,12 @@ public struct FocusScreenView: View {
         let segments = engine.ribbonSegments(at: now)
         let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
         let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedDurationSeconds
+        let dialProjectedDuration = engine.activeSession != nil
+            ? engine.remainingFocusSeconds(at: now)
+            : engine.selectedDurationSeconds
         let dialMeetingSnapshot = DayTimelineEngine.dialMeetingSnapshot(
             now: now,
-            selectedDurationSeconds: plannedDuration,
+            selectedDurationSeconds: dialProjectedDuration,
             busyEvents: busyEvents
         )
         let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {

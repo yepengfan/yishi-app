@@ -10,14 +10,15 @@ struct DialMeetingBoundaryTests {
         return calendar
     }()
 
-    private func makeDate(hour: Int, minute: Int = 0) -> Date {
+    private func makeDate(hour: Int, minute: Int = 0, second: Int = 0) -> Date {
         let components = DateComponents(
             timeZone: Self.fixedCalendar.timeZone,
             year: 2026,
             month: 12,
             day: 9,
             hour: hour,
-            minute: minute
+            minute: minute,
+            second: second
         )
         return Self.fixedCalendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
     }
@@ -142,5 +143,56 @@ struct DialMeetingBoundaryTests {
 
         let clampedHigh = DayTimelineEngine.snappedDialMinutes(rawMinutes: 72.0, boundaryMinute: 35)
         #expect(clampedHigh == DialSnapResult(minutes: 60, snappedToBoundary: false))
+    }
+
+    @Test("Flooring boundary and buffer avoids false collision when now has non-zero seconds")
+    func nonZeroSecondsBoundarySnapNeverCollides() {
+        let now = makeDate(hour: 13, minute: 0, second: 20)
+        let meeting = makeEvent(
+            id: "sec-test",
+            title: "Design Review",
+            start: makeDate(hour: 13, minute: 35, second: 0),
+            end: makeDate(hour: 14, minute: 15, second: 0)
+        )
+
+        // Meeting is 34m 40s away: boundary must floor to 34 (never round up to 35).
+        let preview = DayTimelineEngine.dialMeetingSnapshot(
+            now: now,
+            selectedDurationSeconds: 25 * 60,
+            busyEvents: [meeting]
+        )
+        #expect(preview.nearestBoundaryMinute == 34)
+
+        // Selecting that exact 34m boundary leaves 40s gap -> must NOT collide and must align cleanly.
+        let snapped = DayTimelineEngine.dialMeetingSnapshot(
+            now: now,
+            selectedDurationSeconds: 34 * 60,
+            busyEvents: [meeting]
+        )
+        #expect(!snapped.isColliding)
+        #expect(snapped.overlapMinutes == 0)
+        #expect(snapped.bufferMinutesBeforeMeeting == 0)
+        #expect(snapped.isAlignedToBoundary)
+    }
+
+    @Test("Sub-minute and short remaining active durations never inflate into false dial collisions")
+    func remainingDurationDuringActiveSessionAvoidsFalseCollision() {
+        let now = makeDate(hour: 13, minute: 0, second: 0)
+        let upcomingSoon = makeEvent(
+            id: "soon",
+            title: "Standup",
+            start: makeDate(hour: 13, minute: 0, second: 45),
+            end: makeDate(hour: 13, minute: 15, second: 0)
+        )
+
+        // 30 seconds remaining finishes 15s before the meeting at 13:00:45 -> must NOT inflate to 60s.
+        let snapshot = DayTimelineEngine.dialMeetingSnapshot(
+            now: now,
+            selectedDurationSeconds: 30,
+            busyEvents: [upcomingSoon]
+        )
+        #expect(!snapshot.isColliding)
+        #expect(snapshot.overlapMinutes == 0)
+        #expect(snapshot.meetingArcs.first?.hasOverlap == false)
     }
 }

@@ -238,7 +238,7 @@ public enum DayTimelineEngine {
     ) -> DialMeetingBoundarySnapshot {
         let horizonSeconds = dialHorizonMinutes * 60.0
         let horizonEnd = now.addingTimeInterval(horizonSeconds)
-        let clampedSelectedSeconds = max(60, min(horizonSeconds, selectedDurationSeconds))
+        let clampedSelectedSeconds = max(0, min(horizonSeconds, selectedDurationSeconds))
         let selectedMinutes = clampedSelectedSeconds / 60.0
         let windowEnd = now.addingTimeInterval(clampedSelectedSeconds)
         let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
@@ -246,12 +246,13 @@ public enum DayTimelineEngine {
 
         let upcomingWithinHorizon = filteredBusy.first { $0.startDate > now && $0.startDate <= horizonEnd }
         let nearestBoundaryMinute: Int? = upcomingWithinHorizon.flatMap { event in
-            let rawMinute = Int((event.startDate.timeIntervalSince(now) / 60.0).rounded())
+            let flooredMinute = Int((event.startDate.timeIntervalSince(now) / 60.0).rounded(.down))
             return (PomodoroEngine.minFocusDurationMinutes...PomodoroEngine.maxFocusDurationMinutes)
-                .contains(rawMinute) ? rawMinute : nil
+                .contains(flooredMinute) ? flooredMinute : nil
         }
 
-        if let colliding = earliestCollision(start: now, end: windowEnd, busyEvents: filteredBusy) {
+        if clampedSelectedSeconds > 0,
+           let colliding = earliestCollision(start: now, end: windowEnd, busyEvents: filteredBusy) {
             let overlapSeconds = min(windowEnd, colliding.endDate).timeIntervalSince(max(now, colliding.startDate))
             let overlapMinutes = max(1, Int((overlapSeconds / 60.0).rounded()))
             return DialMeetingBoundarySnapshot(
@@ -268,7 +269,7 @@ public enum DayTimelineEngine {
 
         let nextWithinHorizon = filteredBusy.first { $0.startDate >= windowEnd && $0.startDate <= horizonEnd }
         let bufferMinutes = nextWithinHorizon.map { event in
-            max(0, Int((event.startDate.timeIntervalSince(windowEnd) / 60.0).rounded()))
+            max(0, Int((event.startDate.timeIntervalSince(windowEnd) / 60.0).rounded(.down)))
         }
 
         return DialMeetingBoundarySnapshot(
