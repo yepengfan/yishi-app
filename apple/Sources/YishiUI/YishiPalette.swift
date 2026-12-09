@@ -78,12 +78,6 @@ public enum YishiPalette {
         dark: RGB(142, 142, 147, alpha: 0.20)
     )
 
-    /// Subtle surface background for the minimalist idle 6-hour timeline track.
-    public static let ribbonIdleSurface = adaptiveColor(
-        light: RGB(17, 17, 19, alpha: 0.045),
-        dark: RGB(245, 245, 247, alpha: 0.065)
-    )
-
     // MARK: - Palette A: Semantic 4-Quadrant Radar Tokens
 
     /// Q1 (Top-Left, Red-Line / Action) matte terracotta wash: Light `#9E4B39` @ 13%, Dark `#C96F5B` @ 22%.

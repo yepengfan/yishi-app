@@ -1,17 +1,29 @@
 import SwiftUI
 import YishiCore
 
-/// Morphing Unified Liquid Glass Zoomable Timeline Ribbon (Final v3 + Option A).
-/// - Idle state: ultra-clean 6-hour rolling bar (`~2h` past + `~4h` future, height ~36pt) with quiet
-///   hour labels below and a right-aligned native SF Symbol `calendar` button. Readout stays hidden
-///   unless a conflict exists.
-/// - Expanded state: whole ribbon morphs seamlessly into a unified 3.5-hour Liquid Glass magnifier
-///   ruler (`height: 76pt`) with native inertial horizontal scrolling across the full day and a
-///   floating Liquid Glass Readout Capsule positioned strictly 8pt below the bar.
+/// Morphing Unified Liquid Glass Zoomable Timeline Ribbon (100% Native Liquid Glass).
+/// - Idle state: ultra-clean 6-hour rolling Liquid Glass capsule (`~2h` past + `~4h` future,
+///   height 36pt) with quiet hour labels below and a trailing circular Liquid Glass `calendar`
+///   button inside a single `GlassEffectContainer`, matching the bottom native `TabView`.
+///   Readout stays hidden unless a conflict exists.
+/// - Expanded state: whole ribbon morphs seamlessly via `.glassEffectID` + `.matchedGeometry`
+///   into a unified 3.5-hour Liquid Glass magnifier ruler (`height: 76pt`, `cornerRadius: 22`)
+///   with native `.scrollEdgeEffectStyle(.soft, for: .horizontal)` inertial horizontal scrolling
+///   and a floating Liquid Glass Readout Capsule positioned strictly 8pt below the bar.
+enum RibbonGlassID: String, Hashable, Sendable {
+    case timelineBar
+    case calendarButton
+    case readoutCapsule
+}
+
 public struct CalendarFocusRibbonView: View {
     private static let idleBarHeight: CGFloat = 36
+    private static let idleTrackHorizontalInset: CGFloat = 8
     private static let idleLabelHeight: CGFloat = 14
     private static let readoutGap: CGFloat = 8
+    private static let glassContainerSpacing: CGFloat = 10
+
+    @Namespace private var glassNamespace
 
     private let now: Date
     private let sessions: [FocusSession]
@@ -100,42 +112,45 @@ public struct CalendarFocusRibbonView: View {
     }
 
     public var body: some View {
-        VStack(spacing: Self.readoutGap) {
-            if isExpanded {
-                CalendarRibbonExpandedBar(
-                    now: now,
-                    dayBounds: dayBounds,
-                    segments: allDaySegments,
-                    busyEvents: busyEvents,
-                    freeSlots: freeSlots,
-                    plannedDurationSeconds: plannedDurationSeconds,
-                    evaluation: evaluation,
-                    inspectStart: $inspectStart,
-                    initialScrollTarget: scrollTargetDate,
-                    scrollTriggerID: scrollTriggerID,
-                    onScrollSettled: handleScrollSettled
-                )
-                .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-            } else {
-                idleRibbonRow
-                    .transition(.opacity)
-            }
+        GlassEffectContainer(spacing: Self.glassContainerSpacing) {
+            VStack(spacing: Self.readoutGap) {
+                if isExpanded {
+                    CalendarRibbonExpandedBar(
+                        now: now,
+                        dayBounds: dayBounds,
+                        segments: allDaySegments,
+                        busyEvents: busyEvents,
+                        freeSlots: freeSlots,
+                        plannedDurationSeconds: plannedDurationSeconds,
+                        evaluation: evaluation,
+                        inspectStart: $inspectStart,
+                        initialScrollTarget: scrollTargetDate,
+                        scrollTriggerID: scrollTriggerID,
+                        glassNamespace: glassNamespace,
+                        glassID: .timelineBar,
+                        onScrollSettled: handleScrollSettled
+                    )
+                } else {
+                    idleRibbonRow
+                }
 
-            if shouldShowReadout {
-                CalendarRibbonReadoutCapsule(
-                    inspectStart: activeInspectStart,
-                    durationSeconds: plannedDurationSeconds,
-                    evaluation: evaluation,
-                    isExpanded: isExpanded,
-                    isNearNow: isNearNow,
-                    onReturnToNow: collapseToNow,
-                    onCollapse: collapseToNow
-                )
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                if shouldShowReadout {
+                    CalendarRibbonReadoutCapsule(
+                        inspectStart: activeInspectStart,
+                        durationSeconds: plannedDurationSeconds,
+                        evaluation: evaluation,
+                        isExpanded: isExpanded,
+                        isNearNow: isNearNow,
+                        glassNamespace: glassNamespace,
+                        glassID: .readoutCapsule,
+                        onReturnToNow: collapseToNow,
+                        onCollapse: collapseToNow
+                    )
+                }
             }
         }
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isExpanded)
-        .animation(.easeInOut(duration: 0.22), value: shouldShowReadout)
+        .animation(.spring(response: 0.30, dampingFraction: 0.88), value: shouldShowReadout)
         .onChange(of: isExpanded) { _, expanded in
             if !expanded {
                 inspectStart = now
@@ -167,7 +182,7 @@ public struct CalendarFocusRibbonView: View {
     }
 
     private var idleRibbonRow: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Self.glassContainerSpacing) {
             VStack(spacing: 4) {
                 idleTimelineBar
                 idleHourLabels
@@ -182,16 +197,12 @@ public struct CalendarFocusRibbonView: View {
         let idleSpan = idleBounds.upperBound.timeIntervalSince(idleBounds.lowerBound)
 
         return GeometryReader { proxy in
-            let width = max(1, proxy.size.width)
-            let pps = width / CGFloat(idleSpan)
+            let inset = Self.idleTrackHorizontalInset
+            let trackWidth = max(1, proxy.size.width - inset * 2)
+            let pps = trackWidth / CGFloat(idleSpan)
 
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(YishiPalette.ribbonIdleSurface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .stroke(YishiPalette.hairline.opacity(0.5), lineWidth: 0.75)
-                    )
+                Color.clear
 
                 idleHourGridlines(bounds: idleBounds, pps: pps)
                 idleFreeSlotLayer(bounds: idleBounds, pps: pps)
@@ -202,11 +213,13 @@ public struct CalendarFocusRibbonView: View {
                 let nowX = CGFloat(now.timeIntervalSince(idleBounds.lowerBound)) * pps
                 Capsule()
                     .fill(YishiPalette.focus)
-                    .frame(width: 2, height: Self.idleBarHeight - 8)
+                    .frame(width: 2, height: Self.idleBarHeight - 10)
                     .offset(x: nowX - 1)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .contentShape(Rectangle())
+            .frame(width: trackWidth, height: Self.idleBarHeight, alignment: .leading)
+            .padding(.horizontal, inset)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
             .onTapGesture {
                 expandAtNow()
             }
@@ -221,6 +234,9 @@ public struct CalendarFocusRibbonView: View {
             )
         }
         .frame(height: Self.idleBarHeight)
+        .glassEffect(.regular.interactive(), in: Capsule())
+        .glassEffectID(RibbonGlassID.timelineBar, in: glassNamespace)
+        .glassEffectTransition(.matchedGeometry)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("日历与专注时间轴")
         .accessibilityValue(
@@ -241,7 +257,7 @@ public struct CalendarFocusRibbonView: View {
             let xPos = CGFloat(hourDate.timeIntervalSince(bounds.lowerBound)) * pps
             Rectangle()
                 .fill(Color.secondary.opacity(0.14))
-                .frame(width: 0.5, height: Self.idleBarHeight)
+                .frame(width: 0.5, height: Self.idleBarHeight - 12)
                 .offset(x: xPos)
         }
     }
@@ -329,12 +345,13 @@ public struct CalendarFocusRibbonView: View {
         let ticks = CalendarRibbonFormatter.hourTicks(in: idleBounds)
 
         return GeometryReader { proxy in
-            let width = max(1, proxy.size.width)
-            let pps = width / CGFloat(idleSpan)
+            let inset = Self.idleTrackHorizontalInset
+            let trackWidth = max(1, proxy.size.width - inset * 2)
+            let pps = trackWidth / CGFloat(idleSpan)
             ZStack(alignment: .topLeading) {
                 ForEach(ticks, id: \.self) { hourDate in
-                    let xPos = CGFloat(hourDate.timeIntervalSince(idleBounds.lowerBound)) * pps
-                    if xPos >= 16 && xPos <= width - 16 {
+                    let xPos = inset + CGFloat(hourDate.timeIntervalSince(idleBounds.lowerBound)) * pps
+                    if xPos >= 18 && xPos <= proxy.size.width - 18 {
                         Text(CalendarRibbonFormatter.formatHHmm(hourDate))
                             .font(.system(size: 10))
                             .monospacedDigit()
@@ -355,13 +372,12 @@ public struct CalendarFocusRibbonView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(calendarAuthorized ? .primary : .secondary)
                 .frame(width: Self.idleBarHeight, height: Self.idleBarHeight)
-                .background(YishiPalette.ribbonIdleSurface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(YishiPalette.hairline.opacity(0.5), lineWidth: 0.75)
-                )
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
+        .glassEffectID(RibbonGlassID.calendarButton, in: glassNamespace)
+        .glassEffectTransition(.materialize)
         .accessibilityLabel("日历来源与筛选")
     }
 

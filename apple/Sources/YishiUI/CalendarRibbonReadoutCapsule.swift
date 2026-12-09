@@ -10,6 +10,8 @@ struct CalendarRibbonReadoutCapsule: View {
     let evaluation: LoupeWindowEvaluation
     let isExpanded: Bool
     let isNearNow: Bool
+    let glassNamespace: Namespace.ID
+    let glassID: RibbonGlassID
     let onReturnToNow: () -> Void
     let onCollapse: () -> Void
 
@@ -71,6 +73,8 @@ struct CalendarRibbonReadoutCapsule: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .glassEffect(.regular, in: Capsule())
+        .glassEffectID(glassID, in: glassNamespace)
+        .glassEffectTransition(.materialize)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(readoutText)
     }

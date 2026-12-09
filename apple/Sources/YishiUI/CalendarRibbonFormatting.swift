@@ -21,7 +21,7 @@ struct DiagonalHatchShape: Shape {
     }
 }
 
-/// Subtle hairline downward caret anchored strictly on the expanded ruler divider line.
+/// Subtle hairline downward caret anchored cleanly at the Band 1 to Band 2 boundary.
 struct CaliperCaretShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()

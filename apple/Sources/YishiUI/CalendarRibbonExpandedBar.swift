@@ -8,6 +8,7 @@ import YishiCore
 /// Uses native inertial `ScrollView(.horizontal)` across full day bounds (`06:00` - `24:00`).
 struct CalendarRibbonExpandedBar: View {
     static let barHeight: CGFloat = 76
+    static let cornerRadius: CGFloat = 22
     static let rulerBandHeight: CGFloat = 22
     static let trackTopY: CGFloat = 27
     static let trackHeight: CGFloat = 39
@@ -22,6 +23,8 @@ struct CalendarRibbonExpandedBar: View {
     @Binding var inspectStart: Date
     let initialScrollTarget: Date
     let scrollTriggerID: Int
+    let glassNamespace: Namespace.ID
+    let glassID: RibbonGlassID
     let onScrollSettled: (Date) -> Void
 
     @State private var scrollPosition = ScrollPosition(x: 0)
@@ -68,6 +71,7 @@ struct CalendarRibbonExpandedBar: View {
                         }
                     }
                 }
+                .scrollEdgeEffectStyle(.soft, for: .horizontal)
                 .scrollPosition($scrollPosition)
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.x + geometry.contentInsets.leading
@@ -104,13 +108,6 @@ struct CalendarRibbonExpandedBar: View {
                     )
                 }
 
-                // Hairline divider separating Band 1 (ruler) from Band 2 (track & caliper).
-                Rectangle()
-                    .fill(YishiPalette.hairline.opacity(0.65))
-                    .frame(width: viewportWidth, height: 0.75)
-                    .offset(y: Self.rulerBandHeight)
-                    .allowsHitTesting(false)
-
                 // Precision Pomodoro Caliper anchored at ~34% leading edge, strictly inside Band 2.
                 caliperOverlay(
                     anchorX: caliperAnchorX,
@@ -118,10 +115,12 @@ struct CalendarRibbonExpandedBar: View {
                 )
             }
             .frame(width: viewportWidth, height: Self.barHeight)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         }
         .frame(height: Self.barHeight)
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+        .glassEffectID(glassID, in: glassNamespace)
+        .glassEffectTransition(.matchedGeometry)
     }
 
     private func syncScrollPosition(
@@ -181,8 +180,8 @@ struct CalendarRibbonExpandedBar: View {
             let xPos = leadingPad + xOffset(for: hourDate, pointsPerSecond: pointsPerSecond)
             Rectangle()
                 .fill(Color.secondary.opacity(0.14))
-                .frame(width: 0.75, height: Self.barHeight)
-                .offset(x: xPos, y: 0)
+                .frame(width: 0.75, height: Self.barHeight - 10)
+                .offset(x: xPos, y: 5)
 
             Text(CalendarRibbonFormatter.formatHHmm(hourDate))
                 .font(.system(size: 10, weight: .medium))
@@ -293,7 +292,7 @@ struct CalendarRibbonExpandedBar: View {
         }
 
         return ZStack(alignment: .topLeading) {
-            // Hairline downward caret sitting directly on the y=22pt divider (zero overlap with Band 1).
+            // Hairline downward caret anchored cleanly at the Band 1 to Band 2 boundary (zero overlap with Band 1).
             CaliperCaretShape()
                 .fill(strokeColor)
                 .frame(width: 7, height: 4)
