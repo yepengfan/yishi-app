@@ -3,6 +3,8 @@ import Observation
 
 /// Transient notice emitted when a task is completed so the Planning UI can present a 3.5s Undo pill.
 public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
+    public static let defaultDisplayDuration: TimeInterval = 3.5
+
     public let id: UUID
     public let taskID: UUID
     public let taskTitle: String
@@ -18,6 +20,21 @@ public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
         self.taskID = taskID
         self.taskTitle = taskTitle
         self.completedAt = completedAt
+    }
+
+    public func remainingDisplaySeconds(
+        at now: Date,
+        duration: TimeInterval = Self.defaultDisplayDuration
+    ) -> TimeInterval {
+        let elapsed = max(0, now.timeIntervalSince(completedAt))
+        return max(0, duration - elapsed)
+    }
+
+    public func isExpired(
+        at now: Date,
+        duration: TimeInterval = Self.defaultDisplayDuration
+    ) -> Bool {
+        remainingDisplaySeconds(at: now, duration: duration) <= 0
     }
 }
 

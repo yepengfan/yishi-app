@@ -172,6 +172,18 @@ extension PomodoroEngine {
         return restored
     }
 
+    public func activeUndoCompletion(at now: Date? = nil) -> CompletedTaskUndoNotice? {
+        guard let notice = pendingUndoCompletion else { return nil }
+        return notice.isExpired(at: now ?? currentDate) ? nil : notice
+    }
+
+    public func purgeExpiredUndoCompletion(at now: Date? = nil) {
+        guard let notice = pendingUndoCompletion else { return }
+        if notice.isExpired(at: now ?? currentDate) {
+            pendingUndoCompletion = nil
+        }
+    }
+
     public func dismissPendingUndoCompletion(id: UUID? = nil) {
         guard let current = pendingUndoCompletion else { return }
         if id == nil || current.id == id {

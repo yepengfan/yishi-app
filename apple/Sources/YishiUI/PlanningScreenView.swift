@@ -60,13 +60,21 @@ public struct PlanningScreenView: View {
                 scrollRequestID = updatedID
             }
         }
+        .onAppear {
+            engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
+        }
         .task(id: engine.pendingUndoCompletion?.id) {
-            guard let noticeID = engine.pendingUndoCompletion?.id else { return }
+            guard let notice = engine.pendingUndoCompletion else { return }
+            let remaining = notice.remainingDisplaySeconds(at: overrideNow ?? engine.currentDate)
+            if remaining <= 0 {
+                engine.dismissPendingUndoCompletion(id: notice.id)
+                return
+            }
             do {
-                try await Task.sleep(for: .milliseconds(3500))
+                try await Task.sleep(for: .seconds(remaining))
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    engine.dismissPendingUndoCompletion(id: noticeID)
+                    engine.dismissPendingUndoCompletion(id: notice.id)
                 }
             } catch {
                 return
@@ -118,7 +126,8 @@ public struct PlanningScreenView: View {
 
     @ViewBuilder
     private var undoToastOverlay: some View {
-        if let notice = engine.pendingUndoCompletion {
+        let referenceNow = overrideNow ?? engine.currentDate
+        if let notice = engine.activeUndoCompletion(at: referenceNow) {
             PlanningUndoToastPill(notice: notice) {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     _ = engine.restoreTask(notice.taskID)
@@ -213,7 +222,7 @@ public struct PlanningScreenView: View {
                     }
 
                     if !completedTasks.isEmpty {
-                        completedDisclosureSection(completedTasks: completedTasks, now: now)
+                        completedSection(completedTasks: completedTasks, now: now)
                     }
                 }
                 #if os(iOS)
@@ -256,6 +265,30 @@ public struct PlanningScreenView: View {
         }
     }
 
+    private func completedSection(completedTasks: [TaskItem], now: Date) -> some View {
+        PlanningCompletedDisclosureSection(
+            completedTasks: completedTasks,
+            isExpanded: isCompletedExpanded,
+            now: now,
+            actualMinutes: { engine.actualMinutes(for: $0) },
+            canDelete: { engine.activeSession?.taskID != $0 },
+            onToggleExpanded: {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isCompletedExpanded.toggle()
+                }
+                if isCompletedExpanded {
+                    scrollToCompletedToken += 1
+                }
+            },
+            onRestore: { taskID in
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    _ = engine.restoreTask(taskID)
+                }
+            },
+            onDelete: { engine.deleteTask($0) }
+        )
+    }
+
     private var emptyPlanView: some View {
         ContentUnavailableView {
             Label("还没有待办事项", systemImage: "square.grid.2x2")
@@ -269,78 +302,6 @@ public struct PlanningScreenView: View {
             .tint(YishiPalette.focus)
         }
         .padding(.top, 20)
-    }
-
-    @ViewBuilder
-    private func completedDisclosureSection(completedTasks: [TaskItem], now: Date) -> some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                isCompletedExpanded.toggle()
-            }
-            if isCompletedExpanded {
-                scrollToCompletedToken += 1
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text("已完成 · \(completedTasks.count) 项")
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isCompletedExpanded ? 90 : 0))
-            }
-            .padding(.horizontal, 6)
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("已完成任务，共 \(completedTasks.count) 项")
-        .accessibilityValue(isCompletedExpanded ? "已展开" : "已折叠")
-
-        if isCompletedExpanded {
-            ForEach(completedTasks) { task in
-                PlanningCompletedTaskRow(
-                    task: task,
-                    actualMinutes: engine.actualMinutes(for: task.id),
-                    now: now,
-                    onRestore: {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            _ = engine.restoreTask(task.id)
-                        }
-                    }
-                )
-                .contextMenu {
-                    completedRowContextMenu(for: task)
-                }
-            }
-
-            Color.clear
-                .frame(height: 1)
-                .id("completed-section-bottom")
-        }
-    }
-
-    @ViewBuilder
-    private func completedRowContextMenu(for task: TaskItem) -> some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                _ = engine.restoreTask(task.id)
-            }
-        } label: {
-            Label("恢复为未完成", systemImage: "arrow.uturn.backward.circle")
-        }
-
-        if engine.activeSession?.taskID != task.id {
-            Divider()
-            Button(role: .destructive) {
-                engine.deleteTask(task.id)
-            } label: {
-                Label("删除", systemImage: "trash")
-            }
-        }
     }
 
     @ViewBuilder

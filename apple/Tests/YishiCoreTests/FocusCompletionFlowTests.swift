@@ -256,4 +256,30 @@ struct FocusCompletionFlowTests {
         #expect(completedAgain?.isCompleted == true)
         #expect(engine.pendingUndoCompletion?.taskID == second.id)
     }
+
+    @Test("Pending undo completion expires strictly by elapsed wall-clock time even without view timers")
+    func pendingUndoCompletionExpiresByWallClockTime() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        guard let task = engine.addTask(title: "Timed undo check") else {
+            Issue.record("Expected task creation")
+            return
+        }
+
+        _ = engine.completeTask(task.id)
+        #expect(engine.activeUndoCompletion()?.taskID == task.id)
+
+        // Still active at +1.5s with 2.0s remaining
+        clock.advance(by: 1.5)
+        let midNotice = engine.activeUndoCompletion()
+        #expect(midNotice?.taskID == task.id)
+        #expect(abs((midNotice?.remainingDisplaySeconds(at: clock.now()) ?? 0) - 2.0) < 0.001)
+
+        // Expired once 3.5s elapses (e.g. user switched tabs or returned later)
+        clock.advance(by: 2.0)
+        #expect(engine.activeUndoCompletion() == nil)
+
+        engine.purgeExpiredUndoCompletion()
+        #expect(engine.pendingUndoCompletion == nil)
+    }
 }

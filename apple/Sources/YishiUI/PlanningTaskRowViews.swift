@@ -283,3 +283,68 @@ struct PlanningUndoToastPill: View {
         .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
     }
 }
+
+/// Default-collapsed bottom disclosure showing completed tasks with 1-tap restore.
+struct PlanningCompletedDisclosureSection: View {
+    let completedTasks: [TaskItem]
+    let isExpanded: Bool
+    let now: Date
+    let actualMinutes: (UUID) -> Double
+    let canDelete: (UUID) -> Bool
+    let onToggleExpanded: () -> Void
+    let onRestore: (UUID) -> Void
+    let onDelete: (UUID) -> Void
+
+    var body: some View {
+        Button(action: onToggleExpanded) {
+            HStack(spacing: 6) {
+                Text("已完成 · \(completedTasks.count) 项")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("已完成任务，共 \(completedTasks.count) 项")
+        .accessibilityValue(isExpanded ? "已展开" : "已折叠")
+
+        if isExpanded {
+            ForEach(completedTasks) { task in
+                PlanningCompletedTaskRow(
+                    task: task,
+                    actualMinutes: actualMinutes(task.id),
+                    now: now,
+                    onRestore: { onRestore(task.id) }
+                )
+                .contextMenu {
+                    Button {
+                        onRestore(task.id)
+                    } label: {
+                        Label("恢复为未完成", systemImage: "arrow.uturn.backward.circle")
+                    }
+
+                    if canDelete(task.id) {
+                        Divider()
+                        Button(role: .destructive) {
+                            onDelete(task.id)
+                        } label: {
+                            Label("删除", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+
+            Color.clear
+                .frame(height: 1)
+                .id("completed-section-bottom")
+        }
+    }
+}
