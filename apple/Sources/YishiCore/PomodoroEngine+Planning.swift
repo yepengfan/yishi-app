@@ -242,6 +242,7 @@ extension PomodoroEngine {
     public func stopFocusSession() -> FocusSession? {
         guard let active = activeSession else { return nil }
         let focusedTaskID = active.taskID
+        let isQueueSession = active.queueID != nil
         let elapsed = active.elapsedActiveSeconds(at: currentDate)
         let outcome: SessionOutcome = elapsed >= active.plannedSeconds ? .completed : .interrupted
         let recorded = finishSession(
@@ -249,7 +250,9 @@ extension PomodoroEngine {
             markTaskCompleted: false,
             startBreak: false
         )
-        inspectPlanningTask(focusedTaskID)
+        if !isQueueSession {
+            inspectPlanningTask(focusedTaskID)
+        }
         return recorded
     }
 
@@ -259,10 +262,19 @@ extension PomodoroEngine {
     @discardableResult
     public func completeFocusedTask() -> TaskItem? {
         if let active = activeSession {
+            if active.queueID != nil {
+                _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
+                return nil
+            }
             let targetID = active.taskID
             _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
             clearPlanningInspection()
             return tasks.first(where: { $0.id == targetID })
+        }
+
+        if let qID = selectedQueueID, let itemID = selectedQueueItemID {
+            _ = completeQueueItem(itemID, in: qID)
+            return nil
         }
 
         guard let targetID = selectedTaskID,

@@ -43,6 +43,21 @@ final class YishiBDDWorld {
         }
         return found
     }
+
+    func queue(named name: String) throws -> BudgetedQueue {
+        guard let found = engine.queues.first(where: { $0.name == name }) else {
+            throw GherkinStepError.assertionFailed("Queue named '\(name)' not found")
+        }
+        return found
+    }
+
+    func queueEvaluation(named name: String) throws -> BudgetedQueueEvaluation {
+        let queue = try queue(named: name)
+        guard let found = engine.queueEvaluations().first(where: { $0.queue.id == queue.id }) else {
+            throw GherkinStepError.assertionFailed("Evaluation for queue '\(name)' not found")
+        }
+        return found
+    }
 }
 
 @MainActor
@@ -90,8 +105,8 @@ struct YishiBDDTests {
             executedScenarios += feature.scenarios.count
         }
 
-        #expect(featureURLs.count >= 3)
-        #expect(executedScenarios >= 17)
+        #expect(featureURLs.count >= 4)
+        #expect(executedScenarios >= 23)
     }
 
     @Test("Gherkin step runner rejects unbound steps to prevent spec-to-test drift")
@@ -121,6 +136,7 @@ struct YishiBDDTests {
         try registerCompletedTaskAssertionSteps(on: registry)
         try registerFocusAssertionSteps(on: registry)
         try CalendarTimelineBDDSteps.register(on: registry)
+        try BudgetedQueueBDDSteps.register(on: registry)
 
         return registry
     }

@@ -144,6 +144,8 @@ public struct FocusSession: Identifiable, Codable, Sendable, Hashable {
     public let plannedSeconds: TimeInterval
     public let actualSeconds: TimeInterval
     public let outcome: SessionOutcome
+    public let queueID: UUID?
+    public let queueItemID: UUID?
 
     public init(
         id: UUID = UUID(),
@@ -153,7 +155,9 @@ public struct FocusSession: Identifiable, Codable, Sendable, Hashable {
         endedAt: Date,
         plannedSeconds: TimeInterval,
         actualSeconds: TimeInterval,
-        outcome: SessionOutcome
+        outcome: SessionOutcome,
+        queueID: UUID? = nil,
+        queueItemID: UUID? = nil
     ) {
         self.id = id
         self.taskID = taskID
@@ -163,6 +167,8 @@ public struct FocusSession: Identifiable, Codable, Sendable, Hashable {
         self.plannedSeconds = plannedSeconds
         self.actualSeconds = max(0, actualSeconds)
         self.outcome = outcome
+        self.queueID = queueID
+        self.queueItemID = queueItemID
     }
 
     public var actualMinutes: Double {
@@ -192,6 +198,9 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
     public let sessionID: UUID
     public var taskID: UUID
     public var taskTitle: String
+    public var queueID: UUID?
+    public var queueItemID: UUID?
+    public var queueName: String?
     public let startedAt: Date
     public let plannedSeconds: TimeInterval
     public var accumulatedActiveSeconds: TimeInterval
@@ -201,6 +210,9 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         sessionID: UUID = UUID(),
         taskID: UUID,
         taskTitle: String,
+        queueID: UUID? = nil,
+        queueItemID: UUID? = nil,
+        queueName: String? = nil,
         startedAt: Date,
         plannedSeconds: TimeInterval,
         accumulatedActiveSeconds: TimeInterval = 0,
@@ -209,6 +221,9 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         self.sessionID = sessionID
         self.taskID = taskID
         self.taskTitle = taskTitle
+        self.queueID = queueID
+        self.queueItemID = queueItemID
+        self.queueName = queueName
         self.startedAt = startedAt
         self.plannedSeconds = plannedSeconds
         self.accumulatedActiveSeconds = max(0, accumulatedActiveSeconds)

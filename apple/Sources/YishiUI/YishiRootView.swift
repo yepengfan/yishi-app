@@ -32,6 +32,8 @@ public struct YishiRootView: View {
     private let calendarController: CalendarTimelineController?
     private let initialDemoInspectOffsetMinutes: Double?
     private let initialDemoOpenCalendarSheet: Bool
+    private let initialDemoOpenQueueDetail: Bool
+    private let initialDemoScrollToCandidates: Bool
     @State private var selectedTab: YishiTab
 
     public init(
@@ -39,12 +41,16 @@ public struct YishiRootView: View {
         calendarController: CalendarTimelineController? = nil,
         initialTab: YishiTab = .focus,
         initialDemoInspectOffsetMinutes: Double? = nil,
-        initialDemoOpenCalendarSheet: Bool = false
+        initialDemoOpenCalendarSheet: Bool = false,
+        initialDemoOpenQueueDetail: Bool = false,
+        initialDemoScrollToCandidates: Bool = false
     ) {
         self.engine = engine
         self.calendarController = calendarController
         self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
+        self.initialDemoOpenQueueDetail = initialDemoOpenQueueDetail
+        self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
         _selectedTab = State(initialValue: initialTab)
     }
 
@@ -58,6 +64,9 @@ public struct YishiRootView: View {
                     onReturnToPlanning: {
                         selectedTab = .tasks
                     },
+                    onReturnToQueue: {
+                        selectedTab = .queue
+                    },
                     initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
@@ -65,7 +74,11 @@ public struct YishiRootView: View {
 
             Tab(YishiTab.tasks.title, systemImage: YishiTab.tasks.systemImage, value: YishiTab.tasks) {
                 NavigationStack {
-                    PlanningScreenView(engine: engine) {
+                    PlanningScreenView(
+                        engine: engine,
+                        calendarController: calendarController,
+                        initialDemoScrollToCandidates: initialDemoScrollToCandidates
+                    ) {
                         selectedTab = .focus
                     }
                 }
@@ -73,7 +86,13 @@ public struct YishiRootView: View {
 
             Tab(YishiTab.queue.title, systemImage: YishiTab.queue.systemImage, value: YishiTab.queue) {
                 NavigationStack {
-                    QueuePlaceholderView()
+                    QueueScreenView(
+                        engine: engine,
+                        calendarController: calendarController,
+                        initialDemoOpenDetail: initialDemoOpenQueueDetail
+                    ) {
+                        selectedTab = .focus
+                    }
                 }
             }
         }
@@ -89,18 +108,31 @@ public struct YishiRootView: View {
                     onReturnToPlanning: {
                         selectedTab = .tasks
                     },
+                    onReturnToQueue: {
+                        selectedTab = .queue
+                    },
                     initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
             case .tasks:
                 NavigationStack {
-                    PlanningScreenView(engine: engine) {
+                    PlanningScreenView(
+                        engine: engine,
+                        calendarController: calendarController,
+                        initialDemoScrollToCandidates: initialDemoScrollToCandidates
+                    ) {
                         selectedTab = .focus
                     }
                 }
             case .queue:
                 NavigationStack {
-                    QueuePlaceholderView()
+                    QueueScreenView(
+                        engine: engine,
+                        calendarController: calendarController,
+                        initialDemoOpenDetail: initialDemoOpenQueueDetail
+                    ) {
+                        selectedTab = .focus
+                    }
                 }
             }
         }

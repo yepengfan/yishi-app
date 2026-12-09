@@ -1,0 +1,61 @@
+Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft planning candidates
+
+  Scenario: Daily and weekly cadences roll up into a unified weekly budget summary
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "读书" with target 180 minutes and first item "精读 DDIA 第 7 章"
+    And I create a daily queue "英语精听" with target 30 minutes and first item "The Economist 跟读"
+    Then the weekly queue budget summary should have target 390 minutes and spent 0 minutes
+    And queue "英语精听" should have weekly equivalent target 210 minutes
+
+  Scenario: Chinese Pinyin and English queue names group into deterministic Contacts A-Z sections
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "论文精读" with target 120 minutes and first item "Spanner Paper"
+    And I create a weekly queue "读书" with target 180 minutes and first item "DDIA"
+    And I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman"
+    And I create a weekly queue "Reading Notes" with target 60 minutes and first item "Chapter Summary"
+    And I create a weekly queue "100 Days Coding" with target 90 minutes and first item "Day 1"
+    Then the queue A-Z section letters should be "B, D, L, R, #"
+
+  Scenario: Finishing a Pomodoro on a queue head item deducts budget without auto-completing the item
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "读书" with target 180 minutes and first item "精读 DDIA 第 7 章"
+    And I append item "设计心理学第四章" to queue "读书"
+    And I launch focus on queue "读书"
+    And 25 minutes of focus elapse
+    And I stop the active focus session
+    Then the Pomodoro phase should be ready
+    And queue "读书" should have cycle spent 25 minutes and remaining 155 minutes
+    And queue "读书" head item should still be "精读 DDIA 第 7 章" with 25 spent minutes
+    And queue "读书" should not be budget met
+
+  Scenario: Completing a queue head item advances the next item and undo restores exact head position
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "读书" with target 180 minutes and first item "精读 DDIA 第 7 章"
+    And I append item "设计心理学第四章" to queue "读书"
+    And I complete the head item of queue "读书"
+    Then queue "读书" head item should still be "设计心理学第四章" with 0 spent minutes
+    And the pending queue item undo should be for "精读 DDIA 第 7 章"
+    When I undo the pending queue item completion
+    Then queue "读书" head item should still be "精读 DDIA 第 7 章" with 0 spent minutes
+    And the pending queue item undo should be empty
+
+  Scenario: Budget-met queues quietly step back from soft planning candidates and cap at 2
+    Given an empty planning workspace at reference time
+    When I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman #442"
+    And I create a daily queue "英语精听" with target 30 minutes and first item "The Economist 跟读"
+    And I create a weekly queue "读书" with target 180 minutes and first item "精读 DDIA 第 7 章"
+    Then soft planning candidates with 90 free minutes should be "英语精听, 播客精听"
+    When I launch focus on queue "播客精听"
+    And 25 minutes of focus elapse
+    And I stop the active focus session
+    Then queue "播客精听" should be budget met
+    And soft planning candidates with 90 free minutes should be "英语精听, 读书"
+    And soft planning candidates with 10 free minutes should be empty
+
+  Scenario: Budgeted queues never pollute the 2D Planning radar and persist across reloads
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize DynamoDB design" due in 24 hours
+    And I create a weekly queue "读书" with target 180 minutes and first item "精读 DDIA 第 7 章"
+    And I reload the Pomodoro engine from storage
+    Then the active ranked plan should contain 1 task
+    And queue "读书" head item should still be "精读 DDIA 第 7 章" with 0 spent minutes
