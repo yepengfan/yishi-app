@@ -69,3 +69,21 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
     And I launch focus on "Audit Live Activity transitions"
     Then the Pomodoro phase should be focusing
     And the active focus session should be bound to "Audit Live Activity transitions"
+
+  Scenario: Restoring a completed task returns it to active radar while keeping logged focus time and newest-first history
+    Given an empty planning workspace at reference time
+    When I add an important task "First finished work" due in 36 hours with manual duration 50 minutes
+    And I add an important task "Second finished work" due in 18 hours with manual duration 120 minutes
+    And I launch focus on "First finished work"
+    And 20 minutes of focus elapse
+    And I complete the focused task directly from Focus
+    And I launch focus on "Second finished work"
+    And 15 minutes of focus elapse
+    And I complete the focused task directly from Focus
+    Then completed tasks sorted by recency should be "Second finished work" then "First finished work"
+    And the pending undo completion task should be "Second finished work"
+    When I restore completed task "Second finished work"
+    Then task "Second finished work" should remain in the active ranked plan
+    And task "Second finished work" should have 15 recorded actual minutes
+    And the pending undo completion should be empty
+    And completed tasks sorted by recency should be "First finished work" only

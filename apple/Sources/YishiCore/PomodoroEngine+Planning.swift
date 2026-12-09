@@ -28,6 +28,22 @@ extension PomodoroEngine {
         ).first
     }
 
+    public var completedTasksSortedByRecency: [TaskItem] {
+        tasks
+            .filter { $0.isCompleted || $0.completedAt != nil }
+            .sorted { lhs, rhs in
+                let lhsDate = lhs.completedAt ?? lhs.createdAt
+                let rhsDate = rhs.completedAt ?? rhs.createdAt
+                if lhsDate != rhsDate {
+                    return lhsDate > rhsDate
+                }
+                if lhs.createdAt != rhs.createdAt {
+                    return lhs.createdAt > rhs.createdAt
+                }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+    }
+
     public func inspectPlanningTask(_ taskID: UUID?) {
         guard let taskID else {
             inspectedTaskID = nil
@@ -114,11 +130,19 @@ extension PomodoroEngine {
         persist()
     }
 
-    public func completeTask(_ taskID: UUID) {
-        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        guard !tasks[index].isCompleted else { return }
+    @discardableResult
+    public func completeTask(_ taskID: UUID) -> TaskItem? {
+        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
+        guard !tasks[index].isCompleted else { return nil }
+        let completedAt = currentDate
         tasks[index].isCompleted = true
-        tasks[index].completedAt = currentDate
+        tasks[index].completedAt = completedAt
+        let completed = tasks[index]
+        pendingUndoCompletion = CompletedTaskUndoNotice(
+            taskID: completed.id,
+            taskTitle: completed.title,
+            completedAt: completedAt
+        )
         if inspectedTaskID == taskID {
             inspectedTaskID = nil
         }
@@ -127,23 +151,41 @@ extension PomodoroEngine {
                 ?? tasks.first(where: { !$0.isCompleted })?.id
         }
         persist()
+        return completed
+    }
+
+    /// Restores a completed task back to the active radar and Next ranking while keeping its logged focus history.
+    @discardableResult
+    public func restoreTask(_ taskID: UUID) -> TaskItem? {
+        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
+        guard tasks[index].isCompleted || tasks[index].completedAt != nil else { return nil }
+        tasks[index].isCompleted = false
+        tasks[index].completedAt = nil
+        let restored = tasks[index]
+        if selectedTaskID == nil {
+            selectedTaskID = restored.id
+        }
+        if pendingUndoCompletion?.taskID == taskID {
+            pendingUndoCompletion = nil
+        }
+        persist()
+        return restored
+    }
+
+    public func dismissPendingUndoCompletion(id: UUID? = nil) {
+        guard let current = pendingUndoCompletion else { return }
+        if id == nil || current.id == id {
+            pendingUndoCompletion = nil
+        }
     }
 
     public func toggleTaskCompletion(_ taskID: UUID) {
         guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        tasks[index].isCompleted.toggle()
-        tasks[index].completedAt = tasks[index].isCompleted ? currentDate : nil
-
         if tasks[index].isCompleted {
-            if inspectedTaskID == taskID {
-                inspectedTaskID = nil
-            }
-            if selectedTaskID == taskID && activeSession == nil {
-                selectedTaskID = nextTaskEvaluation()?.task.id
-                    ?? tasks.first(where: { !$0.isCompleted })?.id
-            }
+            _ = restoreTask(taskID)
+        } else {
+            _ = completeTask(taskID)
         }
-        persist()
     }
 
     public func deleteTask(_ taskID: UUID) {
@@ -151,6 +193,9 @@ extension PomodoroEngine {
         tasks.removeAll { $0.id == taskID }
         if inspectedTaskID == taskID {
             inspectedTaskID = nil
+        }
+        if pendingUndoCompletion?.taskID == taskID {
+            pendingUndoCompletion = nil
         }
         if selectedTaskID == taskID {
             selectedTaskID = nextTaskEvaluation()?.task.id

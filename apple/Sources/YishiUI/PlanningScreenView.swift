@@ -13,6 +13,8 @@ public struct PlanningScreenView: View {
     @State private var editingTask: TaskItem?
     @State private var scrollRequestID: UUID?
     @State private var scrollToTopToken: Int = 0
+    @State private var scrollToCompletedToken: Int = 0
+    @State private var isCompletedExpanded: Bool = false
 
     public init(
         engine: PomodoroEngine,
@@ -28,7 +30,8 @@ public struct PlanningScreenView: View {
         TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { context in
             let now = overrideNow ?? context.date
             let plan = engine.rankedPlan(at: now)
-            planningContent(plan: plan, now: now)
+            let completedTasks = engine.completedTasksSortedByRecency
+            planningContent(plan: plan, completedTasks: completedTasks, now: now)
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle("规划")
@@ -57,10 +60,26 @@ public struct PlanningScreenView: View {
                 scrollRequestID = updatedID
             }
         }
+        .task(id: engine.pendingUndoCompletion?.id) {
+            guard let noticeID = engine.pendingUndoCompletion?.id else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(3500))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    engine.dismissPendingUndoCompletion(id: noticeID)
+                }
+            } catch {
+                return
+            }
+        }
     }
 
     @ViewBuilder
-    private func planningContent(plan: [PlannedTaskEvaluation], now: Date) -> some View {
+    private func planningContent(
+        plan: [PlannedTaskEvaluation],
+        completedTasks: [TaskItem],
+        now: Date
+    ) -> some View {
         #if os(macOS)
         HStack(alignment: .top, spacing: 16) {
             radarSection(plan: plan, now: now, isCompact: false)
@@ -68,9 +87,14 @@ public struct PlanningScreenView: View {
 
             VStack(spacing: 10) {
                 listHeader(plan: plan)
-                taskScrollList(plan: plan, now: now)
+                taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                undoToastOverlay
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 10)
+            }
         }
         .padding(16)
         #else
@@ -82,9 +106,26 @@ public struct PlanningScreenView: View {
             listHeader(plan: plan)
                 .padding(.horizontal, 20)
 
-            taskScrollList(plan: plan, now: now)
+            taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
+        }
+        .overlay(alignment: .bottom) {
+            undoToastOverlay
+                .padding(.horizontal, 16)
+                .padding(.bottom, 14)
         }
         #endif
+    }
+
+    @ViewBuilder
+    private var undoToastOverlay: some View {
+        if let notice = engine.pendingUndoCompletion {
+            PlanningUndoToastPill(notice: notice) {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    _ = engine.restoreTask(notice.taskID)
+                }
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     private func radarSection(
@@ -153,25 +194,15 @@ public struct PlanningScreenView: View {
 
     private func taskScrollList(
         plan: [PlannedTaskEvaluation],
+        completedTasks: [TaskItem],
         now: Date
     ) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if plan.isEmpty {
-                    ContentUnavailableView {
-                        Label("还没有待办事项", systemImage: "square.grid.2x2")
-                    } description: {
-                        Text("录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。")
-                    } actions: {
-                        Button("新建任务") {
-                            showingNewTaskSheet = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(YishiPalette.focus)
-                    }
-                    .padding(.top, 20)
-                } else {
-                    LazyVStack(spacing: 8) {
+                LazyVStack(spacing: 8) {
+                    if plan.isEmpty {
+                        emptyPlanView
+                    } else {
                         ForEach(plan) { evaluation in
                             taskRow(for: evaluation, now: now)
                                 .id(evaluation.id)
@@ -180,15 +211,19 @@ public struct PlanningScreenView: View {
                                 }
                         }
                     }
-                    #if os(iOS)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 2)
-                    .padding(.bottom, 84)
-                    #else
-                    .padding(.trailing, 4)
-                    .padding(.bottom, 12)
-                    #endif
+
+                    if !completedTasks.isEmpty {
+                        completedDisclosureSection(completedTasks: completedTasks, now: now)
+                    }
                 }
+                #if os(iOS)
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+                .padding(.bottom, 96)
+                #else
+                .padding(.trailing, 4)
+                .padding(.bottom, 64)
+                #endif
             }
             .onAppear {
                 guard let targetID = engine.inspectedTaskID else { return }
@@ -213,6 +248,98 @@ public struct PlanningScreenView: View {
                     proxy.scrollTo(firstID, anchor: .top)
                 }
             }
+            .onChange(of: scrollToCompletedToken) { _, _ in
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo("completed-section-bottom", anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private var emptyPlanView: some View {
+        ContentUnavailableView {
+            Label("还没有待办事项", systemImage: "square.grid.2x2")
+        } description: {
+            Text("录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。")
+        } actions: {
+            Button("新建任务") {
+                showingNewTaskSheet = true
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(YishiPalette.focus)
+        }
+        .padding(.top, 20)
+    }
+
+    @ViewBuilder
+    private func completedDisclosureSection(completedTasks: [TaskItem], now: Date) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isCompletedExpanded.toggle()
+            }
+            if isCompletedExpanded {
+                scrollToCompletedToken += 1
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text("已完成 · \(completedTasks.count) 项")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isCompletedExpanded ? 90 : 0))
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("已完成任务，共 \(completedTasks.count) 项")
+        .accessibilityValue(isCompletedExpanded ? "已展开" : "已折叠")
+
+        if isCompletedExpanded {
+            ForEach(completedTasks) { task in
+                PlanningCompletedTaskRow(
+                    task: task,
+                    actualMinutes: engine.actualMinutes(for: task.id),
+                    now: now,
+                    onRestore: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            _ = engine.restoreTask(task.id)
+                        }
+                    }
+                )
+                .contextMenu {
+                    completedRowContextMenu(for: task)
+                }
+            }
+
+            Color.clear
+                .frame(height: 1)
+                .id("completed-section-bottom")
+        }
+    }
+
+    @ViewBuilder
+    private func completedRowContextMenu(for task: TaskItem) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                _ = engine.restoreTask(task.id)
+            }
+        } label: {
+            Label("恢复为未完成", systemImage: "arrow.uturn.backward.circle")
+        }
+
+        if engine.activeSession?.taskID != task.id {
+            Divider()
+            Button(role: .destructive) {
+                engine.deleteTask(task.id)
+            } label: {
+                Label("删除", systemImage: "trash")
+            }
         }
     }
 
@@ -232,7 +359,7 @@ public struct PlanningScreenView: View {
                 },
                 onComplete: {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        engine.completeTask(evaluation.id)
+                        _ = engine.completeTask(evaluation.id)
                     }
                 },
                 onLaunchFocus: {
@@ -252,7 +379,7 @@ public struct PlanningScreenView: View {
                 },
                 onComplete: {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        engine.completeTask(evaluation.id)
+                        _ = engine.completeTask(evaluation.id)
                     }
                 },
                 onLaunchFocus: {
@@ -279,7 +406,9 @@ public struct PlanningScreenView: View {
         }
 
         Button {
-            engine.completeTask(evaluation.id)
+            withAnimation(.easeInOut(duration: 0.2)) {
+                _ = engine.completeTask(evaluation.id)
+            }
         } label: {
             Label("标记完成", systemImage: "checkmark.circle")
         }

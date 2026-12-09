@@ -106,6 +106,7 @@ struct YishiBDDTests {
         try registerTaskInteractionSteps(on: registry)
         try registerFocusActionSteps(on: registry)
         try registerPlanningAssertionSteps(on: registry)
+        try registerCompletedTaskAssertionSteps(on: registry)
         try registerFocusAssertionSteps(on: registry)
 
         return registry
@@ -225,6 +226,12 @@ struct YishiBDDTests {
         try registry.register("I tap empty space on the radar") { world, _ in
             world.engine.clearPlanningInspection()
         }
+
+        try registry.register("I restore completed task \"([^\"]+)\"") { world, captures in
+            let task = try world.task(titled: captures[0])
+            let restored = world.engine.restoreTask(task.id)
+            #expect(restored?.id == task.id)
+        }
     }
 
     private static func registerFocusActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -332,6 +339,28 @@ struct YishiBDDTests {
         try registry.register("task \"([^\"]+)\" should remain in the active ranked plan") { world, captures in
             let plan = world.engine.rankedPlan()
             #expect(plan.contains(where: { $0.task.title == captures[0] }))
+        }
+    }
+
+    private static func registerCompletedTaskAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "completed tasks sorted by recency should be \"([^\"]+)\" then \"([^\"]+)\""
+        ) { world, captures in
+            let titles = world.engine.completedTasksSortedByRecency.map(\.title)
+            #expect(titles == [captures[0], captures[1]])
+        }
+
+        try registry.register("completed tasks sorted by recency should be \"([^\"]+)\" only") { world, captures in
+            let titles = world.engine.completedTasksSortedByRecency.map(\.title)
+            #expect(titles == [captures[0]])
+        }
+
+        try registry.register("the pending undo completion task should be \"([^\"]+)\"") { world, captures in
+            #expect(world.engine.pendingUndoCompletion?.taskTitle == captures[0])
+        }
+
+        try registry.register("the pending undo completion should be empty") { world, _ in
+            #expect(world.engine.pendingUndoCompletion == nil)
         }
     }
 

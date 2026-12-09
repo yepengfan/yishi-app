@@ -12,6 +12,8 @@ public enum FocusSeedData {
     private static let q3DomainTaskID = UUID(uuidString: "77777777-7777-7777-7777-777777777777") ?? UUID()
     private static let q4SnapStartTaskID = UUID(uuidString: "88888888-8888-8888-8888-888888888888") ?? UUID()
     private static let q4CleanupTaskID = UUID(uuidString: "99999999-9999-9999-9999-999999999999") ?? UUID()
+    private static let doneLiveActivityTaskID = UUID(uuidString: "10101010-1010-1010-1010-101010101010") ?? UUID()
+    private static let doneDesignSystemTaskID = UUID(uuidString: "20202020-2020-2020-2020-202020202020") ?? UUID()
 
     public static func makeInitialSnapshot(now: Date) -> FocusStoreSnapshot {
         FocusStoreSnapshot(
@@ -23,7 +25,7 @@ public enum FocusSeedData {
     }
 
     private static func makeSeedTasks(now: Date) -> [TaskItem] {
-        makeImportantSeedTasks(now: now) + makeNormalSeedTasks(now: now)
+        makeImportantSeedTasks(now: now) + makeNormalSeedTasks(now: now) + makeCompletedSeedTasks(now: now)
     }
 
     private static func makeImportantSeedTasks(now: Date) -> [TaskItem] {
@@ -126,8 +128,45 @@ public enum FocusSeedData {
         ]
     }
 
+    private static func makeCompletedSeedTasks(now: Date) -> [TaskItem] {
+        [
+            TaskItem(
+                id: doneLiveActivityTaskID,
+                title: "完成 iOS 灵动岛 Live Activity 验收",
+                estimatedPomodoros: 2,
+                importanceScore: 0.84,
+                deadline: nil,
+                userOverrideMinutes: 50,
+                isCompleted: true,
+                createdAt: now.addingTimeInterval(-8 * 3600),
+                completedAt: now.addingTimeInterval(-1.8 * 3600)
+            ),
+            TaskItem(
+                id: doneDesignSystemTaskID,
+                title: "沉淀 Next 设计系统与 SwiftLint 门禁",
+                estimatedPomodoros: 2,
+                importanceScore: 0.72,
+                deadline: nil,
+                userOverrideMinutes: 50,
+                isCompleted: true,
+                createdAt: now.addingTimeInterval(-32 * 3600),
+                completedAt: now.addingTimeInterval(-26 * 3600)
+            )
+        ]
+    }
+
     private static func makeSeedSessions(now: Date) -> [FocusSession] {
         [
+            FocusSession(
+                id: UUID(uuidString: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee") ?? UUID(),
+                taskID: doneLiveActivityTaskID,
+                taskTitle: "完成 iOS 灵动岛 Live Activity 验收",
+                startedAt: now.addingTimeInterval(-5.5 * 3600),
+                endedAt: now.addingTimeInterval(-5.5 * 3600 + 32 * 60),
+                plannedSeconds: 25 * 60,
+                actualSeconds: 32 * 60,
+                outcome: .completed
+            ),
             FocusSession(
                 id: UUID(uuidString: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa") ?? UUID(),
                 taskID: q2EvalTaskID,

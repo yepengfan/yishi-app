@@ -198,3 +198,88 @@ private struct EffortPipsStrip: View {
         }
     }
 }
+
+/// Restrained completed row inside the bottom collapsed disclosure with 1-tap restore.
+struct PlanningCompletedTaskRow: View {
+    let task: TaskItem
+    let actualMinutes: Double
+    let now: Date
+    let onRestore: () -> Void
+
+    var body: some View {
+        let completedText = PlanningFormatting.completedAtLabel(for: task.completedAt, relativeTo: now)
+        let actualText = PlanningFormatting.actualDurationLabel(minutes: actualMinutes)
+
+        HStack(spacing: 10) {
+            Button(action: onRestore) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(YishiPalette.quadrantQ2Accent)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("恢复任务 \(task.title)")
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(task.title)
+                    .font(.subheadline)
+                    .strikethrough(true, color: .secondary)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Text("\(completedText) · \(actualText)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .opacity(0.84)
+    }
+}
+
+/// Lightweight 3.5-second frosted undo toast shown after completing a task.
+struct PlanningUndoToastPill: View {
+    let notice: CompletedTaskUndoNotice
+    let onUndo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("已完成「\(notice.taskTitle)」")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("撤销", action: onUndo)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .tint(YishiPalette.focus)
+                .accessibilityLabel("撤销完成 \(notice.taskTitle)")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.regularMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
+    }
+}

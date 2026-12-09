@@ -1,6 +1,26 @@
 import Foundation
 import Observation
 
+/// Transient notice emitted when a task is completed so the Planning UI can present a 3.5s Undo pill.
+public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let taskID: UUID
+    public let taskTitle: String
+    public let completedAt: Date
+
+    public init(
+        id: UUID = UUID(),
+        taskID: UUID,
+        taskTitle: String,
+        completedAt: Date
+    ) {
+        self.id = id
+        self.taskID = taskID
+        self.taskTitle = taskTitle
+        self.completedAt = completedAt
+    }
+}
+
 /// Observable state machine driving focus sessions, flow overrun, breaks, and task effort.
 @MainActor
 @Observable
@@ -9,6 +29,7 @@ public final class PomodoroEngine {
     public internal(set) var sessions: [FocusSession]
     public internal(set) var selectedTaskID: UUID?
     public internal(set) var inspectedTaskID: UUID?
+    public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     public private(set) var selectedPreset: FocusPreset
     public private(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
@@ -45,6 +66,7 @@ public final class PomodoroEngine {
         self.tasks = snapshot.tasks
         self.sessions = snapshot.sessions
         self.inspectedTaskID = nil
+        self.pendingUndoCompletion = nil
         self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
@@ -361,6 +383,11 @@ public final class PomodoroEngine {
         if markTaskCompleted, let idx = tasks.firstIndex(where: { $0.id == active.taskID }) {
             tasks[idx].isCompleted = true
             tasks[idx].completedAt = now
+            pendingUndoCompletion = CompletedTaskUndoNotice(
+                taskID: tasks[idx].id,
+                taskTitle: tasks[idx].title,
+                completedAt: now
+            )
             if inspectedTaskID == active.taskID {
                 inspectedTaskID = nil
             }

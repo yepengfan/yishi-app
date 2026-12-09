@@ -30,6 +30,42 @@ enum PlanningFormatting {
         "约 \(max(1, minutes))m"
     }
 
+    static func actualDurationLabel(minutes: Double) -> String {
+        let rounded = Int(minutes.rounded())
+        return rounded > 0 ? "实测 \(rounded)m" : "未计时"
+    }
+
+    static func completedAtLabel(for completedAt: Date?, relativeTo now: Date) -> String {
+        guard let completedAt else { return "已完成" }
+        let elapsed = now.timeIntervalSince(completedAt)
+        if elapsed < 120 {
+            return "刚刚"
+        }
+
+        let calendar = Calendar.current
+        if calendar.isDate(completedAt, inSameDayAs: now) {
+            let time = completedAt.formatted(
+                Date.VerbatimFormatStyle(
+                    format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                    timeZone: calendar.timeZone,
+                    calendar: calendar
+                )
+            )
+            return "今天 \(time)"
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(completedAt, inSameDayAs: yesterday) {
+            return "昨天"
+        }
+        return completedAt.formatted(
+            Date.VerbatimFormatStyle(
+                format: "\(month: .defaultDigits)/\(day: .defaultDigits)",
+                timeZone: calendar.timeZone,
+                calendar: calendar
+            )
+        )
+    }
+
     static func importanceTierLabel(for score: Double) -> String {
         if score >= 0.75 {
             return "核心重要"
