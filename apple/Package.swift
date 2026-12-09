@@ -53,6 +53,10 @@ let package = Package(
         .testTarget(
             name: "YishiBDDTests",
             dependencies: ["YishiCore"]
+        ),
+        .testTarget(
+            name: "YishiUITests",
+            dependencies: ["YishiCore", "YishiUI"]
         )
     ]
 )

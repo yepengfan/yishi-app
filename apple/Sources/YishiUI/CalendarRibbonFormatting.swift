@@ -21,19 +21,7 @@ struct DiagonalHatchShape: Shape {
     }
 }
 
-/// Subtle hairline downward caret anchored strictly on the expanded ruler divider line.
-struct CaliperCaretShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// Deterministic tabular formatters and tick generators for the calendar-aware focus ribbon.
+/// Deterministic tabular formatters and tick generators for the calendar-aware focus ribbon and Braun dial.
 enum CalendarRibbonFormatter {
     static func formatHHmm(_ date: Date, calendar: Calendar = .current) -> String {
         let hour = calendar.component(.hour, from: date)
@@ -85,6 +73,23 @@ enum CalendarRibbonFormatter {
             }
             return "\(range) · 过去时段 · 无专注记录"
         }
+    }
+
+    /// Concise single-line boundary status shown beneath the center timer while idle (`.ready`).
+    static func dialBoundaryStatusText(for snapshot: DialMeetingBoundarySnapshot) -> String? {
+        if snapshot.isColliding {
+            if let title = snapshot.collidingMeetingTitle {
+                return "撞会 \(snapshot.overlapMinutes)m · \(title)"
+            }
+            return "撞会 \(snapshot.overlapMinutes)m"
+        }
+        if snapshot.isAlignedToBoundary {
+            return "贴合日程边界"
+        }
+        if let buffer = snapshot.bufferMinutesBeforeMeeting {
+            return "距日程余 \(buffer)m"
+        }
+        return nil
     }
 
     /// Generates all whole-hour timestamps within `bounds`.

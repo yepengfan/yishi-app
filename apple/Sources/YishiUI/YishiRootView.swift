@@ -30,7 +30,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 public struct YishiRootView: View {
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
-    private let initialDemoExpandedOffsetMinutes: Double?
+    private let initialDemoInspectOffsetMinutes: Double?
     private let initialDemoOpenCalendarSheet: Bool
     @State private var selectedTab: YishiTab
 
@@ -38,12 +38,12 @@ public struct YishiRootView: View {
         engine: PomodoroEngine,
         calendarController: CalendarTimelineController? = nil,
         initialTab: YishiTab = .focus,
-        initialDemoExpandedOffsetMinutes: Double? = nil,
+        initialDemoInspectOffsetMinutes: Double? = nil,
         initialDemoOpenCalendarSheet: Bool = false
     ) {
         self.engine = engine
         self.calendarController = calendarController
-        self.initialDemoExpandedOffsetMinutes = initialDemoExpandedOffsetMinutes
+        self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
         _selectedTab = State(initialValue: initialTab)
     }
@@ -58,7 +58,7 @@ public struct YishiRootView: View {
                     onReturnToPlanning: {
                         selectedTab = .tasks
                     },
-                    initialDemoExpandedOffsetMinutes: initialDemoExpandedOffsetMinutes,
+                    initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
             }
@@ -89,7 +89,7 @@ public struct YishiRootView: View {
                     onReturnToPlanning: {
                         selectedTab = .tasks
                     },
-                    initialDemoExpandedOffsetMinutes: initialDemoExpandedOffsetMinutes,
+                    initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
             case .tasks:

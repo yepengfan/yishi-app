@@ -1,23 +1,15 @@
 import Foundation
 
-/// Pure deterministic engine powering the calendar-aware focus ribbon, loupe evaluation,
-/// free slot calculation, readout visibility, and Option A release collapse rules.
+/// Pure deterministic engine powering the zero-modal scrollable calendar ribbon,
+/// frameless ghost Pomodoro conflict slices, readout visibility, and Braun 60-minute dial meeting arcs.
 public enum DayTimelineEngine {
     public static let defaultStartHour: Int = 6
     public static let defaultEndHour: Int = 24
-    public static let idleVisibleHours: Double = 6.0
-    public static let idlePastHours: Double = 2.0
-    public static let idleFutureHours: Double = 4.0
-    public static let expandedVisibleHours: Double = 3.5
-    public static let expandedCaliperAnchorRatio: Double = 0.34
-    public static let autoCollapseToleranceSeconds: TimeInterval = 180
-
-    /// Returns the idle 6-hour rolling window (`2h` past + `4h` future) around `now`.
-    public static func idleWindowBounds(around now: Date) -> ClosedRange<Date> {
-        let lower = now.addingTimeInterval(-idlePastHours * 3600)
-        let upper = now.addingTimeInterval(idleFutureHours * 3600)
-        return lower...upper
-    }
+    public static let ribbonVisibleHours: Double = 4.4
+    public static let ribbonAnchorRatio: Double = 0.30
+    public static let nowAnchorToleranceSeconds: TimeInterval = 180
+    public static let dialHorizonMinutes: Double = 60.0
+    public static let dialSnapToleranceMinutes: Double = 2.0
 
     /// Computes visible day bounds (`06:00` to `24:00` local calendar day by default),
     /// expanding earlier (clamped to local `00:00`) if sessions, events, or `now` precede `06:00`.
@@ -191,13 +183,43 @@ public enum DayTimelineEngine {
         return .free(bufferMinutesAfter: nil, nextEventStart: nil)
     }
 
-    /// Locked readout visibility rule: hidden when collapsed AND not conflicting;
-    /// visible whenever expanded or when a conflict occurs.
-    public static func shouldShowReadout(
-        isExpanded: Bool,
+    /// Computes exact disjoint overlap slices where `[windowStart, windowStart + durationSeconds)`
+    /// intersects busy calendar intervals, used to render conflict hatching strictly on overlap slices.
+    public static func conflictOverlapIntervals(
+        for windowStart: Date,
+        durationSeconds: TimeInterval,
+        busyEvents: [CalendarEvent],
+        hiddenCalendarIDs: Set<String> = []
+    ) -> [DateInterval] {
+        let safeDuration = max(60, durationSeconds)
+        let windowEnd = windowStart.addingTimeInterval(safeDuration)
+        let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
+        let mergedBusy = mergedBusyIntervals(from: filteredBusy)
+
+        return mergedBusy.compactMap { interval in
+            let start = max(windowStart, interval.start)
+            let end = min(windowEnd, interval.end)
+            guard end > start else { return nil }
+            return DateInterval(start: start, end: end)
+        }
+    }
+
+    /// Returns true when the scrollable ribbon's inspection anchor rests within 180s of `now`.
+    public static func isAnchoredNearNow(
+        inspectStart: Date,
+        now: Date
+    ) -> Bool {
+        abs(inspectStart.timeIntervalSince(now)) <= nowAnchorToleranceSeconds
+    }
+
+    /// Floating readout visibility rule: hidden when resting at `Now` with no collision;
+    /// visible automatically when scrolled away from `Now` OR when colliding with a busy meeting.
+    public static func shouldShowFloatingReadout(
+        inspectStart: Date,
+        now: Date,
         evaluation: LoupeWindowEvaluation
     ) -> Bool {
-        if isExpanded {
+        if !isAnchoredNearNow(inspectStart: inspectStart, now: now) {
             return true
         }
         if case .conflict = evaluation {
@@ -206,13 +228,103 @@ public enum DayTimelineEngine {
         return false
     }
 
-    /// Locked Option A release rule: auto-collapse when released within 180 seconds of `now`;
-    /// remain expanded when scrolled away to inspect another part of the day.
-    public static func shouldAutoCollapseOnRelease(
-        inspectStart: Date,
-        now: Date
-    ) -> Bool {
-        abs(inspectStart.timeIntervalSince(now)) <= autoCollapseToleranceSeconds
+    /// Projects busy calendar intervals overlapping `[now, now + 60m]` onto the Braun dial's
+    /// `0...60` minute outer ring, computing exact overlap arcs, pre-meeting buffer, and snap boundary.
+    public static func dialMeetingSnapshot(
+        now: Date,
+        selectedDurationSeconds: TimeInterval,
+        busyEvents: [CalendarEvent],
+        hiddenCalendarIDs: Set<String> = []
+    ) -> DialMeetingBoundarySnapshot {
+        let horizonSeconds = dialHorizonMinutes * 60.0
+        let horizonEnd = now.addingTimeInterval(horizonSeconds)
+        let clampedSelectedSeconds = max(0, min(horizonSeconds, selectedDurationSeconds))
+        let selectedMinutes = clampedSelectedSeconds / 60.0
+        let windowEnd = now.addingTimeInterval(clampedSelectedSeconds)
+        let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
+        let arcs = projectDialArcs(now: now, selectedMinutes: selectedMinutes, filteredBusy: filteredBusy)
+
+        let upcomingWithinHorizon = filteredBusy.first { $0.startDate > now && $0.startDate <= horizonEnd }
+        let nearestBoundaryMinute: Int? = upcomingWithinHorizon.flatMap { event in
+            let flooredMinute = Int((event.startDate.timeIntervalSince(now) / 60.0).rounded(.down))
+            return (PomodoroEngine.minFocusDurationMinutes...PomodoroEngine.maxFocusDurationMinutes)
+                .contains(flooredMinute) ? flooredMinute : nil
+        }
+
+        if clampedSelectedSeconds > 0,
+           let colliding = earliestCollision(start: now, end: windowEnd, busyEvents: filteredBusy) {
+            let overlapSeconds = min(windowEnd, colliding.endDate).timeIntervalSince(max(now, colliding.startDate))
+            let overlapMinutes = max(1, Int((overlapSeconds / 60.0).rounded()))
+            return DialMeetingBoundarySnapshot(
+                horizonMinutes: dialHorizonMinutes,
+                selectedMinutes: selectedMinutes,
+                meetingArcs: arcs,
+                nearestBoundaryMinute: nearestBoundaryMinute,
+                nearestMeetingTitle: upcomingWithinHorizon?.title ?? colliding.title,
+                collidingMeetingTitle: colliding.title,
+                overlapMinutes: overlapMinutes,
+                bufferMinutesBeforeMeeting: nil
+            )
+        }
+
+        let nextWithinHorizon = filteredBusy.first { $0.startDate >= windowEnd && $0.startDate <= horizonEnd }
+        let bufferMinutes = nextWithinHorizon.map { event in
+            max(0, Int((event.startDate.timeIntervalSince(windowEnd) / 60.0).rounded(.down)))
+        }
+
+        return DialMeetingBoundarySnapshot(
+            horizonMinutes: dialHorizonMinutes,
+            selectedMinutes: selectedMinutes,
+            meetingArcs: arcs,
+            nearestBoundaryMinute: nearestBoundaryMinute,
+            nearestMeetingTitle: nextWithinHorizon?.title ?? upcomingWithinHorizon?.title,
+            collidingMeetingTitle: nil,
+            overlapMinutes: 0,
+            bufferMinutesBeforeMeeting: bufferMinutes
+        )
+    }
+
+    private static func projectDialArcs(
+        now: Date,
+        selectedMinutes: Double,
+        filteredBusy: [CalendarEvent]
+    ) -> [DialMeetingArc] {
+        filteredBusy.compactMap { event in
+            let startMin = max(0, event.startDate.timeIntervalSince(now) / 60.0)
+            let endMin = min(dialHorizonMinutes, event.endDate.timeIntervalSince(now) / 60.0)
+            guard endMin > startMin else { return nil }
+
+            let overlapEnd = min(selectedMinutes, endMin)
+            let hasOverlap = selectedMinutes > startMin && overlapEnd > startMin
+            return DialMeetingArc(
+                id: event.id,
+                title: event.title,
+                startMinute: startMin,
+                endMinute: endMin,
+                overlapStartMinute: hasOverlap ? startMin : nil,
+                overlapEndMinute: hasOverlap ? overlapEnd : nil
+            )
+        }
+    }
+
+    /// Gently snaps a dragged dial duration (`5m...60m`) to the pre-meeting boundary when within
+    /// `+/-snapToleranceMinutes`, while allowing the user to pull past smoothly outside that zone.
+    public static func snappedDialMinutes(
+        rawMinutes: Double,
+        boundaryMinute: Int?,
+        minMinutes: Int = PomodoroEngine.minFocusDurationMinutes,
+        maxMinutes: Int = PomodoroEngine.maxFocusDurationMinutes,
+        snapToleranceMinutes: Double = dialSnapToleranceMinutes
+    ) -> DialSnapResult {
+        let clampedRaw = min(Double(maxMinutes), max(Double(minMinutes), rawMinutes))
+        if let boundaryMinute,
+           boundaryMinute >= minMinutes,
+           boundaryMinute <= maxMinutes,
+           abs(clampedRaw - Double(boundaryMinute)) <= snapToleranceMinutes {
+            return DialSnapResult(minutes: boundaryMinute, snappedToBoundary: true)
+        }
+        let rounded = min(maxMinutes, max(minMinutes, Int(clampedRaw.rounded())))
+        return DialSnapResult(minutes: rounded, snappedToBoundary: false)
     }
 
     private static func evaluatePastWindow(

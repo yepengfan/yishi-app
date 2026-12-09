@@ -1,44 +1,47 @@
-Feature: Calendar-aware timeline ribbon and loupe evaluation
+Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun dial meeting arc
 
-  Scenario: Idle 25m focus fits before upcoming meeting and keeps readout hidden
+  Scenario: Resting at Now with 25m focus fits before upcoming meeting and keeps readout hidden
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
-    When I evaluate the collapsed timeline window at Now for 25 minutes
+    When I evaluate the timeline window at Now for 25 minutes
     Then the loupe window should be free with 10 minutes buffer
     And the timeline readout capsule should be hidden
+    And the ghost block should have 0 conflict overlap slices
 
-  Scenario: Switching to 45m surfaces conflict readout automatically while collapsed
+  Scenario: Switching to 45m surfaces conflict readout and exact overlap slice while resting at Now
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
-    When I evaluate the collapsed timeline window at Now for 45 minutes
+    When I evaluate the timeline window at Now for 45 minutes
     Then the loupe window should conflict with "Product Architecture Review" by 10 minutes
     And the timeline readout capsule should be visible
+    And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
-  Scenario: Expanding and inspecting far from Now stays expanded on release
+  Scenario: Scrolling away from Now surfaces floating readout capsule without modal mode
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Afternoon Sync" starting in 120 minutes for 30 minutes
-    When I evaluate the expanded timeline window at offset 110 minutes for 25 minutes
+    When I scroll the timeline to offset 110 minutes for 25 minutes
     Then the loupe window should conflict with "Afternoon Sync" by 15 minutes
     And the timeline readout capsule should be visible
-    And releasing the ribbon at offset 110 minutes should stay expanded
+    And offset 110 minutes should not be anchored near Now
 
-  Scenario: Releasing near Now auto-collapses smoothly back to the idle bar
+  Scenario: Scrolling near Now remains anchored at Now and keeps readout hidden when clear
     Given an empty calendar timeline workspace at reference time
-    When I evaluate the expanded timeline window at offset 2 minutes for 25 minutes
-    Then releasing the ribbon at offset 2 minutes should auto-collapse
+    When I scroll the timeline to offset 2 minutes for 25 minutes
+    Then offset 2 minutes should be anchored near Now
+    And the timeline readout capsule should be hidden
 
   Scenario: Scrubbing into the past surfaces recorded Pomodoro session before past events
     Given an empty calendar timeline workspace at reference time
     And a completed Pomodoro session "DynamoDB single-table modeling" starting 90 minutes ago for 25 minutes
     And a busy Apple calendar event "Morning Standup" starting 90 minutes ago for 25 minutes
-    When I evaluate the expanded timeline window at offset -90 minutes for 25 minutes
+    When I scroll the timeline to offset -90 minutes for 25 minutes
     Then the loupe window should match past session "DynamoDB single-table modeling"
 
   Scenario: Hiding a calendar persists across reload and removes its conflict live
     Given an empty calendar timeline workspace at reference time
     And a busy calendar event "Holiday Reminder" in calendar "cal-holidays" starting in 10 minutes for 30 minutes
     When I hide calendar "cal-holidays" and reload from store
-    And I evaluate the collapsed timeline window at Now for 25 minutes
+    And I evaluate the timeline window at Now for 25 minutes
     Then the loupe window should be free with no upcoming meeting
     And calendar "cal-holidays" should remain hidden
 
@@ -47,7 +50,7 @@ Feature: Calendar-aware timeline ribbon and loupe evaluation
     And an all-day calendar event "Architecture Sprint Week"
     And a free calendar event "Optional Office Hours" starting in 10 minutes for 30 minutes
     And a declined calendar event "Skipped Vendor Call" starting in 10 minutes for 30 minutes
-    When I evaluate the collapsed timeline window at Now for 25 minutes
+    When I evaluate the timeline window at Now for 25 minutes
     Then the loupe window should be free with no upcoming meeting
 
   Scenario: Multi-provider aggregator deduplicates identical events across providers
@@ -58,3 +61,18 @@ Feature: Calendar-aware timeline ribbon and loupe evaluation
     And a synced calendar event "  1:1 sync  " without external UID starting in 150 minutes for 30 minutes in account "Google"
     When I aggregate calendar events across providers
     Then there should be 2 unique calendar events
+
+  Scenario: Braun dial projects next-60-minute meeting arc and gently snaps to pre-meeting boundary
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
+    When I drag the focus dial to 34 minutes
+    Then the dial should snap to 35 minutes at the meeting boundary
+    And the dial meeting snapshot for 35 minutes should have 1 meeting arc from 35 to 60 minutes
+    And the dial meeting snapshot should be aligned to the meeting boundary with no collision
+
+  Scenario: Dragging the Braun dial past a meeting boundary highlights exact overlap slice
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
+    When I drag the focus dial to 45 minutes
+    Then the dial should settle at 45 minutes without boundary snap
+    And the dial meeting snapshot for 45 minutes should collide with "Product Architecture Review" from 35 to 45 minutes by 10 minutes

@@ -14,7 +14,10 @@ final class YishiBDDWorld {
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var lastLoupeEvaluation: LoupeWindowEvaluation?
-    var lastIsExpanded: Bool = false
+    var lastInspectStart: Date?
+    var lastOverlapSlices: [DateInterval] = []
+    var lastDialSnap: DialSnapResult?
+    var lastDialSnapshot: DialMeetingBoundarySnapshot?
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)

@@ -42,12 +42,16 @@ public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
 @MainActor
 @Observable
 public final class PomodoroEngine {
+    public nonisolated static let minFocusDurationMinutes: Int = 5
+    public nonisolated static let maxFocusDurationMinutes: Int = 60
+
     public internal(set) var tasks: [TaskItem]
     public internal(set) var sessions: [FocusSession]
     public internal(set) var selectedTaskID: UUID?
     public internal(set) var inspectedTaskID: UUID?
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     public internal(set) var hiddenCalendarIDs: Set<String>
+    public private(set) var selectedDurationMinutes: Int
     public private(set) var selectedPreset: FocusPreset
     public private(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
@@ -86,7 +90,9 @@ public final class PomodoroEngine {
         self.inspectedTaskID = nil
         self.pendingUndoCompletion = nil
         self.hiddenCalendarIDs = snapshot.hiddenCalendarIDs
-        self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
+        let clampedMinutes = Self.clampedFocusDurationMinutes(snapshot.selectedPresetMinutes)
+        self.selectedDurationMinutes = clampedMinutes
+        self.selectedPreset = FocusPreset(rawValue: clampedMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
            snapshot.tasks.contains(where: { $0.id == storedSelectedID && !$0.isCompleted }) {
@@ -97,6 +103,10 @@ public final class PomodoroEngine {
     }
 
     // MARK: - Derived State
+
+    public var selectedDurationSeconds: TimeInterval {
+        TimeInterval(selectedDurationMinutes * 60)
+    }
 
     public var currentDate: Date {
         clock.now()
@@ -163,7 +173,7 @@ public final class PomodoroEngine {
     }
 
     public func remainingFocusSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let activeSession else { return selectedPreset.seconds }
+        guard let activeSession else { return selectedDurationSeconds }
         return max(0, activeSession.plannedSeconds - activeSession.elapsedActiveSeconds(at: now ?? clock.now()))
     }
 
@@ -207,7 +217,7 @@ public final class PomodoroEngine {
         let reference = now ?? clock.now()
         switch effectivePhase(at: reference) {
         case .ready:
-            return TimerFormatter.formatCountdown(remainingSeconds: selectedPreset.seconds)
+            return TimerFormatter.formatCountdown(remainingSeconds: selectedDurationSeconds)
         case .focusing, .paused:
             let elapsed = elapsedFocusSeconds(at: reference)
             if let activeSession, elapsed >= activeSession.plannedSeconds {
@@ -309,7 +319,23 @@ public final class PomodoroEngine {
     public func selectPreset(_ preset: FocusPreset) {
         guard phase == .ready else { return }
         selectedPreset = preset
+        selectedDurationMinutes = preset.minutes
         persist()
+    }
+
+    public func selectDuration(minutes: Int) {
+        guard phase == .ready else { return }
+        let clamped = Self.clampedFocusDurationMinutes(minutes)
+        guard clamped != selectedDurationMinutes else { return }
+        selectedDurationMinutes = clamped
+        if let matchingPreset = FocusPreset(rawValue: clamped) {
+            selectedPreset = matchingPreset
+        }
+        persist()
+    }
+
+    public nonisolated static func clampedFocusDurationMinutes(_ minutes: Int) -> Int {
+        min(maxFocusDurationMinutes, max(minFocusDurationMinutes, minutes))
     }
 
     public func selectTask(_ taskID: UUID) {
@@ -346,7 +372,7 @@ public final class PomodoroEngine {
             taskID: targetTask.id,
             taskTitle: targetTask.title,
             startedAt: now,
-            plannedSeconds: selectedPreset.seconds,
+            plannedSeconds: selectedDurationSeconds,
             accumulatedActiveSeconds: 0,
             lastResumedAt: now
         )
@@ -464,7 +490,7 @@ public final class PomodoroEngine {
             tasks: tasks,
             sessions: sessions,
             selectedTaskID: selectedTaskID,
-            selectedPresetMinutes: selectedPreset.minutes,
+            selectedPresetMinutes: selectedDurationMinutes,
             hiddenCalendarIDs: hiddenCalendarIDs
         )
         do {

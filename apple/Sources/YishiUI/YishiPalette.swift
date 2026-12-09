@@ -66,22 +66,40 @@ public enum YishiPalette {
         dark: RGB(99, 176, 136, alpha: 0.54)
     )
 
-    /// Soft Matte Terracotta conflict wash for overlapping caliper and ghost focus footprints.
+    /// Soft Matte Terracotta conflict wash for colliding readout chips and dial warnings.
     public static let conflictFill = adaptiveColor(
         light: RGB(158, 75, 57, alpha: 0.15),
         dark: RGB(201, 111, 91, alpha: 0.24)
     )
 
-    /// Neutral translucent wash for past-time caliper inspection.
-    public static let caliperNeutralFill = adaptiveColor(
-        light: RGB(142, 142, 147, alpha: 0.12),
-        dark: RGB(142, 142, 147, alpha: 0.20)
+    /// Borderless translucent sage wash for a clear frameless ghost Pomodoro block (Option A).
+    public static let ghostFreeFill = adaptiveColor(
+        light: RGB(59, 122, 87, alpha: 0.20),
+        dark: RGB(99, 176, 136, alpha: 0.26)
     )
 
-    /// Subtle surface background for the minimalist idle 6-hour timeline track.
-    public static let ribbonIdleSurface = adaptiveColor(
-        light: RGB(17, 17, 19, alpha: 0.045),
-        dark: RGB(245, 245, 247, alpha: 0.065)
+    /// Borderless translucent terracotta wash for a colliding frameless ghost Pomodoro block (Option A).
+    public static let ghostConflictFill = adaptiveColor(
+        light: RGB(158, 75, 57, alpha: 0.20),
+        dark: RGB(201, 111, 91, alpha: 0.26)
+    )
+
+    /// Deeper terracotta wash rendered strictly on exact overlap slices inside the ghost block.
+    public static let conflictOverlapFill = adaptiveColor(
+        light: RGB(158, 75, 57, alpha: 0.28),
+        dark: RGB(201, 111, 91, alpha: 0.34)
+    )
+
+    /// Crisp terracotta diagonal hatching rendered strictly on exact overlap slices inside the ghost block.
+    public static let conflictOverlapHatch = adaptiveColor(
+        light: RGB(158, 75, 57, alpha: 0.58),
+        dark: RGB(201, 111, 91, alpha: 0.66)
+    )
+
+    /// Neutral translucent wash for past-time frameless ghost inspection.
+    public static let caliperNeutralFill = adaptiveColor(
+        light: RGB(142, 142, 147, alpha: 0.14),
+        dark: RGB(142, 142, 147, alpha: 0.22)
     )
 
     // MARK: - Palette A: Semantic 4-Quadrant Radar Tokens

@@ -9,6 +9,7 @@ enum CalendarTimelineBDDSteps {
         try registerSpecialEventSetupSteps(on: registry)
         try registerActionSteps(on: registry)
         try registerAssertionSteps(on: registry)
+        try registerDialAssertionSteps(on: registry)
     }
 
     private static func registerBusyEventSetupSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -16,7 +17,10 @@ enum CalendarTimelineBDDSteps {
             world.calendarEvents = []
             world.aggregatedEvents = []
             world.lastLoupeEvaluation = nil
-            world.lastIsExpanded = false
+            world.lastInspectStart = nil
+            world.lastOverlapSlices = []
+            world.lastDialSnap = nil
+            world.lastDialSnapshot = nil
         }
 
         try registry.register(
@@ -203,12 +207,12 @@ enum CalendarTimelineBDDSteps {
 
     private static func registerActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register(
-            "I evaluate the (collapsed|expanded) timeline window at Now for (\\d+) minutes"
+            "I evaluate the timeline window at Now for (\\d+) minutes"
         ) { world, captures in
-            world.lastIsExpanded = captures[0] == "expanded"
-            let duration = (Double(captures[1]) ?? 25) * 60
+            let duration = (Double(captures[0]) ?? 25) * 60
             let now = world.clock.now()
             let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            world.lastInspectStart = now
             world.lastLoupeEvaluation = DayTimelineEngine.evaluateWindow(
                 start: now,
                 durationSeconds: duration,
@@ -216,23 +220,55 @@ enum CalendarTimelineBDDSteps {
                 busyEvents: busy,
                 sessions: world.recordedSessions
             )
+            world.lastOverlapSlices = DayTimelineEngine.conflictOverlapIntervals(
+                for: now,
+                durationSeconds: duration,
+                busyEvents: busy
+            )
         }
 
         try registry.register(
-            "I evaluate the (collapsed|expanded) timeline window at offset (-?\\d+) minutes for (\\d+) minutes"
+            "I scroll the timeline to offset (-?\\d+) minutes for (\\d+) minutes"
         ) { world, captures in
-            world.lastIsExpanded = captures[0] == "expanded"
-            let offsetMinutes = Double(captures[1]) ?? 0
-            let duration = (Double(captures[2]) ?? 25) * 60
+            let offsetMinutes = Double(captures[0]) ?? 0
+            let duration = (Double(captures[1]) ?? 25) * 60
             let now = world.clock.now()
             let inspectStart = now.addingTimeInterval(offsetMinutes * 60)
             let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            world.lastInspectStart = inspectStart
             world.lastLoupeEvaluation = DayTimelineEngine.evaluateWindow(
                 start: inspectStart,
                 durationSeconds: duration,
                 now: now,
                 busyEvents: busy,
                 sessions: world.recordedSessions
+            )
+            world.lastOverlapSlices = DayTimelineEngine.conflictOverlapIntervals(
+                for: inspectStart,
+                durationSeconds: duration,
+                busyEvents: busy
+            )
+        }
+
+        try registry.register("I drag the focus dial to (\\d+) minutes") { world, captures in
+            let rawMinutes = Double(captures[0]) ?? 25
+            let now = world.clock.now()
+            let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            let preview = DayTimelineEngine.dialMeetingSnapshot(
+                now: now,
+                selectedDurationSeconds: rawMinutes * 60,
+                busyEvents: busy
+            )
+            let snap = DayTimelineEngine.snappedDialMinutes(
+                rawMinutes: rawMinutes,
+                boundaryMinute: preview.nearestBoundaryMinute
+            )
+            world.lastDialSnap = snap
+            world.engine.selectDuration(minutes: snap.minutes)
+            world.lastDialSnapshot = DayTimelineEngine.dialMeetingSnapshot(
+                now: now,
+                selectedDurationSeconds: TimeInterval(snap.minutes * 60),
+                busyEvents: busy
             )
         }
 
@@ -283,26 +319,39 @@ enum CalendarTimelineBDDSteps {
         }
 
         try registry.register("the timeline readout capsule should be (hidden|visible)") { world, captures in
-            guard let evaluation = world.lastLoupeEvaluation else {
-                throw GherkinStepError.assertionFailed("No loupe evaluation recorded")
+            guard let evaluation = world.lastLoupeEvaluation, let inspectStart = world.lastInspectStart else {
+                throw GherkinStepError.assertionFailed("No timeline evaluation recorded")
             }
             let expectedVisible = captures[0] == "visible"
-            let actualVisible = DayTimelineEngine.shouldShowReadout(
-                isExpanded: world.lastIsExpanded,
+            let actualVisible = DayTimelineEngine.shouldShowFloatingReadout(
+                inspectStart: inspectStart,
+                now: world.clock.now(),
                 evaluation: evaluation
             )
             #expect(actualVisible == expectedVisible)
         }
 
+        try registry.register("the ghost block should have (\\d+) conflict overlap slices") { world, captures in
+            let expected = Int(captures[0]) ?? -1
+            #expect(world.lastOverlapSlices.count == expected)
+        }
+
         try registry.register(
-            "releasing the ribbon at offset (-?\\d+) minutes should (auto-collapse|stay expanded)"
+            "the ghost block should have (\\d+) conflict overlap slice totaling (\\d+) minutes"
         ) { world, captures in
+            let expectedCount = Int(captures[0]) ?? -1
+            let expectedMinutes = Int(captures[1]) ?? -1
+            #expect(world.lastOverlapSlices.count == expectedCount)
+            let totalMinutes = Int((world.lastOverlapSlices.reduce(0.0) { $0 + $1.duration } / 60.0).rounded())
+            #expect(totalMinutes == expectedMinutes)
+        }
+
+        try registry.register("offset (-?\\d+) minutes should (be|not be) anchored near Now") { world, captures in
             let offsetMinutes = Double(captures[0]) ?? 0
-            let expectedAutoCollapse = captures[1] == "auto-collapse"
+            let expectedNear = captures[1] == "be"
             let now = world.clock.now()
             let inspectStart = now.addingTimeInterval(offsetMinutes * 60)
-            let actual = DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: inspectStart, now: now)
-            #expect(actual == expectedAutoCollapse)
+            #expect(DayTimelineEngine.isAnchoredNearNow(inspectStart: inspectStart, now: now) == expectedNear)
         }
 
         try registry.register("calendar \"([^\"]+)\" should remain hidden") { world, captures in
@@ -312,6 +361,73 @@ enum CalendarTimelineBDDSteps {
         try registry.register("there should be (\\d+) unique calendar events") { world, captures in
             let expectedCount = Int(captures[0]) ?? -1
             #expect(world.aggregatedEvents.count == expectedCount)
+        }
+    }
+
+    private static func registerDialAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the dial should snap to (\\d+) minutes at the meeting boundary") { world, captures in
+            let expected = Int(captures[0]) ?? -1
+            #expect(world.lastDialSnap?.minutes == expected)
+            #expect(world.lastDialSnap?.snappedToBoundary == true)
+            #expect(world.engine.selectedDurationMinutes == expected)
+        }
+
+        try registry.register("the dial should settle at (\\d+) minutes without boundary snap") { world, captures in
+            let expected = Int(captures[0]) ?? -1
+            #expect(world.lastDialSnap?.minutes == expected)
+            #expect(world.lastDialSnap?.snappedToBoundary == false)
+            #expect(world.engine.selectedDurationMinutes == expected)
+        }
+
+        try registry.register(
+            "the dial meeting snapshot for (\\d+) minutes should have (\\d+) meeting arc from (\\d+) to (\\d+) minutes"
+        ) { world, captures in
+            let duration = Double(captures[0]) ?? 25
+            let expectedCount = Int(captures[1]) ?? -1
+            let expectedStart = Double(captures[2]) ?? -1
+            let expectedEnd = Double(captures[3]) ?? -1
+            let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            let snapshot = DayTimelineEngine.dialMeetingSnapshot(
+                now: world.clock.now(),
+                selectedDurationSeconds: duration * 60,
+                busyEvents: busy
+            )
+            world.lastDialSnapshot = snapshot
+            #expect(snapshot.meetingArcs.count == expectedCount)
+            #expect(abs((snapshot.meetingArcs.first?.startMinute ?? -1) - expectedStart) < 0.01)
+            #expect(abs((snapshot.meetingArcs.first?.endMinute ?? -1) - expectedEnd) < 0.01)
+        }
+
+        try registry.register(
+            "the dial meeting snapshot should be aligned to the meeting boundary with no collision"
+        ) { world, _ in
+            guard let snapshot = world.lastDialSnapshot else {
+                throw GherkinStepError.assertionFailed("No dial snapshot recorded")
+            }
+            #expect(snapshot.isAlignedToBoundary)
+            #expect(!snapshot.isColliding)
+            #expect(snapshot.overlapMinutes == 0)
+        }
+
+        let collidePattern = "the dial meeting snapshot for (\\d+) minutes should collide with \"([^\"]+)\" " +
+            "from (\\d+) to (\\d+) minutes by (\\d+) minutes"
+        try registry.register(collidePattern) { world, captures in
+            let duration = Double(captures[0]) ?? 45
+            let title = captures[1]
+            let expectedOverlapStart = Double(captures[2]) ?? -1
+            let expectedOverlapEnd = Double(captures[3]) ?? -1
+            let expectedOverlapMinutes = Int(captures[4]) ?? -1
+            let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            let snapshot = DayTimelineEngine.dialMeetingSnapshot(
+                now: world.clock.now(),
+                selectedDurationSeconds: duration * 60,
+                busyEvents: busy
+            )
+            #expect(snapshot.isColliding)
+            #expect(snapshot.collidingMeetingTitle == title)
+            #expect(snapshot.overlapMinutes == expectedOverlapMinutes)
+            #expect(abs((snapshot.meetingArcs.first?.overlapStartMinute ?? -1) - expectedOverlapStart) < 0.01)
+            #expect(abs((snapshot.meetingArcs.first?.overlapEndMinute ?? -1) - expectedOverlapEnd) < 0.01)
         }
     }
 }

@@ -14,7 +14,7 @@ struct YishiAppEntry: App {
     private struct LaunchState {
         let engine: PomodoroEngine
         let calendarController: CalendarTimelineController
-        let demoExpandedOffsetMinutes: Double?
+        let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
     }
 
@@ -25,9 +25,8 @@ struct YishiAppEntry: App {
             let now = Date()
             var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
             if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
-               let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")),
-               FocusPreset(rawValue: minutes) != nil {
-                snapshot.selectedPresetMinutes = minutes
+               let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
+                snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
             }
             let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
             let engine = PomodoroEngine(store: demoStore)
@@ -35,16 +34,16 @@ struct YishiAppEntry: App {
                 providers: [DebugCalendarProvider(anchorNow: now)],
                 isDemoMode: true
             )
-            let expandedOffset: Double? = args
-                .first(where: { $0.hasPrefix("--demo-ribbon-expanded-offset-minutes=") })
+            let inspectOffset: Double? = args
+                .first(where: { $0.hasPrefix("--demo-ribbon-offset-minutes=") })
                 .flatMap {
-                    Double($0.replacingOccurrences(of: "--demo-ribbon-expanded-offset-minutes=", with: ""))
+                    Double($0.replacingOccurrences(of: "--demo-ribbon-offset-minutes=", with: ""))
                 }
             let openSheet = args.contains("--demo-calendar-sheet")
             return LaunchState(
                 engine: engine,
                 calendarController: calendarController,
-                demoExpandedOffsetMinutes: expandedOffset,
+                demoInspectOffsetMinutes: inspectOffset,
                 demoOpenCalendarSheet: openSheet
             )
         }
@@ -53,7 +52,7 @@ struct YishiAppEntry: App {
         return LaunchState(
             engine: PomodoroEngine(),
             calendarController: CalendarTimelineController(),
-            demoExpandedOffsetMinutes: nil,
+            demoInspectOffsetMinutes: nil,
             demoOpenCalendarSheet: false
         )
     }
@@ -64,7 +63,7 @@ struct YishiAppEntry: App {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
-                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
             )
         }
@@ -82,7 +81,7 @@ struct YishiAppEntry: App {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
-                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
             )
             .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
@@ -90,7 +89,7 @@ struct YishiAppEntry: App {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
-                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
             )
             #endif
