@@ -201,6 +201,32 @@ struct PomodoroEngineTests {
         #expect(engine2.displayTimeText() == "45:00")
     }
 
+    @Test("Custom dial focus duration clamps to 5...60m, persists, starts accurately, and locks while focusing")
+    func customDialDurationPersistsAndLocksDuringFocus() {
+        let store = InMemoryFocusStore()
+        let (engine, _) = makeEngine(store: store)
+        _ = engine.addTask(title: "Dial-tuned focus block")
+
+        engine.selectDuration(minutes: 35)
+        #expect(engine.selectedDurationMinutes == 35)
+        #expect(engine.displayTimeText() == "35:00")
+
+        engine.selectDuration(minutes: 2)
+        #expect(engine.selectedDurationMinutes == 5)
+        engine.selectDuration(minutes: 90)
+        #expect(engine.selectedDurationMinutes == 60)
+
+        engine.selectDuration(minutes: 35)
+        let (reloaded, _) = makeEngine(store: store)
+        #expect(reloaded.selectedDurationMinutes == 35)
+        #expect(reloaded.displayTimeText() == "35:00")
+
+        reloaded.startFocus()
+        #expect(reloaded.activeSession?.plannedSeconds == TimeInterval(35 * 60))
+        reloaded.selectDuration(minutes: 15)
+        #expect(reloaded.selectedDurationMinutes == 35)
+    }
+
     @Test("Effort pips reflect completed, active, and remaining estimated Pomodoros")
     func effortPipsCalculation() {
         let (engine, clock) = makeEngine()

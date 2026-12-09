@@ -233,29 +233,31 @@ struct DayTimelineEngineTests {
         #expect(pastEventOnlyEval == .past(matchedSession: nil, matchedEventTitle: "Morning Standup"))
     }
 
-    @Test("Locked readout visibility rule hides readout only when collapsed and not conflicting")
-    func readoutVisibilityRule() {
+    @Test("Floating readout stays hidden only when anchored near Now and not conflicting")
+    func floatingReadoutVisibilityRule() {
+        let now = makeDate(hour: 13, minute: 0)
+        let scrolledAway = now.addingTimeInterval(15 * 60)
         let free = LoupeWindowEvaluation.free(bufferMinutesAfter: 10, nextEventStart: makeDate(hour: 13, minute: 35))
         let conflict = LoupeWindowEvaluation.conflict(eventTitle: "Sync", accountLabel: "Google", overlapMinutes: 10)
         let past = LoupeWindowEvaluation.past(matchedSession: nil, matchedEventTitle: nil)
 
-        #expect(!DayTimelineEngine.shouldShowReadout(isExpanded: false, evaluation: free))
-        #expect(!DayTimelineEngine.shouldShowReadout(isExpanded: false, evaluation: past))
-        #expect(DayTimelineEngine.shouldShowReadout(isExpanded: false, evaluation: conflict))
-        #expect(DayTimelineEngine.shouldShowReadout(isExpanded: true, evaluation: free))
-        #expect(DayTimelineEngine.shouldShowReadout(isExpanded: true, evaluation: past))
-        #expect(DayTimelineEngine.shouldShowReadout(isExpanded: true, evaluation: conflict))
+        #expect(!DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: free))
+        #expect(!DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: past))
+        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: conflict))
+        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: free))
+        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: past))
+        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: conflict))
     }
 
-    @Test("Locked Option A release rule auto-collapses within 180s of Now and stays expanded beyond")
-    func autoCollapseReleaseRule() {
+    @Test("Now anchor rule treats offsets within 180s as anchored at Now and farther offsets as scrolled")
+    func nowAnchorToleranceRule() {
         let now = makeDate(hour: 13, minute: 0)
 
-        #expect(DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: now, now: now))
-        #expect(DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: now.addingTimeInterval(180), now: now))
-        #expect(DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: now.addingTimeInterval(-180), now: now))
-        #expect(!DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: now.addingTimeInterval(181), now: now))
-        #expect(!DayTimelineEngine.shouldAutoCollapseOnRelease(inspectStart: now.addingTimeInterval(-240), now: now))
+        #expect(DayTimelineEngine.isAnchoredNearNow(inspectStart: now, now: now))
+        #expect(DayTimelineEngine.isAnchoredNearNow(inspectStart: now.addingTimeInterval(180), now: now))
+        #expect(DayTimelineEngine.isAnchoredNearNow(inspectStart: now.addingTimeInterval(-180), now: now))
+        #expect(!DayTimelineEngine.isAnchoredNearNow(inspectStart: now.addingTimeInterval(181), now: now))
+        #expect(!DayTimelineEngine.isAnchoredNearNow(inspectStart: now.addingTimeInterval(-240), now: now))
     }
 
     @Test("CompositeCalendarAggregator merges and deduplicates by externalUID and fallback key")

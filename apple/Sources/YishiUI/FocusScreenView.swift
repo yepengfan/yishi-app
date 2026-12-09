@@ -1,22 +1,22 @@
 import SwiftUI
 import YishiCore
 
-/// Main Pomodoro focus screen combining the morphing calendar ribbon, Apple Clock ring,
-/// task check circle, effort pips, and Liquid Glass controls.
+/// Main Pomodoro focus screen combining the zero-modal scrollable Liquid Glass ribbon,
+/// Braun Apple Clock dial with next-60m meeting boundary arc, task check circle, effort pips,
+/// and Liquid Glass action controls.
 public struct FocusScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
-    private static let reservedTopRibbonSlotHeight: CGFloat = 68
+    private static let reservedTopRibbonSlotHeight: CGFloat = 58
 
     @Bindable private var engine: PomodoroEngine
     @State private var calendarController: CalendarTimelineController
     private let overrideNow: Date?
     private let onReturnToPlanning: (() -> Void)?
-    private let initialDemoExpandedOffsetMinutes: Double?
+    private let initialDemoInspectOffsetMinutes: Double?
     private let initialDemoOpenCalendarSheet: Bool
 
     @State private var showingEffortPopover: Bool = false
     @State private var showingCalendarSheet: Bool = false
-    @State private var isRibbonExpanded: Bool = false
     @State private var appliedDemoSheet: Bool = false
 
     public init(
@@ -24,14 +24,14 @@ public struct FocusScreenView: View {
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         onReturnToPlanning: (() -> Void)? = nil,
-        initialDemoExpandedOffsetMinutes: Double? = nil,
+        initialDemoInspectOffsetMinutes: Double? = nil,
         initialDemoOpenCalendarSheet: Bool = false
     ) {
         self.engine = engine
         self._calendarController = State(initialValue: calendarController ?? CalendarTimelineController())
         self.overrideNow = overrideNow
         self.onReturnToPlanning = onReturnToPlanning
-        self.initialDemoExpandedOffsetMinutes = initialDemoExpandedOffsetMinutes
+        self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
     }
 
@@ -78,7 +78,12 @@ public struct FocusScreenView: View {
         let phase = engine.effectivePhase(at: now)
         let segments = engine.ribbonSegments(at: now)
         let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
-        let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedPreset.seconds
+        let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedDurationSeconds
+        let dialMeetingSnapshot = DayTimelineEngine.dialMeetingSnapshot(
+            now: now,
+            selectedDurationSeconds: plannedDuration,
+            busyEvents: busyEvents
+        )
         let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {
             engine.tasks.first(where: { $0.id == activeID })
         } else {
@@ -86,7 +91,7 @@ public struct FocusScreenView: View {
         }
 
         ZStack(alignment: .top) {
-            // Fixed-anchor base column so ribbon expansion / readout appearance NEVER shifts the ring vertically.
+            // Fixed-anchor base column so floating readout capsule NEVER shifts the Braun dial vertically.
             VStack(spacing: 0) {
                 Color.clear
                     .frame(height: Self.reservedTopRibbonSlotHeight)
@@ -99,12 +104,17 @@ public struct FocusScreenView: View {
                     overrunProgress: engine.overrunProgress(at: now),
                     phase: phase,
                     selectedPreset: engine.selectedPreset,
+                    selectedDurationMinutes: engine.selectedDurationMinutes,
+                    dialMeetingSnapshot: dialMeetingSnapshot,
                     onSelectPreset: { preset in
                         engine.selectPreset(preset)
+                    },
+                    onSelectDurationMinutes: { minutes in
+                        engine.selectDuration(minutes: minutes)
                     }
                 )
 
-                Spacer(minLength: 22)
+                Spacer(minLength: 20)
 
                 VStack(spacing: 10) {
                     taskTitleRow(selectedTask: selectedTask)
@@ -115,30 +125,14 @@ public struct FocusScreenView: View {
                 }
                 .padding(.horizontal, 24)
 
-                Spacer(minLength: 26)
+                Spacer(minLength: 24)
 
                 actionControls(phase: phase, canStartFocus: selectedTask != nil)
                     .padding(.bottom, 28)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .opacity(isRibbonExpanded ? 0.38 : 1.0)
-            .allowsHitTesting(!isRibbonExpanded)
-            .animation(.easeInOut(duration: 0.24), value: isRibbonExpanded)
 
-            // One-tap dimmed dismiss backdrop while expanded.
-            if isRibbonExpanded {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
-                            isRibbonExpanded = false
-                        }
-                    }
-                    .accessibilityLabel("收起时间轴")
-                    .accessibilityAddTraits(.isButton)
-            }
-
-            // Top overlay: Morphing Unified Liquid Glass Timeline Ribbon + Band 3 Readout Capsule.
+            // Top overlay: Zero-modal directly scrollable Liquid Glass ribbon + floating readout capsule.
             CalendarFocusRibbonView(
                 now: now,
                 sessions: engine.sessions,
@@ -146,13 +140,12 @@ public struct FocusScreenView: View {
                 busyEvents: busyEvents,
                 plannedDurationSeconds: plannedDuration,
                 calendarAuthorized: calendarController.authorizationState == .fullAccess,
-                isExpanded: $isRibbonExpanded,
                 onOpenCalendarSheet: {
                     showingCalendarSheet = true
                 },
-                initialDemoInspectOffsetMinutes: initialDemoExpandedOffsetMinutes
+                initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes
             )
-            .padding(.horizontal, isRibbonExpanded ? 14 : 20)
+            .padding(.horizontal, 16)
             .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
