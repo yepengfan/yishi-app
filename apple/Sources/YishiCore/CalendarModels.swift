@@ -181,17 +181,17 @@ public struct CompositeCalendarAggregator: Sendable {
     }
 
     private enum DeduplicationKey: Hashable {
-        case externalUID(String)
+        case externalUID(String, startSecond: Int)
         case fallback(normalizedTitle: String, startSecond: Int, endSecond: Int)
     }
 
     private static func deduplicationKey(for event: CalendarEvent) -> DeduplicationKey {
+        let startSecond = Int(event.startDate.timeIntervalSinceReferenceDate.rounded())
         if let rawUID = event.externalUID?.trimmingCharacters(in: .whitespacesAndNewlines),
            !rawUID.isEmpty {
-            return .externalUID(rawUID)
+            return .externalUID(rawUID, startSecond: startSecond)
         }
         let normalizedTitle = event.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let startSecond = Int(event.startDate.timeIntervalSinceReferenceDate.rounded())
         let endSecond = Int(event.endDate.timeIntervalSinceReferenceDate.rounded())
         return .fallback(normalizedTitle: normalizedTitle, startSecond: startSecond, endSecond: endSecond)
     }

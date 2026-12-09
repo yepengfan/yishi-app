@@ -316,6 +316,52 @@ struct DayTimelineEngineTests {
         #expect(events.map(\.id) == ["a1", "b1"])
     }
 
+    @Test("CompositeCalendarAggregator preserves distinct occurrences of a recurring event sharing externalUID")
+    func preservesDistinctOccurrencesOfRecurringEvent() {
+        let yesterdayEvening = CalendarEvent(
+            id: "rec-yesterday",
+            externalUID: "ical-recurring-daily-2000",
+            title: "Daily Standup",
+            startDate: makeDate(hour: 20).addingTimeInterval(-24 * 3600),
+            endDate: makeDate(hour: 21).addingTimeInterval(-24 * 3600),
+            calendarID: "cal-google",
+            calendarTitle: "Work",
+            accountName: "Google",
+            sourceKind: .google
+        )
+        let todayEvening = CalendarEvent(
+            id: "rec-today-google",
+            externalUID: "ical-recurring-daily-2000",
+            title: "Daily Standup",
+            startDate: makeDate(hour: 20),
+            endDate: makeDate(hour: 21),
+            calendarID: "cal-google",
+            calendarTitle: "Work",
+            accountName: "Google",
+            sourceKind: .google
+        )
+        let todayEveningDuplicate = CalendarEvent(
+            id: "rec-today-icloud",
+            externalUID: "ical-recurring-daily-2000",
+            title: "Daily Standup",
+            startDate: makeDate(hour: 20),
+            endDate: makeDate(hour: 21),
+            calendarID: "cal-apple",
+            calendarTitle: "Personal",
+            accountName: "iCloud",
+            sourceKind: .apple
+        )
+
+        let merged = CompositeCalendarAggregator.mergeEvents([
+            yesterdayEvening,
+            todayEvening,
+            todayEveningDuplicate
+        ])
+
+        #expect(merged.count == 2)
+        #expect(merged.map(\.id) == ["rec-yesterday", "rec-today-google"])
+    }
+
     @MainActor
     @Test("FocusStoreSnapshot decodes legacy JSON without hiddenCalendarIDs and persists updates")
     func backwardCompatibleHiddenCalendarPersistence() throws {
