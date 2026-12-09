@@ -6,11 +6,14 @@ public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
     @Bindable private var engine: PomodoroEngine
+    private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
+    private let initialDemoScrollToCandidates: Bool
     private let onLaunchFocus: () -> Void
 
     @State private var showingNewTaskSheet: Bool = false
     @State private var editingTask: TaskItem?
+    @State private var inspectingQueueID: UUID?
     @State private var scrollRequestID: UUID?
     @State private var scrollToTopToken: Int = 0
     @State private var scrollToCompletedToken: Int = 0
@@ -18,11 +21,15 @@ public struct PlanningScreenView: View {
 
     public init(
         engine: PomodoroEngine,
+        calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
+        initialDemoScrollToCandidates: Bool = false,
         onLaunchFocus: @escaping () -> Void
     ) {
         self.engine = engine
+        self.calendarController = calendarController
         self.overrideNow = overrideNow
+        self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
         self.onLaunchFocus = onLaunchFocus
     }
 
@@ -60,8 +67,21 @@ public struct PlanningScreenView: View {
                 scrollRequestID = updatedID
             }
         }
+        .sheet(item: queueSheetBinding) { selection in
+            QueueDetailSheet(
+                engine: engine,
+                queueID: selection.id,
+                overrideNow: overrideNow,
+                onLaunchFocus: onLaunchFocus
+            )
+        }
         .onAppear {
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
+        }
+        .task {
+            if let calendarController {
+                await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
+            }
         }
         .task(id: engine.pendingUndoCompletion?.id) {
             guard let notice = engine.pendingUndoCompletion else { return }
@@ -209,9 +229,7 @@ public struct PlanningScreenView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 8) {
-                    if plan.isEmpty {
-                        emptyPlanView
-                    } else {
+                    if !plan.isEmpty {
                         ForEach(plan) { evaluation in
                             taskRow(for: evaluation, now: now)
                                 .id(evaluation.id)
@@ -219,7 +237,11 @@ public struct PlanningScreenView: View {
                                     rowContextMenu(for: evaluation)
                                 }
                         }
+                    } else {
+                        emptyPlanView
                     }
+
+                    queueCandidatesSection(at: now)
 
                     if !completedTasks.isEmpty {
                         completedSection(completedTasks: completedTasks, now: now)
@@ -235,6 +257,10 @@ public struct PlanningScreenView: View {
                 #endif
             }
             .onAppear {
+                if initialDemoScrollToCandidates {
+                    proxy.scrollTo("planning-queue-candidates", anchor: .center)
+                    return
+                }
                 guard let targetID = engine.inspectedTaskID else { return }
                 proxy.scrollTo(targetID, anchor: .center)
             }
@@ -382,5 +408,48 @@ public struct PlanningScreenView: View {
                 Label("删除", systemImage: "trash")
             }
         }
+    }
+}
+
+private extension PlanningScreenView {
+    var queueSheetBinding: Binding<QueueSheetIdentifier?> {
+        Binding(
+            get: { inspectingQueueID.map(QueueSheetIdentifier.init) },
+            set: { inspectingQueueID = $0?.id }
+        )
+    }
+
+    @ViewBuilder
+    func queueCandidatesSection(at now: Date) -> some View {
+        let candidates = resolvedQueueCandidates(at: now)
+        if !candidates.isEmpty {
+            PlanningQueueCandidatesSection(
+                candidates: candidates,
+                onInspectQueue: { queueID in
+                    inspectingQueueID = queueID
+                },
+                onLaunchQueueFocus: { queueID in
+                    engine.launchFocus(onQueueID: queueID)
+                    onLaunchFocus()
+                }
+            )
+            .id("planning-queue-candidates")
+        }
+    }
+
+    func resolvedQueueCandidates(at now: Date) -> [QueuePlanningCandidate] {
+        let freeMinutes: Int?
+        if let calendarController,
+           calendarController.authorizationState == .fullAccess {
+            let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
+            freeMinutes = BudgetedQueueEngine.todayFreeMinutes(now: now, busyEvents: busyEvents)
+        } else {
+            freeMinutes = nil
+        }
+        return engine.planningQueueCandidates(
+            at: now,
+            todayFreeMinutes: freeMinutes,
+            maxCount: 2
+        )
     }
 }

@@ -16,9 +16,11 @@ public enum FocusSeedData {
     private static let doneDesignSystemTaskID = UUID(uuidString: "20202020-2020-2020-2020-202020202020") ?? UUID()
 
     public static func makeInitialSnapshot(now: Date) -> FocusStoreSnapshot {
-        FocusStoreSnapshot(
+        let queueSeed = DebugQueueSeedData.makeSeedQueuesAndSessions(now: now)
+        return FocusStoreSnapshot(
             tasks: makeSeedTasks(now: now),
-            sessions: makeSeedSessions(now: now),
+            queues: queueSeed.queues,
+            sessions: makeSeedSessions(now: now) + queueSeed.sessions,
             selectedTaskID: q1TaskID,
             selectedPresetMinutes: FocusPreset.classic.minutes
         )

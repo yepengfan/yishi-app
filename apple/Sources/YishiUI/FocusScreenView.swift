@@ -12,6 +12,7 @@ public struct FocusScreenView: View {
     @State private var calendarController: CalendarTimelineController
     private let overrideNow: Date?
     private let onReturnToPlanning: (() -> Void)?
+    private let onReturnToQueue: (() -> Void)?
     private let initialDemoInspectOffsetMinutes: Double?
     private let initialDemoOpenCalendarSheet: Bool
 
@@ -24,6 +25,7 @@ public struct FocusScreenView: View {
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         onReturnToPlanning: (() -> Void)? = nil,
+        onReturnToQueue: (() -> Void)? = nil,
         initialDemoInspectOffsetMinutes: Double? = nil,
         initialDemoOpenCalendarSheet: Bool = false
     ) {
@@ -31,6 +33,7 @@ public struct FocusScreenView: View {
         self._calendarController = State(initialValue: calendarController ?? CalendarTimelineController())
         self.overrideNow = overrideNow
         self.onReturnToPlanning = onReturnToPlanning
+        self.onReturnToQueue = onReturnToQueue
         self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
     }
@@ -87,11 +90,7 @@ public struct FocusScreenView: View {
             selectedDurationSeconds: dialProjectedDuration,
             busyEvents: busyEvents
         )
-        let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {
-            engine.tasks.first(where: { $0.id == activeID })
-        } else {
-            engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
-        }
+        let focusTarget = engine.currentFocusTarget
 
         ZStack(alignment: .top) {
             // Fixed-anchor base column so floating readout capsule NEVER shifts the Braun dial vertically.
@@ -119,18 +118,12 @@ public struct FocusScreenView: View {
 
                 Spacer(minLength: 20)
 
-                VStack(spacing: 10) {
-                    taskTitleRow(selectedTask: selectedTask)
-
-                    if let selectedTask {
-                        effortPipsButton(for: selectedTask, at: now)
-                    }
-                }
-                .padding(.horizontal, 24)
+                focusTargetSection(target: focusTarget, at: now)
+                    .padding(.horizontal, 24)
 
                 Spacer(minLength: 24)
 
-                actionControls(phase: phase, canStartFocus: selectedTask != nil)
+                actionControls(phase: phase, focusTarget: focusTarget)
                     .padding(.bottom, 28)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -152,6 +145,69 @@ public struct FocusScreenView: View {
             .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func focusTargetSection(target: FocusTarget?, at now: Date) -> some View {
+        switch target {
+        case .task(let task):
+            VStack(spacing: 10) {
+                taskTitleRow(selectedTask: task)
+                effortPipsButton(for: task, at: now)
+            }
+        case .queueItem(let queue, let item):
+            let evaluation = engine.queueEvaluation(for: queue.id, at: now)
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(YishiPalette.queueAccent(for: queue.accent))
+                        .frame(width: 6, height: 6)
+                    Text(queue.name)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    if let evaluation {
+                        Text("·")
+                            .foregroundStyle(.tertiary)
+                        Text(QueueFormatting.cycleStatText(for: evaluation))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(
+                                evaluation.isBudgetMet ? YishiPalette.quadrantQ2Accent : .secondary
+                            )
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(YishiPalette.subtleFill, in: Capsule())
+
+                HStack(spacing: 10) {
+                    Button {
+                        _ = engine.completeFocusedTask()
+                        (onReturnToQueue ?? onReturnToPlanning)?()
+                    } label: {
+                        Image(systemName: "circle")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("完成队列项 \(item.title)")
+
+                    Text(item.title)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+
+                Text(QueueFormatting.itemSpentLabel(for: item))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        case nil:
+            taskTitleRow(selectedTask: nil)
+        }
     }
 
     @ViewBuilder
@@ -240,7 +296,10 @@ public struct FocusScreenView: View {
     }
 
     @ViewBuilder
-    private func actionControls(phase: PomodoroPhase, canStartFocus: Bool) -> some View {
+    private func actionControls(phase: PomodoroPhase, focusTarget: FocusTarget?) -> some View {
+        let canStartFocus = focusTarget != nil
+        let isQueueTarget = focusTarget?.isQueueItem == true
+
         GlassEffectContainer(spacing: 20) {
             HStack(spacing: 20) {
                 switch phase {
@@ -259,7 +318,7 @@ public struct FocusScreenView: View {
                         label: "暂停专注",
                         action: { engine.pauseFocus() }
                     )
-                    stopFocusButton
+                    stopFocusButton(isQueueTarget: isQueueTarget)
 
                 case .paused:
                     prominentCircleButton(
@@ -267,7 +326,7 @@ public struct FocusScreenView: View {
                         label: "继续专注",
                         action: { engine.resumeFocus() }
                     )
-                    stopFocusButton
+                    stopFocusButton(isQueueTarget: isQueueTarget)
 
                 case .overrun:
                     secondaryCircleButton(
@@ -277,10 +336,14 @@ public struct FocusScreenView: View {
                     )
                     prominentCircleButton(
                         systemImage: "checkmark",
-                        label: "记录并完成任务",
+                        label: isQueueTarget ? "记录并完成队列项" : "记录并完成任务",
                         action: {
                             _ = engine.logAndCompleteTask()
-                            onReturnToPlanning?()
+                            if isQueueTarget {
+                                (onReturnToQueue ?? onReturnToPlanning)?()
+                            } else {
+                                onReturnToPlanning?()
+                            }
                         }
                     )
                     secondaryCircleButton(
@@ -307,13 +370,17 @@ public struct FocusScreenView: View {
         }
     }
 
-    private var stopFocusButton: some View {
+    private func stopFocusButton(isQueueTarget: Bool) -> some View {
         secondaryCircleButton(
             systemImage: "stop.fill",
             label: "结束本段番茄",
             action: {
                 _ = engine.stopFocusSession()
-                onReturnToPlanning?()
+                if isQueueTarget {
+                    (onReturnToQueue ?? onReturnToPlanning)?()
+                } else {
+                    onReturnToPlanning?()
+                }
             }
         )
     }

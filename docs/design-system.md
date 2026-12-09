@@ -13,8 +13,9 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Circular action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
 | Primary navigation (macOS) | Native `.toolbar` (`Picker` with `.segmented`) + `MenuBarExtra` | `YishiRootView`, `YishiMenuBarViews` |
-| 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView` |
-| Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView` |
+| 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |
+| Budgeted Queues & Contacts A-Z Rail | Native `List` + `Section` + `.sectionIndexLabel(...)` + `.listSectionIndexVisibility(.visible)` + `.sheet` (`Form` / `List` + `.onMove` / `.onDelete`) | `QueueScreenView`, `QueueCardViews`, `QueueDetailSheet`, `CreateQueueSheet` |
+| Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
 | Iconography | Apple SF Symbols only | All `YishiUI` views |
 
 Hard constraints:
@@ -96,6 +97,17 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
 - **Zero extra filter chrome**: do not add time-window chips (`25m / 1h / 2h+`) or Q1-Q4 filter pills to the Planning header.
 - **Completed tasks inline bottom disclosure & 3.5s Undo pill**: completed tasks never appear as radar dots and add zero navigation bar icons. Instead, they live inside a default-collapsed `已完成 · N 项` disclosure at the bottom of the prioritized list (shown even when active tasks are empty), with leading Sage Green (`YishiPalette.quadrantQ2Accent`) `checkmark.circle.fill` 1-tap restore buttons and tabular completion/actual-duration readouts. Completing a task in Planning (or returning to Planning after completing from Focus) surfaces a frosted `.regularMaterial` Undo pill (`已完成「...」· 撤销`) with a Matte Terracotta capsule action that expires strictly after 3.5 seconds of wall-clock time.
 - **Minimal Add/Edit Task Sheet**: only Title is required, with optional Importance chips, Deadline chips + native `DatePicker`, optional Manual Duration Override (`userOverrideMinutes`), and a live `自动落位：Qx` preview badge (no manual urgency control).
+
+## 5.5 Budgeted Queues ("队列"), Native Contacts A-Z Rail & Quiet Soft Candidates
+
+The Queue ("队列") tab governs ongoing recurring themes (reading, papers, listening, courses, music, fitness) via rolling daily or weekly time budgets instead of artificial deadlines:
+
+- **Unified Weekly Budget Summary Card**: sits at the top of the Queue tab, rolling up both weekly queues and daily queues (`daily * 7` weekly equivalent) into a single tabular spent/target progress bar alongside active/met queue counts and today's remaining calendar free time from `DayTimelineEngine`.
+- **Native Apple Contacts A-Z Side Index Rail**: implemented exclusively with SwiftUI `List` + `Section` + `.sectionIndexLabel(section.letter)` (and `.listSectionIndexVisibility(.visible)` on iOS) over deterministic Chinese Pinyin + English A-Z grouping (`A...Z`, `#` fallback). iOS cards reserve generous trailing row clearance (`>= 28pt`) so the native index rail never overlaps play buttons or budget readouts.
+- **Low-Cognitive-Load Single-Head Card**: each queue card exposes strictly the single `headItem` (`○` complete circle, title + accumulated focus duration, trailing circular `▶` play button) plus a compact `后排 N 项 ›` cue. Finishing a Pomodoro accumulates `spentSeconds` on the head item and deducts from the queue's cycle budget without auto-completing the item; completing the head item manually advances the next item with a 3.5-second reversible Undo bar. Once a queue meets its cycle budget, the card softly de-emphasizes with a muted sage `✓ 今日达标` / `✓ 本周达标` badge.
+- **Full Queue Detail Sheet (`QueueDetailSheet`)**: accessible from every Queue card AND directly from every soft candidate card on the Planning tab, providing segmented `按周 / 按天` cadence conversion with live equivalent hints, target stepper, one-line quick-add (`输入标题回车入队`), full ordered list (`队头`, `#2`, `#3`...) with native `.onMove` reorder and swipe-to-delete, and collapsible completed history.
+- **Pure Planning Radar + Quiet Soft Candidates**: budgeted queue items are NEVER plotted on the 2D 4-Quadrant Radar. Instead, Planning renders at most 1-2 highest-priority unmet queue head items under a subtle `今日预算建议` section below active tasks (respecting `DayTimelineEngine` free time when calendar access is granted), offering 1-tap Focus launch (`▶`) and direct `完整队列 ›` sheet inspection, and disappearing automatically when budgets are met.
+- **Focus Tab Queue Binding**: launching Focus from a queue head item switches to the Focus tab, renders a calm queue accent pill alongside the head item title (keeping the Focus surface graphic-first and free of status words), logs real Pomodoro duration to both the item and cycle budget, and returns cleanly without auto-completing the item.
 
 ## 6. Palette D Semantic Tokens (`YishiPalette`)
 

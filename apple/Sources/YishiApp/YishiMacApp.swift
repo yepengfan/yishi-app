@@ -10,8 +10,10 @@ struct YishiMacApp: App {
     private struct LaunchState {
         let engine: PomodoroEngine
         let calendarController: CalendarTimelineController
+        let initialTab: YishiTab
         let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
+        let demoOpenQueueDetail: Bool
     }
 
     private static func makeLaunchState() -> LaunchState {
@@ -26,6 +28,10 @@ struct YishiMacApp: App {
             }
             let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
             let engine = PomodoroEngine(store: demoStore)
+            if args.contains("--demo-focus-queue"),
+               let reading = engine.queues.first(where: { $0.name == "读书" }) ?? engine.queues.first {
+                engine.launchFocus(onQueueID: reading.id)
+            }
             let calendarController = CalendarTimelineController(
                 providers: [DebugCalendarProvider(anchorNow: now)],
                 isDemoMode: true
@@ -36,11 +42,15 @@ struct YishiMacApp: App {
                     Double($0.replacingOccurrences(of: "--demo-ribbon-offset-minutes=", with: ""))
                 }
             let openSheet = args.contains("--demo-calendar-sheet")
+            let openQueueDetail = args.contains("--demo-open-queue-detail")
+            let initialTab = Self.parseDemoTab(from: args)
             return LaunchState(
                 engine: engine,
                 calendarController: calendarController,
+                initialTab: initialTab,
                 demoInspectOffsetMinutes: inspectOffset,
-                demoOpenCalendarSheet: openSheet
+                demoOpenCalendarSheet: openSheet,
+                demoOpenQueueDetail: openQueueDetail
             )
         }
         #endif
@@ -48,10 +58,28 @@ struct YishiMacApp: App {
         return LaunchState(
             engine: PomodoroEngine(),
             calendarController: CalendarTimelineController(),
+            initialTab: .focus,
             demoInspectOffsetMinutes: nil,
-            demoOpenCalendarSheet: false
+            demoOpenCalendarSheet: false,
+            demoOpenQueueDetail: false
         )
     }
+
+    #if DEBUG
+    private static func parseDemoTab(from args: [String]) -> YishiTab {
+        guard let raw = args
+            .first(where: { $0.hasPrefix("--demo-tab=") })?
+            .replacingOccurrences(of: "--demo-tab=", with: "")
+            .lowercased() else {
+            return .focus
+        }
+        switch raw {
+        case "planning", "tasks": return .tasks
+        case "queue": return .queue
+        default: return .focus
+        }
+    }
+    #endif
 
     var body: some Scene {
         #if os(macOS)
@@ -59,8 +87,10 @@ struct YishiMacApp: App {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
+                initialTab: launchState.initialTab,
                 initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
-                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
+                initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
             )
         }
         .windowToolbarStyle(.unified)
@@ -76,8 +106,10 @@ struct YishiMacApp: App {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
+                initialTab: launchState.initialTab,
                 initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
-                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
+                initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
             )
         }
         #endif

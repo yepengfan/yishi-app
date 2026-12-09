@@ -182,6 +182,16 @@ public enum YishiPalette {
         }
     }
 
+    public static func queueAccent(for token: QueueAccentToken) -> Color {
+        switch token {
+        case .terracotta: focus
+        case .sage: quadrantQ2Accent
+        case .slate: overrun
+        case .amber: quadrantQ3Accent
+        case .mist: quadrantQ4Accent
+        }
+    }
+
     // MARK: - Neutral System Surfaces & Controls
 
     /// Native Apple grouped/window canvas background.

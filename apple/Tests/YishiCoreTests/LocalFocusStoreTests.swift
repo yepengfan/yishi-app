@@ -65,13 +65,17 @@ struct LocalFocusStoreTests {
         #expect(seed.selectedTaskID != nil)
         #expect(seed.tasks.contains(where: { $0.id == seed.selectedTaskID }))
 
+        let recentSessions = seed.sessions.filter {
+            $0.endedAt > now.addingTimeInterval(-RollingFocusWindow.defaultDuration)
+        }
         let segments = RollingFocusWindow.segments(
             from: seed.sessions,
             activeSession: nil,
             endingAt: now
         )
-        #expect(segments.count == seed.sessions.count)
+        #expect(segments.count == recentSessions.count)
         #expect(segments.contains(where: { $0.kind == .completed }))
         #expect(segments.contains(where: { $0.kind == .interrupted }))
+        #expect(seed.queues.count == 8)
     }
 }

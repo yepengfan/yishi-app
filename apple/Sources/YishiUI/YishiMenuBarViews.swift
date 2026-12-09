@@ -49,8 +49,8 @@ public struct YishiMenuBarControlsView: View {
             let phase = engine.effectivePhase(at: now)
 
             Group {
-                if let task = engine.selectedTask {
-                    Text(task.title)
+                if let target = engine.currentFocusTarget {
+                    Text(target.title)
                         .font(.headline)
                 }
 
@@ -64,7 +64,7 @@ public struct YishiMenuBarControlsView: View {
                     Button("Start Focus") {
                         engine.startFocus()
                     }
-                    .disabled(engine.selectedTask == nil || engine.selectedTask?.isCompleted == true)
+                    .disabled(!engine.canStartFocus)
                 case .focusing:
                     Button("Pause") {
                         engine.pauseFocus()

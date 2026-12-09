@@ -1,0 +1,137 @@
+import Foundation
+import Testing
+@testable import YishiCore
+
+@MainActor
+enum BudgetedQueueBDDSteps {
+    static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registerCreationSteps(on: registry)
+        try registerActionSteps(on: registry)
+        try registerAssertionSteps(on: registry)
+    }
+
+    private static func registerCreationSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "I create a (weekly|daily) queue \"([^\"]+)\" with target (\\d+) minutes and first item \"([^\"]+)\""
+        ) { world, captures in
+            let cadence: BudgetCadence = captures[0] == "daily"
+                ? .daily(targetMinutes: Int(captures[2]) ?? 25)
+                : .weekly(targetMinutes: Int(captures[2]) ?? 120)
+            let created = world.engine.addQueue(
+                name: captures[1],
+                cadence: cadence,
+                firstItemTitle: captures[3]
+            )
+            #expect(created != nil)
+        }
+
+        try registry.register("I append item \"([^\"]+)\" to queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[1])
+            let item = world.engine.appendQueueItem(to: queue.id, title: captures[0])
+            #expect(item != nil)
+        }
+    }
+
+    private static func registerActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I launch focus on queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            world.engine.launchFocus(onQueueID: queue.id)
+        }
+
+        try registry.register("I complete the head item of queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            let completed = world.engine.completeQueueHeadItem(in: queue.id)
+            #expect(completed != nil)
+        }
+
+        try registry.register("I undo the pending queue item completion") { world, _ in
+            let restored = world.engine.undoPendingQueueItemCompletion()
+            #expect(restored != nil)
+        }
+
+        try registry.register("I reload the Pomodoro engine from storage") { world, _ in
+            world.reloadEngineFromStore()
+        }
+    }
+
+    private static func registerAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "the weekly queue budget summary should have target (\\d+) minutes and spent (\\d+) minutes"
+        ) { world, captures in
+            let summary = world.engine.weeklyQueueSummary()
+            #expect(summary.totalWeeklyTargetMinutes == (Int(captures[0]) ?? -1))
+            #expect(summary.totalWeeklySpentMinutes == (Int(captures[1]) ?? -1))
+        }
+
+        try registry.register("queue \"([^\"]+)\" should have weekly equivalent target (\\d+) minutes") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            #expect(queue.cadence.weeklyEquivalentMinutes == (Int(captures[1]) ?? -1))
+        }
+
+        try registry.register("the queue A-Z section letters should be \"([^\"]+)\"") { world, captures in
+            let expected = captures[0]
+                .split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let actual = world.engine.queueSections().map(\.letter)
+            #expect(actual == expected)
+        }
+
+        try registry.register(
+            "queue \"([^\"]+)\" should have cycle spent (\\d+) minutes and remaining (\\d+) minutes"
+        ) { world, captures in
+            let evaluation = try world.queueEvaluation(named: captures[0])
+            #expect(evaluation.cycleSpentMinutes == (Int(captures[1]) ?? -1))
+            #expect(evaluation.remainingCycleMinutes == (Int(captures[2]) ?? -1))
+        }
+
+        try registry.register(
+            "queue \"([^\"]+)\" head item should still be \"([^\"]+)\" with (\\d+) spent minutes"
+        ) { world, captures in
+            let queue = try world.queue(named: captures[0])
+            #expect(queue.headItem?.title == captures[1])
+            #expect(queue.headItem?.roundedSpentMinutes == (Int(captures[2]) ?? -1))
+        }
+
+        try registry.register("queue \"([^\"]+)\" should not be budget met") { world, captures in
+            let evaluation = try world.queueEvaluation(named: captures[0])
+            #expect(!evaluation.isBudgetMet)
+        }
+
+        try registry.register("queue \"([^\"]+)\" should be budget met") { world, captures in
+            let evaluation = try world.queueEvaluation(named: captures[0])
+            #expect(evaluation.isBudgetMet)
+        }
+
+        try registry.register("the pending queue item undo should be for \"([^\"]+)\"") { world, captures in
+            #expect(world.engine.pendingQueueItemUndo?.itemTitle == captures[0])
+        }
+
+        try registry.register("the pending queue item undo should be empty") { world, _ in
+            #expect(world.engine.pendingQueueItemUndo == nil)
+        }
+
+        try registry.register(
+            "soft planning candidates with (\\d+) free minutes should be \"([^\"]+)\""
+        ) { world, captures in
+            let freeMinutes = Int(captures[0]) ?? 0
+            let expected = captures[1]
+                .split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let actual = world.engine
+                .planningQueueCandidates(todayFreeMinutes: freeMinutes, maxCount: 2)
+                .map(\.queue.name)
+            #expect(actual == expected)
+        }
+
+        try registry.register("soft planning candidates with (\\d+) free minutes should be empty") { world, captures in
+            let freeMinutes = Int(captures[0]) ?? 0
+            let actual = world.engine.planningQueueCandidates(todayFreeMinutes: freeMinutes, maxCount: 2)
+            #expect(actual.isEmpty)
+        }
+
+        try registry.register("the active ranked plan should contain (\\d+) task") { world, captures in
+            let expected = Int(captures[0]) ?? -1
+            #expect(world.engine.rankedPlan().count == expected)
+        }
+    }
+}

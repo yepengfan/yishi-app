@@ -1,0 +1,106 @@
+import SwiftUI
+import YishiCore
+
+/// Subtle Planning-tab section surfacing at most 1-2 unmet budgeted queue head items.
+/// Never plotted on the 2D Quadrant Radar; quietly disappears once all queue budgets are met.
+struct PlanningQueueCandidatesSection: View {
+    let candidates: [QueuePlanningCandidate]
+    let onInspectQueue: (UUID) -> Void
+    let onLaunchQueueFocus: (UUID) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("今日预算建议")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("不占四象限")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 10)
+
+            ForEach(candidates) { candidate in
+                PlanningQueueCandidateCard(
+                    candidate: candidate,
+                    onInspectQueue: { onInspectQueue(candidate.queue.id) },
+                    onLaunchFocus: { onLaunchQueueFocus(candidate.queue.id) }
+                )
+            }
+        }
+    }
+}
+
+private struct PlanningQueueCandidateCard: View {
+    let candidate: QueuePlanningCandidate
+    let onInspectQueue: () -> Void
+    let onLaunchFocus: () -> Void
+
+    var body: some View {
+        let accentColor = YishiPalette.queueAccent(for: candidate.queue.accent)
+
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(accentColor)
+                            .frame(width: 6, height: 6)
+                        Text(candidate.queue.name)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.primary)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(YishiPalette.subtleFill, in: Capsule())
+
+                    Text(QueueFormatting.remainingBudgetLabel(for: candidate.evaluation))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 2) {
+                        Text("完整队列")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8, weight: .semibold))
+                    }
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+                }
+
+                Text(candidate.headItem.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onInspectQueue)
+
+            Button(action: onLaunchFocus) {
+                Image(systemName: "play.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 30, height: 30)
+                    .background(YishiPalette.subtleFill, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("开始专注队列 \(candidate.queue.name) \(candidate.headItem.title)")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+    }
+}
