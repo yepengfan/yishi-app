@@ -28,6 +28,62 @@ public enum YishiPalette {
         dark: RGB(125, 151, 179)
     )
 
+    // MARK: - Calendar Timeline Ribbon Tokens
+
+    /// Subtle Cool Slate Blue fill for busy calendar blocks on the focus ribbon.
+    public static let calendarBusyFill = adaptiveColor(
+        light: RGB(75, 95, 117, alpha: 0.14),
+        dark: RGB(125, 151, 179, alpha: 0.22)
+    )
+
+    /// Crisp Cool Slate Blue stroke for busy calendar blocks.
+    public static let calendarBusyStroke = adaptiveColor(
+        light: RGB(75, 95, 117, alpha: 0.36),
+        dark: RGB(125, 151, 179, alpha: 0.46)
+    )
+
+    /// Subtle diagonal hatch line inside busy calendar blocks.
+    public static let calendarBusyHatch = adaptiveColor(
+        light: RGB(75, 95, 117, alpha: 0.16),
+        dark: RGB(125, 151, 179, alpha: 0.22)
+    )
+
+    /// Legible Cool Slate Blue ink for short meeting labels inside expanded busy blocks.
+    public static let calendarBusyInk = adaptiveColor(
+        light: RGB(56, 74, 94),
+        dark: RGB(180, 202, 224)
+    )
+
+    /// Subtle Muted Sage Green wash for available free focus slots and free caliper windows.
+    public static let freeSlotFill = adaptiveColor(
+        light: RGB(59, 122, 87, alpha: 0.10),
+        dark: RGB(99, 176, 136, alpha: 0.15)
+    )
+
+    /// Dashed Muted Sage Green border for available free focus slots.
+    public static let freeSlotStroke = adaptiveColor(
+        light: RGB(59, 122, 87, alpha: 0.46),
+        dark: RGB(99, 176, 136, alpha: 0.54)
+    )
+
+    /// Soft Matte Terracotta conflict wash for overlapping caliper and ghost focus footprints.
+    public static let conflictFill = adaptiveColor(
+        light: RGB(158, 75, 57, alpha: 0.15),
+        dark: RGB(201, 111, 91, alpha: 0.24)
+    )
+
+    /// Neutral translucent wash for past-time caliper inspection.
+    public static let caliperNeutralFill = adaptiveColor(
+        light: RGB(142, 142, 147, alpha: 0.12),
+        dark: RGB(142, 142, 147, alpha: 0.20)
+    )
+
+    /// Subtle surface background for the minimalist idle 6-hour timeline track.
+    public static let ribbonIdleSurface = adaptiveColor(
+        light: RGB(17, 17, 19, alpha: 0.045),
+        dark: RGB(245, 245, 247, alpha: 0.065)
+    )
+
     // MARK: - Palette A: Semantic 4-Quadrant Radar Tokens
 
     /// Q1 (Top-Left, Red-Line / Action) matte terracotta wash: Light `#9E4B39` @ 13%, Dark `#C96F5B` @ 22%.

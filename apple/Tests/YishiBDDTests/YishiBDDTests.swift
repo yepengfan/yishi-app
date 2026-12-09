@@ -8,12 +8,21 @@ final class YishiBDDWorld {
 
     let clock: ManualFocusClock
     let store: InMemoryFocusStore
-    let engine: PomodoroEngine
+    var engine: PomodoroEngine
     var recordedRadarX: [String: Double] = [:]
+    var calendarEvents: [CalendarEvent] = []
+    var aggregatedEvents: [CalendarEvent] = []
+    var recordedSessions: [FocusSession] = []
+    var lastLoupeEvaluation: LoupeWindowEvaluation?
+    var lastIsExpanded: Bool = false
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)
         self.store = InMemoryFocusStore()
+        self.engine = PomodoroEngine(clock: clock, store: store)
+    }
+
+    func reloadEngineFromStore() {
         self.engine = PomodoroEngine(clock: clock, store: store)
     }
 
@@ -78,8 +87,8 @@ struct YishiBDDTests {
             executedScenarios += feature.scenarios.count
         }
 
-        #expect(featureURLs.count >= 2)
-        #expect(executedScenarios >= 9)
+        #expect(featureURLs.count >= 3)
+        #expect(executedScenarios >= 17)
     }
 
     @Test("Gherkin step runner rejects unbound steps to prevent spec-to-test drift")
@@ -108,6 +117,7 @@ struct YishiBDDTests {
         try registerPlanningAssertionSteps(on: registry)
         try registerCompletedTaskAssertionSteps(on: registry)
         try registerFocusAssertionSteps(on: registry)
+        try CalendarTimelineBDDSteps.register(on: registry)
 
         return registry
     }

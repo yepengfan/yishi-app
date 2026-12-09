@@ -8,7 +8,7 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 
 | Surface / Pattern | Required Native Primitive | Current Implementation |
 | --- | --- | --- |
-| 6-hour rolling focus ribbon | `Swift Charts` (`Chart`, `RectangleMark`, `RuleMark`, `AxisMarks`) | `FocusRibbon6hView` |
+| Calendar-aware morphing focus ribbon | Native `GeometryReader`, inertial `ScrollView(.horizontal)`, `.glassEffect(.regular.interactive(), ...)`, native `.sheet` | `CalendarFocusRibbonView`, `CalendarRibbonExpandedBar`, `CalendarFilterSheet` |
 | Circular focus & overrun ring | `TimelineView(.periodic)` + `Circle().trim(...)` | `AppleClockRingView` |
 | Circular action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
@@ -32,6 +32,20 @@ The Focus screen is a quiet execution surface, not a dashboard.
   - Tapping the check circle (`○`) left of the task title completes the current task directly (finishing any active session first), advances `Next #1`, and switches back to the Planning tab.
   - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
 - **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` (or `H:MM:SS` at >= 1 hour).
+
+## 2.5 Calendar-Aware Morphing Liquid Glass Timeline Ribbon (Final v3 + Option A)
+
+The Focus screen integrates offline Apple Calendar (`EventKit`, reading Apple iCloud and system-synced Google/Exchange/CalDAV calendars) into a single unified morphing ribbon:
+
+- **Idle 6-hour minimalist bar (~36pt + quiet hour labels)**: displays `~2h` past and `~4h` future around `Now` with completed/interrupted Pomodoro blocks, Cool Slate Blue diagonal-hatched busy calendar blocks, Muted Sage Green dashed future free slots, Matte Terracotta `Now` needle, an ultra-subtle ghost Pomodoro footprint at `Now`, and a right-aligned native SF Symbol `calendar` button.
+- **Locked readout visibility ("仅拖动/冲突浮出")**: the floating readout capsule stays completely hidden at idle `Now` when `.free`. It surfaces automatically whenever the ribbon is expanded OR when the planned Pomodoro conflicts with an upcoming busy event (for example switching from `25m` to `45m` when a meeting starts in 35m).
+- **Expanded 3.5-hour unified Liquid Glass magnifier ruler (76pt)**: touching, dragging, or tapping the idle bar morphs the entire ribbon into one continuous 3.5-hour scale wrapped in native `.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))` backed by inertial `ScrollView(.horizontal)` across `06:00` - `24:00` (expanding earlier if sessions/events precede `06:00`), with zero optical seams or local floating loupe boxes.
+- **Strict 3-band zero-overlap geometry**:
+  - **Band 1 (`0...22pt`)**: pure unobstructed 15m/30m/hourly ruler ticks and tabular hour labels.
+  - **Band 2 (`25...68pt`)**: calendar busy blocks (with short meeting titles when width permits), Pomodoro segments, free focus slots, `Now` needle, and the precision Pomodoro Caliper anchored at ~34% from the leading edge (Sage Green when `.free`, Matte Terracotta when `.conflict`, neutral when `.past`, with only a hairline caret on the `y = 22pt` divider).
+  - **Band 3 (`8pt` strictly below the bar)**: floating Liquid Glass Readout Capsule rendered as a top overlay so appearing/disappearing never shifts the centered Apple Clock ring vertically. Displays leading tinted duration chip (`25m` / `45m`), numbers-first single-line tabular text so overlap minutes never truncate, and a trailing `回 Now` or `收起` pill while expanded.
+- **Option A release & dismiss behavior**: releasing a drag/scroll within `<= 3m` (`180s`) of `Now` auto-collapses back to the idle 6h bar; releasing farther away keeps the ribbon expanded for calm reading while dimming the clock area (`opacity ~0.38`) as a one-tap dismiss backdrop alongside `回 Now` / `收起`.
+- **Lightweight Calendar Filter Sheet**: tapping the `calendar` button requests `EventKit` full access (`NSCalendarsFullAccessUsageDescription`), guides to System Settings if denied/restricted, or presents native grouped account toggles persisting `hiddenCalendarIDs` immediately to `LocalFocusStore`.
 
 ## 3. Flow Overrun Visual Contract
 
@@ -88,6 +102,9 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 | `YishiPalette.focus` | `#9E4B39` | `#C96F5B` | **Matte Terracotta** - active focus ring, overrun base ring, active 6h ribbon segment, "Now" `RuleMark`, active effort pip, `.glassProminent` primary button tint, app `.tint` |
 | `YishiPalette.focusTrack` | `#9E4B39` @ 14% | `#C96F5B` @ 18% | **Terracotta Track** - subtle background ring track during `.ready`, `.focusing`, and `.paused` |
 | `YishiPalette.overrun` | `#4B5F75` | `#7D97B3` | **Cool Slate Blue** - clockwise second-lap flow overrun arc overlaid on `focus` |
+| `YishiPalette.calendarBusyFill` / `calendarBusyStroke` / `calendarBusyHatch` / `calendarBusyInk` | `#4B5F75` @ 14%/36%/16% / `#384A5E` | `#7D97B3` @ 22%/46%/22% / `#B4CAE0` | **Calendar Busy Slate** - diagonal-hatched busy calendar blocks and short meeting labels on the focus ribbon |
+| `YishiPalette.freeSlotFill` / `freeSlotStroke` | `#3B7A57` @ 10% / 46% | `#63B088` @ 15% / 54% | **Free Focus Sage** - dashed future free focus slots and `.free` Pomodoro caliper wash |
+| `YishiPalette.conflictFill` / `caliperNeutralFill` / `ribbonIdleSurface` | `#9E4B39` @ 15% / `#8E8E93` @ 12% / `#111113` @ 4.5% | `#C96F5B` @ 24% / `#8E8E93` @ 20% / `#F5F5F7` @ 6.5% | **Conflict & Ribbon Surfaces** - `.conflict` caliper wash, `.past` neutral caliper wash, and idle 6h ribbon track fill |
 | `YishiPalette.quadrantQ1Fill` / `quadrantQ1Accent` | `#9E4B39` @ 13% / `#9E4B39` | `#C96F5B` @ 22% / `#C96F5B` | **Q1 Matte Terracotta (Palette A)** - top-left red-line tile wash, `Next #1` dot & halo, Q1 micro-label, footer & list badge |
 | `YishiPalette.quadrantQ2Fill` / `quadrantQ2Accent` | `#3B7A57` @ 11% / `#3B7A57` | `#5FA882` @ 18% / `#63B088` | **Q2 Muted Sage Green (Palette A)** - top-right calm healthy tile wash, Q2 dots, micro-label, footer & list badge |
 | `YishiPalette.quadrantQ3Fill` / `quadrantQ3Accent` | `#B5843B` @ 11% / `#B5843B` | `#D9AA62` @ 15% / `#D9AA62` | **Q3 Warm Sand Amber (Palette A)** - bottom-left urgent chore tile wash, Q3 dots, micro-label & list badge |

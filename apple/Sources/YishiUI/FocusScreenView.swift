@@ -1,34 +1,75 @@
 import SwiftUI
 import YishiCore
 
-/// Main Pomodoro focus screen combining the 6h ribbon, Apple Clock ring, task check circle, pips, and Liquid Glass controls.
+/// Main Pomodoro focus screen combining the morphing calendar ribbon, Apple Clock ring,
+/// task check circle, effort pips, and Liquid Glass controls.
 public struct FocusScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+    private static let reservedTopRibbonSlotHeight: CGFloat = 68
 
     @Bindable private var engine: PomodoroEngine
+    @State private var calendarController: CalendarTimelineController
     private let overrideNow: Date?
     private let onReturnToPlanning: (() -> Void)?
+    private let initialDemoExpandedOffsetMinutes: Double?
+    private let initialDemoOpenCalendarSheet: Bool
 
     @State private var showingEffortPopover: Bool = false
+    @State private var showingCalendarSheet: Bool = false
+    @State private var isRibbonExpanded: Bool = false
+    @State private var appliedDemoSheet: Bool = false
 
     public init(
         engine: PomodoroEngine,
+        calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
-        onReturnToPlanning: (() -> Void)? = nil
+        onReturnToPlanning: (() -> Void)? = nil,
+        initialDemoExpandedOffsetMinutes: Double? = nil,
+        initialDemoOpenCalendarSheet: Bool = false
     ) {
         self.engine = engine
+        self._calendarController = State(initialValue: calendarController ?? CalendarTimelineController())
         self.overrideNow = overrideNow
         self.onReturnToPlanning = onReturnToPlanning
+        self.initialDemoExpandedOffsetMinutes = initialDemoExpandedOffsetMinutes
+        self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
+    }
+
+    private var tickInterval: TimeInterval {
+        switch engine.phase {
+        case .focusing, .overrun, .breakTime:
+            return 1
+        case .ready, .paused:
+            return 30
+        }
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
+        TimelineView(.periodic(from: Self.tickAnchor, by: tickInterval)) { context in
             let now = overrideNow ?? context.date
             focusContent(at: now)
                 .onChange(of: context.date) { _, newDate in
                     guard overrideNow == nil else { return }
                     engine.tick(at: newDate)
+                    Task {
+                        await calendarController.refreshIfNeeded(for: newDate)
+                    }
                 }
+        }
+        .task {
+            let reference = overrideNow ?? engine.currentDate
+            await calendarController.refresh(for: reference)
+            if initialDemoOpenCalendarSheet && !appliedDemoSheet {
+                appliedDemoSheet = true
+                showingCalendarSheet = true
+            }
+            await calendarController.observeSystemStoreChanges()
+        }
+        .sheet(isPresented: $showingCalendarSheet) {
+            CalendarFilterSheet(
+                engine: engine,
+                controller: calendarController
+            )
         }
     }
 
@@ -36,45 +77,83 @@ public struct FocusScreenView: View {
     private func focusContent(at now: Date) -> some View {
         let phase = engine.effectivePhase(at: now)
         let segments = engine.ribbonSegments(at: now)
+        let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
+        let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedPreset.seconds
         let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {
             engine.tasks.first(where: { $0.id == activeID })
         } else {
             engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
         }
 
-        VStack(spacing: 0) {
-            FocusRibbon6hView(segments: segments, now: now)
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
+        ZStack(alignment: .top) {
+            // Fixed-anchor base column so ribbon expansion / readout appearance NEVER shifts the ring vertically.
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: Self.reservedTopRibbonSlotHeight)
 
-            Spacer(minLength: 20)
+                Spacer(minLength: 20)
 
-            AppleClockRingView(
-                timeText: engine.displayTimeText(at: now),
-                progress: engine.ringProgress(at: now),
-                overrunProgress: engine.overrunProgress(at: now),
-                phase: phase,
-                selectedPreset: engine.selectedPreset,
-                onSelectPreset: { preset in
-                    engine.selectPreset(preset)
+                AppleClockRingView(
+                    timeText: engine.displayTimeText(at: now),
+                    progress: engine.ringProgress(at: now),
+                    overrunProgress: engine.overrunProgress(at: now),
+                    phase: phase,
+                    selectedPreset: engine.selectedPreset,
+                    onSelectPreset: { preset in
+                        engine.selectPreset(preset)
+                    }
+                )
+
+                Spacer(minLength: 22)
+
+                VStack(spacing: 10) {
+                    taskTitleRow(selectedTask: selectedTask)
+
+                    if let selectedTask {
+                        effortPipsButton(for: selectedTask, at: now)
+                    }
                 }
-            )
+                .padding(.horizontal, 24)
 
-            Spacer(minLength: 22)
+                Spacer(minLength: 26)
 
-            VStack(spacing: 10) {
-                taskTitleRow(selectedTask: selectedTask)
-
-                if let selectedTask {
-                    effortPipsButton(for: selectedTask, at: now)
-                }
+                actionControls(phase: phase, canStartFocus: selectedTask != nil)
+                    .padding(.bottom, 28)
             }
-            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(isRibbonExpanded ? 0.38 : 1.0)
+            .allowsHitTesting(!isRibbonExpanded)
+            .animation(.easeInOut(duration: 0.24), value: isRibbonExpanded)
 
-            Spacer(minLength: 26)
+            // One-tap dimmed dismiss backdrop while expanded.
+            if isRibbonExpanded {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                            isRibbonExpanded = false
+                        }
+                    }
+                    .accessibilityLabel("收起时间轴")
+                    .accessibilityAddTraits(.isButton)
+            }
 
-            actionControls(phase: phase, canStartFocus: selectedTask != nil)
-                .padding(.bottom, 28)
+            // Top overlay: Morphing Unified Liquid Glass Timeline Ribbon + Band 3 Readout Capsule.
+            CalendarFocusRibbonView(
+                now: now,
+                sessions: engine.sessions,
+                segments: segments,
+                busyEvents: busyEvents,
+                plannedDurationSeconds: plannedDuration,
+                calendarAuthorized: calendarController.authorizationState == .fullAccess,
+                isExpanded: $isRibbonExpanded,
+                onOpenCalendarSheet: {
+                    showingCalendarSheet = true
+                },
+                initialDemoInspectOffsetMinutes: initialDemoExpandedOffsetMinutes
+            )
+            .padding(.horizontal, isRibbonExpanded ? 14 : 20)
+            .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

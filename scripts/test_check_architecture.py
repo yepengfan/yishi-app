@@ -128,18 +128,19 @@ class CheckArchitectureTests(unittest.TestCase):
             self.assertTrue(any("Bad.swift:1" in v for v in violations))
             self.assertTrue(any("specs/features/bad.feature:1" in v for v in violations))
 
-    def test_yishi_core_rejects_activitykit_and_widgetkit(self) -> None:
+    def test_yishi_core_rejects_activitykit_widgetkit_and_eventkit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write(
                 root,
                 "apple/Sources/YishiCore/LeakyActivity.swift",
-                "import Foundation\nimport ActivityKit\nimport WidgetKit\n",
+                "import Foundation\nimport ActivityKit\nimport WidgetKit\nimport EventKit\n",
             )
             violations = check_architecture.check_yishi_core(root)
-            self.assertEqual(len(violations), 2)
+            self.assertEqual(len(violations), 3)
             self.assertIn("ActivityKit", violations[0])
             self.assertIn("WidgetKit", violations[1])
+            self.assertIn("EventKit", violations[2])
 
     def test_live_activity_and_widgets_enforce_palette_and_no_file_io(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

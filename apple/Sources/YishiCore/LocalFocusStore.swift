@@ -6,17 +6,48 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
     public var sessions: [FocusSession]
     public var selectedTaskID: UUID?
     public var selectedPresetMinutes: Int
+    public var hiddenCalendarIDs: Set<String>
 
     public init(
         tasks: [TaskItem] = [],
         sessions: [FocusSession] = [],
         selectedTaskID: UUID? = nil,
-        selectedPresetMinutes: Int = FocusPreset.classic.minutes
+        selectedPresetMinutes: Int = FocusPreset.classic.minutes,
+        hiddenCalendarIDs: Set<String> = []
     ) {
         self.tasks = tasks
         self.sessions = sessions
         self.selectedTaskID = selectedTaskID
         self.selectedPresetMinutes = selectedPresetMinutes
+        self.hiddenCalendarIDs = hiddenCalendarIDs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case tasks
+        case sessions
+        case selectedTaskID
+        case selectedPresetMinutes
+        case hiddenCalendarIDs
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.tasks = try container.decodeIfPresent([TaskItem].self, forKey: .tasks) ?? []
+        self.sessions = try container.decodeIfPresent([FocusSession].self, forKey: .sessions) ?? []
+        self.selectedTaskID = try container.decodeIfPresent(UUID.self, forKey: .selectedTaskID)
+        self.selectedPresetMinutes = try container.decodeIfPresent(Int.self, forKey: .selectedPresetMinutes)
+            ?? FocusPreset.classic.minutes
+        let decodedHidden = try container.decodeIfPresent([String].self, forKey: .hiddenCalendarIDs) ?? []
+        self.hiddenCalendarIDs = Set(decodedHidden)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(tasks, forKey: .tasks)
+        try container.encode(sessions, forKey: .sessions)
+        try container.encodeIfPresent(selectedTaskID, forKey: .selectedTaskID)
+        try container.encode(selectedPresetMinutes, forKey: .selectedPresetMinutes)
+        try container.encode(hiddenCalendarIDs.sorted(), forKey: .hiddenCalendarIDs)
     }
 }
 
