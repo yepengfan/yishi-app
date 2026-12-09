@@ -207,6 +207,7 @@ public struct CompletedQueueItemUndoNotice: Equatable, Identifiable, Sendable {
     public let itemID: UUID
     public let itemTitle: String
     public let previousIndex: Int
+    public let wasSelectedForFocus: Bool
     public let completedAt: Date
 
     public init(
@@ -216,6 +217,7 @@ public struct CompletedQueueItemUndoNotice: Equatable, Identifiable, Sendable {
         itemID: UUID,
         itemTitle: String,
         previousIndex: Int,
+        wasSelectedForFocus: Bool = false,
         completedAt: Date
     ) {
         self.id = id
@@ -224,6 +226,7 @@ public struct CompletedQueueItemUndoNotice: Equatable, Identifiable, Sendable {
         self.itemID = itemID
         self.itemTitle = itemTitle
         self.previousIndex = max(0, previousIndex)
+        self.wasSelectedForFocus = wasSelectedForFocus
         self.completedAt = completedAt
     }
 

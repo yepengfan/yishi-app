@@ -388,3 +388,94 @@ struct BudgetedQueueTests {
         #expect(engine.queues.first?.headItem?.title == "Paper A")
     }
 }
+
+extension BudgetedQueueTests {
+    @Test("Completing the actively focused queue item finishes session cleanly and advances Focus target")
+    func completingActivelyFocusedQueueItemFinishesSession() {
+        let (start, _) = Self.makeUTCDate(year: 2026, month: 12, day: 9, hour: 10, minute: 0)
+        let clock = ManualFocusClock(initialDate: start)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+
+        guard let queue = engine.addQueue(
+            name: "读书",
+            cadence: .weekly(targetMinutes: 180),
+            firstItemTitle: "Book A"
+        ) else {
+            Issue.record("Failed to create queue")
+            return
+        }
+        let itemB = engine.appendQueueItem(to: queue.id, title: "Book B")
+        #expect(itemB != nil)
+
+        engine.launchFocus(onQueueID: queue.id)
+        clock.advance(by: 12 * 60)
+
+        let completed = engine.completeQueueHeadItem(in: queue.id)
+        #expect(completed?.title == "Book A")
+        #expect(completed?.roundedSpentMinutes == 12)
+        #expect(engine.phase == .ready)
+        #expect(engine.activeSession == nil)
+        #expect(engine.selectedQueueID == queue.id)
+        #expect(engine.selectedQueueItemID == itemB?.id)
+        #expect(engine.currentFocusTarget?.title == "Book B")
+
+        // Completing from Focus now completes Book B rather than silently failing on stale Book A
+        _ = engine.completeFocusedTask()
+        #expect(engine.queues.first?.headItem == nil)
+        #expect(engine.selectedQueueID == nil)
+        #expect(engine.selectedQueueItemID == nil)
+    }
+
+    @Test("Undoing queue head completion restores Focus selection for both multi-item and single-item queues")
+    func undoRestoresFocusSelectionWithoutHijackingTasks() {
+        let (start, _) = Self.makeUTCDate(year: 2026, month: 12, day: 9, hour: 10, minute: 0)
+        let clock = ManualFocusClock(initialDate: start)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+
+        guard let multiQueue = engine.addQueue(
+            name: "读书",
+            cadence: .weekly(targetMinutes: 180),
+            firstItemTitle: "Book A"
+        ), let singleQueue = engine.addQueue(
+            name: "论文精读",
+            cadence: .weekly(targetMinutes: 120),
+            firstItemTitle: "Only Paper"
+        ) else {
+            Issue.record("Failed to create queues")
+            return
+        }
+        let bookA = multiQueue.headItem
+        let bookB = engine.appendQueueItem(to: multiQueue.id, title: "Book B")
+
+        // Multi-item selected queue: complete A -> advances to B -> undo -> re-selects A
+        engine.selectQueueHead(queueID: multiQueue.id)
+        _ = engine.completeQueueHeadItem(in: multiQueue.id)
+        #expect(engine.selectedQueueItemID == bookB?.id)
+        _ = engine.undoPendingQueueItemCompletion()
+        #expect(engine.selectedQueueID == multiQueue.id)
+        #expect(engine.selectedQueueItemID == bookA?.id)
+        #expect(engine.currentFocusTarget?.title == "Book A")
+
+        // Single-item selected queue: complete Only Paper -> clears selection -> undo -> re-selects Only Paper
+        engine.selectQueueHead(queueID: singleQueue.id)
+        _ = engine.completeQueueHeadItem(in: singleQueue.id)
+        #expect(engine.selectedQueueID == nil)
+        #expect(engine.selectedQueueItemID == nil)
+        _ = engine.undoPendingQueueItemCompletion()
+        #expect(engine.selectedQueueID == singleQueue.id)
+        #expect(engine.selectedQueueItemID == singleQueue.headItem?.id)
+        #expect(engine.currentFocusTarget?.title == "Only Paper")
+
+        // Discrete task selected: completing + undoing an unselected queue must not hijack Focus
+        guard let discreteTask = engine.addTask(title: "Ship PR", select: true) else {
+            Issue.record("Failed to create discrete task")
+            return
+        }
+        #expect(engine.selectedTaskID == discreteTask.id)
+        #expect(engine.selectedQueueID == nil)
+        _ = engine.completeQueueHeadItem(in: multiQueue.id)
+        _ = engine.undoPendingQueueItemCompletion()
+        #expect(engine.selectedQueueID == nil)
+        #expect(engine.currentFocusTarget?.title == "Ship PR")
+    }
+}

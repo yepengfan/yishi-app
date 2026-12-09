@@ -272,8 +272,14 @@ extension PomodoroEngine {
             return tasks.first(where: { $0.id == targetID })
         }
 
-        if let qID = selectedQueueID, let itemID = selectedQueueItemID {
-            _ = completeQueueItem(itemID, in: qID)
+        if let qID = selectedQueueID,
+           let queue = queues.first(where: { $0.id == qID }) {
+            let resolvedItemID = selectedQueueItemID
+                .flatMap { id in queue.items.first(where: { $0.id == id && !$0.isCompleted })?.id }
+                ?? queue.headItem?.id
+            if let resolvedItemID {
+                _ = completeQueueItem(resolvedItemID, in: qID)
+            }
             return nil
         }
 

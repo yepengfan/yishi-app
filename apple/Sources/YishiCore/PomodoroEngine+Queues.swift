@@ -244,11 +244,21 @@ extension PomodoroEngine {
 
     @discardableResult
     public func completeQueueItem(_ itemID: UUID, in queueID: UUID) -> QueueItem? {
+        if activeSession?.queueID == queueID && activeSession?.queueItemID == itemID {
+            _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
+            return queues
+                .first(where: { $0.id == queueID })?
+                .items
+                .first(where: { $0.id == itemID })
+        }
+
         guard let qIdx = queues.firstIndex(where: { $0.id == queueID }),
               let iIdx = queues[qIdx].items.firstIndex(where: { $0.id == itemID && !$0.isCompleted }) else {
             return nil
         }
         let openIndex = queues[qIdx].items.prefix(iIdx).filter { !$0.isCompleted }.count
+        let wasSelected = selectedQueueID == queueID &&
+            (selectedQueueItemID == itemID || selectedQueueItemID == nil)
         let now = currentDate
         queues[qIdx].items[iIdx].isCompleted = true
         queues[qIdx].items[iIdx].completedAt = now
@@ -260,6 +270,7 @@ extension PomodoroEngine {
             itemID: completed.id,
             itemTitle: completed.title,
             previousIndex: openIndex,
+            wasSelectedForFocus: wasSelected,
             completedAt: now
         )
 
@@ -280,7 +291,8 @@ extension PomodoroEngine {
     public func restoreQueueItem(
         _ itemID: UUID,
         in queueID: UUID,
-        atOpenIndex targetOpenIndex: Int? = nil
+        atOpenIndex targetOpenIndex: Int? = nil,
+        restoreFocusSelection: Bool = false
     ) -> QueueItem? {
         guard let qIdx = queues.firstIndex(where: { $0.id == queueID }),
               let existingIdx = queues[qIdx].items.firstIndex(where: { $0.id == itemID && $0.isCompleted }) else {
@@ -301,6 +313,15 @@ extension PomodoroEngine {
         }
         queues[qIdx].items = open + completed
 
+        if activeSession == nil {
+            if restoreFocusSelection {
+                selectedQueueID = queueID
+                selectedQueueItemID = queues[qIdx].headItem?.id
+            } else if selectedQueueID == queueID && queues[qIdx].headItem?.id == itemID {
+                selectedQueueItemID = itemID
+            }
+        }
+
         if pendingQueueItemUndo?.itemID == itemID {
             pendingQueueItemUndo = nil
         }
@@ -314,7 +335,8 @@ extension PomodoroEngine {
         return restoreQueueItem(
             notice.itemID,
             in: notice.queueID,
-            atOpenIndex: notice.previousIndex
+            atOpenIndex: notice.previousIndex,
+            restoreFocusSelection: notice.wasSelectedForFocus
         )
     }
 
@@ -438,10 +460,18 @@ extension PomodoroEngine {
                 itemID: itemID,
                 itemTitle: queues[qIdx].items[iIdx].title,
                 previousIndex: openIndex,
+                wasSelectedForFocus: true,
                 completedAt: now
             )
             if let nextHead = queues[qIdx].headItem {
                 selectedQueueID = queueID
+                selectedQueueItemID = nextHead.id
+            } else {
+                selectedQueueID = nil
+                selectedQueueItemID = nil
+            }
+        } else if queues[qIdx].items[iIdx].isCompleted && selectedQueueID == queueID {
+            if let nextHead = queues[qIdx].headItem {
                 selectedQueueItemID = nextHead.id
             } else {
                 selectedQueueID = nil
