@@ -8,13 +8,23 @@ struct PlanningNextHeroRow: View {
     let isSelected: Bool
     let now: Date
     let onTap: () -> Void
+    let onComplete: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
         let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
+            Button(action: onComplete) {
+                Image(systemName: "circle")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("标记完成 \(evaluation.task.title)")
+
             VStack(alignment: .leading, spacing: 5) {
                 Text(PlanningFormatting.nextKicker(for: evaluation))
                     .font(.caption2.weight(.semibold))

@@ -42,3 +42,14 @@ Feature: Task-bound Pomodoro focus and flow overrun ground truth
     And task "Calm Q2 follow-up" should be ranked Next #1
     And the active focus task should be "Calm Q2 follow-up"
     And no planning task should be inspected
+
+  Scenario: Launching focus on a different task mid-session logs the interrupted session and switches cleanly
+    Given an empty planning workspace at reference time
+    When I add an important task "Task Alpha" due in 16 hours with manual duration 100 minutes
+    And I add an important task "Task Beta" due in 48 hours with manual duration 50 minutes
+    And I launch focus on "Task Alpha"
+    And 10 minutes of focus elapse
+    And I launch focus on "Task Beta"
+    Then the Pomodoro phase should be focusing
+    And the active focus session should be bound to "Task Beta"
+    And task "Task Alpha" should have 10 recorded actual minutes

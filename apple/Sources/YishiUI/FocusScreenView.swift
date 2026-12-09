@@ -73,7 +73,7 @@ public struct FocusScreenView: View {
 
             Spacer(minLength: 26)
 
-            actionControls(phase: phase)
+            actionControls(phase: phase, canStartFocus: selectedTask != nil)
                 .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -113,10 +113,18 @@ public struct FocusScreenView: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .contain)
         } else {
-            Text("在规划页选择任务")
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Button {
+                onReturnToPlanning?()
+            } label: {
+                Text("去规划页添加任务")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(YishiPalette.subtleFill, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("去规划页添加任务")
         }
     }
 
@@ -157,7 +165,7 @@ public struct FocusScreenView: View {
     }
 
     @ViewBuilder
-    private func actionControls(phase: PomodoroPhase) -> some View {
+    private func actionControls(phase: PomodoroPhase, canStartFocus: Bool) -> some View {
         GlassEffectContainer(spacing: 20) {
             HStack(spacing: 20) {
                 switch phase {
@@ -167,6 +175,8 @@ public struct FocusScreenView: View {
                         label: "开始专注",
                         action: { engine.startFocus() }
                     )
+                    .disabled(!canStartFocus)
+                    .opacity(canStartFocus ? 1.0 : 0.4)
 
                 case .focusing:
                     prominentCircleButton(
@@ -174,14 +184,7 @@ public struct FocusScreenView: View {
                         label: "暂停专注",
                         action: { engine.pauseFocus() }
                     )
-                    secondaryCircleButton(
-                        systemImage: "stop.fill",
-                        label: "结束本段番茄",
-                        action: {
-                            _ = engine.stopFocusSession()
-                            onReturnToPlanning?()
-                        }
-                    )
+                    stopFocusButton
 
                 case .paused:
                     prominentCircleButton(
@@ -189,14 +192,7 @@ public struct FocusScreenView: View {
                         label: "继续专注",
                         action: { engine.resumeFocus() }
                     )
-                    secondaryCircleButton(
-                        systemImage: "stop.fill",
-                        label: "结束本段番茄",
-                        action: {
-                            _ = engine.stopFocusSession()
-                            onReturnToPlanning?()
-                        }
-                    )
+                    stopFocusButton
 
                 case .overrun:
                     secondaryCircleButton(
@@ -229,9 +225,22 @@ public struct FocusScreenView: View {
                         label: "开始下一段专注",
                         action: { engine.startFocus() }
                     )
+                    .disabled(!canStartFocus)
+                    .opacity(canStartFocus ? 1.0 : 0.4)
                 }
             }
         }
+    }
+
+    private var stopFocusButton: some View {
+        secondaryCircleButton(
+            systemImage: "stop.fill",
+            label: "结束本段番茄",
+            action: {
+                _ = engine.stopFocusSession()
+                onReturnToPlanning?()
+            }
+        )
     }
 
     private func prominentCircleButton(

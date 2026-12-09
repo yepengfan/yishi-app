@@ -64,6 +64,7 @@ public struct YishiMenuBarControlsView: View {
                     Button("Start Focus") {
                         engine.startFocus()
                     }
+                    .disabled(engine.selectedTask == nil || engine.selectedTask?.isCompleted == true)
                 case .focusing:
                     Button("Pause") {
                         engine.pauseFocus()

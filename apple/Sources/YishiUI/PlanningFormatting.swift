@@ -1,7 +1,7 @@
 import Foundation
 import YishiCore
 
-/// Concise formatting helpers for Planning radar callouts, rows, and add/edit previews.
+/// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
 enum PlanningFormatting {
     static func deadlineLabel(for deadline: Date?, relativeTo now: Date) -> String {
         guard let deadline else { return "无 DDL" }
@@ -12,19 +12,18 @@ enum PlanningFormatting {
 
         let calendar = Calendar.current
         if calendar.isDate(deadline, inSameDayAs: now) {
-            return "今天 \(timeString(for: deadline)) 截"
+            return "今天 \(timeString(for: deadline, calendar: calendar)) 截"
         }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(deadline, inSameDayAs: tomorrow) {
-            return "明天 \(timeString(for: deadline)) 截"
+            return "明天 \(timeString(for: deadline, calendar: calendar)) 截"
         }
         let days = max(1, Int(ceil(seconds / 86_400)))
         if days <= 10 {
             return "\(days) 天后截"
         }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "M/d"
-        return "\(formatter.string(from: deadline)) 截"
+        let comps = calendar.dateComponents([.month, .day], from: deadline)
+        return "\(comps.month ?? 1)/\(comps.day ?? 1) 截"
     }
 
     static func durationLabel(minutes: Int) -> String {
@@ -65,9 +64,12 @@ enum PlanningFormatting {
         }
     }
 
-    private static func timeString(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+    private static func timeString(for date: Date, calendar: Calendar) -> String {
+        let comps = calendar.dateComponents([.hour, .minute], from: date)
+        let hour = comps.hour ?? 0
+        let minute = comps.minute ?? 0
+        let hourText = hour < 10 ? "0\(hour)" : "\(hour)"
+        let minuteText = minute < 10 ? "0\(minute)" : "\(minute)"
+        return "\(hourText):\(minuteText)"
     }
 }

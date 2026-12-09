@@ -8,27 +8,23 @@ extension PomodoroEngine {
 
     public func rankedPlan(
         at now: Date? = nil,
-        dailyFocusCapacityHours: Double = PlanningEngine.defaultDailyFocusCapacityHours,
-        axisDirection: RadarXAxisDirection = PlanningEngine.defaultXAxisDirection
+        dailyFocusCapacityHours: Double = PlanningEngine.defaultDailyFocusCapacityHours
     ) -> [PlannedTaskEvaluation] {
         PlanningEngine.evaluate(
             tasks: tasks,
             sessions: sessions,
             now: now ?? currentDate,
-            dailyFocusCapacityHours: dailyFocusCapacityHours,
-            axisDirection: axisDirection
+            dailyFocusCapacityHours: dailyFocusCapacityHours
         )
     }
 
     public func nextTaskEvaluation(
         at now: Date? = nil,
-        dailyFocusCapacityHours: Double = PlanningEngine.defaultDailyFocusCapacityHours,
-        axisDirection: RadarXAxisDirection = PlanningEngine.defaultXAxisDirection
+        dailyFocusCapacityHours: Double = PlanningEngine.defaultDailyFocusCapacityHours
     ) -> PlannedTaskEvaluation? {
         rankedPlan(
             at: now,
-            dailyFocusCapacityHours: dailyFocusCapacityHours,
-            axisDirection: axisDirection
+            dailyFocusCapacityHours: dailyFocusCapacityHours
         ).first
     }
 
@@ -164,14 +160,23 @@ extension PomodoroEngine {
     }
 
     public func launchFocus(on taskID: UUID) {
-        guard tasks.contains(where: { $0.id == taskID }) else { return }
-        selectTask(taskID)
+        guard let target = tasks.first(where: { $0.id == taskID && !$0.isCompleted }) else { return }
         tick(at: currentDate)
-        if phase == .ready || phase == .breakTime {
-            startFocus()
-        } else if phase == .paused {
-            resumeFocus()
+
+        if let active = activeSession {
+            if active.taskID == target.id {
+                if phase == .paused {
+                    resumeFocus()
+                }
+                return
+            }
+            let elapsed = active.elapsedActiveSeconds(at: currentDate)
+            let outcome: SessionOutcome = elapsed >= active.plannedSeconds ? .completed : .interrupted
+            _ = finishSession(outcome: outcome, markTaskCompleted: false, startBreak: false)
         }
+
+        selectTask(target.id)
+        startFocus()
     }
 
     /// Stops the active Pomodoro session, records its elapsed focus time without completing the task,

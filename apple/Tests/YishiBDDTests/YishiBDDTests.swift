@@ -14,7 +14,7 @@ final class YishiBDDWorld {
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)
         self.store = InMemoryFocusStore()
-        self.engine = PomodoroEngine(clock: clock, store: store, seedIfEmpty: false)
+        self.engine = PomodoroEngine(clock: clock, store: store)
     }
 
     func task(titled title: String) throws -> TaskItem {
@@ -98,13 +98,15 @@ struct YishiBDDTests {
         }
     }
 
-    // swiftlint:disable function_body_length
     private static func makeRegistry() throws -> GherkinStepRegistry<YishiBDDWorld> {
         let registry = GherkinStepRegistry<YishiBDDWorld>()
 
         try registerSetupSteps(on: registry)
-        try registerActionSteps(on: registry)
-        try registerAssertionSteps(on: registry)
+        try registerTaskCreationSteps(on: registry)
+        try registerTaskInteractionSteps(on: registry)
+        try registerFocusActionSteps(on: registry)
+        try registerPlanningAssertionSteps(on: registry)
+        try registerFocusAssertionSteps(on: registry)
 
         return registry
     }
@@ -142,7 +144,7 @@ struct YishiBDDTests {
         }
     }
 
-    private static func registerActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+    private static func registerTaskCreationSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I add a task titled \"([^\"]+)\" with title only") { world, captures in
             let created = world.engine.addTask(title: captures[0])
             #expect(created != nil)
@@ -195,7 +197,9 @@ struct YishiBDDTests {
             )
             #expect(created != nil)
         }
+    }
 
+    private static func registerTaskInteractionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I set manual duration override of (\\d+) minutes on \"([^\"]+)\"") { world, captures in
             let minutes = Int(captures[0]) ?? 0
             let task = try world.task(titled: captures[1])
@@ -221,7 +225,9 @@ struct YishiBDDTests {
         try registry.register("I tap empty space on the radar") { world, _ in
             world.engine.clearPlanningInspection()
         }
+    }
 
+    private static func registerFocusActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I launch focus on \"([^\"]+)\"") { world, captures in
             let task = try world.task(titled: captures[0])
             world.engine.launchFocus(on: task.id)
@@ -254,7 +260,7 @@ struct YishiBDDTests {
         }
     }
 
-    private static func registerAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+    private static func registerPlanningAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("task \"([^\"]+)\" should be in quadrant (Q[1-4])") { world, captures in
             let eval = try world.evaluation(titled: captures[0])
             #expect(eval.quadrant.rawValue == captures[1])
@@ -287,22 +293,12 @@ struct YishiBDDTests {
 
         try registry.register("task \"([^\"]+)\" should be on the calm side of the guard line") { world, captures in
             let eval = try world.evaluation(titled: captures[0])
-            let guardX = PlanningEngine.guardLineX()
-            if PlanningEngine.defaultXAxisDirection == .urgencyRightward {
-                #expect(eval.radarX < guardX)
-            } else {
-                #expect(eval.radarX > guardX)
-            }
+            #expect(eval.radarX > PlanningEngine.guardLineX)
         }
 
         try registry.register("task \"([^\"]+)\" should be on the urgent side of the guard line") { world, captures in
             let eval = try world.evaluation(titled: captures[0])
-            let guardX = PlanningEngine.guardLineX()
-            if PlanningEngine.defaultXAxisDirection == .urgencyRightward {
-                #expect(eval.radarX > guardX)
-            } else {
-                #expect(eval.radarX < guardX)
-            }
+            #expect(eval.radarX < PlanningEngine.guardLineX)
         }
 
         try registry.register("task \"([^\"]+)\" should be ranked Next #1") { world, captures in
@@ -337,7 +333,9 @@ struct YishiBDDTests {
             let plan = world.engine.rankedPlan()
             #expect(plan.contains(where: { $0.task.title == captures[0] }))
         }
+    }
 
+    private static func registerFocusAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("the active focus task should be \"([^\"]+)\"") { world, captures in
             let task = try world.task(titled: captures[0])
             #expect(world.engine.selectedTaskID == task.id)
@@ -378,5 +376,4 @@ struct YishiBDDTests {
             #expect(abs(actual - expectedMinutes) < 0.01)
         }
     }
-    // swiftlint:enable function_body_length
 }

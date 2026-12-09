@@ -22,7 +22,6 @@ public final class PomodoroEngine {
     public init(
         clock: any FocusClock = SystemFocusClock(),
         store: any FocusStoreProtocol = LocalFocusStore(),
-        seedIfEmpty: Bool = true,
         breakDurationSeconds: TimeInterval = BreakContext.defaultDurationSeconds
     ) {
         self.clock = clock
@@ -41,20 +40,7 @@ public final class PomodoroEngine {
             self.lastPersistenceError = error.localizedDescription
         }
 
-        let snapshot: FocusStoreSnapshot
-        if let loadedSnapshot {
-            snapshot = loadedSnapshot
-        } else if seedIfEmpty {
-            let seeded = FocusSeedData.makeInitialSnapshot(now: clock.now())
-            snapshot = seeded
-            do {
-                try store.save(seeded)
-            } catch {
-                self.lastPersistenceError = error.localizedDescription
-            }
-        } else {
-            snapshot = FocusStoreSnapshot()
-        }
+        let snapshot = loadedSnapshot ?? FocusStoreSnapshot()
 
         self.tasks = snapshot.tasks
         self.sessions = snapshot.sessions
@@ -258,12 +244,11 @@ public final class PomodoroEngine {
             nextID += 1
         }
 
-        let estimated: Int
-        if let overrideMinutes = task.userOverrideMinutes {
-            estimated = max(1, Int((Double(overrideMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded()))
-        } else {
-            estimated = task.estimatedPomodoros ?? 0
-        }
+        let activeMinutes = estimate(for: task).activeEstimateMinutes
+        let estimated = max(
+            1,
+            Int((Double(activeMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded())
+        )
         let accounted = completed + (isFocusingTask ? 1 : 0)
         let remaining = max(0, estimated - accounted)
         for _ in 0..<remaining {
@@ -312,10 +297,7 @@ public final class PomodoroEngine {
             selectedTaskID = firstOpen.id
             targetTask = firstOpen
         } else {
-            let fallback = TaskItem(title: "Focus Session", estimatedPomodoros: 1, createdAt: now)
-            tasks.append(fallback)
-            selectedTaskID = fallback.id
-            targetTask = fallback
+            return
         }
 
         breakContext = nil

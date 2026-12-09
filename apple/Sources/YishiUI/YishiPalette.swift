@@ -28,12 +28,6 @@ public enum YishiPalette {
         dark: RGB(125, 151, 179)
     )
 
-    /// Subtle slate track: Light `#4B5F75` @ 14%, Dark `#7D97B3` @ 20%.
-    public static let overrunTrack = adaptiveColor(
-        light: RGB(75, 95, 117, alpha: 0.14),
-        dark: RGB(125, 151, 179, alpha: 0.20)
-    )
-
     // MARK: - Palette A: Semantic 4-Quadrant Radar Tokens
 
     /// Q1 (Top-Left, Red-Line / Action) matte terracotta wash: Light `#9E4B39` @ 13%, Dark `#C96F5B` @ 22%.

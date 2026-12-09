@@ -11,8 +11,7 @@ struct FocusLiveActivitySnapshotTests {
         let clock = ManualFocusClock(initialDate: baseDate)
         let engine = PomodoroEngine(
             clock: clock,
-            store: InMemoryFocusStore(),
-            seedIfEmpty: false
+            store: InMemoryFocusStore()
         )
         return (engine, clock)
     }

@@ -6,7 +6,6 @@ public struct PlanningRadarView: View {
     private let evaluations: [PlannedTaskEvaluation]
     private let selectedTaskID: UUID?
     private let now: Date
-    private let axisDirection: RadarXAxisDirection
     private let isCompact: Bool
     private let onSelectTask: (UUID) -> Void
     private let onClearSelection: () -> Void
@@ -19,7 +18,6 @@ public struct PlanningRadarView: View {
         evaluations: [PlannedTaskEvaluation],
         selectedTaskID: UUID?,
         now: Date,
-        axisDirection: RadarXAxisDirection = PlanningEngine.defaultXAxisDirection,
         isCompact: Bool = true,
         onSelectTask: @escaping (UUID) -> Void,
         onClearSelection: @escaping () -> Void,
@@ -28,7 +26,6 @@ public struct PlanningRadarView: View {
         self.evaluations = evaluations
         self.selectedTaskID = selectedTaskID
         self.now = now
-        self.axisDirection = axisDirection
         self.isCompact = isCompact
         self.onSelectTask = onSelectTask
         self.onClearSelection = onClearSelection
@@ -94,7 +91,7 @@ public struct PlanningRadarView: View {
         let padX = width * PlanningEngine.radarHorizontalPaddingRatio
         let padY = height * PlanningEngine.radarVerticalPaddingRatio
         let guardX = PlanningEngine.projectedX(
-            for: PlanningEngine.guardLineX(for: axisDirection),
+            for: PlanningEngine.guardLineX,
             width: width,
             paddingX: padX
         )
@@ -183,18 +180,13 @@ public struct PlanningRadarView: View {
         let bottomY = midY + gap
         let bottomHeight = max(0, height - bottomY - inset)
 
-        let topLeftQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q1 : .q2
-        let topRightQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q2 : .q1
-        let bottomLeftQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q3 : .q4
-        let bottomRightQ: EisenhowerQuadrant = axisDirection == .slackRightward ? .q4 : .q3
-
-        quadrantTile(topLeftQ, width: leftWidth, height: topHeight, corner: .topLeading)
+        quadrantTile(.q1, width: leftWidth, height: topHeight, corner: .topLeading)
             .offset(x: inset, y: inset)
-        quadrantTile(topRightQ, width: rightWidth, height: topHeight, corner: .topTrailing)
+        quadrantTile(.q2, width: rightWidth, height: topHeight, corner: .topTrailing)
             .offset(x: rightX, y: inset)
-        quadrantTile(bottomLeftQ, width: leftWidth, height: bottomHeight, corner: .bottomLeading)
+        quadrantTile(.q3, width: leftWidth, height: bottomHeight, corner: .bottomLeading)
             .offset(x: inset, y: bottomY)
-        quadrantTile(bottomRightQ, width: rightWidth, height: bottomHeight, corner: .bottomTrailing)
+        quadrantTile(.q4, width: rightWidth, height: bottomHeight, corner: .bottomTrailing)
             .offset(x: rightX, y: bottomY)
     }
 
@@ -363,24 +355,13 @@ public struct PlanningRadarView: View {
     }
 
     private var radarFooter: some View {
-        let leftCue: String
-        let rightCue: String
-        let leftIsUrgent: Bool
-
-        if axisDirection == .urgencyRightward {
-            leftCue = isCompact ? "从容 Q2" : "← 余量充裕（Q2）"
-            rightCue = isCompact ? "红线 Q1" : "逼近红线（Q1）→"
-            leftIsUrgent = false
-        } else {
-            leftCue = isCompact ? "红线 Q1" : "← 逼近红线（Q1）"
-            rightCue = isCompact ? "从容 Q2" : "余量充裕（Q2）→"
-            leftIsUrgent = true
-        }
+        let leftCue = isCompact ? "红线 Q1" : "← 逼近红线（Q1）"
+        let rightCue = isCompact ? "从容 Q2" : "余量充裕（Q2）→"
 
         return HStack(spacing: 6) {
             Text(leftCue)
                 .fontWeight(.semibold)
-                .foregroundStyle(leftIsUrgent ? YishiPalette.quadrantQ1Accent : YishiPalette.quadrantQ2Accent)
+                .foregroundStyle(YishiPalette.quadrantQ1Accent)
             Spacer(minLength: 4)
             Text(footerCenterHint)
                 .foregroundStyle(.secondary)
@@ -389,7 +370,7 @@ public struct PlanningRadarView: View {
             Spacer(minLength: 4)
             Text(rightCue)
                 .fontWeight(.semibold)
-                .foregroundStyle(leftIsUrgent ? YishiPalette.quadrantQ2Accent : YishiPalette.quadrantQ1Accent)
+                .foregroundStyle(YishiPalette.quadrantQ2Accent)
         }
         .font(.caption2)
         .padding(.horizontal, 4)

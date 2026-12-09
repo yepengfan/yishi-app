@@ -25,14 +25,6 @@ public enum SlackStatus: String, Codable, Sendable, Hashable {
     case noDeadline
 }
 
-/// Horizontal orientation of the 2D quadrant radar X-axis.
-public enum RadarXAxisDirection: String, Codable, Sendable, Hashable {
-    /// Cartesian: left = calm (Q2/Q4), right = urgent/red-line (Q1/Q3).
-    case urgencyRightward
-    /// Classic Covey: left = urgent/red-line (Q1/Q3), right = calm/more slack (Q2/Q4).
-    case slackRightward
-}
-
 /// Complete deterministic planning evaluation for a single active task.
 public struct PlannedTaskEvaluation: Identifiable, Equatable, Sendable {
     public var id: UUID { task.id }
@@ -79,33 +71,22 @@ public struct PlannedTaskEvaluation: Identifiable, Equatable, Sendable {
 }
 
 /// Pure, deterministic anti-slip slack urgency and Next ranking engine.
+///
+/// Uses classic Covey + timeline orientation: X grows rightward with remaining slack
+/// (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right,
+/// dashed guard line at `guardLineX = 0.37`).
 public enum PlanningEngine {
     public static let defaultDailyFocusCapacityHours: Double = 4.0
     public static let urgencyGuardThreshold: Double = 0.63
+    public static let guardLineX: Double = 1.0 - urgencyGuardThreshold
     public static let importanceAxisY: Double = 0.50
-    public static let defaultXAxisDirection: RadarXAxisDirection = .slackRightward
     public static let radarHorizontalPaddingRatio: Double = 0.085
     public static let radarVerticalPaddingRatio: Double = 0.11
 
-    /// Single isolated helper mapping normalized urgency (`0 = calm`, `1 = overdue`) to radar X (`0...1`).
-    public static func mapUrgencyToRadarX(
-        _ urgencyPosition: Double,
-        direction: RadarXAxisDirection = defaultXAxisDirection
-    ) -> Double {
+    /// Maps normalized urgency (`0 = calm`, `1 = overdue`) to classic Covey radar X (`0 = left red line`, `1 = right calm`).
+    public static func mapUrgencyToRadarX(_ urgencyPosition: Double) -> Double {
         let clamped = min(1.0, max(0.0, urgencyPosition))
-        switch direction {
-        case .urgencyRightward:
-            return clamped
-        case .slackRightward:
-            return 1.0 - clamped
-        }
-    }
-
-    /// Position of the dashed anti-slip guard line on the radar X-axis (`0...1`).
-    public static func guardLineX(
-        for direction: RadarXAxisDirection = defaultXAxisDirection
-    ) -> Double {
-        mapUrgencyToRadarX(urgencyGuardThreshold, direction: direction)
+        return 1.0 - clamped
     }
 
     /// Projects a normalized X coordinate (`0...1`) into padded radar plot coordinates.
@@ -149,8 +130,7 @@ public enum PlanningEngine {
         tasks: [TaskItem],
         sessions: [FocusSession],
         now: Date,
-        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours,
-        axisDirection: RadarXAxisDirection = defaultXAxisDirection
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> [PlannedTaskEvaluation] {
         let activeTasks = tasks.filter { !$0.isCompleted && $0.completedAt == nil }
         let unranked = activeTasks.map { task in
@@ -159,8 +139,7 @@ public enum PlanningEngine {
                 allTasks: tasks,
                 sessions: sessions,
                 now: now,
-                dailyFocusCapacityHours: dailyFocusCapacityHours,
-                axisDirection: axisDirection
+                dailyFocusCapacityHours: dailyFocusCapacityHours
             )
         }
 
@@ -189,8 +168,7 @@ public enum PlanningEngine {
         allTasks: [TaskItem],
         sessions: [FocusSession],
         now: Date,
-        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours,
-        axisDirection: RadarXAxisDirection = defaultXAxisDirection
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> PlannedTaskEvaluation {
         let capacity = max(0.5, dailyFocusCapacityHours)
         let estimate = DurationEstimator.estimate(for: task, allTasks: allTasks, sessions: sessions)
@@ -213,7 +191,7 @@ public enum PlanningEngine {
         case (false, false): quadrant = .q4
         }
 
-        let radarX = mapUrgencyToRadarX(slackResult.urgencyPosition, direction: axisDirection)
+        let radarX = mapUrgencyToRadarX(slackResult.urgencyPosition)
 
         return PlannedTaskEvaluation(
             task: task,

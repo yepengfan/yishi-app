@@ -8,15 +8,13 @@ struct PomodoroEngineTests {
     private let baseDate = Date(timeIntervalSince1970: 1_765_171_200) // 2025-12-08 05:20:00 UTC
 
     private func makeEngine(
-        seedIfEmpty: Bool = false,
         store: InMemoryFocusStore? = nil
     ) -> (engine: PomodoroEngine, clock: ManualFocusClock) {
         let clock = ManualFocusClock(initialDate: baseDate)
         let backingStore = store ?? InMemoryFocusStore()
         let engine = PomodoroEngine(
             clock: clock,
-            store: backingStore,
-            seedIfEmpty: seedIfEmpty
+            store: backingStore
         )
         return (engine, clock)
     }
@@ -187,16 +185,18 @@ struct PomodoroEngineTests {
         let store = InMemoryFocusStore()
         let clock = ManualFocusClock(initialDate: baseDate)
 
-        let engine1 = PomodoroEngine(clock: clock, store: store, seedIfEmpty: false)
+        let engine1 = PomodoroEngine(clock: clock, store: store)
+        _ = engine1.addTask(title: "Preset test")
         engine1.selectPreset(.deep)
         #expect(engine1.selectedPreset == .deep)
         #expect(engine1.displayTimeText() == "45:00")
 
         engine1.startFocus()
+        #expect(engine1.phase == .focusing)
         engine1.selectPreset(.short) // Ignored while focusing
         #expect(engine1.selectedPreset == .deep)
 
-        let engine2 = PomodoroEngine(clock: clock, store: store, seedIfEmpty: false)
+        let engine2 = PomodoroEngine(clock: clock, store: store)
         #expect(engine2.selectedPreset == .deep)
         #expect(engine2.displayTimeText() == "45:00")
     }

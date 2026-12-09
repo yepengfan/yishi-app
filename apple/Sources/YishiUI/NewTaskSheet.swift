@@ -104,6 +104,23 @@ public struct NewTaskSheet: View {
         }
     }
 
+    private var autoBaselineMinutes: Int {
+        let draft = TaskItem(
+            id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
+            title: trimmedTitle.isEmpty ? "新任务" : trimmedTitle,
+            estimatedPomodoros: editingTask?.estimatedPomodoros,
+            importanceScore: importanceScore,
+            deadline: resolvedDeadline,
+            userOverrideMinutes: nil,
+            createdAt: editingTask?.createdAt ?? engine.currentDate
+        )
+        return DurationEstimator.estimate(
+            for: draft,
+            allTasks: engine.tasks,
+            sessions: engine.sessions
+        ).activeEstimateMinutes
+    }
+
     private var previewEvaluation: PlannedTaskEvaluation {
         let draft = TaskItem(
             id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
@@ -241,9 +258,7 @@ public struct NewTaskSheet: View {
     }
 
     private var durationChips: some View {
-        let baselineMinutes = previewEvaluation.estimate.source == .historicalBaseline
-            ? previewEvaluation.estimate.p80Minutes
-            : DurationEstimator.defaultPriorMinutes
+        let baselineMinutes = autoBaselineMinutes
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {

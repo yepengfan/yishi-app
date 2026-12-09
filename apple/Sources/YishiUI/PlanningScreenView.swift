@@ -158,12 +158,18 @@ public struct PlanningScreenView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 if plan.isEmpty {
-                    ContentUnavailableView(
-                        "所有任务已清空",
-                        systemImage: "checkmark.circle",
-                        description: Text("点右上角 + 录入新事项，系统会自动计算松弛度与顺位。")
-                    )
-                    .padding(.top, 36)
+                    ContentUnavailableView {
+                        Label("还没有待办事项", systemImage: "square.grid.2x2")
+                    } description: {
+                        Text("录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。")
+                    } actions: {
+                        Button("新建任务") {
+                            showingNewTaskSheet = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(YishiPalette.focus)
+                    }
+                    .padding(.top, 20)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(plan) { evaluation in
@@ -222,6 +228,11 @@ public struct PlanningScreenView: View {
                 onTap: {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         engine.inspectPlanningTask(evaluation.id)
+                    }
+                },
+                onComplete: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        engine.completeTask(evaluation.id)
                     }
                 },
                 onLaunchFocus: {

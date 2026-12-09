@@ -152,8 +152,7 @@ struct PlanningEngineTests {
             now: referenceDate
         )
 
-        #expect(PlanningEngine.defaultXAxisDirection == .slackRightward)
-        #expect(abs(PlanningEngine.guardLineX() - 0.37) < 0.000_001)
+        #expect(abs(PlanningEngine.guardLineX - 0.37) < 0.000_001)
         #expect(plan.map(\.task.title) == ["Overdue", "Tight 18 hours", "Calm 4 days", "No DDL"])
         #expect(plan[0].slackStatus == .overdue)
         #expect(plan[0].quadrant == .q1)
@@ -170,37 +169,6 @@ struct PlanningEngineTests {
         #expect(plan[3].slackStatus == .noDeadline)
         #expect(plan[3].quadrant == .q2)
         #expect(plan[3].radarX >= 0.76 && plan[3].radarX <= 0.88)
-    }
-
-    @Test("RadarXAxisDirection cleanly mirrors X coordinates and guard line between urgencyRightward and slackRightward")
-    func radarXAxisDirectionMirroring() {
-        let task = TaskItem(
-            id: UUID(uuidString: "20000000-0000-0000-0000-000000000001") ?? UUID(),
-            title: "Tight Q1",
-            importanceScore: 0.80,
-            deadline: referenceDate.addingTimeInterval(12 * 3600),
-            userOverrideMinutes: 240,
-            createdAt: referenceDate
-        )
-
-        let rightward = PlanningEngine.evaluate(
-            tasks: [task],
-            sessions: [],
-            now: referenceDate,
-            axisDirection: .urgencyRightward
-        )[0]
-        let slackRightward = PlanningEngine.evaluate(
-            tasks: [task],
-            sessions: [],
-            now: referenceDate,
-            axisDirection: .slackRightward
-        )[0]
-
-        #expect(abs((rightward.radarX + slackRightward.radarX) - 1.0) < 0.000_001)
-        #expect(rightward.radarX > PlanningEngine.guardLineX(for: .urgencyRightward))
-        #expect(slackRightward.radarX < PlanningEngine.guardLineX(for: .slackRightward))
-        #expect(rightward.quadrant == .q1)
-        #expect(slackRightward.quadrant == .q1)
     }
 
     @Test("Anti-slip ranking orders Q1 > Q2 > Q3 > Q4 and ignores completed tasks")
@@ -255,7 +223,7 @@ struct PlanningEngineTests {
     @Test("Updating importance score clamps to 0...1 and keeps App-computed radarX immutable")
     func importanceUpdateLocksRadarX() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         guard let task = engine.addTask(
             title: "Draggable task",
             importanceScore: 0.20,
@@ -278,6 +246,7 @@ struct PlanningEngineTests {
         #expect(after?.radarY == 0.0)
     }
 
+    #if DEBUG
     @Test("Seed data spans all four quadrants (Q1-Q4) with Q1 ranked Next #1")
     func seedDataSpansAllQuadrants() {
         let snapshot = FocusSeedData.makeInitialSnapshot(now: referenceDate)
@@ -290,6 +259,7 @@ struct PlanningEngineTests {
         #expect(quadrants == Set(EisenhowerQuadrant.allCases))
         #expect(ranked.first?.quadrant == .q1)
     }
+    #endif
 
     @Test("Available focus hours and urgency are continuous and monotonic as now approaches deadline")
     func availableFocusHoursAndUrgencyMonotonicity() {
@@ -333,35 +303,22 @@ struct PlanningEngineTests {
         let lowestPressureGuardUrgency = 0.65
         let tightestCalmUrgency = 0.58
 
-        for direction in [RadarXAxisDirection.slackRightward, .urgencyRightward] {
-            let guardNormalized = PlanningEngine.guardLineX(for: direction)
-            let guardRailNormalized = PlanningEngine.mapUrgencyToRadarX(
-                lowestPressureGuardUrgency,
-                direction: direction
-            )
-            let calmNormalized = PlanningEngine.mapUrgencyToRadarX(
-                tightestCalmUrgency,
-                direction: direction
-            )
+        let guardNormalized = PlanningEngine.guardLineX
+        let guardRailNormalized = PlanningEngine.mapUrgencyToRadarX(lowestPressureGuardUrgency)
+        let calmNormalized = PlanningEngine.mapUrgencyToRadarX(tightestCalmUrgency)
 
-            let guardX = PlanningEngine.projectedX(for: guardNormalized, width: width, paddingX: padX)
-            let guardRailX = PlanningEngine.projectedX(for: guardRailNormalized, width: width, paddingX: padX)
-            let calmX = PlanningEngine.projectedX(for: calmNormalized, width: width, paddingX: padX)
-            let midY = PlanningEngine.projectedY(
-                for: PlanningEngine.importanceAxisY,
-                height: height,
-                paddingY: padY
-            )
+        let guardX = PlanningEngine.projectedX(for: guardNormalized, width: width, paddingX: padX)
+        let guardRailX = PlanningEngine.projectedX(for: guardRailNormalized, width: width, paddingX: padX)
+        let calmX = PlanningEngine.projectedX(for: calmNormalized, width: width, paddingX: padX)
+        let midY = PlanningEngine.projectedY(
+            for: PlanningEngine.importanceAxisY,
+            height: height,
+            paddingY: padY
+        )
 
-            #expect(abs(midY - height * 0.5) < 0.000_001)
-            if direction == .slackRightward {
-                #expect(guardRailX < guardX)
-                #expect(calmX > guardX)
-            } else {
-                #expect(guardRailX > guardX)
-                #expect(calmX < guardX)
-            }
-        }
+        #expect(abs(midY - height * 0.5) < 0.000_001)
+        #expect(guardRailX < guardX)
+        #expect(calmX > guardX)
     }
 }
 
@@ -373,7 +330,7 @@ struct FocusCompletionFlowTests {
     @Test("stopFocusSession records actual time, keeps task open, and inspects it for Planning return")
     func stopFocusSessionKeepsTaskOpenAndInspectsIt() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         guard let task = engine.addTask(
             title: "Active work",
             importanceScore: 0.80,
@@ -399,7 +356,7 @@ struct FocusCompletionFlowTests {
     @Test("completeFocusedTask finishes active or ready task, advances Next #1, and clears inspection")
     func completeFocusedTaskFinishesSessionAndAdvancesNext() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         guard let q1 = engine.addTask(
             title: "Urgent Q1",
             importanceScore: 0.85,
@@ -440,7 +397,7 @@ struct FocusCompletionFlowTests {
     @Test("Completing the last open task while actively focusing clears selectedTask and startFocus never reuses it")
     func completingLastOpenTaskClearsSelection() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         guard let onlyTask = engine.addTask(title: "Only open task") else {
             Issue.record("Expected task creation")
             return
@@ -454,13 +411,14 @@ struct FocusCompletionFlowTests {
         #expect(engine.selectedTask == nil)
 
         engine.startFocus()
-        #expect(engine.activeSession?.taskID != onlyTask.id)
+        #expect(engine.phase == .ready)
+        #expect(engine.activeSession == nil)
     }
 
     @Test("Completing active task from Planning during a session then stopping re-picks next open task or nil")
     func completingDuringSessionThenStoppingRepicksSelection() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore(), seedIfEmpty: false)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         guard let taskA = engine.addTask(title: "Task A"),
               let taskB = engine.addTask(title: "Task B", select: false) else {
             Issue.record("Expected tasks to be created")
@@ -486,5 +444,75 @@ struct FocusCompletionFlowTests {
         #expect(engine.selectedTaskID == nil)
         #expect(engine.selectedTask == nil)
         #expect(engine.inspectedTaskID == nil)
+    }
+
+    @Test("Default PomodoroEngine launch starts cleanly empty without injecting demo seed data or fake fallback tasks")
+    func defaultLaunchStartsEmptyAndStartFocusIsNoOpWhenEmpty() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+
+        #expect(engine.tasks.isEmpty)
+        #expect(engine.sessions.isEmpty)
+        #expect(engine.selectedTaskID == nil)
+
+        engine.startFocus()
+        #expect(engine.phase == .ready)
+        #expect(engine.activeSession == nil)
+        #expect(engine.tasks.isEmpty)
+    }
+
+    @Test("launchFocus mid-session on another task logs previous session and starts fresh on new task")
+    func launchFocusMidSessionSwitchesTasksCleanly() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        guard let taskA = engine.addTask(title: "Task A", userOverrideMinutes: 100),
+              let taskB = engine.addTask(title: "Task B", userOverrideMinutes: 50, select: false) else {
+            Issue.record("Expected tasks to be created")
+            return
+        }
+
+        engine.launchFocus(on: taskA.id)
+        clock.advance(by: 10 * 60)
+
+        // Calling launchFocus on the same task keeps running uninterrupted with no duplicate session
+        engine.launchFocus(on: taskA.id)
+        #expect(engine.sessions.isEmpty)
+        #expect(engine.activeSession?.taskID == taskA.id)
+
+        // Switching to taskB logs taskA's 10m interrupted session and begins fresh focus on taskB
+        engine.launchFocus(on: taskB.id)
+        #expect(engine.sessions.count == 1)
+        #expect(engine.sessions[0].taskID == taskA.id)
+        #expect(engine.sessions[0].outcome == .interrupted)
+        #expect(engine.sessions[0].actualSeconds == TimeInterval(10 * 60))
+        #expect(engine.phase == .focusing)
+        #expect(engine.selectedTaskID == taskB.id)
+        #expect(engine.activeSession?.taskID == taskB.id)
+        #expect(engine.elapsedFocusSeconds() == 0)
+    }
+
+    @Test("effortPips reflects DurationEstimator historical baseline P80 when no override is set")
+    func effortPipsUsesHistoricalBaseline() {
+        let clock = ManualFocusClock(initialDate: referenceDate)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+
+        for idx in 1...3 {
+            guard let hist = engine.addTask(title: "Historical \(idx)") else {
+                Issue.record("Expected historical task")
+                return
+            }
+            engine.launchFocus(on: hist.id)
+            clock.advance(by: TimeInterval(75 * 60))
+            engine.tick()
+            _ = engine.logAndCompleteTask()
+        }
+
+        guard let freshTask = engine.addTask(title: "Baseline estimated task") else {
+            Issue.record("Expected fresh task")
+            return
+        }
+        // Historical P80 = 75m -> 3 Pomodoros -> 3 remaining pips
+        #expect(engine.estimate(for: freshTask).source == .historicalBaseline)
+        #expect(engine.effortPips(for: freshTask).map(\.kind) == [.remaining, .remaining, .remaining])
     }
 }
