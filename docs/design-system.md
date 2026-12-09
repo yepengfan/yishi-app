@@ -13,7 +13,8 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Circular action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
 | Primary navigation (macOS) | Native `.toolbar` (`Picker` with `.segmented`) + `MenuBarExtra` | `YishiRootView`, `YishiMenuBarViews` |
-| Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `TasksListView` |
+| 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView` |
+| Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView` |
 | Iconography | Apple SF Symbols only | All `YishiUI` views |
 
 Hard constraints:
@@ -25,9 +26,11 @@ Hard constraints:
 
 The Focus screen is a quiet execution surface, not a dashboard.
 
-- **Single user-text budget on the Focus screen**: keep ONLY the active task title as user text on the primary Focus view, alongside tabular timer numerals, minimal ribbon hour ticks, and the unobtrusive preset pill (`15m` / `25m` / `45m`) while in `.ready`.
+- **Single user-text budget on the Focus screen**: keep ONLY the active task title (preceded by a clean `○` completion check circle, with no redundant `⌄⌃` task-picker menu) as user text on the primary Focus view, alongside tabular timer numerals, minimal ribbon hour ticks, and the unobtrusive preset pill (`15m` / `25m` / `45m`) while in `.ready`.
 - **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through ring geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`.
-- **No text-heavy action buttons**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `checkmark`, `cup.and.saucer`, `forward.end`). Descriptive text lives inside native secondary disclosures (`Menu`, `.popover`, `MenuBarExtra`, `.sheet`).
+- **No text-heavy action buttons & seamless Focus-to-Planning return loop**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `stop.fill`, `checkmark`, `cup.and.saucer`, `forward.end`).
+  - Tapping the check circle (`○`) left of the task title completes the current task directly (finishing any active session first), advances `Next #1`, and switches back to the Planning tab.
+  - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
 - **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` (or `H:MM:SS` at >= 1 hour).
 
 ## 3. Flow Overrun Visual Contract
@@ -56,7 +59,23 @@ When a planned Pomodoro completes, focus continues uninterrupted into flow overr
   - AI estimates render as calm secondary tabular figures and plain, short prose rationale.
   - User overrides always win (`active_estimate = user_override_minutes ?? p80 ?? p50 ?? default`) and remain clearly reversible.
 
-## 5. Palette D Semantic Tokens (`YishiPalette`)
+## 5. Label-Free 2D Quadrant Slack Radar & Anti-Slip List
+
+The Planning ("规划") screen replaces cluttered quadrant boxes and manual urgency switches with a calm, label-free 2D radar paired with an independently scrollable prioritized task list:
+
+- **100% label-free dots at rest**: every active task renders as a clean circle on both iOS and macOS with zero resting text labels. `Next #1` uses Matte Terracotta (`YishiPalette.quadrantQ1Accent`) with a subtle halo regardless of quadrant; other dots match their quadrant's Palette A semantic accent (Q1 Terracotta, Q2 Muted Sage Green, Q3 Warm Sand Amber, Q4 Neutral Mist Gray).
+- **Palette A 4-quadrant semantic tiles**: all four quadrants render as crisp `cornerRadius: 11` rounded tiles separated by a 3pt breathing gap around the horizontal midline and 37% vertical dashed guard line, with restrained corner micro-labels (`Q1`, `Q2`, `Q3`, `Q4` at ~68% opacity).
+- **Classic Covey + timeline orientation (`slackRightward`)**: X represents remaining slack growing rightward (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right), with the dashed anti-slip guard line at 37% width so tasks visibly drift right-to-left toward the red line as deadlines tighten.
+- **Single-axis user control (Y-axis only)**: users never set urgency manually. Dragging any dot vertically adjusts `importanceScore` (`0.0...1.0`) while showing a locked vertical dashed guide line through the App-computed slack X-coordinate and live tier feedback (`核心重要` / `重要` / `常规`).
+- **Bidirectional radar-list linkage**:
+  - Tapping a dot highlights it, reveals a compact frosted `.regularMaterial` callout (`Title` + `Qx · 约 Xm · DDL`), and smoothly scrolls the prioritized list to that exact row (`ScrollViewReader`).
+  - Tapping empty radar space (or the subtle `回到 Next` pill) clears selection and scrolls smoothly back to `Next #1`.
+  - Tapping any task row highlights its dot and reveals its callout on the radar; tapping Play binds and launches Focus immediately.
+- **Zero extra filter chrome**: do not add time-window chips (`25m / 1h / 2h+`) or Q1-Q4 filter pills to the Planning header.
+- **Completed tasks inline bottom disclosure & 3.5s Undo pill**: completed tasks never appear as radar dots and add zero navigation bar icons. Instead, they live inside a default-collapsed `已完成 · N 项` disclosure at the bottom of the prioritized list (shown even when active tasks are empty), with leading Sage Green (`YishiPalette.quadrantQ2Accent`) `checkmark.circle.fill` 1-tap restore buttons and tabular completion/actual-duration readouts. Completing a task in Planning (or returning to Planning after completing from Focus) surfaces a frosted `.regularMaterial` Undo pill (`已完成「...」· 撤销`) with a Matte Terracotta capsule action that expires strictly after 3.5 seconds of wall-clock time.
+- **Minimal Add/Edit Task Sheet**: only Title is required, with optional Importance chips, Deadline chips + native `DatePicker`, optional Manual Duration Override (`userOverrideMinutes`), and a live `自动落位：Qx` preview badge (no manual urgency control).
+
+## 6. Palette D Semantic Tokens (`YishiPalette`)
 
 All custom brand colors are centralized in `apple/Sources/YishiUI/YishiPalette.swift` (with `apple/YishiAppHost/Assets.xcassets/AccentColor.colorset` mirroring `focus`). Direct color literals and raw SwiftUI/UIKit/AppKit palette colors are forbidden outside `YishiPalette.swift` and enforced by CI (`scripts/check-architecture.py`).
 
@@ -69,6 +88,10 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 | `YishiPalette.focus` | `#9E4B39` | `#C96F5B` | **Matte Terracotta** - active focus ring, overrun base ring, active 6h ribbon segment, "Now" `RuleMark`, active effort pip, `.glassProminent` primary button tint, app `.tint` |
 | `YishiPalette.focusTrack` | `#9E4B39` @ 14% | `#C96F5B` @ 18% | **Terracotta Track** - subtle background ring track during `.ready`, `.focusing`, and `.paused` |
 | `YishiPalette.overrun` | `#4B5F75` | `#7D97B3` | **Cool Slate Blue** - clockwise second-lap flow overrun arc overlaid on `focus` |
+| `YishiPalette.quadrantQ1Fill` / `quadrantQ1Accent` | `#9E4B39` @ 13% / `#9E4B39` | `#C96F5B` @ 22% / `#C96F5B` | **Q1 Matte Terracotta (Palette A)** - top-left red-line tile wash, `Next #1` dot & halo, Q1 micro-label, footer & list badge |
+| `YishiPalette.quadrantQ2Fill` / `quadrantQ2Accent` | `#3B7A57` @ 11% / `#3B7A57` | `#5FA882` @ 18% / `#63B088` | **Q2 Muted Sage Green (Palette A)** - top-right calm healthy tile wash, Q2 dots, micro-label, footer & list badge |
+| `YishiPalette.quadrantQ3Fill` / `quadrantQ3Accent` | `#B5843B` @ 11% / `#B5843B` | `#D9AA62` @ 15% / `#D9AA62` | **Q3 Warm Sand Amber (Palette A)** - bottom-left urgent chore tile wash, Q3 dots, micro-label & list badge |
+| `YishiPalette.quadrantQ4Fill` / `quadrantQ4Accent` | `#8E8E93` @ 8% / `#9A9AA0` | `#787880` @ 12% / `#63636A` | **Q4 Neutral Mist Gray (Palette A)** - bottom-right quiet background tile wash, Q4 dots, micro-label & list badge |
 
 ### Neutral & Break Semantics
 
@@ -83,7 +106,7 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 - **Hero timer digits**: light weight SF Pro (`56pt` for `MM:SS`, `44pt` for `H:MM:SS`) with `.contentTransition(.numericText())`.
 - **Mandatory `.monospacedDigit()`**: every timer display, duration readout, minute counter, preset pill, and chart axis tick MUST apply `.monospacedDigit()` so live ticks never cause horizontal layout jitter.
 
-## 6. PR Design Review Checklist
+## 7. PR Design Review Checklist
 
 Both human reviewers and automated Claude Review verify every UI change against this checklist:
 

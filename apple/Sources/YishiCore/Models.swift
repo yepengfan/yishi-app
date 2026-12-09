@@ -25,13 +25,32 @@ public enum FocusPreset: Int, Codable, Sendable, Hashable, CaseIterable, Identif
     }
 }
 
+/// Canonical importance presets mapped to continuous vertical radar scores (`0.0...1.0`).
+public enum TaskImportancePreset: String, Codable, Sendable, Hashable, CaseIterable {
+    case core
+    case important
+    case normal
+
+    public var score: Double {
+        switch self {
+        case .core: 0.85
+        case .important: 0.72
+        case .normal: 0.24
+        }
+    }
+}
+
 /// A concrete unit of work that focus sessions bind to.
 public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
     public static let standardPomodoroMinutes: Int = 25
+    public static let importanceThreshold: Double = 0.5
 
     public let id: UUID
     public var title: String
     public var estimatedPomodoros: Int?
+    public var importanceScore: Double
+    public var deadline: Date?
+    public var userOverrideMinutes: Int?
     public var isCompleted: Bool
     public let createdAt: Date
     public var completedAt: Date?
@@ -40,6 +59,9 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         id: UUID = UUID(),
         title: String,
         estimatedPomodoros: Int? = nil,
+        importanceScore: Double = TaskImportancePreset.important.score,
+        deadline: Date? = nil,
+        userOverrideMinutes: Int? = nil,
         isCompleted: Bool = false,
         createdAt: Date = Date(),
         completedAt: Date? = nil
@@ -47,13 +69,68 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.id = id
         self.title = title
         self.estimatedPomodoros = estimatedPomodoros.flatMap { $0 > 0 ? $0 : nil }
-        self.isCompleted = isCompleted
+        self.importanceScore = Self.clampedImportance(importanceScore)
+        self.deadline = deadline
+        self.userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
+        self.isCompleted = isCompleted || completedAt != nil
         self.createdAt = createdAt
         self.completedAt = completedAt
     }
 
+    public var isImportant: Bool {
+        importanceScore >= Self.importanceThreshold
+    }
+
+    public var importanceTier: TaskImportancePreset {
+        if importanceScore >= 0.75 {
+            return .core
+        }
+        if importanceScore >= Self.importanceThreshold {
+            return .important
+        }
+        return .normal
+    }
+
     public var estimatedMinutes: Int? {
-        estimatedPomodoros.map { $0 * Self.standardPomodoroMinutes }
+        if let userOverrideMinutes {
+            return userOverrideMinutes
+        }
+        return estimatedPomodoros.map { $0 * Self.standardPomodoroMinutes }
+    }
+
+    public static func clampedImportance(_ score: Double) -> Double {
+        guard score.isFinite else { return TaskImportancePreset.important.score }
+        return min(1.0, max(0.0, score))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case estimatedPomodoros
+        case importanceScore
+        case deadline
+        case userOverrideMinutes
+        case isCompleted
+        case createdAt
+        case completedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        let decodedPomodoros = try container.decodeIfPresent(Int.self, forKey: .estimatedPomodoros)
+        self.estimatedPomodoros = decodedPomodoros.flatMap { $0 > 0 ? $0 : nil }
+        let rawImportance = try container.decodeIfPresent(Double.self, forKey: .importanceScore)
+            ?? TaskImportancePreset.important.score
+        self.importanceScore = Self.clampedImportance(rawImportance)
+        self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
+        let decodedOverride = try container.decodeIfPresent(Int.self, forKey: .userOverrideMinutes)
+        self.userOverrideMinutes = decodedOverride.flatMap { $0 > 0 ? $0 : nil }
+        self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
+        let decodedCompleted = try container.decodeIfPresent(Bool.self, forKey: .isCompleted) ?? false
+        self.isCompleted = decodedCompleted || self.completedAt != nil
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 }
 

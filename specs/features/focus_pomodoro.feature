@@ -1,0 +1,55 @@
+Feature: Task-bound Pomodoro focus and flow overrun ground truth
+
+  Scenario: Flow overrun continues uninterrupted without a plus sign prefix
+    Given an empty planning workspace at reference time
+    When I add an important task "Deep architecture review" with no deadline
+    And I launch focus on "Deep architecture review"
+    And 30 minutes of focus elapse
+    Then the Pomodoro phase should be overrun
+    And the displayed timer text should be "05:00"
+    And the displayed timer text should not contain "+"
+
+  Scenario: Completing a focus session logs ground-truth actual minutes onto the bound task
+    Given an empty planning workspace at reference time
+    When I add an important task "Implement slack math" with no deadline
+    And I launch focus on "Implement slack math"
+    And 28 minutes of focus elapse
+    And I log and start a break
+    Then the Pomodoro phase should be breakTime
+    And task "Implement slack math" should have 28 recorded actual minutes
+
+  Scenario: Stopping a focus session records duration without completing task and highlights it for Planning
+    Given an empty planning workspace at reference time
+    When I add an important task "Refactor radar tints" due in 16 hours with manual duration 100 minutes
+    And I launch focus on "Refactor radar tints"
+    And 15 minutes of focus elapse
+    And I stop the active focus session
+    Then the Pomodoro phase should be ready
+    And task "Refactor radar tints" should have 15 recorded actual minutes
+    And task "Refactor radar tints" should remain in the active ranked plan
+    And the inspected planning task should be "Refactor radar tints"
+
+  Scenario: Completing the focused task from Focus finishes the session and advances Next #1
+    Given an empty planning workspace at reference time
+    When I add an important task "Tight Q1 task" due in 12 hours with manual duration 120 minutes
+    And I add an important task "Calm Q2 follow-up" due in 72 hours with manual duration 50 minutes
+    And I launch focus on "Tight Q1 task"
+    And 20 minutes of focus elapse
+    And I complete the focused task directly from Focus
+    Then the Pomodoro phase should be ready
+    And task "Tight Q1 task" should have 20 recorded actual minutes
+    And task "Tight Q1 task" should not appear in the active ranked plan
+    And task "Calm Q2 follow-up" should be ranked Next #1
+    And the active focus task should be "Calm Q2 follow-up"
+    And no planning task should be inspected
+
+  Scenario: Launching focus on a different task mid-session logs the interrupted session and switches cleanly
+    Given an empty planning workspace at reference time
+    When I add an important task "Task Alpha" due in 16 hours with manual duration 100 minutes
+    And I add an important task "Task Beta" due in 48 hours with manual duration 50 minutes
+    And I launch focus on "Task Alpha"
+    And 10 minutes of focus elapse
+    And I launch focus on "Task Beta"
+    Then the Pomodoro phase should be focusing
+    And the active focus session should be bound to "Task Beta"
+    And task "Task Alpha" should have 10 recorded actual minutes

@@ -1,22 +1,28 @@
 import SwiftUI
 import YishiCore
 
-/// Main Pomodoro focus screen combining the 6h ribbon, Apple Clock ring, task pips, and Liquid Glass controls.
+/// Main Pomodoro focus screen combining the 6h ribbon, Apple Clock ring, task check circle, pips, and Liquid Glass controls.
 public struct FocusScreenView: View {
+    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+
     @Bindable private var engine: PomodoroEngine
     private let overrideNow: Date?
+    private let onReturnToPlanning: (() -> Void)?
 
-    @State private var showingNewTaskSheet: Bool = false
     @State private var showingEffortPopover: Bool = false
-    @State private var showingCheckInPopover: Bool = false
 
-    public init(engine: PomodoroEngine, overrideNow: Date? = nil) {
+    public init(
+        engine: PomodoroEngine,
+        overrideNow: Date? = nil,
+        onReturnToPlanning: (() -> Void)? = nil
+    ) {
         self.engine = engine
         self.overrideNow = overrideNow
+        self.onReturnToPlanning = onReturnToPlanning
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
             let now = overrideNow ?? context.date
             focusContent(at: now)
                 .onChange(of: context.date) { _, newDate in
@@ -24,18 +30,17 @@ public struct FocusScreenView: View {
                     engine.tick(at: newDate)
                 }
         }
-        .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet { title, estimate in
-                engine.addTask(title: title, estimatedPomodoros: estimate, select: true)
-            }
-        }
     }
 
     @ViewBuilder
     private func focusContent(at now: Date) -> some View {
         let phase = engine.effectivePhase(at: now)
         let segments = engine.ribbonSegments(at: now)
-        let selectedTask = engine.selectedTask
+        let selectedTask: TaskItem? = if let activeID = engine.activeSession?.taskID {
+            engine.tasks.first(where: { $0.id == activeID })
+        } else {
+            engine.selectedTask.flatMap { $0.isCompleted ? nil : $0 }
+        }
 
         VStack(spacing: 0) {
             FocusRibbon6hView(segments: segments, now: now)
@@ -58,7 +63,7 @@ public struct FocusScreenView: View {
             Spacer(minLength: 22)
 
             VStack(spacing: 10) {
-                taskPickerMenu(selectedTask: selectedTask)
+                taskTitleRow(selectedTask: selectedTask)
 
                 if let selectedTask {
                     effortPipsButton(for: selectedTask, at: now)
@@ -68,53 +73,59 @@ public struct FocusScreenView: View {
 
             Spacer(minLength: 26)
 
-            actionControls(phase: phase)
+            actionControls(phase: phase, canStartFocus: selectedTask != nil)
                 .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func taskPickerMenu(selectedTask: TaskItem?) -> some View {
-        Menu {
-            let openTasks = engine.incompleteTasks
-            if !openTasks.isEmpty {
-                ForEach(openTasks) { task in
+    @ViewBuilder
+    private func taskTitleRow(selectedTask: TaskItem?) -> some View {
+        if let selectedTask {
+            HStack(spacing: 10) {
+                if selectedTask.isCompleted {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .accessibilityLabel("已完成 \(selectedTask.title)")
+                } else {
                     Button {
-                        engine.selectTask(task.id)
+                        _ = engine.completeFocusedTask()
+                        onReturnToPlanning?()
                     } label: {
-                        if task.id == selectedTask?.id {
-                            Label(task.title, systemImage: "checkmark")
-                        } else {
-                            Text(task.title)
-                        }
+                        Image(systemName: "circle")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("完成任务 \(selectedTask.title)")
                 }
-            }
 
-            Divider()
-
-            Button {
-                showingNewTaskSheet = true
-            } label: {
-                Label("New Task", systemImage: "plus")
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(selectedTask?.title ?? "Select Task")
+                Text(selectedTask.title)
                     .font(.title3.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .contain)
+        } else {
+            Button {
+                onReturnToPlanning?()
+            } label: {
+                Text("去规划页添加任务")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(YishiPalette.subtleFill, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("去规划页添加任务")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Active task")
-        .accessibilityValue(selectedTask?.title ?? "None")
     }
 
     private func effortPipsButton(for task: TaskItem, at now: Date) -> some View {
@@ -154,78 +165,82 @@ public struct FocusScreenView: View {
     }
 
     @ViewBuilder
-    private func actionControls(phase: PomodoroPhase) -> some View {
+    private func actionControls(phase: PomodoroPhase, canStartFocus: Bool) -> some View {
         GlassEffectContainer(spacing: 20) {
             HStack(spacing: 20) {
                 switch phase {
                 case .ready:
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "Start focus",
+                        label: "开始专注",
                         action: { engine.startFocus() }
                     )
+                    .disabled(!canStartFocus)
+                    .opacity(canStartFocus ? 1.0 : 0.4)
 
                 case .focusing:
-                    secondaryCircleButton(
+                    prominentCircleButton(
                         systemImage: "pause.fill",
-                        label: "Pause focus",
+                        label: "暂停专注",
                         action: { engine.pauseFocus() }
                     )
-                    prominentCircleButton(
-                        systemImage: "checkmark",
-                        label: "Finish session",
-                        action: { showingCheckInPopover = true }
-                    )
-                    .popover(isPresented: $showingCheckInPopover, arrowEdge: .top) {
-                        sessionCheckInPopover
-                    }
+                    stopFocusButton
 
                 case .paused:
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "Resume focus",
+                        label: "继续专注",
                         action: { engine.resumeFocus() }
                     )
-                    secondaryCircleButton(
-                        systemImage: "checkmark",
-                        label: "Finish session",
-                        action: { showingCheckInPopover = true }
-                    )
-                    .popover(isPresented: $showingCheckInPopover, arrowEdge: .top) {
-                        sessionCheckInPopover
-                    }
+                    stopFocusButton
 
                 case .overrun:
                     secondaryCircleButton(
                         systemImage: "cup.and.saucer",
-                        label: "Log session and start 5 minute break",
+                        label: "记录并开始 5 分钟休息",
                         action: { engine.logAndStartBreak() }
                     )
                     prominentCircleButton(
                         systemImage: "checkmark",
-                        label: "Log session and complete task",
-                        action: { engine.logAndCompleteTask() }
+                        label: "记录并完成任务",
+                        action: {
+                            _ = engine.logAndCompleteTask()
+                            onReturnToPlanning?()
+                        }
                     )
                     secondaryCircleButton(
                         systemImage: "play.fill",
-                        label: "Log session and continue focus",
+                        label: "记录并继续下一段专注",
                         action: { engine.logAndContinueFocus() }
                     )
 
                 case .breakTime:
                     secondaryCircleButton(
                         systemImage: "forward.end",
-                        label: "Skip break",
+                        label: "跳过休息",
                         action: { engine.skipBreak() }
                     )
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "Start next focus",
+                        label: "开始下一段专注",
                         action: { engine.startFocus() }
                     )
+                    .disabled(!canStartFocus)
+                    .opacity(canStartFocus ? 1.0 : 0.4)
                 }
             }
         }
+    }
+
+    private var stopFocusButton: some View {
+        secondaryCircleButton(
+            systemImage: "stop.fill",
+            label: "结束本段番茄",
+            action: {
+                _ = engine.stopFocusSession()
+                onReturnToPlanning?()
+            }
+        )
     }
 
     private func prominentCircleButton(
@@ -259,45 +274,6 @@ public struct FocusScreenView: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .accessibilityLabel(label)
-    }
-
-    private var sessionCheckInPopover: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                showingCheckInPopover = false
-                engine.finishSession(outcome: .completed)
-            } label: {
-                Label("Complete Session", systemImage: "checkmark.circle")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, 6)
-
-            Button {
-                showingCheckInPopover = false
-                engine.logAndCompleteTask()
-            } label: {
-                Label("Complete & Finish Task", systemImage: "checkmark.circle.fill")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, 6)
-
-            Divider()
-
-            Button {
-                showingCheckInPopover = false
-                engine.finishSession(outcome: .interrupted)
-            } label: {
-                Label("Log as Interrupted", systemImage: "circle.dashed")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, 6)
-        }
-        .padding(14)
-        .frame(minWidth: 210)
     }
 
     private func pipSymbol(for kind: EffortPip.Kind) -> String {

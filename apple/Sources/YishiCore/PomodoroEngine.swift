@@ -1,16 +1,55 @@
 import Foundation
 import Observation
 
+/// Transient notice emitted when a task is completed so the Planning UI can present a 3.5s Undo pill.
+public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
+    public static let defaultDisplayDuration: TimeInterval = 3.5
+
+    public let id: UUID
+    public let taskID: UUID
+    public let taskTitle: String
+    public let completedAt: Date
+
+    public init(
+        id: UUID = UUID(),
+        taskID: UUID,
+        taskTitle: String,
+        completedAt: Date
+    ) {
+        self.id = id
+        self.taskID = taskID
+        self.taskTitle = taskTitle
+        self.completedAt = completedAt
+    }
+
+    public func remainingDisplaySeconds(
+        at now: Date,
+        duration: TimeInterval = Self.defaultDisplayDuration
+    ) -> TimeInterval {
+        let elapsed = max(0, now.timeIntervalSince(completedAt))
+        return max(0, duration - elapsed)
+    }
+
+    public func isExpired(
+        at now: Date,
+        duration: TimeInterval = Self.defaultDisplayDuration
+    ) -> Bool {
+        remainingDisplaySeconds(at: now, duration: duration) <= 0
+    }
+}
+
 /// Observable state machine driving focus sessions, flow overrun, breaks, and task effort.
 @MainActor
 @Observable
 public final class PomodoroEngine {
-    public private(set) var tasks: [TaskItem]
-    public private(set) var sessions: [FocusSession]
-    public private(set) var selectedTaskID: UUID?
+    public internal(set) var tasks: [TaskItem]
+    public internal(set) var sessions: [FocusSession]
+    public internal(set) var selectedTaskID: UUID?
+    public internal(set) var inspectedTaskID: UUID?
+    public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     public private(set) var selectedPreset: FocusPreset
     public private(set) var phase: PomodoroPhase
-    public private(set) var activeSession: ActiveSessionContext?
+    public internal(set) var activeSession: ActiveSessionContext?
     public private(set) var breakContext: BreakContext?
     public private(set) var lastPersistenceError: String?
 
@@ -21,7 +60,6 @@ public final class PomodoroEngine {
     public init(
         clock: any FocusClock = SystemFocusClock(),
         store: any FocusStoreProtocol = LocalFocusStore(),
-        seedIfEmpty: Bool = true,
         breakDurationSeconds: TimeInterval = BreakContext.defaultDurationSeconds
     ) {
         self.clock = clock
@@ -40,30 +78,19 @@ public final class PomodoroEngine {
             self.lastPersistenceError = error.localizedDescription
         }
 
-        let snapshot: FocusStoreSnapshot
-        if let loadedSnapshot {
-            snapshot = loadedSnapshot
-        } else if seedIfEmpty {
-            let seeded = FocusSeedData.makeInitialSnapshot(now: clock.now())
-            snapshot = seeded
-            do {
-                try store.save(seeded)
-            } catch {
-                self.lastPersistenceError = error.localizedDescription
-            }
-        } else {
-            snapshot = FocusStoreSnapshot()
-        }
+        let snapshot = loadedSnapshot ?? FocusStoreSnapshot()
 
         self.tasks = snapshot.tasks
         self.sessions = snapshot.sessions
+        self.inspectedTaskID = nil
+        self.pendingUndoCompletion = nil
         self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
-           snapshot.tasks.contains(where: { $0.id == storedSelectedID }) {
+           snapshot.tasks.contains(where: { $0.id == storedSelectedID && !$0.isCompleted }) {
             self.selectedTaskID = storedSelectedID
         } else {
-            self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id ?? snapshot.tasks.first?.id
+            self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id
         }
     }
 
@@ -256,7 +283,11 @@ public final class PomodoroEngine {
             nextID += 1
         }
 
-        let estimated = task.estimatedPomodoros ?? 0
+        let activeMinutes = estimate(for: task).activeEstimateMinutes
+        let estimated = max(
+            1,
+            Int((Double(activeMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded())
+        )
         let accounted = completed + (isFocusingTask ? 1 : 0)
         let remaining = max(0, estimated - accounted)
         for _ in 0..<remaining {
@@ -290,64 +321,22 @@ public final class PomodoroEngine {
         persist()
     }
 
-    @discardableResult
-    public func addTask(title: String, estimatedPomodoros: Int? = nil, select: Bool = true) -> TaskItem? {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        let task = TaskItem(
-            title: trimmed,
-            estimatedPomodoros: estimatedPomodoros,
-            isCompleted: false,
-            createdAt: clock.now()
-        )
-        tasks.insert(task, at: 0)
-        if select || selectedTaskID == nil {
-            selectTask(task.id)
-        } else {
-            persist()
-        }
-        return task
-    }
-
-    public func toggleTaskCompletion(_ taskID: UUID) {
-        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        tasks[index].isCompleted.toggle()
-        tasks[index].completedAt = tasks[index].isCompleted ? clock.now() : nil
-
-        if tasks[index].isCompleted && selectedTaskID == taskID && activeSession == nil {
-            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id ?? taskID
-        }
-        persist()
-    }
-
-    public func deleteTask(_ taskID: UUID) {
-        guard activeSession?.taskID != taskID else { return }
-        tasks.removeAll { $0.id == taskID }
-        if selectedTaskID == taskID {
-            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id ?? tasks.first?.id
-        }
-        persist()
-    }
-
     public func startFocus() {
         let now = clock.now()
         tick(at: now)
         guard phase == .ready || phase == .breakTime else { return }
 
         let targetTask: TaskItem
-        if let selected = selectedTask {
+        if let selected = selectedTask, !selected.isCompleted {
             targetTask = selected
+        } else if let nextPlanned = nextTaskEvaluation(at: now)?.task {
+            selectedTaskID = nextPlanned.id
+            targetTask = nextPlanned
         } else if let firstOpen = tasks.first(where: { !$0.isCompleted }) {
             selectedTaskID = firstOpen.id
             targetTask = firstOpen
-        } else if let firstAny = tasks.first {
-            selectedTaskID = firstAny.id
-            targetTask = firstAny
         } else {
-            let fallback = TaskItem(title: "Focus Session", estimatedPomodoros: 1, createdAt: now)
-            tasks.append(fallback)
-            selectedTaskID = fallback.id
-            targetTask = fallback
+            return
         }
 
         breakContext = nil
@@ -411,9 +400,19 @@ public final class PomodoroEngine {
         if markTaskCompleted, let idx = tasks.firstIndex(where: { $0.id == active.taskID }) {
             tasks[idx].isCompleted = true
             tasks[idx].completedAt = now
-            if let nextOpen = tasks.first(where: { !$0.isCompleted }) {
-                selectedTaskID = nextOpen.id
+            pendingUndoCompletion = CompletedTaskUndoNotice(
+                taskID: tasks[idx].id,
+                taskTitle: tasks[idx].title,
+                completedAt: now
+            )
+            if inspectedTaskID == active.taskID {
+                inspectedTaskID = nil
             }
+        }
+
+        if markTaskCompleted || selectedTask?.isCompleted == true {
+            selectedTaskID = nextTaskEvaluation(at: now)?.task.id
+                ?? tasks.first(where: { !$0.isCompleted })?.id
         }
 
         if startNextFocus {
@@ -458,7 +457,7 @@ public final class PomodoroEngine {
 
     // MARK: - Persistence
 
-    private func persist() {
+    func persist() {
         let snapshot = FocusStoreSnapshot(
             tasks: tasks,
             sessions: sessions,

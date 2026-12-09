@@ -36,14 +36,17 @@ All UI work must follow [docs/design-system.md](docs/design-system.md):
 - Apply `.monospacedDigit()` to all timers, durations, minute readouts, and time ticks.
 - Keep AI quiet and overridable: no purple AI gradients, no `sparkles` icons, and user overrides always take precedence.
 
-## Testing & Verification
+## Testing & Verification (Strict TDD + BDD)
 
+- **Strict TDD (`Red -> Green -> Refactor`)**: For every new domain behavior, state transition, or bug fix, write failing unit/BDD tests first and confirm they fail for the expected reason (Red), implement the minimal clean solution to pass (Green), then refactor while keeping all checks green.
+- **BDD Specification-by-Example**: User-facing feature behaviors are specified in Gherkin `.feature` files under `specs/features/*.feature` and executed by the SwiftPM `YishiBDDTests` target (`apple/Tests/YishiBDDTests/`) during `swift test` and GitHub Actions CI. Every scenario step must remain bound with zero drift.
 - Write deterministic unit tests in `apple/Tests/` (using `ManualFocusClock` and `InMemoryFocusStore`) for every new domain rule or state transition.
 - Add a focused regression test for every bug fix.
 - Run the local quality gates before opening or updating a PR:
 
 ```sh
 python3 scripts/check-architecture.py
+python3 -m unittest discover -s scripts -p 'test_*.py'
 swiftlint lint --strict
 swift test --package-path apple -Xswiftc -warnings-as-errors
 xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build

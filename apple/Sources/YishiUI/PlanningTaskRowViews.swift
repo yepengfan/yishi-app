@@ -1,0 +1,350 @@
+import SwiftUI
+import YishiCore
+
+/// Hero card representing the `Next #1` task in the anti-slip ranked list.
+struct PlanningNextHeroRow: View {
+    let evaluation: PlannedTaskEvaluation
+    let pips: [EffortPip]
+    let isSelected: Bool
+    let now: Date
+    let onTap: () -> Void
+    let onComplete: () -> Void
+    let onLaunchFocus: () -> Void
+
+    var body: some View {
+        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
+        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
+
+        HStack(spacing: 10) {
+            Button(action: onComplete) {
+                Image(systemName: "circle")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("标记完成 \(evaluation.task.title)")
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(PlanningFormatting.nextKicker(for: evaluation))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(YishiPalette.focus)
+
+                Text(evaluation.task.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+
+                HStack(spacing: 8) {
+                    EffortPipsStrip(pips: pips)
+                    Text("\(ddlText) · \(durText)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(action: onLaunchFocus) {
+                Image(systemName: "play.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 18, height: 18)
+                    .padding(4)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .tint(YishiPalette.focus)
+            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(isSelected ? YishiPalette.focus : YishiPalette.focusTrack, lineWidth: 1.5)
+        )
+        .shadow(
+            color: isSelected ? YishiPalette.focusTrack : Color.clear,
+            radius: isSelected ? 4 : 0
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onTapGesture(perform: onTap)
+    }
+}
+
+/// Restrained standard row for ranked tasks below `Next #1`.
+struct PlanningStandardTaskRow: View {
+    let evaluation: PlannedTaskEvaluation
+    let isSelected: Bool
+    let now: Date
+    let onTap: () -> Void
+    let onComplete: () -> Void
+    let onLaunchFocus: () -> Void
+
+    var body: some View {
+        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
+        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
+        let borderColor: Color = isSelected
+            ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
+            : YishiPalette.hairline
+
+        HStack(spacing: 10) {
+            Button(action: onComplete) {
+                Image(systemName: "circle")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("标记完成 \(evaluation.task.title)")
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(evaluation.task.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                HStack(spacing: 5) {
+                    Text(evaluation.quadrant.rawValue)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(quadrantColor(evaluation.quadrant))
+                    Text("·")
+                        .foregroundStyle(.tertiary)
+                    Text(ddlText)
+                        .foregroundStyle(.secondary)
+                    Text("·")
+                        .foregroundStyle(.tertiary)
+                    Text(durText)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.caption2.monospacedDigit())
+                .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            compactPlayButton
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(borderColor, lineWidth: isSelected ? 1.5 : 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .onTapGesture(perform: onTap)
+    }
+
+    @ViewBuilder
+    private var compactPlayButton: some View {
+        if isSelected {
+            Button(action: onLaunchFocus) {
+                Image(systemName: "play.fill")
+                    .font(.caption.weight(.semibold))
+                    .frame(width: 16, height: 16)
+                    .padding(4)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .tint(YishiPalette.focus)
+            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+        } else {
+            Button(action: onLaunchFocus) {
+                Image(systemName: "play.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 30, height: 30)
+                    .background(YishiPalette.subtleFill, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+        }
+    }
+
+    private func quadrantColor(_ quadrant: EisenhowerQuadrant) -> Color {
+        YishiPalette.quadrantAccent(for: quadrant)
+    }
+}
+
+private struct EffortPipsStrip: View {
+    let pips: [EffortPip]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(pips.prefix(8)) { pip in
+                Image(systemName: pip.kind == .remaining ? "circle.dashed" : "circle.fill")
+                    .font(.system(size: 7, weight: .semibold))
+                    .foregroundStyle(pipColor(for: pip.kind))
+            }
+            if pips.count > 8 {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 7, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func pipColor(for kind: EffortPip.Kind) -> Color {
+        switch kind {
+        case .completed: .primary
+        case .active: YishiPalette.focus
+        case .remaining: .secondary.opacity(0.6)
+        }
+    }
+}
+
+/// Restrained completed row inside the bottom collapsed disclosure with 1-tap restore.
+struct PlanningCompletedTaskRow: View {
+    let task: TaskItem
+    let actualMinutes: Double
+    let now: Date
+    let onRestore: () -> Void
+
+    var body: some View {
+        let completedText = PlanningFormatting.completedAtLabel(for: task.completedAt, relativeTo: now)
+        let actualText = PlanningFormatting.actualDurationLabel(minutes: actualMinutes)
+
+        HStack(spacing: 10) {
+            Button(action: onRestore) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(YishiPalette.quadrantQ2Accent)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("恢复任务 \(task.title)")
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(task.title)
+                    .font(.subheadline)
+                    .strikethrough(true, color: .secondary)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Text("\(completedText) · \(actualText)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(YishiPalette.cardSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .opacity(0.84)
+    }
+}
+
+/// Lightweight 3.5-second frosted undo toast shown after completing a task.
+struct PlanningUndoToastPill: View {
+    let notice: CompletedTaskUndoNotice
+    let onUndo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("已完成「\(notice.taskTitle)」")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("撤销", action: onUndo)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .tint(YishiPalette.focus)
+                .accessibilityLabel("撤销完成 \(notice.taskTitle)")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.regularMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(YishiPalette.hairline, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
+    }
+}
+
+/// Default-collapsed bottom disclosure showing completed tasks with 1-tap restore.
+struct PlanningCompletedDisclosureSection: View {
+    let completedTasks: [TaskItem]
+    let isExpanded: Bool
+    let now: Date
+    let actualMinutes: (UUID) -> Double
+    let canDelete: (UUID) -> Bool
+    let onToggleExpanded: () -> Void
+    let onRestore: (UUID) -> Void
+    let onDelete: (UUID) -> Void
+
+    var body: some View {
+        Button(action: onToggleExpanded) {
+            HStack(spacing: 6) {
+                Text("已完成 · \(completedTasks.count) 项")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("已完成任务，共 \(completedTasks.count) 项")
+        .accessibilityValue(isExpanded ? "已展开" : "已折叠")
+
+        if isExpanded {
+            ForEach(completedTasks) { task in
+                PlanningCompletedTaskRow(
+                    task: task,
+                    actualMinutes: actualMinutes(task.id),
+                    now: now,
+                    onRestore: { onRestore(task.id) }
+                )
+                .contextMenu {
+                    Button {
+                        onRestore(task.id)
+                    } label: {
+                        Label("恢复为未完成", systemImage: "arrow.uturn.backward.circle")
+                    }
+
+                    if canDelete(task.id) {
+                        Divider()
+                        Button(role: .destructive) {
+                            onDelete(task.id)
+                        } label: {
+                            Label("删除", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+
+            Color.clear
+                .frame(height: 1)
+                .id("completed-section-bottom")
+        }
+    }
+}
