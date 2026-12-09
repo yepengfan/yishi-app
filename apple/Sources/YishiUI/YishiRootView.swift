@@ -29,10 +29,22 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 /// Multiplatform root view adopting native iOS 26+ Liquid Glass TabView and macOS unified toolbar.
 public struct YishiRootView: View {
     @Bindable private var engine: PomodoroEngine
+    private let calendarController: CalendarTimelineController?
+    private let initialDemoExpandedOffsetMinutes: Double?
+    private let initialDemoOpenCalendarSheet: Bool
     @State private var selectedTab: YishiTab
 
-    public init(engine: PomodoroEngine, initialTab: YishiTab = .focus) {
+    public init(
+        engine: PomodoroEngine,
+        calendarController: CalendarTimelineController? = nil,
+        initialTab: YishiTab = .focus,
+        initialDemoExpandedOffsetMinutes: Double? = nil,
+        initialDemoOpenCalendarSheet: Bool = false
+    ) {
         self.engine = engine
+        self.calendarController = calendarController
+        self.initialDemoExpandedOffsetMinutes = initialDemoExpandedOffsetMinutes
+        self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
         _selectedTab = State(initialValue: initialTab)
     }
 
@@ -40,9 +52,15 @@ public struct YishiRootView: View {
         #if os(iOS)
         TabView(selection: $selectedTab) {
             Tab(YishiTab.focus.title, systemImage: YishiTab.focus.systemImage, value: YishiTab.focus) {
-                FocusScreenView(engine: engine) {
-                    selectedTab = .tasks
-                }
+                FocusScreenView(
+                    engine: engine,
+                    calendarController: calendarController,
+                    onReturnToPlanning: {
+                        selectedTab = .tasks
+                    },
+                    initialDemoExpandedOffsetMinutes: initialDemoExpandedOffsetMinutes,
+                    initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
+                )
             }
 
             Tab(YishiTab.tasks.title, systemImage: YishiTab.tasks.systemImage, value: YishiTab.tasks) {
@@ -65,9 +83,15 @@ public struct YishiRootView: View {
         Group {
             switch selectedTab {
             case .focus:
-                FocusScreenView(engine: engine) {
-                    selectedTab = .tasks
-                }
+                FocusScreenView(
+                    engine: engine,
+                    calendarController: calendarController,
+                    onReturnToPlanning: {
+                        selectedTab = .tasks
+                    },
+                    initialDemoExpandedOffsetMinutes: initialDemoExpandedOffsetMinutes,
+                    initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
+                )
             case .tasks:
                 NavigationStack {
                     PlanningScreenView(engine: engine) {

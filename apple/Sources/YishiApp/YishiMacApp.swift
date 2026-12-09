@@ -5,36 +5,81 @@ import YishiUI
 
 @main
 struct YishiMacApp: App {
-    @State private var engine = Self.makeEngine()
+    @State private var launchState = Self.makeLaunchState()
 
-    private static func makeEngine() -> PomodoroEngine {
+    private struct LaunchState {
+        let engine: PomodoroEngine
+        let calendarController: CalendarTimelineController
+        let demoExpandedOffsetMinutes: Double?
+        let demoOpenCalendarSheet: Bool
+    }
+
+    private static func makeLaunchState() -> LaunchState {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--seed-demo") {
-            let demoStore = InMemoryFocusStore(
-                initialSnapshot: FocusSeedData.makeInitialSnapshot(now: Date())
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--seed-demo") {
+            let now = Date()
+            var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
+            if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
+               let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")),
+               FocusPreset(rawValue: minutes) != nil {
+                snapshot.selectedPresetMinutes = minutes
+            }
+            let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
+            let engine = PomodoroEngine(store: demoStore)
+            let calendarController = CalendarTimelineController(
+                providers: [DebugCalendarProvider(anchorNow: now)],
+                isDemoMode: true
             )
-            return PomodoroEngine(store: demoStore)
+            let expandedOffset: Double? = args
+                .first(where: { $0.hasPrefix("--demo-ribbon-expanded-offset-minutes=") })
+                .flatMap {
+                    Double($0.replacingOccurrences(of: "--demo-ribbon-expanded-offset-minutes=", with: ""))
+                }
+            let openSheet = args.contains("--demo-calendar-sheet")
+            return LaunchState(
+                engine: engine,
+                calendarController: calendarController,
+                demoExpandedOffsetMinutes: expandedOffset,
+                demoOpenCalendarSheet: openSheet
+            )
         }
         #endif
-        return PomodoroEngine()
+
+        return LaunchState(
+            engine: PomodoroEngine(),
+            calendarController: CalendarTimelineController(),
+            demoExpandedOffsetMinutes: nil,
+            demoOpenCalendarSheet: false
+        )
     }
 
     var body: some Scene {
         #if os(macOS)
         WindowGroup("Yishi") {
-            YishiRootView(engine: engine)
+            YishiRootView(
+                engine: launchState.engine,
+                calendarController: launchState.calendarController,
+                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+            )
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 840, height: 640)
 
         MenuBarExtra {
-            YishiMenuBarControlsView(engine: engine)
+            YishiMenuBarControlsView(engine: launchState.engine)
         } label: {
-            YishiMenuBarTimerLabel(engine: engine)
+            YishiMenuBarTimerLabel(engine: launchState.engine)
         }
         #else
         WindowGroup("Yishi") {
-            YishiRootView(engine: engine)
+            YishiRootView(
+                engine: launchState.engine,
+                calendarController: launchState.calendarController,
+                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+            )
         }
         #endif
     }

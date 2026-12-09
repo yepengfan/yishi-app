@@ -5,7 +5,7 @@ Zero third-party dependencies (Python stdlib only).
 
 Checks enforced:
 1. YishiCore boundary: files under apple/Sources/YishiCore/ must not import
-   SwiftUI, Charts, UIKit, AppKit, ActivityKit, or WidgetKit.
+   SwiftUI, Charts, UIKit, AppKit, ActivityKit, WidgetKit, or EventKit.
 2. UI & Widget boundary: files under apple/Sources/YishiUI/,
    apple/Sources/YishiLiveActivity/, and apple/YishiWidgetsExtension/ must not
    use FileManager (direct file I/O) and must not hardcode colors outside
@@ -32,6 +32,7 @@ FORBIDDEN_CORE_IMPORTS = (
     "AppKit",
     "ActivityKit",
     "WidgetKit",
+    "EventKit",
 )
 UI_CHECK_DIRS = (
     ("YishiUI", Path("apple/Sources/YishiUI")),

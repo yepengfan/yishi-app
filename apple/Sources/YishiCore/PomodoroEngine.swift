@@ -47,6 +47,7 @@ public final class PomodoroEngine {
     public internal(set) var selectedTaskID: UUID?
     public internal(set) var inspectedTaskID: UUID?
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
+    public internal(set) var hiddenCalendarIDs: Set<String>
     public private(set) var selectedPreset: FocusPreset
     public private(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
@@ -84,6 +85,7 @@ public final class PomodoroEngine {
         self.sessions = snapshot.sessions
         self.inspectedTaskID = nil
         self.pendingUndoCompletion = nil
+        self.hiddenCalendarIDs = snapshot.hiddenCalendarIDs
         self.selectedPreset = FocusPreset(rawValue: snapshot.selectedPresetMinutes) ?? .classic
 
         if let storedSelectedID = snapshot.selectedTaskID,
@@ -462,7 +464,8 @@ public final class PomodoroEngine {
             tasks: tasks,
             sessions: sessions,
             selectedTaskID: selectedTaskID,
-            selectedPresetMinutes: selectedPreset.minutes
+            selectedPresetMinutes: selectedPreset.minutes,
+            hiddenCalendarIDs: hiddenCalendarIDs
         )
         do {
             try store.save(snapshot)

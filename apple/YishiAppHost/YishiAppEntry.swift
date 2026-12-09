@@ -6,43 +6,93 @@ import YishiUI
 
 @main
 struct YishiAppEntry: App {
-    @State private var engine = Self.makeEngine()
+    @State private var launchState = Self.makeLaunchState()
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
     #endif
 
-    private static func makeEngine() -> PomodoroEngine {
+    private struct LaunchState {
+        let engine: PomodoroEngine
+        let calendarController: CalendarTimelineController
+        let demoExpandedOffsetMinutes: Double?
+        let demoOpenCalendarSheet: Bool
+    }
+
+    private static func makeLaunchState() -> LaunchState {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--seed-demo") {
-            let demoStore = InMemoryFocusStore(
-                initialSnapshot: FocusSeedData.makeInitialSnapshot(now: Date())
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--seed-demo") {
+            let now = Date()
+            var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
+            if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
+               let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")),
+               FocusPreset(rawValue: minutes) != nil {
+                snapshot.selectedPresetMinutes = minutes
+            }
+            let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
+            let engine = PomodoroEngine(store: demoStore)
+            let calendarController = CalendarTimelineController(
+                providers: [DebugCalendarProvider(anchorNow: now)],
+                isDemoMode: true
             )
-            return PomodoroEngine(store: demoStore)
+            let expandedOffset: Double? = args
+                .first(where: { $0.hasPrefix("--demo-ribbon-expanded-offset-minutes=") })
+                .flatMap {
+                    Double($0.replacingOccurrences(of: "--demo-ribbon-expanded-offset-minutes=", with: ""))
+                }
+            let openSheet = args.contains("--demo-calendar-sheet")
+            return LaunchState(
+                engine: engine,
+                calendarController: calendarController,
+                demoExpandedOffsetMinutes: expandedOffset,
+                demoOpenCalendarSheet: openSheet
+            )
         }
         #endif
-        return PomodoroEngine()
+
+        return LaunchState(
+            engine: PomodoroEngine(),
+            calendarController: CalendarTimelineController(),
+            demoExpandedOffsetMinutes: nil,
+            demoOpenCalendarSheet: false
+        )
     }
 
     var body: some Scene {
         #if os(macOS)
         WindowGroup("Next - 一事") {
-            YishiRootView(engine: engine)
+            YishiRootView(
+                engine: launchState.engine,
+                calendarController: launchState.calendarController,
+                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+            )
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 840, height: 640)
 
         MenuBarExtra {
-            YishiMenuBarControlsView(engine: engine)
+            YishiMenuBarControlsView(engine: launchState.engine)
         } label: {
-            YishiMenuBarTimerLabel(engine: engine)
+            YishiMenuBarTimerLabel(engine: launchState.engine)
         }
         #else
         WindowGroup("Next - 一事") {
             #if os(iOS) && canImport(ActivityKit)
-            YishiRootView(engine: engine)
-                .syncFocusLiveActivity(engine: engine, coordinator: liveActivityCoordinator)
+            YishiRootView(
+                engine: launchState.engine,
+                calendarController: launchState.calendarController,
+                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+            )
+            .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
             #else
-            YishiRootView(engine: engine)
+            YishiRootView(
+                engine: launchState.engine,
+                calendarController: launchState.calendarController,
+                initialDemoExpandedOffsetMinutes: launchState.demoExpandedOffsetMinutes,
+                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet
+            )
             #endif
         }
         #endif
