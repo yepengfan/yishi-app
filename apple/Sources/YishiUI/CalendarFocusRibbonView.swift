@@ -20,8 +20,9 @@ public struct CalendarFocusRibbonView: View {
     private static let idleBarHeight: CGFloat = 36
     private static let idleTrackHorizontalInset: CGFloat = 8
     private static let idleLabelHeight: CGFloat = 14
-    private static let readoutGap: CGFloat = 8
-    private static let glassContainerSpacing: CGFloat = 10
+    static let idleRowSpacing: CGFloat = 10
+    static let readoutGap: CGFloat = 8
+    static let glassContainerSpacing: CGFloat = 6
 
     @Namespace private var glassNamespace
 
@@ -182,7 +183,7 @@ public struct CalendarFocusRibbonView: View {
     }
 
     private var idleRibbonRow: some View {
-        HStack(alignment: .top, spacing: Self.glassContainerSpacing) {
+        HStack(alignment: .top, spacing: Self.idleRowSpacing) {
             VStack(spacing: 4) {
                 idleTimelineBar
                 idleHourLabels
