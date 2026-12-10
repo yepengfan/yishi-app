@@ -18,6 +18,8 @@
 		A10000040000000000000009 /* YishiCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000004 /* YishiCore */; };
 		A1000004000000000000000A /* YishiUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000005 /* YishiUI */; };
 		A1000004000000000000000B /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000006 /* YishiLiveActivity */; };
+		A1000004000000000000000C /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000009 /* AppIcon.icon */; };
+		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +55,8 @@
 		A10000030000000000000006 /* YishiWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiWidgetsBundle.swift; sourceTree = "<group>"; };
 		A10000030000000000000007 /* FocusLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLiveActivityWidget.swift; sourceTree = "<group>"; };
 		A10000030000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000030000000000000009 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		A1000003000000000000000A /* AppIconDev.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDev.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,6 +96,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000030000000000000002 /* YishiAppEntry.swift */,
+				A10000030000000000000009 /* AppIcon.icon */,
+				A1000003000000000000000A /* AppIconDev.icon */,
 				A10000030000000000000003 /* Assets.xcassets */,
 				A10000030000000000000004 /* Info.plist */,
 			);
@@ -211,6 +217,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000004000000000000000C /* AppIcon.icon in Resources */,
+				A1000004000000000000000D /* AppIconDev.icon in Resources */,
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
