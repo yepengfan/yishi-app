@@ -276,7 +276,7 @@ public struct FocusScreenView: View {
                 ForEach(displayedPips) { pip in
                     Image(systemName: pipSymbol(for: pip.kind))
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(pipColor(for: pip.kind))
+                        .foregroundStyle(Self.pipColor(for: pip.kind))
                 }
                 if overflowCount > 0 {
                     Image(systemName: "ellipsis")
@@ -433,11 +433,9 @@ extension FocusScreenView {
         }
     }
 
-    private func pipColor(for kind: EffortPip.Kind) -> Color {
+    static func pipColor(for kind: EffortPip.Kind) -> Color {
         switch kind {
-        case .completed:
-            return .primary
-        case .active:
+        case .completed, .active:
             return YishiPalette.focus
         case .remaining:
             return .secondary.opacity(0.65)

@@ -72,7 +72,7 @@ When a planned Pomodoro completes, focus continues uninterrupted into flow overr
 ## 4. Effort Pips & Quiet Overridable AI
 
 - **Effort pips**: represent task progress graphically with compact SF Symbol dots instead of verbose estimate strings (`"2 of 4 pomodoros ~100m"`):
-  - Completed Pomodoro: `circle.fill` in `.primary`.
+  - Completed Pomodoro: `circle.fill` in `YishiPalette.focus` in the Focus capsule. Planning rows use `.primary`.
   - Active Pomodoro: `circle.fill` in `YishiPalette.focus`.
   - Remaining estimated Pomodoro: `circle.dashed` in `.secondary` (reduced opacity).
   - Cap visible inline pips (10 on Focus screen, 8 in task rows) with an `ellipsis` symbol when exceeded.
