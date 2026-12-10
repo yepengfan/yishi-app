@@ -5,7 +5,9 @@ import YishiCore
 struct MacSidebarNavigation<PageContent: View>: View {
     private static var tickAnchor: Date { Date(timeIntervalSinceReferenceDate: 0) }
 
-    @AppStorage("macSidebarState") private var sidebar = MacSidebarState.full
+    @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full
+    @SceneStorage("macSidebarWindowState") private var sceneSidebar: String?
+    @State private var sidebarReady = false
     @Binding var destination: MacSidebarDestination
     @State private var showingNewTask = false
 
@@ -22,11 +24,23 @@ struct MacSidebarNavigation<PageContent: View>: View {
         self.page = page
     }
 
+    private var sidebar: MacSidebarState {
+        MacSidebarState.restored(scene: sceneSidebar, deviceDefault: deviceSidebar)
+    }
+
+    private func setSidebar(_ mode: MacSidebarState) {
+        guard mode != sidebar else { return }
+        sceneSidebar = mode.rawValue
+        deviceSidebar = mode
+    }
+
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding {
             sidebar.isVisible ? .all : .detailOnly
         } set: { visibility in
-            sidebar = sidebar.settingVisible(visibility != .detailOnly)
+            guard sidebarReady,
+                  let change = sidebar.visibilityChange(to: visibility != .detailOnly) else { return }
+            setSidebar(change)
         }
     }
 
@@ -62,6 +76,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         }
                     }
                 }
+        }
+        .task {
+            if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            sidebarReady = true
         }
         .sheet(isPresented: $showingNewTask) {
             NewTaskSheet(engine: engine) { id in
@@ -112,10 +132,11 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         }
                     } header: {
                         if rail {
-                            Rectangle()
-                                .fill(.quaternary)
-                                .frame(width: 26, height: 1)
-                                .frame(maxWidth: .infinity)
+                            VStack {
+                                Divider()
+                            }
+                            .frame(width: 26)
+                            .frame(maxWidth: .infinity)
                         } else {
                             Text("队列")
                         }
@@ -127,16 +148,17 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button {
                 withAnimation {
-                    sidebar = sidebar.togglingRail()
+                    setSidebar(sidebar.togglingRail())
                 }
             } label: {
                 Image(systemName: rail ? "chevron.right.2" : "chevron.left.2")
                     .frame(width: 32, height: 28)
             }
             .buttonStyle(.borderless)
+            .tint(.secondary)
             .help(rail ? "展开边栏" : "最小化边栏")
             .accessibilityLabel(rail ? "展开边栏" : "最小化边栏")
-            .frame(maxWidth: .infinity, alignment: rail ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
         }
@@ -165,6 +187,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 VStack(spacing: 3) {
                     Label(tab.title, systemImage: tab.systemImage)
                         .labelStyle(.iconOnly)
+                        .font(.system(size: 16))
                     if isLive {
                         badgeText(badge, isLive: true)
                     }
@@ -209,17 +232,13 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
                 .tint(progressColor)
+                // The capacity style has a fixed intrinsic size on macOS, even at .mini.
                 .scaleEffect(0.38)
-                .frame(width: 20, height: 20)
+                .frame(width: 22, height: 22)
                 .frame(maxWidth: .infinity, minHeight: 24)
             } else {
                 HStack(spacing: 8) {
                     Circle().fill(accent)
-                        .overlay {
-                            if destination.queueID == queue.id {
-                                Circle().strokeBorder(.background.opacity(0.8), lineWidth: 1)
-                            }
-                        }
                         .frame(width: 8, height: 8)
                         .frame(width: 16)
                     Text(queue.name)
@@ -254,7 +273,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
 private struct SidebarTimerCapsule: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dimmed = false
 
     let time: String
     let title: String
@@ -263,16 +281,12 @@ private struct SidebarTimerCapsule: View {
     var body: some View {
         Button(action: onReturn) {
             HStack(spacing: 7) {
-                Circle()
-                    .fill(YishiPalette.focus)
-                    .frame(width: 7, height: 7)
-                    .opacity(dimmed ? 0.45 : 1)
-                    .onAppear {
-                        guard !reduceMotion else { return }
-                        withAnimation(.easeInOut(duration: 1.2).repeatForever()) {
-                            dimmed = true
-                        }
-                    }
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 7))
+                    .foregroundStyle(YishiPalette.focus)
+                    .frame(width: 9, height: 9)
+                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                    .accessibilityHidden(true)
                 Text(time)
                     .monospacedDigit()
                     .foregroundStyle(YishiPalette.focus)
@@ -280,6 +294,7 @@ private struct SidebarTimerCapsule: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .frame(maxWidth: 150, alignment: .leading)
             }
             .font(.callout)
         }

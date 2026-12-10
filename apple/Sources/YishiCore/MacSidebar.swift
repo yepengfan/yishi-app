@@ -7,6 +7,17 @@ public enum MacSidebarState: String, Sendable {
     case hiddenFull
     case hiddenRail
 
+    public static let devicePreferenceKey = "macSidebarState"
+
+    public static func restored(scene: String?, deviceDefault: Self) -> Self {
+        scene.flatMap(Self.init(rawValue:)) ?? deviceDefault
+    }
+
+    public func visibilityChange(to visible: Bool) -> Self? {
+        guard visible != isVisible else { return nil }
+        return settingVisible(visible)
+    }
+
     public var isVisible: Bool {
         self == .full || self == .rail
     }
@@ -67,11 +78,12 @@ extension PomodoroEngine {
         if let activeSession, phase == .focusing || phase == .overrun {
             return SidebarFocusBadge(text: displayTimeText(at: reference), taskTitle: activeSession.taskTitle)
         }
-        return SidebarFocusBadge(text: "\(selectedDurationMinutes)m", taskTitle: nil)
+        let text = phase == .paused ? displayTimeText(at: reference) : "\(selectedDurationMinutes)m"
+        return SidebarFocusBadge(text: text, taskTitle: nil)
     }
 
     public var sidebarPlanningBadge: String {
-        String(tasks.count { !$0.isCompleted && $0.completedAt == nil })
+        String(tasks.count(where: \.isOpenForPlanning))
     }
 }
 

@@ -15,7 +15,14 @@ enum MacSidebarBDDSteps {
             world.macSidebar = world.macSidebar.settingVisible(captures[0] == "show")
         }
         try registry.register("I reload the local sidebar preference") { world, _ in
-            world.macSidebar = try #require(MacSidebarState(rawValue: world.macSidebar.rawValue))
+            let suite = "YishiBDD.Sidebar.\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(world.macSidebar.rawValue, forKey: MacSidebarState.devicePreferenceKey)
+            let reopened = try #require(UserDefaults(suiteName: suite))
+            let stored = try #require(reopened.string(forKey: MacSidebarState.devicePreferenceKey))
+            let deviceMode = try #require(MacSidebarState(rawValue: stored))
+            world.macSidebar = MacSidebarState.restored(scene: nil, deviceDefault: deviceMode)
         }
         try registry.register("the macOS sidebar is in (full|rail|hidden) mode") { world, captures in
             if captures[0] == "hidden" {
@@ -48,6 +55,18 @@ enum MacSidebarBDDSteps {
             let evaluation = try world.queueEvaluation(named: captures[0])
             #expect(evaluation.sidebarBudgetText == captures[1])
             #expect(evaluation.isBudgetMet == (captures[2] == "met"))
+        }
+        try registry.register("the Focus ribbon keeps its anchored time when the macOS sidebar changes width") { world, _ in
+            let now = world.clock.now()
+            let start = now.addingTimeInterval(-6 * 3600)
+            let bounds = start...start.addingTimeInterval(18 * 3600)
+            for anchor in [now, now.addingTimeInterval(-45 * 60)] {
+                for width in [605.0, 669.0, 823.0] {
+                    let layout = DayTimelineEngine.RibbonScrollLayout(viewportWidth: width, bounds: bounds)
+                    let restored = layout.date(atOffset: layout.offset(for: anchor))
+                    #expect(abs(restored.timeIntervalSince(anchor)) < 0.001)
+                }
+            }
         }
     }
 }

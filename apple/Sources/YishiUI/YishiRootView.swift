@@ -144,10 +144,10 @@ public struct YishiRootView: View {
                 QueueScreenView(
                     engine: engine,
                     calendarController: calendarController,
-                    initialDemoOpenDetail: initialDemoOpenQueueDetail
-                ) {
-                    destination = .focus
-                }
+                    initialDemoOpenDetail: initialDemoOpenQueueDetail,
+                    onOpenQueue: { destination = .queue($0) },
+                    onLaunchFocus: { destination = .focus }
+                )
             }
         }
         .frame(minWidth: 720, idealWidth: 840, minHeight: 580, idealHeight: 640)

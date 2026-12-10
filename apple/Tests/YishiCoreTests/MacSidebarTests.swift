@@ -15,6 +15,29 @@ struct MacSidebarTests {
     }
 
     @Test
+    func sidebarSeedsNewWindowsAndIgnoresRedundantVisibilityCallbacks() {
+        let first = MacSidebarState.restored(scene: nil, deviceDefault: .rail)
+        let second = MacSidebarState.restored(scene: "full", deviceDefault: .rail)
+        #expect(first == .rail)
+        #expect(second == .full)
+        #expect(first.visibilityChange(to: true) == nil)
+        let hidden = first.visibilityChange(to: false)
+        #expect(hidden == .hiddenRail)
+        #expect(hidden?.visibilityChange(to: false) == nil)
+        #expect(hidden?.visibilityChange(to: true) == .rail)
+        #expect(MacSidebarState.restored(scene: second.rawValue, deviceDefault: .hiddenRail) == .full)
+    }
+
+    @Test(arguments: [0.0, 0.25, 0.99, -0.25])
+    func menuBarRefreshTargetsNextWallClockSecond(offset: TimeInterval) {
+        let clock = ManualFocusClock(initialDate: Date(timeIntervalSinceReferenceDate: offset))
+        let delay = MenuBarTimerRefresh.delayToNextSecond(after: clock.now())
+        #expect(delay > 0 && delay <= 1)
+        clock.advance(by: delay)
+        #expect(clock.now().timeIntervalSinceReferenceDate == floor(offset) + 1)
+    }
+
+    @Test
     func footerTogglesFullAndRail() {
         #expect(MacSidebarState.full.togglingRail() == .rail)
         #expect(MacSidebarState.rail.togglingRail() == .full)
@@ -65,6 +88,8 @@ struct MacSidebarTests {
         #expect(!badge.showsCapsule(sidebar: .hiddenRail, isOnFocus: true))
         #expect(badge.showsCapsule(sidebar: .hiddenRail, isOnFocus: false))
         engine.pauseFocus()
+        clock.advance(by: 30)
+        #expect(engine.sidebarFocusBadge().text == "25:55")
         #expect(!engine.sidebarFocusBadge().showsCapsule(sidebar: .hiddenRail, isOnFocus: false))
     }
 

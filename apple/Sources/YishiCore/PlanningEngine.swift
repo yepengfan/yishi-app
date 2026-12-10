@@ -132,7 +132,7 @@ public enum PlanningEngine {
         now: Date,
         dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> [PlannedTaskEvaluation] {
-        let activeTasks = tasks.filter { !$0.isCompleted && $0.completedAt == nil }
+        let activeTasks = tasks.filter(\.isOpenForPlanning)
         let unranked = activeTasks.map { task in
             evaluateSingle(
                 task: task,
@@ -393,4 +393,8 @@ public enum PlanningEngine {
     private static func clamp(_ value: Double, min lower: Double, max upper: Double) -> Double {
         Swift.min(upper, Swift.max(lower, value))
     }
+}
+
+extension TaskItem {
+    var isOpenForPlanning: Bool { !isCompleted && completedAt == nil }
 }

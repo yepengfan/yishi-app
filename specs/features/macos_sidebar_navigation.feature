@@ -36,3 +36,7 @@ Feature: macOS sidebar navigation
     When I select "Reading" from the macOS sidebar
     And I open the macOS Queue deep link
     Then the macOS destination is the Queue overview
+
+  Scenario: Resizing the ribbon keeps Now and an inspected time under the anchor
+    Given an empty calendar timeline workspace at reference time
+    Then the Focus ribbon keeps its anchored time when the macOS sidebar changes width

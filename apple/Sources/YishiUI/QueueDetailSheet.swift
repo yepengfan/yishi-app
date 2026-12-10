@@ -98,7 +98,7 @@ public struct QueueDetailSheet: View {
                             }
                         }
 
-                        if engine.activeSession?.queueID != queue.id {
+                        if !embedded && engine.activeSession?.queueID != queue.id {
                             Divider()
                             Button(role: .destructive) {
                                 showingDeleteConfirm = true
@@ -124,7 +124,7 @@ public struct QueueDetailSheet: View {
             }
         }
         .sheet(isPresented: $showingSettings) {
-            QueueDetailSheet(engine: engine, queueID: queueID, onLaunchFocus: onLaunchFocus)
+            QueueBudgetSettingsView(engine: engine, queueID: queueID)
         }
         .confirmationDialog(
             "确认删除此队列？",
@@ -133,7 +133,7 @@ public struct QueueDetailSheet: View {
         ) {
             Button("删除队列", role: .destructive) {
                 engine.deleteQueue(queueID)
-                if !embedded { dismiss() }
+                dismiss()
             }
             Button("取消", role: .cancel) {}
         }
@@ -157,6 +157,10 @@ public struct QueueDetailSheet: View {
                 if let head = openItems.first {
                     Section("队头") {
                         openItemRow(queue: queue, item: head, index: 0, totalCount: openItems.count)
+                    }
+                } else {
+                    Section {
+                        emptyQueueHint
                     }
                 }
                 if openItems.count > 1 {
@@ -189,48 +193,11 @@ public struct QueueDetailSheet: View {
         queue: BudgetedQueue,
         evaluation: BudgetedQueueEvaluation
     ) -> some View {
-        let isDailyBinding = Binding<Bool>(
-            get: { queue.cadence.isDaily },
-            set: { newIsDaily in
-                let converted = queue.cadence.converted(toDaily: newIsDaily)
-                engine.updateQueue(queue.id, cadence: converted)
-            }
-        )
-        let targetBinding = Binding<Int>(
-            get: { queue.cadence.targetMinutes },
-            set: { newMinutes in
-                let updated: BudgetCadence = queue.cadence.isDaily
-                    ? .daily(targetMinutes: newMinutes)
-                    : .weekly(targetMinutes: newMinutes)
-                engine.updateQueue(queue.id, cadence: updated)
-            }
-        )
-        let step = queue.cadence.isDaily ? 5 : 15
-        let range = queue.cadence.isDaily
-            ? 10...BudgetCadence.maxDailyMinutes
-            : 30...BudgetCadence.maxWeeklyMinutes
-        return Section {
+        Section {
             budgetProgress(queue: queue, evaluation: evaluation)
-
-            Picker("预算周期", selection: isDailyBinding) {
-                Text("按周").tag(false)
-                Text("按天").tag(true)
-            }
-            .pickerStyle(.segmented)
-
-            Stepper(value: targetBinding, in: range, step: step) {
-                HStack {
-                    Text(queue.cadence.isDaily ? "每日目标" : "每周目标")
-                    Spacer()
-                    Text(QueueFormatting.compactMinutes(queue.cadence.targetMinutes))
-                        .font(.body.weight(.semibold).monospacedDigit())
-                }
-            }
+            QueueBudgetControls(engine: engine, queue: queue)
         } footer: {
-            Text(
-                "\(QueueFormatting.cadencePillText(queue.cadence)) · \(QueueFormatting.cadenceConversionHint(for: queue.cadence))"
-            )
-            .monospacedDigit()
+            QueueBudgetFooter(cadence: queue.cadence)
         }
     }
 
@@ -294,26 +261,26 @@ public struct QueueDetailSheet: View {
             Button {
                 submitQuickAdd(to: queue.id)
             } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(
-                        quickAddTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            ? Color.secondary.opacity(0.4)
-                            : YishiPalette.focus
-                    )
+                Image(systemName: "plus")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .tint(YishiPalette.focus)
             .disabled(quickAddTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityLabel("添加到队列")
         }
     }
 
+    private var emptyQueueHint: some View {
+        Text(embedded ? "队列已空，输入标题即可快速入队。" : "队列已空，在上方输入标题即可快速入队。")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
     private func openItemsSection(queue: BudgetedQueue, openItems: [QueueItem]) -> some View {
         Section {
             if openItems.isEmpty {
-                Text("队列已空，在上方输入标题即可快速入队。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                emptyQueueHint
             } else {
                 ForEach(Array(openItems.enumerated()), id: \.element.id) { index, item in
                     openItemRow(queue: queue, item: item, index: index, totalCount: openItems.count)
@@ -360,9 +327,9 @@ private extension QueueDetailSheet {
                 Image(systemName: "circle")
                     .font(.body)
                     .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .buttonBorderShape(.circle)
             .accessibilityLabel("完成 \(item.title)")
 
             VStack(alignment: .leading, spacing: 2) {
@@ -397,11 +364,9 @@ private extension QueueDetailSheet {
                 } label: {
                     Image(systemName: "play.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 30, height: 30)
-                        .background(YishiPalette.subtleFill, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
                 .accessibilityLabel("开始专注 \(item.title)")
             }
         }

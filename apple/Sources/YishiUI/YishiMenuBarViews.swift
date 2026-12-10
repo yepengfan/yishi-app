@@ -20,8 +20,7 @@ public struct YishiMenuBarTimerLabel: View {
                     .monospacedDigit()
             }
         }
-        // MenuBarExtra renders its label as an AppKit status item image.
-        // Scheduling updates outside its render pass prevents a re-render loop.
+        // A TimelineView inside the MenuBarExtra label can trigger a status-item redraw loop.
         .task(id: engine.phase) {
             while !Task.isCancelled {
                 let now = engine.currentDate
@@ -29,7 +28,7 @@ public struct YishiMenuBarTimerLabel: View {
                 timeText = engine.menuBarCompactTimeText(at: now)
                 guard engine.phase != .ready else { return }
                 do {
-                    try await Task.sleep(for: .seconds(1))
+                    try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
                 } catch {
                     return
                 }
