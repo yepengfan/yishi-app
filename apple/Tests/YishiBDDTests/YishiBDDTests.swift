@@ -22,7 +22,6 @@ final class YishiBDDWorld {
     var lastTimelineOffset: Double?
     var reachedTimelineDragThreshold = false
     var lastDialSnap: DialSnapResult?
-    var lastDialSnapshot: DialMeetingBoundarySnapshot?
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)

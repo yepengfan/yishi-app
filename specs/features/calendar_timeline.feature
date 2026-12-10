@@ -1,4 +1,4 @@
-Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun dial meeting arc
+Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus dial
 
   Scenario: Return to Now splits and merges only after the ribbon settles
     Given an empty calendar timeline workspace at reference time
@@ -30,7 +30,7 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I evaluate the timeline window at Now for 45 minutes
     Then the loupe window should conflict with "Product Architecture Review" by 10 minutes
-    And the dial info line should say "05:20-06:05 · 撞会 Product Architecture Review"
+    And the dial info line should say "撞会 · Product Architecture Review"
     And the return to Now button should be hidden
     And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
@@ -39,7 +39,7 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     And a busy Google calendar event "Afternoon Sync" starting in 120 minutes for 30 minutes
     When I scroll the timeline to offset 110 minutes for 25 minutes
     Then the loupe window should conflict with "Afternoon Sync" by 15 minutes
-    And the dial info line should say "07:10-07:35 · 撞会 Afternoon Sync"
+    And the dial info line should say "撞会 · Afternoon Sync"
     And the return to Now button should be visible
     And offset 110 minutes should not be anchored near Now
 
@@ -97,20 +97,53 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     When I aggregate calendar events across providers
     Then there should be 2 unique calendar events
 
-  Scenario: Braun dial projects next-60-minute meeting arc and gently snaps to pre-meeting boundary
+  Scenario: Turning the dial snaps to a meeting start while its hatched arc stays still
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I drag the focus dial to 34 minutes
     Then the dial should snap to 35 minutes at the meeting boundary
-    And the dial meeting snapshot for 35 minutes should have 1 meeting arc from 35 to 60 minutes
-    And the dial meeting snapshot should be aligned to the meeting boundary with no collision
+    And the dial should draw a meeting arc from angle -360 to -210
+    And the dial info line should be empty
+    And the ghost block should have 0 conflict overlap slices
 
-  Scenario: Dragging the Braun dial past a meeting boundary highlights exact overlap slice
+  Scenario: Turning the dial past a meeting boundary hatches only the ghost block overlap
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I drag the focus dial to 45 minutes
     Then the dial should settle at 45 minutes without boundary snap
-    And the dial meeting snapshot for 45 minutes should collide with "Product Architecture Review" from 35 to 45 minutes by 10 minutes
+    And the dial should draw a meeting arc from angle -360 to -210
+    And the dial info line should say "撞会 · Product Architecture Review"
+    And the ghost block should have 1 conflict overlap slice totaling 10 minutes
+
+  Scenario: The inspected meeting end is a snap target
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Review" starting in 30 minutes for 10 minutes
+    When I scroll the timeline to offset 20 minutes for 25 minutes
+    And I drag the focus dial to 21 minutes
+    Then the dial should snap to 20 minutes at the meeting boundary
+    And the dial should draw a meeting arc from angle -120 to -60
+    And the ghost block should have 1 conflict overlap slice totaling 10 minutes
+
+  Scenario: The running dial announces an imminent meeting, a meeting underway, and overrun
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Review" starting in 10 minutes for 45 minutes
+    When I add an important task "Architecture" with no deadline
+    And I launch focus on "Architecture"
+    Then the running dial info line should say "10 分钟后 Review"
+    When 10 minutes of focus elapse
+    Then the running dial info line should say "Review 进行中"
+    When 16 minutes of focus elapse
+    Then the running dial info line should say "已超出"
+
+  Scenario: An upcoming meeting stays aligned with the pointer after a pause
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Review" starting in 20 minutes for 20 minutes
+    When I add an important task "Architecture" with no deadline
+    And I launch focus on "Architecture"
+    And 5 minutes of focus elapse
+    And I pause focus for 10 minutes and resume
+    Then the running dial info line should say "5 分钟后 Review"
+    And the meeting arc should begin 30 degrees counterclockwise from the index
 
   Scenario: Primary mouse drag follows the pointer then glides on release
     Given the macOS timeline is at 200 points in a 500-point scroll range

@@ -2,7 +2,7 @@ import SwiftUI
 import YishiCore
 
 /// Main Pomodoro focus screen combining the zero-modal scrollable Liquid Glass ribbon,
-/// Braun Apple Clock dial with next-60m meeting boundary arc, task check circle, effort pips,
+/// rotating dial with meeting arcs, task check circle, effort pips,
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
@@ -90,14 +90,6 @@ public struct FocusScreenView: View {
             now: now,
             busyEvents: busyEvents
         )
-        let dialProjectedDuration = engine.activeSession != nil
-            ? engine.remainingFocusSeconds(at: now)
-            : engine.selectedDurationSeconds
-        let dialMeetingSnapshot = DayTimelineEngine.dialMeetingSnapshot(
-            now: now,
-            selectedDurationSeconds: dialProjectedDuration,
-            busyEvents: busyEvents
-        )
         let focusTarget = engine.currentFocusTarget
 
         ZStack(alignment: .top) {
@@ -107,21 +99,12 @@ public struct FocusScreenView: View {
 
                 Spacer(minLength: 20)
 
-                AppleClockRingView(
-                    timeText: engine.displayTimeText(at: now),
-                    progress: engine.ringProgress(at: now),
-                    overrunProgress: engine.overrunProgress(at: now),
-                    phase: phase,
-                    selectedPreset: engine.selectedPreset,
-                    selectedDurationMinutes: engine.selectedDurationMinutes,
-                    dialMeetingSnapshot: dialMeetingSnapshot,
-                    inspectionInfoLine: inspection.infoLine,
-                    onSelectPreset: { preset in
-                        engine.selectPreset(preset)
-                    },
-                    onSelectDurationMinutes: { minutes in
-                        engine.selectDuration(minutes: minutes)
-                    }
+                FocusDialView(
+                    engine: engine,
+                    now: now,
+                    inspection: inspection,
+                    busyEvents: busyEvents,
+                    animates: overrideNow == nil
                 )
 
                 Spacer(minLength: 20)

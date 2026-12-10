@@ -2,8 +2,8 @@
 import Foundation
 
 /// Deterministic debug-only calendar provider enabled strictly behind `--seed-demo`.
-/// Anchors realistic Google & iCloud events relative to `anchorNow` so 25m fits cleanly
-/// with 10m buffer while 45m triggers a 10m terracotta conflict.
+/// Anchors realistic Google and iCloud events relative to `anchorNow`, including
+/// the architecture review that conflicts with the default 25-minute Focus dial.
 public struct DebugCalendarProvider: CalendarSourceProvider, Sendable {
     public static let googleWorkCalendarID = "demo-cal-google-work"
     public static let applePersonalCalendarID = "demo-cal-apple-personal"
@@ -71,8 +71,8 @@ public struct DebugCalendarProvider: CalendarSourceProvider, Sendable {
                 id: "demo-evt-arch-review",
                 externalUID: "demo-uid-arch-review",
                 title: "产品架构评审会",
-                startDate: base.addingTimeInterval(35 * 60),
-                endDate: base.addingTimeInterval(80 * 60),
+                startDate: base.addingTimeInterval(10 * 60),
+                endDate: base.addingTimeInterval(55 * 60),
                 isAllDay: false,
                 availability: .busy,
                 participationStatus: .accepted,

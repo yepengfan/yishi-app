@@ -4,7 +4,7 @@ public struct RibbonInspection: Equatable, Sendable {
     public enum InfoLine: Equatable, Sendable {
         case hidden
         case range(DateInterval)
-        case conflict(DateInterval, meetingTitle: String)
+        case conflict(meetingTitle: String, startMinute: Int)
 
         public var isConflict: Bool {
             if case .conflict = self { return true }
@@ -17,8 +17,20 @@ public struct RibbonInspection: Equatable, Sendable {
                 return ""
             case .range(let window):
                 return Self.formatRange(window, calendar: calendar)
-            case .conflict(let window, let meetingTitle):
-                return "\(Self.formatRange(window, calendar: calendar)) · 撞会 \(meetingTitle)"
+            case .conflict(let meetingTitle, _):
+                return "撞会 · \(meetingTitle)"
+            }
+        }
+
+        public func accessibilityValue(minutes: Int) -> String {
+            let duration = "\(minutes) 分钟"
+            switch self {
+            case .hidden:
+                return duration
+            case .range:
+                return "\(duration)，\(text())"
+            case .conflict(let title, let minute):
+                return "\(duration)，第 \(minute) 分钟撞会 \(title)"
             }
         }
 
@@ -55,7 +67,8 @@ extension DayTimelineEngine {
         let infoLine: RibbonInspection.InfoLine
         if !isPastWindow(endingAt: window.end, now: now),
            let meeting = largestOverlapMeeting(in: window, busyEvents: filtered) {
-            infoLine = .conflict(window, meetingTitle: meeting.title)
+            let startMinute = max(0, Int((meeting.startDate.timeIntervalSince(window.start) / 60).rounded()))
+            infoLine = .conflict(meetingTitle: meeting.title, startMinute: startMinute)
         } else {
             infoLine = away ? .range(window) : .hidden
         }

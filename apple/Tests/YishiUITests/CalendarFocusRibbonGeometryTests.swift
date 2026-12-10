@@ -28,20 +28,27 @@ struct CalendarFocusRibbonGeometryTests {
         #expect(trackBottomY < ribbonHeight)
     }
 
-    @Test("Braun dial outer meeting arc clears the primary ring and fits cleanly inside dial frame")
-    func braunDialOuterArcClearsMainRing() {
-        let mainOuterRadius = (AppleClockRingView.ringSize + AppleClockRingView.lineWidth) / 2.0
-        let meetingInnerRadius = (AppleClockRingView.outerArcSize - AppleClockRingView.outerArcLineWidth) / 2.0
-        let meetingOuterRadius = (AppleClockRingView.outerArcSize + AppleClockRingView.outerArcLineWidth) / 2.0
+    @Test("Meeting hatch clears the ticks and the info line fits inside the annular band")
+    func dialArtworkClearance() {
+        let meetingInnerRadius = FocusDialArtwork.meetingRadius - FocusDialArtwork.meetingWidth / 2
+        let meetingOuterRadius = FocusDialArtwork.meetingRadius + FocusDialArtwork.meetingWidth / 2
 
-        #expect(meetingInnerRadius > mainOuterRadius)
-        #expect(meetingOuterRadius <= AppleClockRingView.dialFrameSize / 2.0)
+        #expect(meetingInnerRadius > FocusDialArtwork.tickRadius)
+        #expect(meetingOuterRadius <= FocusDialArtwork.size / 2)
 
-        let innerRingRadius = (AppleClockRingView.ringSize - AppleClockRingView.lineWidth) / 2.0
-        let statusBottomOffsetFromCenter = (AppleClockRingView.dialFrameSize / 2.0)
-            - AppleClockRingView.readyControlsBottomPadding
-        let innerChordWidth = 2.0 * (innerRingRadius * innerRingRadius
-            - statusBottomOffsetFromCenter * statusBottomOffsetFromCenter).squareRoot()
-        #expect(AppleClockRingView.readyStatusMaxWidth <= innerChordWidth - 16)
+        let radius = FocusDialArtwork.bandInnerRadius
+        let infoBottom = 44.0
+        let innerChordWidth = 2 * (radius * radius - infoBottom * infoBottom).squareRoot()
+        #expect(FocusDialArtwork.infoWidth <= innerChordWidth)
     }
+
+    #if os(macOS)
+    @Test("Focus dial accepts arrow keys with AppKit's numeric keypad flag")
+    func dialAcceptsArrowKeyModifiers() {
+        #expect(FocusDialView.acceptsArrowModifiers([]))
+        #expect(FocusDialView.acceptsArrowModifiers(.numericPad))
+        #expect(FocusDialView.acceptsArrowModifiers([.capsLock, .numericPad]))
+        #expect(!FocusDialView.acceptsArrowModifiers([.numericPad, .command]))
+    }
+    #endif
 }

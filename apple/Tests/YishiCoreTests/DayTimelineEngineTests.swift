@@ -382,7 +382,7 @@ struct DayTimelineEngineTests {
     }
 
     #if DEBUG
-    @Test("Debug calendar seed provides deterministic 25m free and 45m conflict states")
+    @Test("Debug calendar seed places the architecture review ten minutes ahead")
     func debugCalendarSeedMatchesDemoContract() async {
         let now = makeDate(hour: 13, minute: 0)
         let provider = DebugCalendarProvider(anchorNow: now)
@@ -394,32 +394,14 @@ struct DayTimelineEngineTests {
         #expect(calendars.contains(where: { $0.sourceKind == .apple }))
 
         let busy = DayTimelineEngine.filteredBusyEvents(from: events, hiddenCalendarIDs: [])
-        let eval25 = DayTimelineEngine.evaluateWindow(
-            start: now,
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: now,
             durationSeconds: FocusPreset.classic.seconds,
             now: now,
-            busyEvents: busy,
-            sessions: []
+            busyEvents: busy
         )
-        if case .free(let buffer, _) = eval25 {
-            #expect(buffer == 10)
-        } else {
-            Issue.record("Expected 25m window to be free with 10m buffer, got \(eval25)")
-        }
-
-        let eval45 = DayTimelineEngine.evaluateWindow(
-            start: now,
-            durationSeconds: FocusPreset.deep.seconds,
-            now: now,
-            busyEvents: busy,
-            sessions: []
-        )
-        if case .conflict(let title, _, let overlapMinutes) = eval45 {
-            #expect(title == "产品架构评审会")
-            #expect(overlapMinutes == 10)
-        } else {
-            Issue.record("Expected 45m window to conflict with 产品架构评审会 by 10m, got \(eval45)")
-        }
+        #expect(inspection.infoLine == .conflict(meetingTitle: "产品架构评审会", startMinute: 10))
+        #expect(inspection.overlapSlices == [DateInterval(start: now.addingTimeInterval(10 * 60), duration: 15 * 60)])
     }
     #endif
 }
@@ -455,7 +437,7 @@ extension DayTimelineEngineTests {
             now: now,
             busyEvents: [standup]
         )
-        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "12:35-13:05 · 撞会 Standup")
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "撞会 · Standup")
         #expect(inspection.overlapSlices == [DateInterval(start: standup.startDate, end: standup.endDate)])
     }
 
@@ -494,7 +476,8 @@ extension DayTimelineEngineTests {
         #expect(inspection.start == now)
         #expect(!inspection.showsReturnToNow)
         #expect(inspection.infoLine.isConflict)
-        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "13:00-13:25 · 撞会 产品架构评审会")
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "撞会 · 产品架构评审会")
+        #expect(inspection.infoLine.accessibilityValue(minutes: 25) == "25 分钟，第 16 分钟撞会 产品架构评审会")
         #expect(inspection.overlapSlices == [
             DateInterval(start: now, end: makeDate(hour: 13, minute: 3)),
             DateInterval(start: makeDate(hour: 13, minute: 16), end: makeDate(hour: 13, minute: 25))
