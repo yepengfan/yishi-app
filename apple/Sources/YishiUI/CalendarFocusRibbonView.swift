@@ -36,11 +36,9 @@ public struct CalendarFocusRibbonView: View {
     private let plannedDurationSeconds: TimeInterval
     private let calendarAuthorized: Bool
     private let onOpenCalendarSheet: () -> Void
-    private let initialDemoInspectOffsetMinutes: Double?
 
     @State private var inspectStart: Date
     @State private var scrollPosition = ScrollPosition(x: 0)
-    @State private var hasSyncedInitialScroll = false
     @State private var isUserScrolling = false
     @State private var lastAppliedNow: Date
     @State private var returnToNowTrigger: Int = 0
@@ -62,7 +60,6 @@ public struct CalendarFocusRibbonView: View {
         self.plannedDurationSeconds = plannedDurationSeconds
         self.calendarAuthorized = calendarAuthorized
         self.onOpenCalendarSheet = onOpenCalendarSheet
-        self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
 
         let initialTarget = initialDemoInspectOffsetMinutes.map { now.addingTimeInterval($0 * 60) } ?? now
         self._inspectStart = State(initialValue: initialTarget)
@@ -75,10 +72,6 @@ public struct CalendarFocusRibbonView: View {
             events: busyEvents,
             sessions: sessions
         )
-    }
-
-    private var totalDaySeconds: TimeInterval {
-        max(3600, dayBounds.upperBound.timeIntervalSince(dayBounds.lowerBound))
     }
 
     private var isNearNow: Bool {
@@ -154,38 +147,32 @@ public struct CalendarFocusRibbonView: View {
 
     private var scrollableTimelineCapsule: some View {
         GeometryReader { proxy in
-            let viewportWidth = max(160, proxy.size.width)
-            let pointsPerSecond = viewportWidth / (DayTimelineEngine.ribbonVisibleHours * 3600.0)
-            let anchorX = viewportWidth * DayTimelineEngine.ribbonAnchorRatio
-            let timelineWidth = CGFloat(totalDaySeconds) * pointsPerSecond
-            let trailingPad = max(0, viewportWidth - anchorX)
+            let layout = DayTimelineEngine.RibbonScrollLayout(viewportWidth: proxy.size.width, bounds: dayBounds)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 timelineCanvas(
-                    pointsPerSecond: pointsPerSecond,
-                    leadingPad: anchorX,
-                    totalWidth: anchorX + timelineWidth + trailingPad
+                    pointsPerSecond: layout.pointsPerSecond,
+                    leadingPad: layout.anchorX,
+                    totalWidth: layout.viewportWidth + layout.offset(for: dayBounds.upperBound)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) {
-                    scrollToDate(now, pointsPerSecond: pointsPerSecond, animated: true)
+                    scrollToDate(now, layout: layout, animated: true)
                 }
                 .onTapGesture(count: 1) { location in
-                    let tappedSeconds = Double(location.x - anchorX) / pointsPerSecond
-                    let clampedSeconds = min(max(0, tappedSeconds), totalDaySeconds)
-                    let targetDate = dayBounds.lowerBound.addingTimeInterval(clampedSeconds)
-                    scrollToDate(targetDate, pointsPerSecond: pointsPerSecond, animated: true)
+                    let targetDate = layout.date(atOffset: location.x - layout.anchorX)
+                    scrollToDate(targetDate, layout: layout, animated: true)
                 }
             }
             .scrollEdgeEffectStyle(.soft, for: .horizontal)
             .scrollPosition($scrollPosition)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.x + geometry.contentInsets.leading
-            } action: { _, newOffsetX in
-                guard hasSyncedInitialScroll else { return }
-                let clampedX = min(max(0, newOffsetX), timelineWidth)
-                let seconds = Double(clampedX) / pointsPerSecond
-                let updated = dayBounds.lowerBound.addingTimeInterval(seconds)
+            .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
+                // Only a user scroll may replace the anchor. Relayout can change the reported
+                // offset even while the user is interacting with the ribbon.
+                guard isUserScrolling, scrollPosition.isPositionedByUser,
+                      old.containerSize.width == new.containerSize.width,
+                      old.contentSize.width == new.contentSize.width else { return }
+                let updated = layout.date(atOffset: new.contentOffset.x + new.contentInsets.leading)
                 if abs(updated.timeIntervalSince(inspectStart)) >= 1 {
                     inspectStart = updated
                 }
@@ -193,9 +180,10 @@ public struct CalendarFocusRibbonView: View {
             .onScrollPhaseChange { _, newPhase in
                 isUserScrolling = (newPhase == .interacting || newPhase == .decelerating)
             }
-            .onAppear {
-                let target = initialDemoInspectOffsetMinutes.map { now.addingTimeInterval($0 * 60) } ?? now
-                scrollToDate(target, pointsPerSecond: pointsPerSecond, animated: false)
+            .task(id: layout) {
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                scrollToDate(activeInspectStart, layout: layout, animated: false)
                 lastAppliedNow = now
             }
             .onChange(of: now) { _, updatedNow in
@@ -205,10 +193,10 @@ public struct CalendarFocusRibbonView: View {
                     return
                 }
                 lastAppliedNow = updatedNow
-                scrollToDate(updatedNow, pointsPerSecond: pointsPerSecond, animated: false)
+                scrollToDate(updatedNow, layout: layout, animated: false)
             }
             .onChange(of: returnToNowTrigger) { _, _ in
-                scrollToDate(now, pointsPerSecond: pointsPerSecond, animated: true)
+                scrollToDate(now, layout: layout, animated: true)
             }
             .clipShape(Capsule())
         }
@@ -271,13 +259,11 @@ public struct CalendarFocusRibbonView: View {
 
     private func scrollToDate(
         _ targetDate: Date,
-        pointsPerSecond: CGFloat,
+        layout: DayTimelineEngine.RibbonScrollLayout,
         animated: Bool
     ) {
-        let rawSeconds = targetDate.timeIntervalSince(dayBounds.lowerBound)
-        let clampedSeconds = min(max(0, rawSeconds), totalDaySeconds)
-        let targetX = CGFloat(clampedSeconds) * pointsPerSecond
-        inspectStart = dayBounds.lowerBound.addingTimeInterval(clampedSeconds)
+        let targetX = layout.offset(for: targetDate)
+        inspectStart = layout.date(atOffset: targetX)
         if animated {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                 scrollPosition.scrollTo(x: targetX)
@@ -285,7 +271,6 @@ public struct CalendarFocusRibbonView: View {
         } else {
             scrollPosition.scrollTo(x: targetX)
         }
-        hasSyncedInitialScroll = true
     }
 }
 

@@ -103,6 +103,7 @@ struct YishiAppEntry: App {
             )
         }
         .windowToolbarStyle(.unified)
+        .commands { SidebarCommands() }
         .defaultSize(width: 840, height: 640)
 
         MenuBarExtra {

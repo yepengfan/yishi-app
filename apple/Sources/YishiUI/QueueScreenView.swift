@@ -7,6 +7,7 @@ public struct QueueScreenView: View {
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
+    private let onOpenQueue: ((UUID) -> Void)?
     private let onLaunchFocus: () -> Void
     private let initialDemoOpenDetail: Bool
 
@@ -19,12 +20,14 @@ public struct QueueScreenView: View {
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         initialDemoOpenDetail: Bool = false,
+        onOpenQueue: ((UUID) -> Void)? = nil,
         onLaunchFocus: @escaping () -> Void
     ) {
         self.engine = engine
         self.calendarController = calendarController
         self.overrideNow = overrideNow
         self.initialDemoOpenDetail = initialDemoOpenDetail
+        self.onOpenQueue = onOpenQueue
         self.onLaunchFocus = onLaunchFocus
     }
 
@@ -86,7 +89,7 @@ public struct QueueScreenView: View {
             if initialDemoOpenDetail && !appliedDemoSheet,
                let reading = engine.queues.first(where: { $0.name == "读书" }) ?? engine.queues.first {
                 appliedDemoSheet = true
-                selectedDetailQueueID = reading.id
+                openDetail(reading.id)
             }
         }
         .task(id: engine.pendingQueueItemUndo?.id) {
@@ -105,6 +108,14 @@ public struct QueueScreenView: View {
             } catch {
                 return
             }
+        }
+    }
+
+    private func openDetail(_ queueID: UUID) {
+        if let onOpenQueue {
+            onOpenQueue(queueID)
+        } else {
+            selectedDetailQueueID = queueID
         }
     }
 
@@ -188,7 +199,7 @@ public struct QueueScreenView: View {
                         QueueCardRow(
                             evaluation: evaluation,
                             onOpenDetail: {
-                                selectedDetailQueueID = evaluation.queue.id
+                                openDetail(evaluation.queue.id)
                             },
                             onCompleteHead: {
                                 withAnimation(.easeInOut(duration: 0.2)) {
