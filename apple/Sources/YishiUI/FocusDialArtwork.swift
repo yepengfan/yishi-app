@@ -10,7 +10,7 @@ struct FocusDialArtwork: View {
     static let infoWidth: CGFloat = 150
 
     let face: FocusDial.Face
-    let plannedMinutes: Double
+    let meetingRotation: Double
     let arcs: [ClosedRange<Double>]
     let accent: Color
 
@@ -27,11 +27,7 @@ struct FocusDialArtwork: View {
                 Canvas { context, _ in
                     drawMeetings(in: context)
                 }
-                // Plan changes shift the ticks and the band together. Meetings move only with elapsed time.
-                .rotationEffect(.degrees(FocusDial.meetingRotation(
-                    plannedMinutes: plannedMinutes,
-                    remainingMinutes: face.remainingMinutes
-                )))
+                .rotationEffect(.degrees(meetingRotation))
             }
 
             Canvas { context, _ in

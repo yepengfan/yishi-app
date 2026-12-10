@@ -55,11 +55,38 @@ struct FocusDialTests {
     @Test("Meeting arcs clip to the first hour and stay fixed while adjusting")
     func meetingArcRange() {
         let meetings = [meeting("early", -5, 10), meeting("late", 55, 65), meeting("outside", 60, 70)]
-        let arcs = FocusDial.meetingArcs(start: start, busyEvents: meetings)
+        let arcs = FocusDial.meetingArcs(start: start, now: start, busyEvents: meetings)
         #expect(arcs == [-60...0, -360 ... -330])
-        #expect(FocusDial.meetingRotation(plannedMinutes: 25, remainingMinutes: 25) == 0)
-        #expect(FocusDial.meetingRotation(plannedMinutes: 35, remainingMinutes: 35) == 0)
-        #expect(FocusDial.meetingRotation(plannedMinutes: 25, remainingMinutes: 15) == 60)
+        #expect(FocusDial.meetingRotation(sessionStart: start, now: start) == 0)
+        #expect(FocusDial.meetingRotation(sessionStart: start, now: start.addingTimeInterval(600)) == 60)
+    }
+
+    @Test("A pause stops the countdown while a meeting advances with the calendar")
+    func meetingArcAfterPause() {
+        let resume = start.addingTimeInterval(15 * 60)
+        let session = ActiveSessionContext(
+            taskID: UUID(),
+            taskTitle: "Design",
+            startedAt: start,
+            plannedSeconds: 25 * 60,
+            accumulatedActiveSeconds: 5 * 60,
+            lastResumedAt: resume
+        )
+        let remaining = session.plannedSeconds - session.elapsedActiveSeconds(at: resume)
+        let face = FocusDial.Face(remainingSeconds: remaining)
+        #expect(face.angle(for: 20) == 0)
+        let arc = FocusDial.meetingArcs(start: start, now: resume, busyEvents: [meeting("Review", 20, 40)])[0]
+        let rotation = FocusDial.meetingRotation(sessionStart: session.startedAt, now: resume)
+        #expect(arc.upperBound + rotation == -30)
+    }
+
+    @Test("Running arcs show only the next hour while retaining the session start as angle zero")
+    func rollingMeetingHorizon() {
+        let now = start.addingTimeInterval(20 * 60)
+        let meetings = [meeting("finished", 5, 19), meeting("current", 15, 25), meeting("future", 75, 90)]
+        let arcs = FocusDial.meetingArcs(start: start, now: now, busyEvents: meetings)
+        let rotation = FocusDial.meetingRotation(sessionStart: start, now: now)
+        #expect(arcs.map { ($0.lowerBound + rotation)...($0.upperBound + rotation) } == [-30...0, -360 ... -330])
     }
 
     @Test("Near the end, the running dial excludes meetings after the exact remaining duration")

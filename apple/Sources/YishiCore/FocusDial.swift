@@ -104,17 +104,19 @@ public enum FocusDial {
     }
 
     /// Each arc begins on the counterclockwise side of the index, with zero at the session start.
-    public static func meetingArcs(start: Date, busyEvents: [CalendarEvent]) -> [ClosedRange<Double>] {
-        busyEvents.compactMap { event in
-            let begins = max(0, event.startDate.timeIntervalSince(start) / 60)
-            let ends = min(Double(PomodoroEngine.maxFocusDurationMinutes), event.endDate.timeIntervalSince(start) / 60)
+    public static func meetingArcs(start: Date, now: Date, busyEvents: [CalendarEvent]) -> [ClosedRange<Double>] {
+        let lower = max(start, now)
+        let upper = lower.addingTimeInterval(Double(PomodoroEngine.maxFocusDurationMinutes) * 60)
+        return busyEvents.compactMap { event in
+            let begins = max(lower, event.startDate).timeIntervalSince(start) / 60
+            let ends = min(upper, event.endDate).timeIntervalSince(start) / 60
             guard ends > begins else { return nil }
             return angle(for: -ends)...angle(for: -begins)
         }
     }
 
-    public static func meetingRotation(plannedMinutes: Double, remainingMinutes: Double) -> Double {
-        angle(for: plannedMinutes - remainingMinutes)
+    public static func meetingRotation(sessionStart: Date, now: Date) -> Double {
+        angle(for: max(0, now.timeIntervalSince(sessionStart)) / 60)
     }
 
     public static func runningInfo(

@@ -135,6 +135,16 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     When 16 minutes of focus elapse
     Then the running dial info line should say "已超出"
 
+  Scenario: An upcoming meeting stays aligned with the pointer after a pause
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Review" starting in 20 minutes for 20 minutes
+    When I add an important task "Architecture" with no deadline
+    And I launch focus on "Architecture"
+    And 5 minutes of focus elapse
+    And I pause focus for 10 minutes and resume
+    Then the running dial info line should say "5 分钟后 Review"
+    And the meeting arc should begin 30 degrees counterclockwise from the index
+
   Scenario: Primary mouse drag follows the pointer then glides on release
     Given the macOS timeline is at 200 points in a 500-point scroll range
     When I drag the timeline by -80 points

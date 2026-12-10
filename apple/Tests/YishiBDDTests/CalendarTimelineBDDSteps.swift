@@ -11,6 +11,7 @@ enum CalendarTimelineBDDSteps {
         try registerAssertionSteps(on: registry)
         try registerDialAssertionSteps(on: registry)
         try registerRecurringEventSteps(on: registry)
+        try registerDialPauseSteps(on: registry)
         try registerReturnButtonSteps(on: registry)
     }
 
@@ -380,7 +381,7 @@ enum CalendarTimelineBDDSteps {
         try registry.register("the dial should draw a meeting arc from angle (-?\\d+) to (-?\\d+)") { world, captures in
             let start = world.lastInspection?.start ?? world.clock.now()
             let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
-            let angles = FocusDial.meetingArcs(start: start, busyEvents: busy)
+            let angles = FocusDial.meetingArcs(start: start, now: start, busyEvents: busy)
             let lower = Double(captures[0]) ?? 0
             let upper = Double(captures[1]) ?? 0
             #expect(angles == [lower...upper])
@@ -396,6 +397,27 @@ enum CalendarTimelineBDDSteps {
     }
 }
 extension CalendarTimelineBDDSteps {
+    private static func registerDialPauseSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I pause focus for (\\d+) minutes and resume") { world, captures in
+            let minutes = Double(captures[0]) ?? 0
+            world.engine.pauseFocus()
+            world.clock.advance(by: minutes * 60)
+            world.engine.resumeFocus()
+        }
+
+        let pattern = "the meeting arc should begin (\\d+) degrees counterclockwise from the index"
+        try registry.register(pattern) { world, captures in
+            let session = try #require(world.engine.activeSession)
+            let expectedAngle = -(Double(captures[0]) ?? 0)
+            let start = session.startedAt
+            let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
+            let arcs = FocusDial.meetingArcs(start: start, now: world.clock.now(), busyEvents: busy)
+            let arc = try #require(arcs.first)
+            let rotation = FocusDial.meetingRotation(sessionStart: start, now: world.clock.now())
+            #expect(arc.upperBound + rotation == expectedAngle)
+        }
+    }
+
     private static func registerReturnButtonSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("the ribbon is (moving|settled)") { world, captures in
             guard let inspection = world.lastInspection else {

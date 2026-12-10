@@ -28,10 +28,8 @@ struct FocusDialView: View {
     }
 
     var body: some View {
-        let start = engine.activeSession?.startedAt ?? inspection.start
-        let arcs = FocusDial.meetingArcs(start: start, busyEvents: busyEvents)
         TimelineView(.animation(paused: !isAnimating)) { context in
-            dial(at: isAnimating ? max(now, context.date) : now, arcs: arcs)
+            dial(at: isAnimating ? max(now, context.date) : now)
         }
         .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
         .contentShape(Circle())
@@ -50,7 +48,14 @@ struct FocusDialView: View {
         }
         .focusable(isReady, interactions: .edit)
         .focused($dialFocused)
+        .focusEffectDisabled()
         .defaultFocus($dialFocused, true)
+        .simultaneousGesture(TapGesture().onEnded {
+            if isReady { dialFocused = true }
+        })
+        .onAppear {
+            if isReady { dialFocused = true }
+        }
         .onKeyPress(keys: [.upArrow, .rightArrow, .downArrow, .leftArrow], phases: [.down, .repeat]) { press in
             guard isReady, press.modifiers.isEmpty else { return .ignored }
             step(by: press.key == .upArrow || press.key == .rightArrow ? 1 : -1)
@@ -63,20 +68,27 @@ struct FocusDialView: View {
         #endif
     }
 
-    private func dial(at date: Date, arcs: [ClosedRange<Double>]) -> some View {
+    private func dial(at date: Date) -> some View {
         let active = engine.activeSession
+        let start = active?.startedAt ?? inspection.start
+        let arcs = FocusDial.meetingArcs(start: start, now: active == nil ? start : date, busyEvents: busyEvents)
         let remaining = active.map { $0.plannedSeconds - $0.elapsedActiveSeconds(at: date) }
             ?? (phase == .breakTime ? engine.remainingBreakSeconds(at: date) : engine.selectedDurationSeconds)
         let face = FocusDial.Face(remainingSeconds: remaining)
-        let plannedMinutes = active.map { $0.plannedSeconds / 60 } ?? face.remainingMinutes
+        let meetingRotation = active.map { FocusDial.meetingRotation(sessionStart: $0.startedAt, now: date) } ?? 0
         let info = active == nil
             ? (isReady ? inspection.infoLine.text() : "")
             : FocusDial.runningInfo(now: date, remainingSeconds: remaining, busyEvents: busyEvents)
         let accent = phase == .breakTime ? Color.secondary : YishiPalette.focus
 
         return ZStack {
-            FocusDialArtwork(face: face, plannedMinutes: plannedMinutes, arcs: phase == .breakTime ? [] : arcs, accent: accent)
-                .accessibilityHidden(true)
+            FocusDialArtwork(
+                face: face,
+                meetingRotation: meetingRotation,
+                arcs: phase == .breakTime ? [] : arcs,
+                accent: accent
+            )
+            .accessibilityHidden(true)
 
             VStack(spacing: 3) {
                 Text(face.timeText)
