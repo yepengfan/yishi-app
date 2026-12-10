@@ -77,6 +77,11 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     }
                 }
         }
+        .background {
+            MacSidebarToolbarPlacement(inDetail: sidebar.usesRail)
+                .id(destination)
+                .allowsHitTesting(false)
+        }
         .task {
             if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
             await Task.yield()
@@ -113,8 +118,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var sidebarContent: some View {
         let rail = sidebar.usesRail
-        // Leave room for the traffic lights and the native sidebar toolbar item.
-        let width: CGFloat = rail ? 154 : 218
+        // The rail leaves breathing room around the native window controls.
+        let width: CGFloat = rail ? 88 : 218
 
         return TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)

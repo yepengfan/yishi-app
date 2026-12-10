@@ -180,7 +180,9 @@ public struct CalendarFocusRibbonView: View {
             .onScrollPhaseChange { _, newPhase in
                 isUserScrolling = (newPhase == .interacting || newPhase == .decelerating)
             }
-            .onChange(of: layout, initial: true) { _, layout in
+            .task(id: layout) {
+                await Task.yield()
+                guard !Task.isCancelled else { return }
                 scrollToDate(activeInspectStart, layout: layout, animated: false)
                 lastAppliedNow = now
             }
