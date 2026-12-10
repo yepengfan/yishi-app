@@ -75,23 +75,6 @@ enum CalendarRibbonFormatter {
         }
     }
 
-    /// Concise single-line boundary status shown beneath the center timer while idle (`.ready`).
-    static func dialBoundaryStatusText(for snapshot: DialMeetingBoundarySnapshot) -> String? {
-        if snapshot.isColliding {
-            if let title = snapshot.collidingMeetingTitle {
-                return "撞会 \(snapshot.overlapMinutes)m · \(title)"
-            }
-            return "撞会 \(snapshot.overlapMinutes)m"
-        }
-        if snapshot.isAlignedToBoundary {
-            return "贴合日程边界"
-        }
-        if let buffer = snapshot.bufferMinutesBeforeMeeting {
-            return "距日程余 \(buffer)m"
-        }
-        return nil
-    }
-
     /// Generates all whole-hour timestamps within `bounds`.
     static func hourTicks(in bounds: ClosedRange<Date>, calendar: Calendar = .current) -> [Date] {
         let lowerHour = floorToHour(bounds.lowerBound, calendar: calendar)

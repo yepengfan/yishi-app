@@ -1,13 +1,14 @@
 import Foundation
 
 /// Pure deterministic engine powering the zero-modal scrollable calendar ribbon,
-/// frameless ghost Pomodoro conflict slices, readout visibility, and Braun 60-minute dial meeting arcs.
+/// frameless ghost Pomodoro conflict slices and Braun 60-minute dial meeting arcs.
 public enum DayTimelineEngine {
     public static let defaultStartHour: Int = 6
     public static let defaultEndHour: Int = 24
     public static let ribbonVisibleHours: Double = 4.4
     public static let ribbonAnchorRatio: Double = 0.30
     public static let nowAnchorToleranceSeconds: TimeInterval = 180
+    public static let pastWindowToleranceSeconds: TimeInterval = 5
     public static let dialHorizonMinutes: Double = 60.0
     public static let dialSnapToleranceMinutes: Double = 2.0
 
@@ -15,14 +16,16 @@ public enum DayTimelineEngine {
     public struct RibbonScrollLayout: Equatable {
         public let viewportWidth: Double
         public let bounds: ClosedRange<Date>
-        public var pointsPerSecond: Double { viewportWidth / (DayTimelineEngine.ribbonVisibleHours * 3600) }
+        private let projectionWidth: Double
+        public var pointsPerSecond: Double { projectionWidth / (DayTimelineEngine.ribbonVisibleHours * 3600) }
         public var anchorX: Double { viewportWidth * DayTimelineEngine.ribbonAnchorRatio }
 
         private var duration: TimeInterval { bounds.upperBound.timeIntervalSince(bounds.lowerBound) }
 
-        public init(viewportWidth: Double, bounds: ClosedRange<Date>) {
+        public init(viewportWidth: Double, bounds: ClosedRange<Date>, projectionWidth: Double? = nil) {
             self.viewportWidth = max(160, viewportWidth)
             self.bounds = bounds
+            self.projectionWidth = max(160, projectionWidth ?? viewportWidth)
         }
 
         public func offset(for date: Date) -> Double {
@@ -171,13 +174,13 @@ public enum DayTimelineEngine {
         busyEvents: [CalendarEvent],
         sessions: [FocusSession],
         hiddenCalendarIDs: Set<String> = [],
-        pastToleranceSeconds: TimeInterval = 5
+        pastToleranceSeconds: TimeInterval = pastWindowToleranceSeconds
     ) -> LoupeWindowEvaluation {
         let safeDuration = max(60, durationSeconds)
         let end = start.addingTimeInterval(safeDuration)
         let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
 
-        if end <= now.addingTimeInterval(pastToleranceSeconds) {
+        if isPastWindow(endingAt: end, now: now, toleranceSeconds: pastToleranceSeconds) {
             return evaluatePastWindow(
                 start: start,
                 end: end,
@@ -206,6 +209,14 @@ public enum DayTimelineEngine {
         return .free(bufferMinutesAfter: nil, nextEventStart: nil)
     }
 
+    static func isPastWindow(
+        endingAt end: Date,
+        now: Date,
+        toleranceSeconds: TimeInterval = pastWindowToleranceSeconds
+    ) -> Bool {
+        end <= now.addingTimeInterval(toleranceSeconds)
+    }
+
     /// Computes exact disjoint overlap slices where `[windowStart, windowStart + durationSeconds)`
     /// intersects busy calendar intervals, used to render conflict hatching strictly on overlap slices.
     public static func conflictOverlapIntervals(
@@ -214,16 +225,15 @@ public enum DayTimelineEngine {
         busyEvents: [CalendarEvent],
         hiddenCalendarIDs: Set<String> = []
     ) -> [DateInterval] {
-        let safeDuration = max(60, durationSeconds)
-        let windowEnd = windowStart.addingTimeInterval(safeDuration)
+        let window = DateInterval(start: windowStart, duration: max(60, durationSeconds))
         let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
-        let mergedBusy = mergedBusyIntervals(from: filteredBusy)
+        return conflictOverlapIntervals(in: window, busyEvents: filteredBusy)
+    }
 
-        return mergedBusy.compactMap { interval in
-            let start = max(windowStart, interval.start)
-            let end = min(windowEnd, interval.end)
-            guard end > start else { return nil }
-            return DateInterval(start: start, end: end)
+    static func conflictOverlapIntervals(in window: DateInterval, busyEvents: [CalendarEvent]) -> [DateInterval] {
+        mergedBusyIntervals(from: busyEvents).compactMap { interval in
+            guard let overlap = window.intersection(with: interval), overlap.duration > 0 else { return nil }
+            return overlap
         }
     }
 
@@ -233,22 +243,6 @@ public enum DayTimelineEngine {
         now: Date
     ) -> Bool {
         abs(inspectStart.timeIntervalSince(now)) <= nowAnchorToleranceSeconds
-    }
-
-    /// Floating readout visibility rule: hidden when resting at `Now` with no collision;
-    /// visible automatically when scrolled away from `Now` OR when colliding with a busy meeting.
-    public static func shouldShowFloatingReadout(
-        inspectStart: Date,
-        now: Date,
-        evaluation: LoupeWindowEvaluation
-    ) -> Bool {
-        if !isAnchoredNearNow(inspectStart: inspectStart, now: now) {
-            return true
-        }
-        if case .conflict = evaluation {
-            return true
-        }
-        return false
     }
 
     /// Projects busy calendar intervals overlapping `[now, now + 60m]` onto the Braun dial's

@@ -10,6 +10,8 @@ enum CalendarTimelineBDDSteps {
         try registerActionSteps(on: registry)
         try registerAssertionSteps(on: registry)
         try registerDialAssertionSteps(on: registry)
+        try registerRecurringEventSteps(on: registry)
+        try registerReturnButtonSteps(on: registry)
     }
 
     private static func registerBusyEventSetupSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -17,8 +19,8 @@ enum CalendarTimelineBDDSteps {
             world.calendarEvents = []
             world.aggregatedEvents = []
             world.lastLoupeEvaluation = nil
-            world.lastInspectStart = nil
-            world.lastOverlapSlices = []
+            world.lastInspection = nil
+            world.returnButtonVisible = false
             world.lastDialSnap = nil
             world.lastDialSnapshot = nil
         }
@@ -212,7 +214,6 @@ enum CalendarTimelineBDDSteps {
             let duration = (Double(captures[0]) ?? 25) * 60
             let now = world.clock.now()
             let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
-            world.lastInspectStart = now
             world.lastLoupeEvaluation = DayTimelineEngine.evaluateWindow(
                 start: now,
                 durationSeconds: duration,
@@ -220,9 +221,10 @@ enum CalendarTimelineBDDSteps {
                 busyEvents: busy,
                 sessions: world.recordedSessions
             )
-            world.lastOverlapSlices = DayTimelineEngine.conflictOverlapIntervals(
-                for: now,
+            world.lastInspection = DayTimelineEngine.ribbonInspection(
+                inspectStart: now,
                 durationSeconds: duration,
+                now: now,
                 busyEvents: busy
             )
         }
@@ -235,7 +237,6 @@ enum CalendarTimelineBDDSteps {
             let now = world.clock.now()
             let inspectStart = now.addingTimeInterval(offsetMinutes * 60)
             let busy = world.engine.visibleBusyEvents(from: world.calendarEvents)
-            world.lastInspectStart = inspectStart
             world.lastLoupeEvaluation = DayTimelineEngine.evaluateWindow(
                 start: inspectStart,
                 durationSeconds: duration,
@@ -243,9 +244,10 @@ enum CalendarTimelineBDDSteps {
                 busyEvents: busy,
                 sessions: world.recordedSessions
             )
-            world.lastOverlapSlices = DayTimelineEngine.conflictOverlapIntervals(
-                for: inspectStart,
+            world.lastInspection = DayTimelineEngine.ribbonInspection(
+                inspectStart: inspectStart,
                 durationSeconds: duration,
+                now: now,
                 busyEvents: busy
             )
         }
@@ -318,22 +320,23 @@ enum CalendarTimelineBDDSteps {
             #expect(session?.taskTitle == captures[0])
         }
 
-        try registry.register("the timeline readout capsule should be (hidden|visible)") { world, captures in
-            guard let evaluation = world.lastLoupeEvaluation, let inspectStart = world.lastInspectStart else {
-                throw GherkinStepError.assertionFailed("No timeline evaluation recorded")
-            }
-            let expectedVisible = captures[0] == "visible"
-            let actualVisible = DayTimelineEngine.shouldShowFloatingReadout(
-                inspectStart: inspectStart,
-                now: world.clock.now(),
-                evaluation: evaluation
-            )
-            #expect(actualVisible == expectedVisible)
+        try registry.register("the return to Now button should be (hidden|visible)") { world, captures in
+            #expect(world.lastInspection?.showsReturnToNow == (captures[0] == "visible"))
+        }
+
+        try registry.register("the dial info line should be empty") { world, _ in
+            #expect(world.lastInspection?.infoLine == .hidden)
+        }
+
+        try registry.register("the dial info line should say \"([^\"]+)\"") { world, captures in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            #expect(world.lastInspection?.infoLine.text(calendar: calendar) == captures[0])
         }
 
         try registry.register("the ghost block should have (\\d+) conflict overlap slices") { world, captures in
             let expected = Int(captures[0]) ?? -1
-            #expect(world.lastOverlapSlices.count == expected)
+            #expect(world.lastInspection?.overlapSlices.count == expected)
         }
 
         try registry.register(
@@ -341,8 +344,9 @@ enum CalendarTimelineBDDSteps {
         ) { world, captures in
             let expectedCount = Int(captures[0]) ?? -1
             let expectedMinutes = Int(captures[1]) ?? -1
-            #expect(world.lastOverlapSlices.count == expectedCount)
-            let totalMinutes = Int((world.lastOverlapSlices.reduce(0.0) { $0 + $1.duration } / 60.0).rounded())
+            #expect(world.lastInspection?.overlapSlices.count == expectedCount)
+            let totalDuration = (world.lastInspection?.overlapSlices ?? []).reduce(0.0) { $0 + $1.duration }
+            let totalMinutes = Int((totalDuration / 60).rounded())
             #expect(totalMinutes == expectedMinutes)
         }
 
@@ -428,6 +432,56 @@ enum CalendarTimelineBDDSteps {
             #expect(snapshot.overlapMinutes == expectedOverlapMinutes)
             #expect(abs((snapshot.meetingArcs.first?.overlapStartMinute ?? -1) - expectedOverlapStart) < 0.01)
             #expect(abs((snapshot.meetingArcs.first?.overlapEndMinute ?? -1) - expectedOverlapEnd) < 0.01)
+        }
+    }
+}
+
+extension CalendarTimelineBDDSteps {
+    private static func registerReturnButtonSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the ribbon is (moving|settled)") { world, captures in
+            guard let inspection = world.lastInspection else {
+                throw GherkinStepError.assertionFailed("No ribbon inspection recorded")
+            }
+            world.returnButtonVisible = DayTimelineEngine.returnButtonVisibility(
+                wasVisible: world.returnButtonVisible,
+                isAway: inspection.showsReturnToNow,
+                isSettled: captures[0] == "settled"
+            )
+        }
+
+        try registry.register("the ribbon control should remain (hidden|visible)") { world, captures in
+            #expect(world.returnButtonVisible == (captures[0] == "visible"))
+        }
+    }
+}
+
+extension CalendarTimelineBDDSteps {
+    private static func registerRecurringEventSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "a daily Apple calendar event \"([^\"]+)\" starting in (\\d+) minutes for (\\d+) minutes"
+        ) { world, captures in
+            let offsetMinutes = Double(captures[1]) ?? 0
+            let durationMinutes = Double(captures[2]) ?? 0
+            for offset in [offsetMinutes - 24 * 60, offsetMinutes] {
+                let start = world.clock.now().addingTimeInterval(offset * 60)
+                world.calendarEvents.append(CalendarEvent(
+                    id: "daily-calendar-series",
+                    externalUID: "daily-calendar-event",
+                    title: captures[0],
+                    startDate: start,
+                    endDate: start.addingTimeInterval(durationMinutes * 60),
+                    calendarID: "cal-apple",
+                    calendarTitle: "Personal",
+                    accountName: "iCloud",
+                    sourceKind: .apple
+                ))
+            }
+        }
+
+        try registry.register("the ribbon can distinguish both occurrences of the recurring event") { world, _ in
+            let events = CompositeCalendarAggregator.mergeEvents(world.calendarEvents)
+            let busyEvents = world.engine.visibleBusyEvents(from: events)
+            #expect(Set(busyEvents.map(\.occurrenceID)).count == 2)
         }
     }
 }
