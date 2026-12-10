@@ -41,4 +41,14 @@ struct CalendarFocusRibbonGeometryTests {
         let innerChordWidth = 2 * (radius * radius - infoBottom * infoBottom).squareRoot()
         #expect(FocusDialArtwork.infoWidth <= innerChordWidth)
     }
+
+    #if os(macOS)
+    @Test("Focus dial accepts arrow keys with AppKit's numeric keypad flag")
+    func dialAcceptsArrowKeyModifiers() {
+        #expect(FocusDialView.acceptsArrowModifiers([]))
+        #expect(FocusDialView.acceptsArrowModifiers(.numericPad))
+        #expect(FocusDialView.acceptsArrowModifiers([.capsLock, .numericPad]))
+        #expect(!FocusDialView.acceptsArrowModifiers([.numericPad, .command]))
+    }
+    #endif
 }

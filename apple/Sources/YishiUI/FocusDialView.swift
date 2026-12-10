@@ -57,7 +57,7 @@ struct FocusDialView: View {
             if isReady { dialFocused = true }
         }
         .onKeyPress(keys: [.upArrow, .rightArrow, .downArrow, .leftArrow], phases: [.down, .repeat]) { press in
-            guard isReady, press.modifiers.isEmpty else { return .ignored }
+            guard isReady, Self.acceptsArrowModifiers(press.modifiers) else { return .ignored }
             step(by: press.key == .upArrow || press.key == .rightArrow ? 1 : -1)
             return .handled
         }
@@ -176,6 +176,10 @@ struct FocusDialView: View {
     }
 
     #if os(macOS)
+    static func acceptsArrowModifiers(_ modifiers: EventModifiers) -> Bool {
+        modifiers.isDisjoint(with: [.command, .control, .option, .shift])
+    }
+
     private func scroll(_ delta: Double, reset: Bool) {
         if reset { scrollMinutes = nil }
         guard delta != 0 else { return }
