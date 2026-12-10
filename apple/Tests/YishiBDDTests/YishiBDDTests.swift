@@ -15,6 +15,9 @@ final class YishiBDDWorld {
     var recordedSessions: [FocusSession] = []
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspectStart: Date?
+    var timelinePointerDrag: TimelinePointerDrag?
+    var lastTimelineOffset: Double?
+    var reachedTimelineDragThreshold = false
     var lastOverlapSlices: [DateInterval] = []
     var lastDialSnap: DialSnapResult?
     var lastDialSnapshot: DialMeetingBoundarySnapshot?
@@ -136,6 +139,7 @@ struct YishiBDDTests {
         try registerCompletedTaskAssertionSteps(on: registry)
         try registerFocusAssertionSteps(on: registry)
         try CalendarTimelineBDDSteps.register(on: registry)
+        try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
 
         return registry

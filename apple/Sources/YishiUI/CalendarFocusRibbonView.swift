@@ -45,6 +45,13 @@ public struct CalendarFocusRibbonView: View {
     @State private var lastAppliedNow: Date
     @State private var returnToNowTrigger: Int = 0
 
+#if os(macOS)
+    @GestureState private var isPointerDragActive = false
+    @State private var visibleScrollOffset: CGFloat = 0
+    @State private var pointerDrag: TimelinePointerDrag?
+    @State private var pointerGlideID: UUID?
+#endif
+
     public init(
         now: Date,
         sessions: [FocusSession],
@@ -67,6 +74,14 @@ public struct CalendarFocusRibbonView: View {
         let initialTarget = initialDemoInspectOffsetMinutes.map { now.addingTimeInterval($0 * 60) } ?? now
         self._inspectStart = State(initialValue: initialTarget)
         self._lastAppliedNow = State(initialValue: now)
+    }
+
+    private var isManuallyScrolling: Bool {
+#if os(macOS)
+        isUserScrolling || isPointerDragActive || pointerGlideID != nil
+#else
+        isUserScrolling
+#endif
     }
 
     private var dayBounds: ClosedRange<Date> {
@@ -161,21 +176,12 @@ public struct CalendarFocusRibbonView: View {
             let trailingPad = max(0, viewportWidth - anchorX)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                timelineCanvas(
+                timelineContent(
                     pointsPerSecond: pointsPerSecond,
-                    leadingPad: anchorX,
+                    anchorX: anchorX,
+                    timelineWidth: timelineWidth,
                     totalWidth: anchorX + timelineWidth + trailingPad
                 )
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) {
-                    scrollToDate(now, pointsPerSecond: pointsPerSecond, animated: true)
-                }
-                .onTapGesture(count: 1) { location in
-                    let tappedSeconds = Double(location.x - anchorX) / pointsPerSecond
-                    let clampedSeconds = min(max(0, tappedSeconds), totalDaySeconds)
-                    let targetDate = dayBounds.lowerBound.addingTimeInterval(clampedSeconds)
-                    scrollToDate(targetDate, pointsPerSecond: pointsPerSecond, animated: true)
-                }
             }
             .scrollEdgeEffectStyle(.soft, for: .horizontal)
             .scrollPosition($scrollPosition)
@@ -184,6 +190,9 @@ public struct CalendarFocusRibbonView: View {
             } action: { _, newOffsetX in
                 guard hasSyncedInitialScroll else { return }
                 let clampedX = min(max(0, newOffsetX), timelineWidth)
+#if os(macOS)
+                visibleScrollOffset = clampedX
+#endif
                 let seconds = Double(clampedX) / pointsPerSecond
                 let updated = dayBounds.lowerBound.addingTimeInterval(seconds)
                 if abs(updated.timeIntervalSince(inspectStart)) >= 1 {
@@ -199,7 +208,7 @@ public struct CalendarFocusRibbonView: View {
                 lastAppliedNow = now
             }
             .onChange(of: now) { _, updatedNow in
-                guard !isUserScrolling,
+                guard !isManuallyScrolling,
                       DayTimelineEngine.isAnchoredNearNow(inspectStart: inspectStart, now: lastAppliedNow) else {
                     lastAppliedNow = updatedNow
                     return
@@ -227,29 +236,95 @@ public struct CalendarFocusRibbonView: View {
         .accessibilityHint("左右滑动查看全天日程，轻点定位时间，双击回到现在")
     }
 
-    private func timelineCanvas(
+    @ViewBuilder
+    private func timelineContent(
         pointsPerSecond: CGFloat,
-        leadingPad: CGFloat,
+        anchorX: CGFloat,
+        timelineWidth: CGFloat,
         totalWidth: CGFloat
     ) -> some View {
-        ZStack(alignment: .topLeading) {
-            CalendarRibbonTrackCanvas(
-                now: now,
-                dayBounds: dayBounds,
-                segments: allDaySegments,
-                busyEvents: busyEvents,
-                conflictOverlapSlices: conflictOverlapSlices,
-                activeInspectStart: activeInspectStart,
-                plannedDurationSeconds: plannedDurationSeconds,
-                evaluation: evaluation,
-                isNearNow: isNearNow,
-                pointsPerSecond: pointsPerSecond,
-                leadingPad: leadingPad,
-                totalWidth: totalWidth
+        let track = CalendarRibbonTrackCanvas(
+            now: now,
+            dayBounds: dayBounds,
+            segments: allDaySegments,
+            busyEvents: busyEvents,
+            conflictOverlapSlices: conflictOverlapSlices,
+            activeInspectStart: activeInspectStart,
+            plannedDurationSeconds: plannedDurationSeconds,
+            evaluation: evaluation,
+            isNearNow: isNearNow,
+            pointsPerSecond: pointsPerSecond,
+            leadingPad: anchorX,
+            totalWidth: totalWidth
+        )
+        .contentShape(Rectangle())
+
+#if os(macOS)
+        track
+            .gesture(
+                pointerPan(maximumOffset: timelineWidth).exclusively(
+                    before: TapGesture(count: 2)
+                        .onEnded { scrollToDate(now, pointsPerSecond: pointsPerSecond, animated: true) }
+                        .exclusively(before: SpatialTapGesture().onEnded {
+                            selectTimestamp(at: $0.location.x, anchorX: anchorX, pointsPerSecond: pointsPerSecond)
+                        })
+                )
             )
-        }
-        .frame(width: totalWidth, height: Self.ribbonHeight, alignment: .topLeading)
+            .onChange(of: isPointerDragActive) { _, active in
+                if !active { pointerDrag = nil }
+            }
+#else
+        track
+            .onTapGesture(count: 2) {
+                scrollToDate(now, pointsPerSecond: pointsPerSecond, animated: true)
+            }
+            .onTapGesture(count: 1) { location in
+                selectTimestamp(at: location.x, anchorX: anchorX, pointsPerSecond: pointsPerSecond)
+            }
+#endif
     }
+
+    private func selectTimestamp(at x: CGFloat, anchorX: CGFloat, pointsPerSecond: CGFloat) {
+        let tappedSeconds = Double(x - anchorX) / pointsPerSecond
+        let targetDate = dayBounds.lowerBound.addingTimeInterval(tappedSeconds)
+        scrollToDate(targetDate, pointsPerSecond: pointsPerSecond, animated: true)
+    }
+
+#if os(macOS)
+    private func pointerPan(maximumOffset: CGFloat) -> some Gesture {
+        // The timeline moves under the pointer, so sample translation in a stationary space.
+        DragGesture(minimumDistance: TimelinePointerDrag.minimumDistance, coordinateSpace: .global)
+            .updating($isPointerDragActive) { value, active, _ in
+                active = active || TimelinePointerDrag.reachesThreshold(
+                    horizontal: value.translation.width,
+                    vertical: value.translation.height
+                )
+            }
+            .onChanged { value in
+                var drag = pointerDrag ?? TimelinePointerDrag(
+                    initialOffset: visibleScrollOffset,
+                    maximumOffset: maximumOffset
+                )
+                let offset = drag.move(to: value.translation.width)
+                pointerDrag = drag
+                pointerGlideID = nil
+                scrollPosition.scrollTo(x: offset)
+            }
+            .onEnded { value in
+                guard var drag = pointerDrag else { return }
+                _ = drag.move(to: value.translation.width)
+                let target = drag.glideTarget(predictedTranslation: value.predictedEndTranslation.width)
+
+                let glideID = UUID()
+                pointerGlideID = glideID
+                withAnimation(.easeOut(duration: 0.28)) {
+                    scrollPosition.scrollTo(x: target)
+                } completion: {
+                    if pointerGlideID == glideID { pointerGlideID = nil }
+                }
+            }
+    }
+#endif
 
     private var calendarFilterButton: some View {
         Button(action: onOpenCalendarSheet) {
@@ -274,6 +349,9 @@ public struct CalendarFocusRibbonView: View {
         pointsPerSecond: CGFloat,
         animated: Bool
     ) {
+#if os(macOS)
+        pointerGlideID = nil
+#endif
         let rawSeconds = targetDate.timeIntervalSince(dayBounds.lowerBound)
         let clampedSeconds = min(max(0, rawSeconds), totalDaySeconds)
         let targetX = CGFloat(clampedSeconds) * pointsPerSecond
