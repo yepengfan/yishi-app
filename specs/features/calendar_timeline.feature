@@ -46,6 +46,8 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     And a busy Apple calendar event "Morning Standup" starting 90 minutes ago for 25 minutes
     When I scroll the timeline to offset -90 minutes for 25 minutes
     Then the loupe window should match past session "DynamoDB single-table modeling"
+    And the dial info line should say "03:50-04:15"
+    And the return to Now button should be visible
 
   Scenario: Hiding a calendar persists across reload and removes its conflict live
     Given an empty calendar timeline workspace at reference time

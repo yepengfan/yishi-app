@@ -8,6 +8,7 @@ public enum DayTimelineEngine {
     public static let ribbonVisibleHours: Double = 4.4
     public static let ribbonAnchorRatio: Double = 0.30
     public static let nowAnchorToleranceSeconds: TimeInterval = 180
+    public static let pastWindowToleranceSeconds: TimeInterval = 5
     public static let dialHorizonMinutes: Double = 60.0
     public static let dialSnapToleranceMinutes: Double = 2.0
 
@@ -171,13 +172,13 @@ public enum DayTimelineEngine {
         busyEvents: [CalendarEvent],
         sessions: [FocusSession],
         hiddenCalendarIDs: Set<String> = [],
-        pastToleranceSeconds: TimeInterval = 5
+        pastToleranceSeconds: TimeInterval = pastWindowToleranceSeconds
     ) -> LoupeWindowEvaluation {
         let safeDuration = max(60, durationSeconds)
         let end = start.addingTimeInterval(safeDuration)
         let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
 
-        if end <= now.addingTimeInterval(pastToleranceSeconds) {
+        if isPastWindow(endingAt: end, now: now, toleranceSeconds: pastToleranceSeconds) {
             return evaluatePastWindow(
                 start: start,
                 end: end,
@@ -204,6 +205,14 @@ public enum DayTimelineEngine {
         }
 
         return .free(bufferMinutesAfter: nil, nextEventStart: nil)
+    }
+
+    static func isPastWindow(
+        endingAt end: Date,
+        now: Date,
+        toleranceSeconds: TimeInterval = pastWindowToleranceSeconds
+    ) -> Bool {
+        end <= now.addingTimeInterval(toleranceSeconds)
     }
 
     /// Computes exact disjoint overlap slices where `[windowStart, windowStart + durationSeconds)`

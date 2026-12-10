@@ -464,11 +464,10 @@ private struct CalendarRibbonTrack: View {
     }
 
     private var ghostFillColor: Color {
-        if inspection.infoLine.isConflict { return YishiPalette.ghostConflictFill }
         if case .past = evaluation {
             return YishiPalette.caliperNeutralFill
         }
-        return YishiPalette.ghostFreeFill
+        return inspection.infoLine.isConflict ? YishiPalette.ghostConflictFill : YishiPalette.ghostFreeFill
     }
 
     private func xOffset(for date: Date) -> CGFloat {

@@ -424,6 +424,25 @@ struct DayTimelineEngineTests {
 }
 
 extension DayTimelineEngineTests {
+    @Test("An elapsed window over a recorded meeting shows the time range without a live conflict")
+    func pastInspectionInfo() {
+        let now = makeDate(hour: 13)
+        let past = makeEvent(
+            title: "Standup", startHour: 12, startMinute: 40, endHour: 13
+        )
+        let start = makeDate(hour: 12, minute: 35, second: 5)
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: start,
+            durationSeconds: 25 * 60,
+            now: now,
+            busyEvents: [past]
+        )
+        #expect(inspection.showsReturnToNow)
+        #expect(!inspection.infoLine.isConflict)
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "12:35-13:00")
+        #expect(inspection.overlapSlices == [DateInterval(start: past.startDate, end: past.endDate)])
+    }
+
     @Test("An empty info line at Now becomes a plain time range when inspecting a clear window")
     func clearInspectionInfo() {
         let now = makeDate(hour: 13, minute: 0)

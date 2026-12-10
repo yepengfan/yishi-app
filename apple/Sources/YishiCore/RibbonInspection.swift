@@ -49,7 +49,8 @@ extension DayTimelineEngine {
         let window = DateInterval(start: away ? inspectStart : now, duration: max(60, durationSeconds))
         let filtered = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: [])
         let infoLine: RibbonInspection.InfoLine
-        if let meeting = largestOverlapMeeting(in: window, busyEvents: filtered) {
+        if !isPastWindow(endingAt: window.end, now: now),
+           let meeting = largestOverlapMeeting(in: window, busyEvents: filtered) {
             infoLine = .conflict(window, meetingTitle: meeting.title)
         } else {
             infoLine = away ? .range(window) : .hidden
