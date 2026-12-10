@@ -305,7 +305,7 @@ struct DayTimelineEngineTests {
     @Test("CompositeCalendarAggregator preserves distinct occurrences of a recurring event sharing externalUID")
     func preservesDistinctOccurrencesOfRecurringEvent() {
         let yesterdayEvening = CalendarEvent(
-            id: "rec-yesterday",
+            id: "rec-daily",
             externalUID: "ical-recurring-daily-2000",
             title: "Daily Standup",
             startDate: makeDate(hour: 20).addingTimeInterval(-24 * 3600),
@@ -316,7 +316,7 @@ struct DayTimelineEngineTests {
             sourceKind: .google
         )
         let todayEvening = CalendarEvent(
-            id: "rec-today-google",
+            id: "rec-daily",
             externalUID: "ical-recurring-daily-2000",
             title: "Daily Standup",
             startDate: makeDate(hour: 20),
@@ -345,7 +345,8 @@ struct DayTimelineEngineTests {
         ])
 
         #expect(merged.count == 2)
-        #expect(merged.map(\.id) == ["rec-yesterday", "rec-today-google"])
+        #expect(merged.map(\.id) == ["rec-daily", "rec-daily"])
+        #expect(Set(merged.map(\.occurrenceID)).count == 2)
     }
 
     @MainActor

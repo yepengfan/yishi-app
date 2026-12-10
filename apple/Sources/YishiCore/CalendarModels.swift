@@ -54,6 +54,17 @@ public struct CalendarDescriptor: Identifiable, Codable, Sendable, Equatable, Ha
 
 /// Canonical, platform-agnostic calendar event used for focus conflict detection and timeline display.
 public struct CalendarEvent: Identifiable, Codable, Sendable, Equatable, Hashable {
+    /// The source may reuse its event identifier for every occurrence of a recurring series.
+    public struct OccurrenceID: Hashable, Sendable {
+        let calendarID: String
+        let eventID: String
+        let startDate: Date
+    }
+
+    public var occurrenceID: OccurrenceID {
+        OccurrenceID(calendarID: calendarID, eventID: id, startDate: startDate)
+    }
+
     public let id: String
     public let externalUID: String?
     public let title: String

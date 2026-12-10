@@ -73,6 +73,13 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     Then the loupe window should be free with no upcoming meeting
     And calendar "cal-holidays" should remain hidden
 
+  Scenario: A daily event remains visible when the calendar fetch includes yesterday's occurrence
+    Given an empty calendar timeline workspace at reference time
+    And a daily Apple calendar event "Reading" starting in 820 minutes for 120 minutes
+    When I scroll the timeline to offset 825 minutes for 25 minutes
+    Then the ribbon can distinguish both occurrences of the recurring event
+    And the ghost block should have 1 conflict overlap slice totaling 25 minutes
+
   Scenario: All-day free and declined events do not block focus windows
     Given an empty calendar timeline workspace at reference time
     And an all-day calendar event "Architecture Sprint Week"

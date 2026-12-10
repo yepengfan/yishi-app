@@ -429,7 +429,7 @@ private struct CalendarRibbonTrack: View {
 
     @ViewBuilder
     private var busyEventBackgroundLayer: some View {
-        ForEach(busyEvents) { event in
+        ForEach(busyEvents, id: \.occurrenceID) { event in
             if let span = clampedTrackSpan(start: event.startDate, end: event.endDate), span.width >= 3 {
                 ZStack {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -448,7 +448,7 @@ private struct CalendarRibbonTrack: View {
 
     @ViewBuilder
     private var busyEventTitleLayer: some View {
-        ForEach(busyEvents) { event in
+        ForEach(busyEvents, id: \.occurrenceID) { event in
             if let span = clampedTrackSpan(start: event.startDate, end: event.endDate), span.width >= 34 {
                 Text(event.title)
                     .font(.system(size: 9.5, weight: .medium))

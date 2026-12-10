@@ -10,6 +10,7 @@ enum CalendarTimelineBDDSteps {
         try registerActionSteps(on: registry)
         try registerAssertionSteps(on: registry)
         try registerDialAssertionSteps(on: registry)
+        try registerRecurringEventSteps(on: registry)
         try registerReturnButtonSteps(on: registry)
     }
 
@@ -450,6 +451,37 @@ extension CalendarTimelineBDDSteps {
 
         try registry.register("the ribbon control should remain (hidden|visible)") { world, captures in
             #expect(world.returnButtonVisible == (captures[0] == "visible"))
+        }
+    }
+}
+
+extension CalendarTimelineBDDSteps {
+    private static func registerRecurringEventSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "a daily Apple calendar event \"([^\"]+)\" starting in (\\d+) minutes for (\\d+) minutes"
+        ) { world, captures in
+            let offsetMinutes = Double(captures[1]) ?? 0
+            let durationMinutes = Double(captures[2]) ?? 0
+            for offset in [offsetMinutes - 24 * 60, offsetMinutes] {
+                let start = world.clock.now().addingTimeInterval(offset * 60)
+                world.calendarEvents.append(CalendarEvent(
+                    id: "daily-calendar-series",
+                    externalUID: "daily-calendar-event",
+                    title: captures[0],
+                    startDate: start,
+                    endDate: start.addingTimeInterval(durationMinutes * 60),
+                    calendarID: "cal-apple",
+                    calendarTitle: "Personal",
+                    accountName: "iCloud",
+                    sourceKind: .apple
+                ))
+            }
+        }
+
+        try registry.register("the ribbon can distinguish both occurrences of the recurring event") { world, _ in
+            let events = CompositeCalendarAggregator.mergeEvents(world.calendarEvents)
+            let busyEvents = world.engine.visibleBusyEvents(from: events)
+            #expect(Set(busyEvents.map(\.occurrenceID)).count == 2)
         }
     }
 }
