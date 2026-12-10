@@ -2,6 +2,27 @@
 
 This document is the authoritative visual and interaction specification for **Next - 一事** (`yepengfan/yishi-app`) across iOS 26+ and macOS 26+. Its purpose is to keep the product calm, unmistakable, and free from aesthetic or structural drift over long-term development.
 
+## App Icon
+
+The iOS and macOS host shares the `AppIcon.icon` Icon Composer bundle. Its
+`▶ 一` mark uses two SVG layers over a vertical sRGB background gradient.
+The artwork is matte, with the platform's default edge highlight.
+
+On a 100 × 100 design grid scaled to 1024 × 1024:
+
+- The right-pointing triangle connects (26.5, 44.25), (36.5, 50), and
+  (26.5, 55.75). The fill and 2.4-unit stroke match, with round joins.
+- The line runs from (43.5, 50) to (73.5, 50) with a 3.4-unit stroke and round caps.
+
+| Appearance | Background, top to bottom | Triangle | Production line | Dev line |
+| --- | --- | --- | --- | --- |
+| Light | `#F4F1EC` to `#E6E0D7` | `#2A2A2C` | `#34507A` | `#B7791F` |
+| Dark | `#2B2B2E` to `#161618` | `#ECE8E1` | `#8FA9CF` | `#E0A84A` |
+
+The system derives the tinted and clear appearances. Both shapes must remain
+legible at Home Screen size. `AppIconDev.icon` uses the same composition and
+selects the amber line for the side-by-side 一事 Dev build.
+
 ## 1. Pure Apple-Native SwiftUI First
 
 Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primitives so the app inherits platform ergonomics, Dynamic Type, Light/Dark adaptation, Liquid Glass optics, and accessibility for free:
