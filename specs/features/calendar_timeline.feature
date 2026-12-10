@@ -76,3 +76,24 @@ Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun
     When I drag the focus dial to 45 minutes
     Then the dial should settle at 45 minutes without boundary snap
     And the dial meeting snapshot for 45 minutes should collide with "Product Architecture Review" from 35 to 45 minutes by 10 minutes
+
+  Scenario: Primary mouse drag follows the pointer then glides on release
+    Given the macOS timeline is at 200 points in a 500-point scroll range
+    When I drag the timeline by -80 points
+    Then the timeline offset should be 280 points
+    When I release with predicted translation -145 points
+    Then the timeline offset should be 345 points
+
+  Scenario: Primary mouse drag and glide respect the day edges
+    Given the macOS timeline is at 490 points in a 500-point scroll range
+    When I drag the timeline by -50 points
+    Then the timeline offset should be 500 points
+    When I drag the timeline by 450 points
+    Then the timeline offset should be 0 points
+    When I release with predicted translation 600 points
+    Then the timeline offset should be 0 points
+
+  Scenario: A mouse click is still available for time selection
+    Given the macOS timeline is at 200 points in a 500-point scroll range
+    When I move the mouse by 2 points before releasing
+    Then the gesture should remain a click

@@ -38,10 +38,18 @@ public struct CalendarFocusRibbonView: View {
     private let onOpenCalendarSheet: () -> Void
 
     @State private var inspectStart: Date
+    @State private var anchoredLayout: DayTimelineEngine.RibbonScrollLayout?
     @State private var scrollPosition = ScrollPosition(x: 0)
     @State private var isUserScrolling = false
     @State private var lastAppliedNow: Date
     @State private var returnToNowTrigger: Int = 0
+
+#if os(macOS)
+    @GestureState private var isPointerDragActive = false
+    @State private var visibleScrollOffset: CGFloat = 0
+    @State private var pointerDrag: TimelinePointerDrag?
+    @State private var isPointerGliding = false
+#endif
 
     public init(
         now: Date,
@@ -65,6 +73,16 @@ public struct CalendarFocusRibbonView: View {
         self._inspectStart = State(initialValue: initialTarget)
         self._lastAppliedNow = State(initialValue: now)
     }
+
+    private var isPointerScrolling: Bool {
+#if os(macOS)
+        isPointerDragActive || isPointerGliding
+#else
+        false
+#endif
+    }
+
+    private var isManuallyScrolling: Bool { isUserScrolling || isPointerScrolling }
 
     private var dayBounds: ClosedRange<Date> {
         DayTimelineEngine.dayBounds(
@@ -150,44 +168,42 @@ public struct CalendarFocusRibbonView: View {
             let layout = DayTimelineEngine.RibbonScrollLayout(viewportWidth: proxy.size.width, bounds: dayBounds)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                timelineCanvas(
-                    pointsPerSecond: layout.pointsPerSecond,
-                    leadingPad: layout.anchorX,
-                    totalWidth: layout.viewportWidth + layout.offset(for: dayBounds.upperBound)
-                )
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) {
-                    scrollToDate(now, layout: layout, animated: true)
-                }
-                .onTapGesture(count: 1) { location in
-                    let targetDate = layout.date(atOffset: location.x - layout.anchorX)
-                    scrollToDate(targetDate, layout: layout, animated: true)
-                }
+                timelineContent(layout: layout)
             }
             .scrollEdgeEffectStyle(.soft, for: .horizontal)
             .scrollPosition($scrollPosition)
             .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
-                // Only a user scroll may replace the anchor. Relayout can change the reported
-                // offset even while the user is interacting with the ribbon.
-                guard isUserScrolling, scrollPosition.isPositionedByUser,
-                      old.containerSize.width == new.containerSize.width,
+                // Ignore offsets from relayout, even when scrolling is still in progress.
+                guard anchoredLayout == layout, old.containerSize.width == new.containerSize.width,
                       old.contentSize.width == new.contentSize.width else { return }
-                let updated = layout.date(atOffset: new.contentOffset.x + new.contentInsets.leading)
+                let offset = new.contentOffset.x + new.contentInsets.leading
+                let updated = layout.date(atOffset: offset)
+#if os(macOS)
+                visibleScrollOffset = layout.offset(for: updated)
+#endif
+                guard isManuallyScrolling, scrollPosition.isPositionedByUser || isPointerScrolling else { return }
                 if abs(updated.timeIntervalSince(inspectStart)) >= 1 {
                     inspectStart = updated
                 }
             }
-            .onScrollPhaseChange { _, newPhase in
+            .onScrollPhaseChange { oldPhase, newPhase in
                 isUserScrolling = (newPhase == .interacting || newPhase == .decelerating)
+#if os(macOS)
+                // The scroll view can keep animating after SwiftUI's animation completion runs.
+                if oldPhase == .animating, newPhase != .animating { isPointerGliding = false }
+#endif
             }
             .task(id: layout) {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
-                scrollToDate(activeInspectStart, layout: layout, animated: false)
-                lastAppliedNow = now
+                reanchorIfNeeded(layout)
+            }
+            .onChange(of: layout) { _, _ in anchoredLayout = nil }
+            .onChange(of: isManuallyScrolling) { _, scrolling in
+                if !scrolling { reanchorIfNeeded(layout) }
             }
             .onChange(of: now) { _, updatedNow in
-                guard !isUserScrolling,
+                guard !isManuallyScrolling, anchoredLayout == layout,
                       DayTimelineEngine.isAnchoredNearNow(inspectStart: inspectStart, now: lastAppliedNow) else {
                     lastAppliedNow = updatedNow
                     return
@@ -215,29 +231,97 @@ public struct CalendarFocusRibbonView: View {
         .accessibilityHint("左右滑动查看全天日程，轻点定位时间，双击回到现在")
     }
 
-    private func timelineCanvas(
-        pointsPerSecond: CGFloat,
-        leadingPad: CGFloat,
-        totalWidth: CGFloat
-    ) -> some View {
-        ZStack(alignment: .topLeading) {
-            CalendarRibbonTrackCanvas(
-                now: now,
-                dayBounds: dayBounds,
-                segments: allDaySegments,
-                busyEvents: busyEvents,
-                conflictOverlapSlices: conflictOverlapSlices,
-                activeInspectStart: activeInspectStart,
-                plannedDurationSeconds: plannedDurationSeconds,
-                evaluation: evaluation,
-                isNearNow: isNearNow,
-                pointsPerSecond: pointsPerSecond,
-                leadingPad: leadingPad,
-                totalWidth: totalWidth
+    @ViewBuilder
+    private func timelineContent(layout: DayTimelineEngine.RibbonScrollLayout) -> some View {
+        let track = CalendarRibbonTrackCanvas(
+            now: now,
+            dayBounds: dayBounds,
+            segments: allDaySegments,
+            busyEvents: busyEvents,
+            conflictOverlapSlices: conflictOverlapSlices,
+            activeInspectStart: activeInspectStart,
+            plannedDurationSeconds: plannedDurationSeconds,
+            evaluation: evaluation,
+            isNearNow: isNearNow,
+            pointsPerSecond: layout.pointsPerSecond,
+            leadingPad: layout.anchorX,
+            totalWidth: layout.viewportWidth + layout.offset(for: dayBounds.upperBound)
+        )
+        .contentShape(Rectangle())
+
+#if os(macOS)
+        track
+            .gesture(
+                pointerPan(layout: layout).exclusively(
+                    before: TapGesture(count: 2)
+                        .onEnded { scrollToDate(now, layout: layout, animated: true) }
+                        .exclusively(before: SpatialTapGesture().onEnded {
+                            selectTimestamp(at: $0.location.x, layout: layout)
+                        })
+                )
             )
-        }
-        .frame(width: totalWidth, height: Self.ribbonHeight, alignment: .topLeading)
+            .onChange(of: isPointerDragActive) { _, active in
+                if !active { pointerDrag = nil }
+            }
+#else
+        track
+            .onTapGesture(count: 2) {
+                scrollToDate(now, layout: layout, animated: true)
+            }
+            .onTapGesture(count: 1) { location in
+                selectTimestamp(at: location.x, layout: layout)
+            }
+#endif
     }
+
+    private func selectTimestamp(at x: CGFloat, layout: DayTimelineEngine.RibbonScrollLayout) {
+        scrollToDate(layout.date(atOffset: x - layout.anchorX), layout: layout, animated: true)
+    }
+
+    private func reanchorIfNeeded(_ layout: DayTimelineEngine.RibbonScrollLayout) {
+        guard !isManuallyScrolling, anchoredLayout != layout else { return }
+        anchoredLayout = layout
+        scrollToDate(activeInspectStart, layout: layout, animated: false)
+        lastAppliedNow = now
+    }
+
+#if os(macOS)
+    private func pointerPan(layout: DayTimelineEngine.RibbonScrollLayout) -> some Gesture {
+        // The timeline moves under the pointer, so sample translation in a stationary space.
+        DragGesture(minimumDistance: TimelinePointerDrag.minimumDistance, coordinateSpace: .global)
+            .updating($isPointerDragActive) { value, active, _ in
+                active = active || TimelinePointerDrag.reachesThreshold(
+                    horizontal: value.translation.width,
+                    vertical: value.translation.height
+                )
+            }
+            .onChanged { value in
+                guard anchoredLayout == layout else { return }
+                var drag = pointerDrag ?? TimelinePointerDrag(
+                    initialOffset: visibleScrollOffset,
+                    maximumOffset: layout.offset(for: layout.bounds.upperBound)
+                )
+                let offset = drag.move(to: value.translation.width)
+                pointerDrag = drag
+                isPointerGliding = false
+                scrollPosition.scrollTo(x: offset)
+            }
+            .onEnded { value in
+                guard anchoredLayout == layout, var drag = pointerDrag else { return }
+                _ = drag.move(to: value.translation.width)
+                let target = drag.glideTarget(predictedTranslation: value.predictedEndTranslation.width)
+
+                guard abs(target - visibleScrollOffset) >= 1 else {
+                    scrollToDate(layout.date(atOffset: target), layout: layout, animated: false)
+                    return
+                }
+                isPointerGliding = true
+                withAnimation(.easeOut(duration: 0.28)) {
+                    scrollPosition.scrollTo(x: target)
+                }
+            }
+    }
+#endif
 
     private var calendarFilterButton: some View {
         Button(action: onOpenCalendarSheet) {
@@ -264,6 +348,10 @@ public struct CalendarFocusRibbonView: View {
     ) {
         let targetX = layout.offset(for: targetDate)
         inspectStart = layout.date(atOffset: targetX)
+#if os(macOS)
+        isPointerGliding = false
+        if !animated { visibleScrollOffset = targetX }
+#endif
         if animated {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                 scrollPosition.scrollTo(x: targetX)
