@@ -9,9 +9,9 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Surface / Pattern | Required Native Primitive | Current Implementation |
 | --- | --- | --- |
 | Zero-modal scrollable focus ribbon | Native `GlassEffectContainer`, `.glassEffect(.regular.interactive(), in: Capsule())`, `GeometryReader`, inertial `ScrollView(.horizontal)` with `.scrollEdgeEffectStyle(.soft, for: .horizontal)`, native `.sheet` | `CalendarFocusRibbonView`, `CalendarFilterSheet` |
-| Braun circular dial, meeting boundary arc & overrun ring | `TimelineView(.periodic)` + `Circle().trim(...)` + `DragGesture` + `.sensoryFeedback` | `AppleClockRingView` |
+| Rotating Focus dial | `Canvas` + `.rotationEffect` + `TimelineView(.animation)` + `DragGesture` + `.accessibilityAdjustableAction` | `FocusDialView`, `FocusDialArtwork` |
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
-| Focus duration and secondary actions | Native `Menu` or `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)`; effort details use `.popover` | `AppleClockRingView`, `FocusScreenView` |
+| Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
 | Primary navigation (macOS) | Native `NavigationSplitView` with a sidebar `List`, `SidebarCommands`, and `MenuBarExtra` | `MacSidebarNavigation`, `YishiMenuBarViews` |
 | 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |
@@ -28,42 +28,40 @@ Hard constraints:
 
 The Focus screen is a quiet execution surface, not a dashboard.
 
-- **Single user-text budget on the Focus screen**: keep ONLY the active task title (preceded by a clean `○` completion check circle, with no redundant `⌄⌃` task-picker menu) as user text on the primary Focus view, alongside tabular timer numerals, minimal ribbon hour ticks, and the unobtrusive preset pill (`15m` / `25m` / `45m`) while in `.ready`.
-- **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through ring geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`.
+- **Single user-text budget on the Focus screen**: keep ONLY the active task title (preceded by a clean `○` completion check circle, with no redundant `⌄⌃` task-picker menu) as user text on the primary Focus view, alongside the dial numerals, one info line, and ribbon hour ticks and meeting titles.
+- **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through dial geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`.
 - **No text-heavy action buttons & seamless Focus-to-Planning return loop**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `stop.fill`, `checkmark`, `cup.and.saucer`, `forward.end`).
   - Tapping the check circle (`○`) left of the task title completes the current task directly (finishing any active session first), advances `Next #1`, and switches back to the Planning tab.
   - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
-- **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` (or `H:MM:SS` at >= 1 hour).
+- **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` on Focus. Compact and Live Activity readouts use `H:MM:SS` after an hour.
 
-## 2.5 Zero-Modal Scrollable Liquid Glass Ribbon, Frameless Ghost Block & Braun Dial Arc (Combo 1+2 + Option A)
+## 2.5 Scrollable Liquid Glass Ribbon, Frameless Ghost Block, and Rotating Dial
 
 The Focus screen integrates offline Apple Calendar (`EventKit`, reading Apple iCloud and system-synced Google/Exchange/CalDAV calendars) without modal expand/collapse states or background dimming:
 
 - **Zero-Modal Native Liquid Glass Ribbon (harmonized with bottom `TabView`)**:
   - One persistent, directly scrollable native Liquid Glass capsule (`height: 46pt`, `.glassEffect(.regular.interactive(), in: Capsule())`). The calendar and Return to Now controls use circular `.buttonStyle(.glass)` with shared `.glassEffectID`s inside their own `GlassEffectContainer`. The ribbon gap exceeds the container spacing.
   - Backed by native inertial `ScrollView(.horizontal, showsIndicators: false)` with `.scrollEdgeEffectStyle(.soft, for: .horizontal)` at a comfortable `~4.4h` viewport scale (`Now` anchored at 30% from the leading edge) spanning `06:00` - `24:00` (expanding earlier if sessions/events precede `06:00`). Zero custom edge vignettes, blur wings, or hand-rolled glass gradients.
-  - Responds to horizontal fling/scroll on the first millimeter of touch (and macOS trackpad/wheel scroll), single-tap to inspect a timestamp, and double-tap, double-click, the native return button or ⌘T to smoothly return to `Now`. The central Braun Pomodoro dial stays 100% bright, interactive, and experiences zero vertical layout shift at all times.
+  - Responds to horizontal fling/scroll on the first millimeter of touch (and macOS trackpad/wheel scroll), single-tap to inspect a timestamp, and double-tap, double-click, the native return button or ⌘T to smoothly return to `Now`. The dial keeps a fixed vertical position during ribbon interactions.
 - **Unified Borderless Track Grammar - Frameless Ghost Block (Option A)**:
   - **Zero bordered selection boxes or loupe frames** on the timeline strip.
   - Completed Pomodoros (left of `Now`): solid Matte Terracotta (`YishiPalette.focus`); interrupted sessions in subtle muted neutral.
   - Busy calendar events: subtle diagonal-hatched Cool Slate Blue blocks (`YishiPalette.calendarBusyFill` / `calendarBusyHatch` / `calendarBusyStroke`). Meeting titles sit above the ghost fill, conflict hatch and Now marker line. The ribbon keys each event by its calendar, source identifier, and occurrence start so recurring events render separately.
   - **Planned / preview Pomodoro interval**: a **borderless**, translucent soft-filled ghost block (`YishiPalette.ghostFreeFill` when clear, `YishiPalette.ghostConflictFill` when colliding, `YishiPalette.caliperNeutralFill` when inspecting past) extending rightward from the inspection anchor for the active Pomodoro duration, with subtle Matte Terracotta diagonal hatching (`YishiPalette.conflictOverlapHatch`) rendered strictly on the exact overlap slice(s) intersecting busy events.
 - **Now marker and return button**. A small accent dot marks the real Now, with a faint full-height guide behind the track when inspecting more than 180 seconds away. When scrolling and pointer glide settle, the native Return to Now circle splits from the calendar button. The ribbon narrows while the time scale and inspected timestamp stay fixed. At Now, the two glass circles merge and the ribbon expands.
-- **Dial info line**. The fixed-height area under the preset pill shows the inspected time range and the title of the meeting with the largest overlap in the accent color. A window that straddles Now is evaluated across its full time range. A clear or fully elapsed window away from Now shows the time range in secondary text. A clear window at Now leaves the line empty.
-- **Central Braun Dial Outer Next-60-Min Meeting Boundary Arc & Live Bidirectional Sync**:
-  - Projects busy calendar intervals overlapping `[now, now + 60m]` onto a subtle `4pt` pure-SwiftUI outer ring (`272pt` diameter, `5pt` clean air gap outside the `248pt` main ring) in Cool Slate Blue (`YishiPalette.calendarBusyStroke`), highlighting exact overlapping slices in Matte Terracotta (`YishiPalette.focus`) without ever obscuring the countdown ring or flow-overrun second lap.
-  - Dragging the dial in `.ready` adjusts planned focus duration smoothly across `5m...60m` (alongside 1-tap `15m / 25m / 45m` presets), resizing the top ribbon's frameless ghost block in real time.
-  - Gentle magnetic snap (`+/-2m`) aligns to the nearest upcoming meeting boundary with native `.sensoryFeedback(.alignment, ...)`; pulling past into a meeting highlights the overlapping outer arc slice + triggers `.sensoryFeedback(.warning, ...)`, while running phases stay strictly symmetric and text-free.
+- **Dial face**. Owner-approved SwiftUI `Canvas` content on the system background draws 60 ticks, major numbers every five minutes, and a fixed pointer at 12 o'clock. A terracotta annular band spans from zero to the pointer with a 3-point edge. The angle for a face value is `(value - remainingMinutes) * 6°`. The face rotates clockwise as the timer counts down on `TimelineView(.animation)`. The center holds a tabular `MM:SS` readout and a one-line caption.
+- **Meeting arcs**. Draw slate hatching outside the ticks for busy intervals overlapping the first hour from the inspected start or the actual session start. A meeting at offset `t` sits at face value `plannedMinutes - t`. The arcs stay fixed while turning the idle dial and rotate with the running face.
+- **Duration**. A `DragGesture` turns the face and resizes the ribbon ghost block in real time, between 1 and 60 whole minutes. The dial locks when a session starts, including when paused. An AppKit scroll-wheel listener supports macOS trackpad and mouse input. Arrow keys and VoiceOver adjustment step by one minute. The duration is set directly on the dial.
+- **Snap feedback**. Pointer and scroll adjustments align to the nearest meeting start or end within 1.2 minutes. For a fractional boundary, a start snaps down to the preceding whole minute and an end snaps up to the following whole minute. Use `.sensoryFeedback(.alignment)` on iOS and `NSHapticFeedbackManager` alignment feedback on macOS.
+- **Dial info line**. Before starting, show `撞会 · <title>` in terracotta for the meeting with the largest overlap. A window straddling Now uses its full range. A clear or fully elapsed window away from Now shows its range in secondary text. Leave the line empty for a clear window at Now. During a session, show the current meeting as `<title> 进行中` or the next meeting before the planned end as `N 分钟后 <title>`.
 - **Lightweight Calendar Filter Sheet**. A native `.sheet` with a `NavigationStack`, a confirmation toolbar button, and grouped account `Toggle`s that persist `hiddenCalendarIDs`. Permission and System Settings actions use `.glassProminent`.
 
 ## 3. Flow Overrun Visual Contract
 
 When a planned Pomodoro completes, focus continues uninterrupted into flow overrun rather than cutting off deep work:
 
-- **Numerals**: centered elapsed overrun duration formatted via `TimerFormatter.formatOverrun` as `MM:SS` (or `H:MM:SS` once >= 1 hour) with **no `+` sign** (`00:00`, `05:00`, `1:02:10`).
-- **Two-lap circular ring**:
-  - Base lap: full 360-degree `Circle().stroke(YishiPalette.focus, ...)` (Matte Terracotta) representing the completed planned block.
-  - Second lap: `Circle().trim(from: 0, to: clampedOverrunProgress)` rotated `-90` degrees (starting at 12 o'clock and sweeping clockwise) in `YishiPalette.overrun` (Cool Slate Blue), where `overrunProgress = min(1.0, overrunSeconds / plannedSeconds)`.
+- **Focus dial**. Keep turning past zero. Draw a slate annular band from the fixed pointer clockwise to zero, up to one full circle. Negative tick values show their absolute values in slate. Display elapsed overrun as slate `MM:SS` and show `已超出` below it.
+- **Live Activity**. The Lock Screen and Dynamic Island continue to use their single ring with system-driven countdown updates.
 - **Overrun actions** (pure SF Symbols inside `GlassEffectContainer`):
   - `cup.and.saucer` (`.glass`): log session as completed and start 5-minute break.
   - `checkmark` (`.glassProminent`, tinted `YishiPalette.focus`): log session as completed and finish the task.
@@ -119,8 +117,8 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 
 | Token | Light Mode | Dark Mode | Name & Usage |
 | --- | --- | --- | --- |
-| `YishiPalette.focus` | `#9E4B39` | `#C96F5B` | **Matte Terracotta** - active focus ring, overrun base ring, active 6h ribbon segment, "Now" `RuleMark`, active effort pip, `.glassProminent` primary button tint, app `.tint` |
-| `YishiPalette.focusTrack` | `#9E4B39` @ 14% | `#C96F5B` @ 18% | **Terracotta Track** - subtle background ring track during `.ready`, `.focusing`, and `.paused` |
+| `YishiPalette.focus` | `#9E4B39` | `#C96F5B` | **Matte Terracotta** - remaining-time band, active 6h ribbon segment, "Now" `RuleMark`, active effort pip, `.glassProminent` primary button tint, app `.tint` |
+| `YishiPalette.focusTrack` | `#9E4B39` @ 14% | `#C96F5B` @ 18% | **Terracotta Track** - subtle timer track |
 | `YishiPalette.overrun` | `#4B5F75` | `#7D97B3` | **Cool Slate Blue** - clockwise second-lap flow overrun arc overlaid on `focus` |
 | `YishiPalette.calendarBusyFill` / `calendarBusyStroke` / `calendarBusyHatch` / `calendarBusyInk` | `#4B5F75` @ 14%/36%/16% / `#384A5E` | `#7D97B3` @ 22%/46%/22% / `#B4CAE0` | **Calendar Busy Slate** - diagonal-hatched busy calendar blocks and short meeting labels on the focus ribbon |
 | `YishiPalette.freeSlotFill` / `freeSlotStroke` | `#3B7A57` @ 10% / 46% | `#63B088` @ 15% / 54% | **Free Focus Sage** - dashed future free focus slots and `.free` Pomodoro caliper wash |
@@ -136,22 +134,22 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 
 - **Completed ribbon blocks**: `Color.primary` at restrained opacity (`0.68` resting, `0.88` hovered).
 - **Interrupted ribbon blocks**: `Color.secondary` at subtle opacity (`0.28` resting, `0.45` hovered).
-- **Break ring**: `.secondary` arc over `Color.secondary.opacity(0.16)` track (intentionally desaturated so breaks feel restful).
+- **Break dial**: `.secondary` band and pointer.
 - **Surfaces**: Apple system semantic backgrounds and Liquid Glass materials only; never hardcode pure black/white card fills that break Light/Dark mode parity.
 
 ### Typography & Tabular Numerals
 
 - **Typeface**: Apple system SF Pro (`design: .default`) using semantic Dynamic Type text styles (`.title3`, `.headline`, `.body`, `.subheadline`, `.footnote`, `.caption`, `.caption2`).
 - **Hero timer digits**: light weight SF Pro (`56pt` for `MM:SS`, `44pt` for `H:MM:SS`) with `.contentTransition(.numericText())`.
-- **Mandatory `.monospacedDigit()`**: every timer display, duration readout, minute counter, preset pill, and chart axis tick MUST apply `.monospacedDigit()` so live ticks never cause horizontal layout jitter.
+- **Mandatory `.monospacedDigit()`**: every timer display, duration readout, minute counter, and chart axis tick MUST apply `.monospacedDigit()` so live ticks never cause horizontal layout jitter.
 
 ## 7. PR Design Review Checklist
 
 Both human reviewers and automated Claude Review verify every UI change against this checklist:
 
 - [ ] **Apple-native only**: Uses official iOS 26+ / macOS 26+ SwiftUI components (`Swift Charts`, `Circle.trim`, `GlassEffectContainer`, native `TabView` / `.toolbar` / `MenuBarExtra` / `Menu` / `.popover` / `.sheet`, SF Symbols); zero unapproved `Canvas` or custom chrome.
-- [ ] **Graphic-first Focus screen**: Primary Focus canvas shows only the active task title as user text; no redundant status words (`READY`/`FOCUSING`/`OVERRUN`); icon-only circular glass action buttons.
-- [ ] **Overrun contract preserved**: Overrun displays elapsed `MM:SS` (or `H:MM:SS`) with no `+` prefix and sweeps `YishiPalette.overrun` clockwise at `min(1.0, overrun / planned)` over a full `YishiPalette.focus` ring.
+- [ ] **Graphic-first Focus screen**: Use the active task title, dial readout and caption, and ribbon labels. Use icon-only circular glass action buttons.
+- [ ] **Overrun contract preserved**: Focus shows elapsed `MM:SS` with no `+` prefix and a slate band that sweeps clockwise from 12 o'clock, capped at one lap.
 - [ ] **Effort pips & quiet AI**: Task effort uses SF Symbol pips + native `.popover`; any AI estimate surface is calm, overridable, and free of purple gradients or `sparkles` icons.
 - [ ] **Palette D & chroma discipline**: All brand colors reference `YishiPalette` (`focus`, `focusTrack`, `overrun`); zero hardcoded `Color(red:)`, `.orange`, `.blue`, `UIColor(`, or `NSColor(` outside `YishiPalette.swift`; chroma stays <= 5%.
 - [ ] **Tabular numerals**: `.monospacedDigit()` is applied to every timer, duration, minute count, and time-axis label.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Pure deterministic engine powering the zero-modal scrollable calendar ribbon,
-/// frameless ghost Pomodoro conflict slices and Braun 60-minute dial meeting arcs.
+/// and frameless ghost Pomodoro conflict slices.
 public enum DayTimelineEngine {
     public static let defaultStartHour: Int = 6
     public static let defaultEndHour: Int = 24
@@ -9,8 +9,6 @@ public enum DayTimelineEngine {
     public static let ribbonAnchorRatio: Double = 0.30
     public static let nowAnchorToleranceSeconds: TimeInterval = 180
     public static let pastWindowToleranceSeconds: TimeInterval = 5
-    public static let dialHorizonMinutes: Double = 60.0
-    public static let dialSnapToleranceMinutes: Double = 2.0
 
     /// Projects the timestamp under the ribbon anchor into a scroll offset for the current viewport.
     public struct RibbonScrollLayout: Equatable {
@@ -243,105 +241,6 @@ public enum DayTimelineEngine {
         now: Date
     ) -> Bool {
         abs(inspectStart.timeIntervalSince(now)) <= nowAnchorToleranceSeconds
-    }
-
-    /// Projects busy calendar intervals overlapping `[now, now + 60m]` onto the Braun dial's
-    /// `0...60` minute outer ring, computing exact overlap arcs, pre-meeting buffer, and snap boundary.
-    public static func dialMeetingSnapshot(
-        now: Date,
-        selectedDurationSeconds: TimeInterval,
-        busyEvents: [CalendarEvent],
-        hiddenCalendarIDs: Set<String> = []
-    ) -> DialMeetingBoundarySnapshot {
-        let horizonSeconds = dialHorizonMinutes * 60.0
-        let horizonEnd = now.addingTimeInterval(horizonSeconds)
-        let clampedSelectedSeconds = max(0, min(horizonSeconds, selectedDurationSeconds))
-        let selectedMinutes = clampedSelectedSeconds / 60.0
-        let windowEnd = now.addingTimeInterval(clampedSelectedSeconds)
-        let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
-        let arcs = projectDialArcs(now: now, selectedMinutes: selectedMinutes, filteredBusy: filteredBusy)
-
-        let upcomingWithinHorizon = filteredBusy.first { $0.startDate > now && $0.startDate <= horizonEnd }
-        let nearestBoundaryMinute: Int? = upcomingWithinHorizon.flatMap { event in
-            let flooredMinute = Int((event.startDate.timeIntervalSince(now) / 60.0).rounded(.down))
-            return (PomodoroEngine.minFocusDurationMinutes...PomodoroEngine.maxFocusDurationMinutes)
-                .contains(flooredMinute) ? flooredMinute : nil
-        }
-
-        if clampedSelectedSeconds > 0,
-           let colliding = earliestCollision(start: now, end: windowEnd, busyEvents: filteredBusy) {
-            let overlapSeconds = min(windowEnd, colliding.endDate).timeIntervalSince(max(now, colliding.startDate))
-            let overlapMinutes = max(1, Int((overlapSeconds / 60.0).rounded()))
-            return DialMeetingBoundarySnapshot(
-                horizonMinutes: dialHorizonMinutes,
-                selectedMinutes: selectedMinutes,
-                meetingArcs: arcs,
-                nearestBoundaryMinute: nearestBoundaryMinute,
-                nearestMeetingTitle: upcomingWithinHorizon?.title ?? colliding.title,
-                collidingMeetingTitle: colliding.title,
-                overlapMinutes: overlapMinutes,
-                bufferMinutesBeforeMeeting: nil
-            )
-        }
-
-        let nextWithinHorizon = filteredBusy.first { $0.startDate >= windowEnd && $0.startDate <= horizonEnd }
-        let bufferMinutes = nextWithinHorizon.map { event in
-            max(0, Int((event.startDate.timeIntervalSince(windowEnd) / 60.0).rounded(.down)))
-        }
-
-        return DialMeetingBoundarySnapshot(
-            horizonMinutes: dialHorizonMinutes,
-            selectedMinutes: selectedMinutes,
-            meetingArcs: arcs,
-            nearestBoundaryMinute: nearestBoundaryMinute,
-            nearestMeetingTitle: nextWithinHorizon?.title ?? upcomingWithinHorizon?.title,
-            collidingMeetingTitle: nil,
-            overlapMinutes: 0,
-            bufferMinutesBeforeMeeting: bufferMinutes
-        )
-    }
-
-    private static func projectDialArcs(
-        now: Date,
-        selectedMinutes: Double,
-        filteredBusy: [CalendarEvent]
-    ) -> [DialMeetingArc] {
-        filteredBusy.compactMap { event in
-            let startMin = max(0, event.startDate.timeIntervalSince(now) / 60.0)
-            let endMin = min(dialHorizonMinutes, event.endDate.timeIntervalSince(now) / 60.0)
-            guard endMin > startMin else { return nil }
-
-            let overlapEnd = min(selectedMinutes, endMin)
-            let hasOverlap = selectedMinutes > startMin && overlapEnd > startMin
-            return DialMeetingArc(
-                id: event.id,
-                title: event.title,
-                startMinute: startMin,
-                endMinute: endMin,
-                overlapStartMinute: hasOverlap ? startMin : nil,
-                overlapEndMinute: hasOverlap ? overlapEnd : nil
-            )
-        }
-    }
-
-    /// Gently snaps a dragged dial duration (`5m...60m`) to the pre-meeting boundary when within
-    /// `+/-snapToleranceMinutes`, while allowing the user to pull past smoothly outside that zone.
-    public static func snappedDialMinutes(
-        rawMinutes: Double,
-        boundaryMinute: Int?,
-        minMinutes: Int = PomodoroEngine.minFocusDurationMinutes,
-        maxMinutes: Int = PomodoroEngine.maxFocusDurationMinutes,
-        snapToleranceMinutes: Double = dialSnapToleranceMinutes
-    ) -> DialSnapResult {
-        let clampedRaw = min(Double(maxMinutes), max(Double(minMinutes), rawMinutes))
-        if let boundaryMinute,
-           boundaryMinute >= minMinutes,
-           boundaryMinute <= maxMinutes,
-           abs(clampedRaw - Double(boundaryMinute)) <= snapToleranceMinutes {
-            return DialSnapResult(minutes: boundaryMinute, snappedToBoundary: true)
-        }
-        let rounded = min(maxMinutes, max(minMinutes, Int(clampedRaw.rounded())))
-        return DialSnapResult(minutes: rounded, snappedToBoundary: false)
     }
 
     private static func evaluatePastWindow(

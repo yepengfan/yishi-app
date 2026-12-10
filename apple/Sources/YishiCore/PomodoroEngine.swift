@@ -42,7 +42,7 @@ public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
 @MainActor
 @Observable
 public final class PomodoroEngine {
-    public nonisolated static let minFocusDurationMinutes: Int = 5
+    public nonisolated static let minFocusDurationMinutes: Int = 1
     public nonisolated static let maxFocusDurationMinutes: Int = 60
 
     public internal(set) var tasks: [TaskItem]
