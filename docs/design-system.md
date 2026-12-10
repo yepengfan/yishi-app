@@ -73,7 +73,7 @@ When a planned Pomodoro completes, focus continues uninterrupted into flow overr
 
 - **Effort pips**: represent task progress graphically with compact SF Symbol dots instead of verbose estimate strings (`"2 of 4 pomodoros ~100m"`):
   - Completed Pomodoro: `circle.fill` in `YishiPalette.focus` in the Focus capsule. Planning rows use `.primary`.
-  - Active Pomodoro: `circle.fill` in `YishiPalette.focus`.
+  - Active Pomodoro: `circle.inset.filled` in `YishiPalette.focus` in the Focus capsule. Planning rows use `circle.fill` with the same tint.
   - Remaining estimated Pomodoro: `circle.dashed` in `.secondary` (reduced opacity).
   - Cap visible inline pips (10 on Focus screen, 8 in task rows) with an `ellipsis` symbol when exceeded.
 - **Native detail popover**: tapping the pips opens a native `.popover` showing actual minutes, session count, and estimate details (`P50` / `P80` and concise rationale once Phase 4 AI estimation lands) with a direct one-tap user override.

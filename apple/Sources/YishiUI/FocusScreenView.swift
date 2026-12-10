@@ -274,7 +274,7 @@ public struct FocusScreenView: View {
         } label: {
             HStack(spacing: 6) {
                 ForEach(displayedPips) { pip in
-                    Image(systemName: pipSymbol(for: pip.kind))
+                    Image(systemName: Self.pipSymbol(for: pip.kind))
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(Self.pipColor(for: pip.kind))
                 }
@@ -424,10 +424,12 @@ extension FocusScreenView {
         .accessibilityLabel(label)
     }
 
-    private func pipSymbol(for kind: EffortPip.Kind) -> String {
+    static func pipSymbol(for kind: EffortPip.Kind) -> String {
         switch kind {
-        case .completed, .active:
+        case .completed:
             return "circle.fill"
+        case .active:
+            return "circle.inset.filled"
         case .remaining:
             return "circle.dashed"
         }
