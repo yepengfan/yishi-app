@@ -443,6 +443,21 @@ extension DayTimelineEngineTests {
         #expect(inspection.overlapSlices == [DateInterval(start: past.startDate, end: past.endDate)])
     }
 
+    @Test("A window straddling Now still includes the inspected time before Now")
+    func inspectionSpanningNow() {
+        let now = makeDate(hour: 13)
+        let standup = makeEvent(title: "Standup", startHour: 12, startMinute: 40, endHour: 13)
+        let start = makeDate(hour: 12, minute: 35)
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: start,
+            durationSeconds: 30 * 60,
+            now: now,
+            busyEvents: [standup]
+        )
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "12:35-13:05 · 撞会 Standup")
+        #expect(inspection.overlapSlices == [DateInterval(start: standup.startDate, end: standup.endDate)])
+    }
+
     @Test("An empty info line at Now becomes a plain time range when inspecting a clear window")
     func clearInspectionInfo() {
         let now = makeDate(hour: 13, minute: 0)
