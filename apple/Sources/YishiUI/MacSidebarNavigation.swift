@@ -5,26 +5,20 @@ import YishiCore
 struct MacSidebarNavigation<PageContent: View>: View {
     private static var tickAnchor: Date { Date(timeIntervalSinceReferenceDate: 0) }
 
-    private enum Destination: Hashable {
-        case page(YishiTab)
-        case queue(UUID)
-    }
-
     @AppStorage("macSidebarState") private var sidebar = MacSidebarState.full
-    @Binding var selectedTab: YishiTab
-    @State private var selectedQueueID: UUID?
+    @Binding var destination: MacSidebarDestination
     @State private var showingNewTask = false
 
     let engine: PomodoroEngine
-    @ViewBuilder let page: (YishiTab) -> PageContent
+    @ViewBuilder let page: () -> PageContent
 
     init(
         engine: PomodoroEngine,
-        selectedTab: Binding<YishiTab>,
-        @ViewBuilder page: @escaping (YishiTab) -> PageContent
+        destination: Binding<MacSidebarDestination>,
+        @ViewBuilder page: @escaping () -> PageContent
     ) {
         self.engine = engine
-        self._selectedTab = selectedTab
+        self._destination = destination
         self.page = page
     }
 
@@ -36,22 +30,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
     }
 
-    private var selection: Binding<Destination?> {
+    private var selection: Binding<MacSidebarDestination?> {
         Binding {
-            if selectedTab == .queue, let selectedQueueID {
-                return .queue(selectedQueueID)
-            }
-            return .page(selectedTab)
-        } set: { destination in
-            switch destination {
-            case .page(let tab):
-                selectedQueueID = nil
-                selectedTab = tab
-            case .queue(let id):
-                selectedQueueID = id
-                selectedTab = .queue
-            case nil:
-                break
+            destination
+        } set: { selection in
+            if let selection {
+                destination = selection
             }
         }
     }
@@ -62,7 +46,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
         } detail: {
             detailContent
                 .toolbar {
-                    if selectedTab == .focus {
+                    if destination == .focus {
                         ToolbarItem(placement: .primaryAction) {
                             Button {
                                 showingNewTask = true
@@ -72,7 +56,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             .accessibilityLabel("新建任务")
                         }
                     }
-                    if engine.sidebarFocusBadge().showsCapsule(sidebar: sidebar, isOnFocus: selectedTab == .focus) {
+                    if engine.sidebarFocusBadge().showsCapsule(sidebar: sidebar, isOnFocus: destination == .focus) {
                         ToolbarItem(placement: .automatic) {
                             timerCapsule
                         }
@@ -82,28 +66,28 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .sheet(isPresented: $showingNewTask) {
             NewTaskSheet(engine: engine) { id in
                 engine.inspectPlanningTask(id)
-                selectedTab = .tasks
+                destination = .planning
             }
         }
         .onChange(of: engine.queues.map(\.id)) { _, queueIDs in
-            if let selectedQueueID, !queueIDs.contains(selectedQueueID) {
-                self.selectedQueueID = nil
+            if let selectedQueueID = destination.queueID, !queueIDs.contains(selectedQueueID) {
+                destination = .queueOverview
             }
         }
     }
 
     @ViewBuilder
     private var detailContent: some View {
-        if selectedTab == .queue, let selectedQueueID {
+        if let selectedQueueID = destination.queueID {
             QueueDetailSheet(engine: engine, queueID: selectedQueueID, embedded: true) {
-                selectedTab = .focus
+                destination = .focus
             }
             .id(selectedQueueID)
-        } else if selectedTab == .focus {
-            page(.focus)
+        } else if destination == .focus {
+            page()
                 .navigationTitle(YishiTab.focus.title)
         } else {
-            page(selectedTab)
+            page()
         }
     }
 
@@ -118,13 +102,13 @@ struct MacSidebarNavigation<PageContent: View>: View {
             List(selection: selection) {
                 ForEach(YishiTab.allCases) { tab in
                     pageRow(tab, summary: summary)
-                        .tag(Destination.page(tab))
+                        .tag(tab.sidebarDestination)
                 }
                 if !queues.isEmpty {
                     Section {
                         ForEach(queues) { evaluation in
                             queueRow(evaluation)
-                                .tag(Destination.queue(evaluation.id))
+                                .tag(MacSidebarDestination.queue(evaluation.id))
                         }
                     } header: {
                         if rail {
@@ -232,7 +216,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 HStack(spacing: 8) {
                     Circle().fill(accent)
                         .overlay {
-                            if selectedTab == .queue && selectedQueueID == queue.id {
+                            if destination.queueID == queue.id {
                                 Circle().strokeBorder(.background.opacity(0.8), lineWidth: 1)
                             }
                         }
@@ -259,9 +243,9 @@ struct MacSidebarNavigation<PageContent: View>: View {
     private var timerCapsule: some View {
         TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { _ in
             let badge = engine.sidebarFocusBadge()
-            if badge.showsCapsule(sidebar: sidebar, isOnFocus: selectedTab == .focus), let title = badge.taskTitle {
+            if badge.showsCapsule(sidebar: sidebar, isOnFocus: destination == .focus), let title = badge.taskTitle {
                 SidebarTimerCapsule(time: badge.text, title: title) {
-                    selectedTab = .focus
+                    destination = .focus
                 }
             }
         }

@@ -10,6 +10,7 @@ final class YishiBDDWorld {
     let store: InMemoryFocusStore
     var engine: PomodoroEngine
     var macSidebar = MacSidebarState.full
+    var macDestination = MacSidebarDestination.focus
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
     var aggregatedEvents: [CalendarEvent] = []

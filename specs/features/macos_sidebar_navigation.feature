@@ -30,3 +30,9 @@ Feature: macOS sidebar navigation
     And 25 minutes of focus elapse
     And I stop the active focus session
     Then the macOS queue row for "Piano" shows "25m/25m" and is met
+
+  Scenario: A Queue deep link opens the overview after visiting a specific queue
+    Given I create a weekly queue "Reading" with target 180 minutes and first item "Chapter 1"
+    When I select "Reading" from the macOS sidebar
+    And I open the macOS Queue deep link
+    Then the macOS destination is the Queue overview

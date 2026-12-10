@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import YishiCore
 
@@ -29,6 +30,17 @@ enum MacSidebarBDDSteps {
         try registry.register("the timer shortcut away from Focus is (present|absent)") { world, captures in
             let badge = world.engine.sidebarFocusBadge()
             #expect(badge.showsCapsule(sidebar: world.macSidebar, isOnFocus: false) == (captures[0] == "present"))
+        }
+        try registry.register("I select \"([^\"]+)\" from the macOS sidebar") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            world.macDestination = .queue(queue.id)
+        }
+        try registry.register("I open the macOS Queue deep link") { world, _ in
+            let url = try #require(URL(string: "yishi://queue"))
+            world.macDestination = try #require(MacSidebarDestination(url: url))
+        }
+        try registry.register("the macOS destination is the Queue overview") { world, _ in
+            #expect(world.macDestination == .queueOverview)
         }
         try registry.register(
             "the macOS queue row for \"([^\"]+)\" shows \"([^\"]+)\" and is (met|unmet)"

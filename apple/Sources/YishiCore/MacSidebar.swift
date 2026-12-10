@@ -28,6 +28,28 @@ public enum MacSidebarState: String, Sendable {
     }
 }
 
+public enum MacSidebarDestination: Hashable, Sendable {
+    case focus
+    case planning
+    case queueOverview
+    case queue(UUID)
+
+    public var queueID: UUID? {
+        if case .queue(let id) = self { return id }
+        return nil
+    }
+
+    public init?(url: URL) {
+        guard url.scheme == "yishi" else { return nil }
+        switch url.host {
+        case "focus": self = .focus
+        case "planning", "tasks": self = .planning
+        case "queue": self = .queueOverview
+        default: return nil
+        }
+    }
+}
+
 public struct SidebarFocusBadge {
     public let text: String
     public let taskTitle: String?

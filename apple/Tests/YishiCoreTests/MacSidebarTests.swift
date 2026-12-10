@@ -21,6 +21,31 @@ struct MacSidebarTests {
     }
 
     @Test
+    func queueDeepLinkReplacesAQueueDetailWithTheOverview() throws {
+        let queueID = UUID()
+        var destination = MacSidebarDestination.queue(queueID)
+        #expect(destination.queueID == queueID)
+
+        let url = try #require(URL(string: "yishi://queue"))
+        destination = try #require(MacSidebarDestination(url: url))
+        #expect(destination == .queueOverview)
+        #expect(destination.queueID == nil)
+    }
+
+    @Test(arguments: [
+        ("yishi://focus", MacSidebarDestination.focus),
+        ("yishi://planning", .planning),
+        ("yishi://tasks", .planning),
+        ("yishi://queue", .queueOverview),
+        ("yishi://unknown", nil),
+        ("https://queue", nil),
+    ])
+    func sidebarDeepLinkResolvesToAnExplicitPage(link: String, expected: MacSidebarDestination?) throws {
+        let url = try #require(URL(string: link))
+        #expect(MacSidebarDestination(url: url) == expected)
+    }
+
+    @Test
     func timerBadgeFollowsTheEngineAndCapsuleRequiresHiddenSidebarAwayFromFocus() throws {
         let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 0))
         let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())

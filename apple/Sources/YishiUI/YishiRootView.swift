@@ -17,6 +17,16 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         }
     }
 
+    #if os(macOS)
+    var sidebarDestination: MacSidebarDestination {
+        switch self {
+        case .focus: .focus
+        case .tasks: .planning
+        case .queue: .queueOverview
+        }
+    }
+    #endif
+
     public var systemImage: String {
         switch self {
         case .focus: "timer"
@@ -34,7 +44,11 @@ public struct YishiRootView: View {
     private let initialDemoOpenCalendarSheet: Bool
     private let initialDemoOpenQueueDetail: Bool
     private let initialDemoScrollToCandidates: Bool
+    #if os(macOS)
+    @State private var destination: MacSidebarDestination
+    #else
     @State private var selectedTab: YishiTab
+    #endif
 
     public init(
         engine: PomodoroEngine,
@@ -51,7 +65,11 @@ public struct YishiRootView: View {
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
         self.initialDemoOpenQueueDetail = initialDemoOpenQueueDetail
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
+        #if os(macOS)
+        _destination = State(initialValue: initialTab.sidebarDestination)
+        #else
         _selectedTab = State(initialValue: initialTab)
+        #endif
     }
 
     public var body: some View {
@@ -99,36 +117,36 @@ public struct YishiRootView: View {
         .tint(YishiPalette.focus)
         .onOpenURL(perform: handleDeepLink)
         #else
-        MacSidebarNavigation(engine: engine, selectedTab: $selectedTab) { tab in
-            switch tab {
+        MacSidebarNavigation(engine: engine, destination: $destination) {
+            switch destination {
             case .focus:
                 FocusScreenView(
                     engine: engine,
                     calendarController: calendarController,
                     onReturnToPlanning: {
-                        selectedTab = .tasks
+                        destination = .planning
                     },
                     onReturnToQueue: {
-                        selectedTab = .queue
+                        destination = .queueOverview
                     },
                     initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
-            case .tasks:
+            case .planning:
                 PlanningScreenView(
                     engine: engine,
                     calendarController: calendarController,
                     initialDemoScrollToCandidates: initialDemoScrollToCandidates
                 ) {
-                    selectedTab = .focus
+                    destination = .focus
                 }
-            case .queue:
+            case .queueOverview, .queue:
                 QueueScreenView(
                     engine: engine,
                     calendarController: calendarController,
                     initialDemoOpenDetail: initialDemoOpenQueueDetail
                 ) {
-                    selectedTab = .focus
+                    destination = .focus
                 }
             }
         }
@@ -139,6 +157,11 @@ public struct YishiRootView: View {
     }
 
     private func handleDeepLink(_ url: URL) {
+        #if os(macOS)
+        if let linkedDestination = MacSidebarDestination(url: url) {
+            destination = linkedDestination
+        }
+        #else
         guard url.scheme == "yishi" else { return }
         switch url.host {
         case "focus":
@@ -150,5 +173,6 @@ public struct YishiRootView: View {
         default:
             break
         }
+        #endif
     }
 }
