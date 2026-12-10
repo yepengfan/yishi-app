@@ -82,7 +82,7 @@ public struct CalendarFilterSheet: View {
                     .frame(maxWidth: 240)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .tint(YishiPalette.focus)
         }
         .padding(24)
@@ -112,7 +112,7 @@ public struct CalendarFilterSheet: View {
                     .frame(maxWidth: 220)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .tint(YishiPalette.focus)
         }
         .padding(24)

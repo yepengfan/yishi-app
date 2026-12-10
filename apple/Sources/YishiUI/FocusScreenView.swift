@@ -185,10 +185,6 @@ public struct FocusScreenView: View {
                             )
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(YishiPalette.subtleFill, in: Capsule())
-
                 HStack(spacing: 10) {
                     Button {
                         _ = engine.completeFocusedTask()
@@ -260,11 +256,10 @@ public struct FocusScreenView: View {
                 Text("去规划页添加任务")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(YishiPalette.subtleFill, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .tint(nil as Color?)
             .accessibilityLabel("去规划页添加任务")
         }
     }
@@ -289,11 +284,10 @@ public struct FocusScreenView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .tint(nil as Color?)
         .popover(isPresented: $showingEffortPopover, arrowEdge: .bottom) {
             EffortSummaryPopover(
                 task: task,

@@ -10,6 +10,7 @@ enum CalendarTimelineBDDSteps {
         try registerActionSteps(on: registry)
         try registerAssertionSteps(on: registry)
         try registerDialAssertionSteps(on: registry)
+        try registerReturnButtonSteps(on: registry)
     }
 
     private static func registerBusyEventSetupSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -18,6 +19,7 @@ enum CalendarTimelineBDDSteps {
             world.aggregatedEvents = []
             world.lastLoupeEvaluation = nil
             world.lastInspection = nil
+            world.returnButtonVisible = false
             world.lastDialSnap = nil
             world.lastDialSnapshot = nil
         }
@@ -429,6 +431,25 @@ enum CalendarTimelineBDDSteps {
             #expect(snapshot.overlapMinutes == expectedOverlapMinutes)
             #expect(abs((snapshot.meetingArcs.first?.overlapStartMinute ?? -1) - expectedOverlapStart) < 0.01)
             #expect(abs((snapshot.meetingArcs.first?.overlapEndMinute ?? -1) - expectedOverlapEnd) < 0.01)
+        }
+    }
+}
+
+extension CalendarTimelineBDDSteps {
+    private static func registerReturnButtonSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the ribbon is (moving|settled)") { world, captures in
+            guard let inspection = world.lastInspection else {
+                throw GherkinStepError.assertionFailed("No ribbon inspection recorded")
+            }
+            world.returnButtonVisible = DayTimelineEngine.returnButtonVisibility(
+                wasVisible: world.returnButtonVisible,
+                isAway: inspection.showsReturnToNow,
+                isSettled: captures[0] == "settled"
+            )
+        }
+
+        try registry.register("the ribbon control should remain (hidden|visible)") { world, captures in
+            #expect(world.returnButtonVisible == (captures[0] == "visible"))
         }
     }
 }

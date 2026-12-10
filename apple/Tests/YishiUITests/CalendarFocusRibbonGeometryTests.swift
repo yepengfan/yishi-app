@@ -6,13 +6,13 @@ import Testing
 @MainActor
 @Suite("CalendarFocusRibbonGeometry")
 struct CalendarFocusRibbonGeometryTests {
-    @Test("GlassEffectContainer spacing stays strictly below resting sibling gaps so glass shapes never fuse at rest")
+    @Test("The glass container spacing reaches between the controls and stays below the ribbon gap")
     func glassContainerSpacingStaysBelowSiblingGaps() {
         let rowSpacing = CalendarFocusRibbonView.rowSpacing
         let glassContainerSpacing = CalendarFocusRibbonView.glassContainerSpacing
 
         #expect(rowSpacing == 10)
-        #expect(glassContainerSpacing > 0)
+        #expect(CalendarFocusRibbonView.buttonSpacing < glassContainerSpacing)
         #expect(glassContainerSpacing < rowSpacing)
     }
 

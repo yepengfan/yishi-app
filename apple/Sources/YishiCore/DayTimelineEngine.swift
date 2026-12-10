@@ -16,14 +16,16 @@ public enum DayTimelineEngine {
     public struct RibbonScrollLayout: Equatable {
         public let viewportWidth: Double
         public let bounds: ClosedRange<Date>
-        public var pointsPerSecond: Double { viewportWidth / (DayTimelineEngine.ribbonVisibleHours * 3600) }
+        private let projectionWidth: Double
+        public var pointsPerSecond: Double { projectionWidth / (DayTimelineEngine.ribbonVisibleHours * 3600) }
         public var anchorX: Double { viewportWidth * DayTimelineEngine.ribbonAnchorRatio }
 
         private var duration: TimeInterval { bounds.upperBound.timeIntervalSince(bounds.lowerBound) }
 
-        public init(viewportWidth: Double, bounds: ClosedRange<Date>) {
+        public init(viewportWidth: Double, bounds: ClosedRange<Date>, projectionWidth: Double? = nil) {
             self.viewportWidth = max(160, viewportWidth)
             self.bounds = bounds
+            self.projectionWidth = max(160, projectionWidth ?? viewportWidth)
         }
 
         public func offset(for date: Date) -> Double {

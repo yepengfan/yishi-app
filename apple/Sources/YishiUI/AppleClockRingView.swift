@@ -336,11 +336,12 @@ public struct AppleClockRingView: View {
                     .font(.system(size: 9, weight: .semibold))
             }
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(Color.primary.opacity(0.06), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .menuIndicator(.hidden)
+        .tint(nil as Color?)
         .accessibilityLabel("Focus duration")
         .accessibilityValue("\(selectedDurationMinutes)m")
     }

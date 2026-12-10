@@ -39,6 +39,10 @@ public struct RibbonInspection: Equatable, Sendable {
 }
 
 extension DayTimelineEngine {
+    public static func returnButtonVisibility(wasVisible: Bool, isAway: Bool, isSettled: Bool) -> Bool {
+        isSettled ? isAway : wasVisible
+    }
+
     public static func ribbonInspection(
         inspectStart: Date,
         durationSeconds: TimeInterval,

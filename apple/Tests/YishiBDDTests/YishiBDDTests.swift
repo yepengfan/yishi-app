@@ -17,6 +17,7 @@ final class YishiBDDWorld {
     var recordedSessions: [FocusSession] = []
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspection: RibbonInspection?
+    var returnButtonVisible = false
     var timelinePointerDrag: TimelinePointerDrag?
     var lastTimelineOffset: Double?
     var reachedTimelineDragThreshold = false

@@ -3,7 +3,6 @@ import YishiCore
 
 /// Glass effect identifiers shared across the zero-modal Liquid Glass ribbon family.
 enum RibbonGlassID: String, Hashable, Sendable {
-    case timelineBar
     case calendarButton
     case returnToNowButton
 }
@@ -15,7 +14,8 @@ public struct CalendarFocusRibbonView: View {
     static let trackTopY: CGFloat = 17
     static let trackHeight: CGFloat = 23
     static let rowSpacing: CGFloat = 10
-    static let glassContainerSpacing: CGFloat = 6
+    static let buttonSpacing: CGFloat = 5
+    static let glassContainerSpacing: CGFloat = 9
 
     @Namespace private var glassNamespace
 
@@ -30,7 +30,9 @@ public struct CalendarFocusRibbonView: View {
     @Binding private var inspectStart: Date
     @State private var anchoredLayout: DayTimelineEngine.RibbonScrollLayout?
     @State private var scrollPosition = ScrollPosition(x: 0)
-    @State private var isUserScrolling = false
+    @State private var scrollPhase: ScrollPhase = .idle
+    @State private var programmaticScroll: UUID?
+    @State private var showsReturnButton = false
     @State private var lastAppliedNow: Date
     @State private var returnToNowTrigger: Int = 0
 
@@ -71,7 +73,13 @@ public struct CalendarFocusRibbonView: View {
 #endif
     }
 
-    private var isManuallyScrolling: Bool { isUserScrolling || isPointerScrolling }
+    private var isManuallyScrolling: Bool {
+        scrollPhase == .interacting || scrollPhase == .decelerating || isPointerScrolling
+    }
+
+    private var isRibbonSettled: Bool {
+        scrollPhase == .idle && !isPointerScrolling && programmaticScroll == nil
+    }
 
     private var dayBounds: ClosedRange<Date> {
         DayTimelineEngine.dayBounds(
@@ -105,18 +113,44 @@ public struct CalendarFocusRibbonView: View {
     }
 
     public var body: some View {
-        GlassEffectContainer(spacing: Self.glassContainerSpacing) {
+        GeometryReader { row in
+            // The button changes the visible span, so its animation never changes the scroll offset.
+            let projectionWidth = row.size.width - Self.rowSpacing - Self.ribbonHeight
             HStack(spacing: Self.rowSpacing) {
-                scrollableTimelineCapsule
-                returnToNowSlot
-                calendarFilterButton
+                scrollableTimelineCapsule(projectionWidth: projectionWidth)
+                GlassEffectContainer(spacing: Self.glassContainerSpacing) {
+                    HStack(spacing: Self.buttonSpacing) {
+                        if showsReturnButton {
+                            returnToNowButton
+                        }
+                        calendarFilterButton
+                    }
+                }
+            }
+        }
+        .frame(height: Self.ribbonHeight)
+        .onChange(of: desiredReturnVisibility, initial: true) { _, visible in
+            withAnimation(.smooth(duration: 0.42)) {
+                showsReturnButton = visible
             }
         }
     }
 
-    private var scrollableTimelineCapsule: some View {
+    private var desiredReturnVisibility: Bool {
+        DayTimelineEngine.returnButtonVisibility(
+            wasVisible: showsReturnButton,
+            isAway: inspection.showsReturnToNow,
+            isSettled: isRibbonSettled
+        )
+    }
+
+    private func scrollableTimelineCapsule(projectionWidth: CGFloat) -> some View {
         GeometryReader { proxy in
-            let layout = DayTimelineEngine.RibbonScrollLayout(viewportWidth: proxy.size.width, bounds: dayBounds)
+            let layout = DayTimelineEngine.RibbonScrollLayout(
+                viewportWidth: proxy.size.width,
+                bounds: dayBounds,
+                projectionWidth: projectionWidth
+            )
 
             ScrollView(.horizontal, showsIndicators: false) {
                 timelineContent(layout: layout)
@@ -138,7 +172,10 @@ public struct CalendarFocusRibbonView: View {
                 }
             }
             .onScrollPhaseChange { oldPhase, newPhase in
-                isUserScrolling = (newPhase == .interacting || newPhase == .decelerating)
+                scrollPhase = newPhase
+                if newPhase == .tracking || newPhase == .interacting {
+                    programmaticScroll = nil
+                }
 #if os(macOS)
                 // The scroll view can keep animating after SwiftUI's animation completion runs.
                 if oldPhase == .animating, newPhase != .animating { isPointerGliding = false }
@@ -149,12 +186,14 @@ public struct CalendarFocusRibbonView: View {
                 guard !Task.isCancelled else { return }
                 reanchorIfNeeded(layout)
             }
-            .onChange(of: layout) { _, _ in anchoredLayout = nil }
-            .onChange(of: isManuallyScrolling) { _, scrolling in
-                if !scrolling { reanchorIfNeeded(layout) }
+            .onChange(of: layout) { _, updated in
+                reanchorIfNeeded(updated)
+            }
+            .onChange(of: isRibbonSettled) { _, settled in
+                if settled { reanchorIfNeeded(layout) }
             }
             .onChange(of: now) { _, updatedNow in
-                guard !isManuallyScrolling, anchoredLayout == layout,
+                guard isRibbonSettled, anchoredLayout == layout,
                       DayTimelineEngine.isAnchoredNearNow(inspectStart: inspectStart, now: lastAppliedNow) else {
                     lastAppliedNow = updatedNow
                     return
@@ -169,7 +208,6 @@ public struct CalendarFocusRibbonView: View {
         }
         .frame(height: Self.ribbonHeight)
         .glassEffect(.regular.interactive(), in: Capsule())
-        .glassEffectID(RibbonGlassID.timelineBar, in: glassNamespace)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("日历与专注时间轴")
         .accessibilityValue(
@@ -227,8 +265,10 @@ public struct CalendarFocusRibbonView: View {
     }
 
     private func reanchorIfNeeded(_ layout: DayTimelineEngine.RibbonScrollLayout) {
-        guard !isManuallyScrolling, anchoredLayout != layout else { return }
+        guard isRibbonSettled, anchoredLayout != layout else { return }
+        let previous = anchoredLayout
         anchoredLayout = layout
+        guard previous?.bounds != layout.bounds || previous?.pointsPerSecond != layout.pointsPerSecond else { return }
         scrollToDate(inspection.start, layout: layout, animated: false)
         lastAppliedNow = now
     }
@@ -264,8 +304,12 @@ public struct CalendarFocusRibbonView: View {
                     return
                 }
                 isPointerGliding = true
-                withAnimation(.easeOut(duration: 0.28)) {
+                withAnimation(.easeOut(duration: 0.28), completionCriteria: .removed) {
                     scrollPosition.scrollTo(x: target)
+                } completion: {
+                    if isPointerGliding && scrollPhase != .animating {
+                        isPointerGliding = false
+                    }
                 }
             }
     }
@@ -281,31 +325,32 @@ public struct CalendarFocusRibbonView: View {
         .accessibilityLabel("日历来源与筛选")
     }
 
-    private var returnToNowSlot: some View {
-        ZStack {
-            if inspection.showsReturnToNow {
-                glassButton(symbol: "clock.arrow.circlepath", tint: .primary, id: .returnToNowButton, action: scrollBackToNow)
-                    .help("回到现在")
-                    .accessibilityLabel("回到现在")
-                    .keyboardShortcut("t", modifiers: .command)
-                    .transition(.opacity)
-            }
-        }
-        .frame(width: Self.ribbonHeight, height: Self.ribbonHeight)
-        .animation(.easeInOut(duration: 0.2), value: inspection.showsReturnToNow)
+    private var returnToNowButton: some View {
+        glassButton(symbol: "clock.arrow.circlepath", tint: .primary, id: .returnToNowButton, action: scrollBackToNow)
+            .help("回到现在")
+            .accessibilityLabel("回到现在")
+            .keyboardShortcut("t", modifiers: .command)
     }
 
     private func glassButton(symbol: String, tint: Color, id: RibbonGlassID, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        // Account for each platform's glass button insets so the actual surfaces can morph.
+        #if os(macOS)
+        let labelSize: CGFloat = 36
+        #else
+        let labelSize: CGFloat = 32
+        #endif
+        return Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(tint)
-                .frame(width: Self.ribbonHeight, height: Self.ribbonHeight)
-                .contentShape(Circle())
+                .frame(width: labelSize, height: labelSize)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(nil as Color?)
         .glassEffectID(id, in: glassNamespace)
+        .glassEffectTransition(.matchedGeometry)
+        .frame(width: Self.ribbonHeight, height: Self.ribbonHeight)
     }
 
     private func scrollBackToNow() {
@@ -324,8 +369,12 @@ public struct CalendarFocusRibbonView: View {
         if !animated { visibleScrollOffset = targetX }
 #endif
         if animated {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            let request = UUID()
+            programmaticScroll = request
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.86), completionCriteria: .removed) {
                 scrollPosition.scrollTo(x: targetX)
+            } completion: {
+                if programmaticScroll == request { programmaticScroll = nil }
             }
         } else {
             scrollPosition.scrollTo(x: targetX)

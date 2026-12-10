@@ -1,5 +1,21 @@
 Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun dial meeting arc
 
+  Scenario: Return to Now splits and merges only after the ribbon settles
+    Given an empty calendar timeline workspace at reference time
+    When I evaluate the timeline window at Now for 25 minutes
+    And the ribbon is settled
+    Then the ribbon control should remain hidden
+    When I scroll the timeline to offset 20 minutes for 25 minutes
+    And the ribbon is moving
+    Then the ribbon control should remain hidden
+    When the ribbon is settled
+    Then the ribbon control should remain visible
+    When I evaluate the timeline window at Now for 25 minutes
+    And the ribbon is moving
+    Then the ribbon control should remain visible
+    When the ribbon is settled
+    Then the ribbon control should remain hidden
+
   Scenario: Resting at Now with 25m focus fits before upcoming meeting and leaves the dial info line empty
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
