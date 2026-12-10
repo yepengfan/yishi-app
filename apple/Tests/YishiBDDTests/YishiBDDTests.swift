@@ -9,6 +9,8 @@ final class YishiBDDWorld {
     let clock: ManualFocusClock
     let store: InMemoryFocusStore
     var engine: PomodoroEngine
+    var macSidebar = MacSidebarState.full
+    var macDestination = MacSidebarDestination.focus
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
     var aggregatedEvents: [CalendarEvent] = []
@@ -141,6 +143,7 @@ struct YishiBDDTests {
         try CalendarTimelineBDDSteps.register(on: registry)
         try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
+        try MacSidebarBDDSteps.register(on: registry)
 
         return registry
     }

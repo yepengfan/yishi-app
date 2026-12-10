@@ -11,6 +11,29 @@ public enum DayTimelineEngine {
     public static let dialHorizonMinutes: Double = 60.0
     public static let dialSnapToleranceMinutes: Double = 2.0
 
+    /// Projects the timestamp under the ribbon anchor into a scroll offset for the current viewport.
+    public struct RibbonScrollLayout: Equatable {
+        public let viewportWidth: Double
+        public let bounds: ClosedRange<Date>
+        public var pointsPerSecond: Double { viewportWidth / (DayTimelineEngine.ribbonVisibleHours * 3600) }
+        public var anchorX: Double { viewportWidth * DayTimelineEngine.ribbonAnchorRatio }
+
+        private var duration: TimeInterval { bounds.upperBound.timeIntervalSince(bounds.lowerBound) }
+
+        public init(viewportWidth: Double, bounds: ClosedRange<Date>) {
+            self.viewportWidth = max(160, viewportWidth)
+            self.bounds = bounds
+        }
+
+        public func offset(for date: Date) -> Double {
+            min(duration, max(0, date.timeIntervalSince(bounds.lowerBound))) * pointsPerSecond
+        }
+
+        public func date(atOffset offset: Double) -> Date {
+            bounds.lowerBound.addingTimeInterval(min(duration, max(0, offset / pointsPerSecond)))
+        }
+    }
+
     /// Computes visible day bounds (`06:00` to `24:00` local calendar day by default),
     /// expanding earlier (clamped to local `00:00`) if sessions, events, or `now` precede `06:00`.
     public static func dayBounds(

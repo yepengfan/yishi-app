@@ -41,3 +41,11 @@ public final class ManualFocusClock: FocusClock, @unchecked Sendable {
         }
     }
 }
+
+/// Aligns the live menu-bar label with the next wall-clock second.
+public enum MenuBarTimerRefresh {
+    public static func delayToNextSecond(after now: Date) -> TimeInterval {
+        let seconds = now.timeIntervalSinceReferenceDate
+        return floor(seconds) + 1 - seconds
+    }
+}
