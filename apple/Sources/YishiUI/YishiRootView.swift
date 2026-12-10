@@ -99,8 +99,8 @@ public struct YishiRootView: View {
         .tint(YishiPalette.focus)
         .onOpenURL(perform: handleDeepLink)
         #else
-        Group {
-            switch selectedTab {
+        MacSidebarNavigation(engine: engine, selectedTab: $selectedTab) { tab in
+            switch tab {
             case .focus:
                 FocusScreenView(
                     engine: engine,
@@ -115,41 +115,24 @@ public struct YishiRootView: View {
                     initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
                 )
             case .tasks:
-                NavigationStack {
-                    PlanningScreenView(
-                        engine: engine,
-                        calendarController: calendarController,
-                        initialDemoScrollToCandidates: initialDemoScrollToCandidates
-                    ) {
-                        selectedTab = .focus
-                    }
+                PlanningScreenView(
+                    engine: engine,
+                    calendarController: calendarController,
+                    initialDemoScrollToCandidates: initialDemoScrollToCandidates
+                ) {
+                    selectedTab = .focus
                 }
             case .queue:
-                NavigationStack {
-                    QueueScreenView(
-                        engine: engine,
-                        calendarController: calendarController,
-                        initialDemoOpenDetail: initialDemoOpenQueueDetail
-                    ) {
-                        selectedTab = .focus
-                    }
+                QueueScreenView(
+                    engine: engine,
+                    calendarController: calendarController,
+                    initialDemoOpenDetail: initialDemoOpenQueueDetail
+                ) {
+                    selectedTab = .focus
                 }
             }
         }
         .frame(minWidth: 720, idealWidth: 840, minHeight: 580, idealHeight: 640)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("View", selection: $selectedTab) {
-                    ForEach(YishiTab.allCases) { tab in
-                        Label(tab.title, systemImage: tab.systemImage)
-                            .tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 210)
-                .accessibilityLabel("Navigation")
-            }
-        }
         .tint(YishiPalette.focus)
         .onOpenURL(perform: handleDeepLink)
         #endif

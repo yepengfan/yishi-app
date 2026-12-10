@@ -5,28 +5,33 @@ import YishiCore
 
 /// Compact live timer label shared by the macOS MenuBarExtra host targets.
 public struct YishiMenuBarTimerLabel: View {
-    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
-
     @Bindable private var engine: PomodoroEngine
+    @State private var timeText: String?
 
     public init(engine: PomodoroEngine) {
         self.engine = engine
     }
 
     public var body: some View {
-        if engine.phase == .ready {
+        HStack(spacing: 4) {
             Image(systemName: "timer")
-        } else {
-            TimelineView(.periodic(from: Self.tickAnchor, by: 1)) { context in
-                HStack(spacing: 4) {
-                    Image(systemName: "timer")
-                    if let timeText = engine.menuBarCompactTimeText(at: context.date) {
-                        Text(timeText)
-                            .monospacedDigit()
-                    }
-                }
-                .onChange(of: context.date) { _, newDate in
-                    engine.tick(at: newDate)
+            if engine.phase != .ready, let timeText {
+                Text(timeText)
+                    .monospacedDigit()
+            }
+        }
+        // MenuBarExtra renders its label as an AppKit status item image.
+        // Scheduling updates outside its render pass prevents a re-render loop.
+        .task(id: engine.phase) {
+            while !Task.isCancelled {
+                let now = engine.currentDate
+                engine.tick(at: now)
+                timeText = engine.menuBarCompactTimeText(at: now)
+                guard engine.phase != .ready else { return }
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                } catch {
+                    return
                 }
             }
         }

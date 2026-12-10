@@ -12,7 +12,7 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Braun circular dial, meeting boundary arc & overrun ring | `TimelineView(.periodic)` + `Circle().trim(...)` + `DragGesture` + `.sensoryFeedback` | `AppleClockRingView` |
 | Circular action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
-| Primary navigation (macOS) | Native `.toolbar` (`Picker` with `.segmented`) + `MenuBarExtra` | `YishiRootView`, `YishiMenuBarViews` |
+| Primary navigation (macOS) | Native `NavigationSplitView` with a sidebar `List`, `SidebarCommands`, and `MenuBarExtra` | `MacSidebarNavigation`, `YishiMenuBarViews` |
 | 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |
 | Budgeted Queues & Contacts A-Z Rail | Native `List` + `Section` + `.sectionIndexLabel(...)` + `.listSectionIndexVisibility(.visible)` + `.sheet` (`Form` / `List` + `.onMove` / `.onDelete`) | `QueueScreenView`, `QueueCardViews`, `QueueDetailSheet`, `CreateQueueSheet` |
 | Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
