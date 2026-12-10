@@ -57,9 +57,25 @@ struct MacSidebarNavigation<PageContent: View>: View {
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
             sidebarContent
+                .toolbar(removing: .sidebarToggle)
+                .toolbar {
+                    if sidebar == .full {
+                        ToolbarItem(placement: .automatic) {
+                            sidebarToggle
+                        }
+                    }
+                }
+                .id(sidebar.usesRail)
+                .frame(width: sidebarWidth)
+                .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
         } detail: {
             detailContent
                 .toolbar {
+                    if sidebar != .full {
+                        ToolbarItem(placement: .navigation) {
+                            sidebarToggle
+                        }
+                    }
                     if destination == .focus {
                         ToolbarItem(placement: .primaryAction) {
                             Button {
@@ -76,11 +92,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         }
                     }
                 }
-        }
-        .background {
-            MacSidebarToolbarPlacement(inDetail: sidebar.usesRail)
-                .id(destination)
-                .allowsHitTesting(false)
         }
         .task {
             if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
@@ -101,6 +112,18 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
     }
 
+    private var sidebarToggle: some View {
+        let title: LocalizedStringKey = sidebar.isVisible ? "Hide Sidebar" : "Show Sidebar"
+        return Button {
+            visibility.wrappedValue = sidebar.isVisible ? .detailOnly : .all
+        } label: {
+            Label(title, systemImage: "sidebar.left")
+                .labelStyle(.iconOnly)
+        }
+        .accessibilityLabel(Text(title))
+        .help(Text(title))
+    }
+
     @ViewBuilder
     private var detailContent: some View {
         if let selectedQueueID = destination.queueID {
@@ -116,10 +139,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
     }
 
+    private var sidebarWidth: CGFloat {
+        sidebar.usesRail ? 88 : 218
+    }
+
     private var sidebarContent: some View {
         let rail = sidebar.usesRail
-        // The rail leaves breathing room around the native window controls.
-        let width: CGFloat = rail ? 88 : 218
 
         return TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)
@@ -167,10 +192,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
         }
-        // Recreate only the sidebar when its fixed column width changes.
-        .id(rail)
-        .frame(width: width)
-        .navigationSplitViewColumnWidth(min: width, ideal: width, max: width)
     }
 
     @ViewBuilder
