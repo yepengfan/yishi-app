@@ -19,6 +19,7 @@ public struct FocusScreenView: View {
     @State private var showingEffortPopover: Bool = false
     @State private var showingCalendarSheet: Bool = false
     @State private var appliedDemoSheet: Bool = false
+    @State private var inspectStart: Date?
 
     public init(
         engine: PomodoroEngine,
@@ -82,6 +83,13 @@ public struct FocusScreenView: View {
         let segments = engine.ribbonSegments(at: now)
         let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
         let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedDurationSeconds
+        let initialInspectStart = now.addingTimeInterval((initialDemoInspectOffsetMinutes ?? 0) * 60)
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: inspectStart ?? initialInspectStart,
+            durationSeconds: plannedDuration,
+            now: now,
+            busyEvents: busyEvents
+        )
         let dialProjectedDuration = engine.activeSession != nil
             ? engine.remainingFocusSeconds(at: now)
             : engine.selectedDurationSeconds
@@ -93,7 +101,6 @@ public struct FocusScreenView: View {
         let focusTarget = engine.currentFocusTarget
 
         ZStack(alignment: .top) {
-            // Fixed-anchor base column so floating readout capsule NEVER shifts the Braun dial vertically.
             VStack(spacing: 0) {
                 Color.clear
                     .frame(height: Self.reservedTopRibbonSlotHeight)
@@ -108,6 +115,7 @@ public struct FocusScreenView: View {
                     selectedPreset: engine.selectedPreset,
                     selectedDurationMinutes: engine.selectedDurationMinutes,
                     dialMeetingSnapshot: dialMeetingSnapshot,
+                    inspectionInfoLine: inspection.infoLine,
                     onSelectPreset: { preset in
                         engine.selectPreset(preset)
                     },
@@ -128,18 +136,20 @@ public struct FocusScreenView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Top overlay: Zero-modal directly scrollable Liquid Glass ribbon + floating readout capsule.
             CalendarFocusRibbonView(
                 now: now,
                 sessions: engine.sessions,
                 segments: segments,
                 busyEvents: busyEvents,
-                plannedDurationSeconds: plannedDuration,
+                inspectStart: Binding(
+                    get: { inspectStart ?? initialInspectStart },
+                    set: { inspectStart = $0 }
+                ),
+                inspection: inspection,
                 calendarAuthorized: calendarController.authorizationState == .fullAccess,
                 onOpenCalendarSheet: {
                     showingCalendarSheet = true
-                },
-                initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes
+                }
             )
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -294,7 +304,9 @@ public struct FocusScreenView: View {
         .accessibilityLabel("Task effort")
         .accessibilityValue("\(engine.completedPomodoroCount(for: task.id)) completed")
     }
+}
 
+extension FocusScreenView {
     @ViewBuilder
     private func actionControls(phase: PomodoroPhase, focusTarget: FocusTarget?) -> some View {
         let canStartFocus = focusTarget != nil

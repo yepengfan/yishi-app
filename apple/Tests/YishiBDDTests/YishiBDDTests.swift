@@ -16,11 +16,10 @@ final class YishiBDDWorld {
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var lastLoupeEvaluation: LoupeWindowEvaluation?
-    var lastInspectStart: Date?
+    var lastInspection: RibbonInspection?
     var timelinePointerDrag: TimelinePointerDrag?
     var lastTimelineOffset: Double?
     var reachedTimelineDragThreshold = false
-    var lastOverlapSlices: [DateInterval] = []
     var lastDialSnap: DialSnapResult?
     var lastDialSnapshot: DialMeetingBoundarySnapshot?
 

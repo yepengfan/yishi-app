@@ -84,16 +84,10 @@ public enum YishiPalette {
         dark: RGB(201, 111, 91, alpha: 0.26)
     )
 
-    /// Deeper terracotta wash rendered strictly on exact overlap slices inside the ghost block.
-    public static let conflictOverlapFill = adaptiveColor(
-        light: RGB(158, 75, 57, alpha: 0.28),
-        dark: RGB(201, 111, 91, alpha: 0.34)
-    )
-
-    /// Crisp terracotta diagonal hatching rendered strictly on exact overlap slices inside the ghost block.
+    /// Subtle terracotta diagonal hatching rendered strictly on overlap slices inside the ghost block.
     public static let conflictOverlapHatch = adaptiveColor(
-        light: RGB(158, 75, 57, alpha: 0.58),
-        dark: RGB(201, 111, 91, alpha: 0.66)
+        light: RGB(158, 75, 57, alpha: 0.30),
+        dark: RGB(201, 111, 91, alpha: 0.36)
     )
 
     /// Neutral translucent wash for past-time frameless ghost inspection.

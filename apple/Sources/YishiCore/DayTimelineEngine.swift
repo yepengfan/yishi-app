@@ -1,7 +1,7 @@
 import Foundation
 
 /// Pure deterministic engine powering the zero-modal scrollable calendar ribbon,
-/// frameless ghost Pomodoro conflict slices, readout visibility, and Braun 60-minute dial meeting arcs.
+/// frameless ghost Pomodoro conflict slices and Braun 60-minute dial meeting arcs.
 public enum DayTimelineEngine {
     public static let defaultStartHour: Int = 6
     public static let defaultEndHour: Int = 24
@@ -214,16 +214,15 @@ public enum DayTimelineEngine {
         busyEvents: [CalendarEvent],
         hiddenCalendarIDs: Set<String> = []
     ) -> [DateInterval] {
-        let safeDuration = max(60, durationSeconds)
-        let windowEnd = windowStart.addingTimeInterval(safeDuration)
+        let window = DateInterval(start: windowStart, duration: max(60, durationSeconds))
         let filteredBusy = filteredBusyEvents(from: busyEvents, hiddenCalendarIDs: hiddenCalendarIDs)
-        let mergedBusy = mergedBusyIntervals(from: filteredBusy)
+        return conflictOverlapIntervals(in: window, busyEvents: filteredBusy)
+    }
 
-        return mergedBusy.compactMap { interval in
-            let start = max(windowStart, interval.start)
-            let end = min(windowEnd, interval.end)
-            guard end > start else { return nil }
-            return DateInterval(start: start, end: end)
+    static func conflictOverlapIntervals(in window: DateInterval, busyEvents: [CalendarEvent]) -> [DateInterval] {
+        mergedBusyIntervals(from: busyEvents).compactMap { interval in
+            guard let overlap = window.intersection(with: interval), overlap.duration > 0 else { return nil }
+            return overlap
         }
     }
 
@@ -233,22 +232,6 @@ public enum DayTimelineEngine {
         now: Date
     ) -> Bool {
         abs(inspectStart.timeIntervalSince(now)) <= nowAnchorToleranceSeconds
-    }
-
-    /// Floating readout visibility rule: hidden when resting at `Now` with no collision;
-    /// visible automatically when scrolled away from `Now` OR when colliding with a busy meeting.
-    public static func shouldShowFloatingReadout(
-        inspectStart: Date,
-        now: Date,
-        evaluation: LoupeWindowEvaluation
-    ) -> Bool {
-        if !isAnchoredNearNow(inspectStart: inspectStart, now: now) {
-            return true
-        }
-        if case .conflict = evaluation {
-            return true
-        }
-        return false
     }
 
     /// Projects busy calendar intervals overlapping `[now, now + 60m]` onto the Braun dial's

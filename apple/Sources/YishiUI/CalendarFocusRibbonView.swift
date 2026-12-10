@@ -5,26 +5,16 @@ import YishiCore
 enum RibbonGlassID: String, Hashable, Sendable {
     case timelineBar
     case calendarButton
-    case readoutCapsule
+    case returnToNowButton
 }
 
-/// Zero-modal, always-scrollable native Liquid Glass timeline ribbon with Frameless Ghost Block (Option A).
-/// - Top row: single persistent directly scrollable Liquid Glass `Capsule` (`height: 46pt`,
-///   `~4.4h` viewport across `06:00 - 24:00`) using native `.scrollEdgeEffectStyle(.soft, for: .horizontal)`,
-///   paired with a circular Liquid Glass `calendar` button inside one `GlassEffectContainer(spacing: 6)`.
-/// - Unified borderless track grammar: solid muted terracotta completed Pomodoros (left of `Now`),
-///   subtle diagonal-hatched Cool Slate Blue busy events with crisp non-overlapping short titles,
-///   and a borderless translucent ghost Pomodoro block with terracotta diagonal hatching strictly on
-///   exact overlap slice(s).
-/// - Floating pure `Capsule()` readout pill (`8pt` below): hidden when resting at `Now` with no collision;
-///   appears automatically when scrolled away from `Now` OR colliding, with compact `回 Now` action.
+/// Scrollable Liquid Glass timeline with a frameless ghost block and native circular controls.
 public struct CalendarFocusRibbonView: View {
     static let ribbonHeight: CGFloat = 46
     static let rulerBandHeight: CGFloat = 15
     static let trackTopY: CGFloat = 17
     static let trackHeight: CGFloat = 23
     static let rowSpacing: CGFloat = 10
-    static let readoutGap: CGFloat = 8
     static let glassContainerSpacing: CGFloat = 6
 
     @Namespace private var glassNamespace
@@ -33,11 +23,11 @@ public struct CalendarFocusRibbonView: View {
     private let sessions: [FocusSession]
     private let segments: [FocusRibbonSegment]
     private let busyEvents: [CalendarEvent]
-    private let plannedDurationSeconds: TimeInterval
+    private let inspection: RibbonInspection
     private let calendarAuthorized: Bool
     private let onOpenCalendarSheet: () -> Void
 
-    @State private var inspectStart: Date
+    @Binding private var inspectStart: Date
     @State private var anchoredLayout: DayTimelineEngine.RibbonScrollLayout?
     @State private var scrollPosition = ScrollPosition(x: 0)
     @State private var isUserScrolling = false
@@ -56,21 +46,20 @@ public struct CalendarFocusRibbonView: View {
         sessions: [FocusSession],
         segments: [FocusRibbonSegment],
         busyEvents: [CalendarEvent],
-        plannedDurationSeconds: TimeInterval,
+        inspectStart: Binding<Date>,
+        inspection: RibbonInspection,
         calendarAuthorized: Bool,
-        onOpenCalendarSheet: @escaping () -> Void,
-        initialDemoInspectOffsetMinutes: Double? = nil
+        onOpenCalendarSheet: @escaping () -> Void
     ) {
         self.now = now
         self.sessions = sessions
         self.segments = segments
         self.busyEvents = busyEvents
-        self.plannedDurationSeconds = plannedDurationSeconds
+        self._inspectStart = inspectStart
+        self.inspection = inspection
         self.calendarAuthorized = calendarAuthorized
         self.onOpenCalendarSheet = onOpenCalendarSheet
 
-        let initialTarget = initialDemoInspectOffsetMinutes.map { now.addingTimeInterval($0 * 60) } ?? now
-        self._inspectStart = State(initialValue: initialTarget)
         self._lastAppliedNow = State(initialValue: now)
     }
 
@@ -92,37 +81,13 @@ public struct CalendarFocusRibbonView: View {
         )
     }
 
-    private var isNearNow: Bool {
-        DayTimelineEngine.isAnchoredNearNow(inspectStart: inspectStart, now: now)
-    }
-
-    private var activeInspectStart: Date {
-        isNearNow ? now : inspectStart
-    }
-
     private var evaluation: LoupeWindowEvaluation {
         DayTimelineEngine.evaluateWindow(
-            start: activeInspectStart,
-            durationSeconds: plannedDurationSeconds,
+            start: inspection.start,
+            durationSeconds: inspection.window.duration,
             now: now,
             busyEvents: busyEvents,
             sessions: sessions
-        )
-    }
-
-    private var conflictOverlapSlices: [DateInterval] {
-        DayTimelineEngine.conflictOverlapIntervals(
-            for: activeInspectStart,
-            durationSeconds: plannedDurationSeconds,
-            busyEvents: busyEvents
-        )
-    }
-
-    private var shouldShowReadout: Bool {
-        DayTimelineEngine.shouldShowFloatingReadout(
-            inspectStart: inspectStart,
-            now: now,
-            evaluation: evaluation
         )
     }
 
@@ -141,26 +106,12 @@ public struct CalendarFocusRibbonView: View {
 
     public var body: some View {
         GlassEffectContainer(spacing: Self.glassContainerSpacing) {
-            VStack(spacing: Self.readoutGap) {
-                HStack(alignment: .center, spacing: Self.rowSpacing) {
-                    scrollableTimelineCapsule
-                    calendarFilterButton
-                }
-
-                if shouldShowReadout {
-                    CalendarRibbonReadoutCapsule(
-                        inspectStart: activeInspectStart,
-                        durationSeconds: plannedDurationSeconds,
-                        evaluation: evaluation,
-                        isNearNow: isNearNow,
-                        glassNamespace: glassNamespace,
-                        glassID: .readoutCapsule,
-                        onReturnToNow: scrollBackToNow
-                    )
-                }
+            HStack(spacing: Self.rowSpacing) {
+                scrollableTimelineCapsule
+                returnToNowSlot
+                calendarFilterButton
             }
         }
-        .animation(.spring(response: 0.30, dampingFraction: 0.88), value: shouldShowReadout)
     }
 
     private var scrollableTimelineCapsule: some View {
@@ -223,8 +174,8 @@ public struct CalendarFocusRibbonView: View {
         .accessibilityLabel("日历与专注时间轴")
         .accessibilityValue(
             CalendarRibbonFormatter.readoutText(
-                start: activeInspectStart,
-                durationSeconds: plannedDurationSeconds,
+                start: inspection.start,
+                durationSeconds: inspection.window.duration,
                 evaluation: evaluation
             )
         )
@@ -233,16 +184,13 @@ public struct CalendarFocusRibbonView: View {
 
     @ViewBuilder
     private func timelineContent(layout: DayTimelineEngine.RibbonScrollLayout) -> some View {
-        let track = CalendarRibbonTrackCanvas(
+        let track = CalendarRibbonTrack(
             now: now,
             dayBounds: dayBounds,
             segments: allDaySegments,
             busyEvents: busyEvents,
-            conflictOverlapSlices: conflictOverlapSlices,
-            activeInspectStart: activeInspectStart,
-            plannedDurationSeconds: plannedDurationSeconds,
+            inspection: inspection,
             evaluation: evaluation,
-            isNearNow: isNearNow,
             pointsPerSecond: layout.pointsPerSecond,
             leadingPad: layout.anchorX,
             totalWidth: layout.viewportWidth + layout.offset(for: dayBounds.upperBound)
@@ -281,7 +229,7 @@ public struct CalendarFocusRibbonView: View {
     private func reanchorIfNeeded(_ layout: DayTimelineEngine.RibbonScrollLayout) {
         guard !isManuallyScrolling, anchoredLayout != layout else { return }
         anchoredLayout = layout
-        scrollToDate(activeInspectStart, layout: layout, animated: false)
+        scrollToDate(inspection.start, layout: layout, animated: false)
         lastAppliedNow = now
     }
 
@@ -324,17 +272,40 @@ public struct CalendarFocusRibbonView: View {
 #endif
 
     private var calendarFilterButton: some View {
-        Button(action: onOpenCalendarSheet) {
-            Image(systemName: "calendar")
+        glassButton(
+            symbol: "calendar",
+            tint: calendarAuthorized ? .primary : .secondary,
+            id: .calendarButton,
+            action: onOpenCalendarSheet
+        )
+        .accessibilityLabel("日历来源与筛选")
+    }
+
+    private var returnToNowSlot: some View {
+        ZStack {
+            if inspection.showsReturnToNow {
+                glassButton(symbol: "clock.arrow.circlepath", tint: .primary, id: .returnToNowButton, action: scrollBackToNow)
+                    .help("回到现在")
+                    .accessibilityLabel("回到现在")
+                    .keyboardShortcut("t", modifiers: .command)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: Self.ribbonHeight, height: Self.ribbonHeight)
+        .animation(.easeInOut(duration: 0.2), value: inspection.showsReturnToNow)
+    }
+
+    private func glassButton(symbol: String, tint: Color, id: RibbonGlassID, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(calendarAuthorized ? .primary : .secondary)
+                .foregroundStyle(tint)
                 .frame(width: Self.ribbonHeight, height: Self.ribbonHeight)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: Circle())
-        .glassEffectID(RibbonGlassID.calendarButton, in: glassNamespace)
-        .accessibilityLabel("日历来源与筛选")
+        .glassEffectID(id, in: glassNamespace)
     }
 
     private func scrollBackToNow() {
@@ -362,16 +333,13 @@ public struct CalendarFocusRibbonView: View {
     }
 }
 
-private struct CalendarRibbonTrackCanvas: View {
+private struct CalendarRibbonTrack: View {
     let now: Date
     let dayBounds: ClosedRange<Date>
     let segments: [FocusRibbonSegment]
     let busyEvents: [CalendarEvent]
-    let conflictOverlapSlices: [DateInterval]
-    let activeInspectStart: Date
-    let plannedDurationSeconds: TimeInterval
+    let inspection: RibbonInspection
     let evaluation: LoupeWindowEvaluation
-    let isNearNow: Bool
     let pointsPerSecond: CGFloat
     let leadingPad: CGFloat
     let totalWidth: CGFloat
@@ -382,11 +350,11 @@ private struct CalendarRibbonTrackCanvas: View {
                 .frame(width: totalWidth, height: CalendarFocusRibbonView.ribbonHeight)
 
             hourTickLayer
+            nowMarkerLayer
             busyEventBackgroundLayer
             sessionLayer
             framelessGhostBlockLayer
             busyEventTitleLayer
-            nowNeedleLayer
         }
         .frame(width: totalWidth, height: CalendarFocusRibbonView.ribbonHeight, alignment: .topLeading)
     }
@@ -460,70 +428,47 @@ private struct CalendarRibbonTrackCanvas: View {
 
     @ViewBuilder
     private var framelessGhostBlockLayer: some View {
-        let ghostEnd = activeInspectStart.addingTimeInterval(plannedDurationSeconds)
-        if let span = clampedTrackSpan(start: activeInspectStart, end: ghostEnd), span.width >= 3 {
+        if let span = clampedTrackSpan(start: inspection.start, end: inspection.window.end), span.width >= 3 {
             RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .fill(ghostFillColor)
                 .frame(width: span.width, height: CalendarFocusRibbonView.trackHeight)
                 .offset(x: span.minX, y: CalendarFocusRibbonView.trackTopY)
 
-            ForEach(conflictOverlapSlices, id: \.self) { slice in
+            ForEach(inspection.overlapSlices, id: \.self) { slice in
                 if let overlap = clampedTrackSpan(start: slice.start, end: slice.end), overlap.width >= 1.5 {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(YishiPalette.conflictOverlapFill)
-                        DiagonalHatchShape(spacing: 5.5)
-                            .stroke(YishiPalette.conflictOverlapHatch, lineWidth: 1.1)
-                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    }
-                    .frame(width: overlap.width, height: CalendarFocusRibbonView.trackHeight)
-                    .offset(x: overlap.minX, y: CalendarFocusRibbonView.trackTopY)
+                    DiagonalHatchShape(spacing: 5.5)
+                        .stroke(YishiPalette.conflictOverlapHatch, lineWidth: 0.9)
+                        .frame(width: overlap.width, height: CalendarFocusRibbonView.trackHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .offset(x: overlap.minX, y: CalendarFocusRibbonView.trackTopY)
                 }
-            }
-
-            if !isNearNow {
-                Capsule()
-                    .fill(anchorMarkerColor)
-                    .frame(width: 1.75, height: CalendarFocusRibbonView.trackHeight)
-                    .offset(x: span.minX - 0.875, y: CalendarFocusRibbonView.trackTopY)
             }
         }
     }
 
-    private var nowNeedleLayer: some View {
+    private var nowMarkerLayer: some View {
         let nowX = leadingPad + xOffset(for: now)
-        return VStack(spacing: 0) {
+        return ZStack(alignment: .top) {
+            if inspection.showsReturnToNow {
+                Rectangle()
+                    .fill(YishiPalette.focus.opacity(0.25))
+                    .frame(width: 1, height: CalendarFocusRibbonView.ribbonHeight)
+            }
             Circle()
                 .fill(YishiPalette.focus)
                 .frame(width: 4.5, height: 4.5)
-            Capsule()
-                .fill(YishiPalette.focus)
-                .frame(width: 2, height: CalendarFocusRibbonView.trackHeight + 1)
+                .offset(y: 4)
         }
-        .offset(x: nowX - 2.25, y: CalendarFocusRibbonView.rulerBandHeight - 1)
+        .offset(x: nowX - 2.25)
         .allowsHitTesting(false)
     }
 
     private var ghostFillColor: Color {
-        switch evaluation {
-        case .free:
-            return YishiPalette.ghostFreeFill
-        case .conflict:
-            return YishiPalette.ghostConflictFill
-        case .past:
+        if inspection.infoLine.isConflict { return YishiPalette.ghostConflictFill }
+        if case .past = evaluation {
             return YishiPalette.caliperNeutralFill
         }
-    }
-
-    private var anchorMarkerColor: Color {
-        switch evaluation {
-        case .free:
-            return YishiPalette.quadrantQ2Accent.opacity(0.75)
-        case .conflict:
-            return YishiPalette.focus.opacity(0.85)
-        case .past:
-            return Color.secondary.opacity(0.60)
-        }
+        return YishiPalette.ghostFreeFill
     }
 
     private func xOffset(for date: Date) -> CGFloat {

@@ -10,8 +10,8 @@ public struct AppleClockRingView: View {
     static let outerArcSize: CGFloat = 272
     static let outerArcLineWidth: CGFloat = 4
     static let dialFrameSize: CGFloat = 276
-    static let readyControlsBottomPadding: CGFloat = 48
-    static let readyStatusMaxWidth: CGFloat = 136
+    static let readyControlsBottomPadding: CGFloat = 54
+    static let readyStatusMaxWidth: CGFloat = 152
 
     private let timeText: String
     private let progress: Double
@@ -20,6 +20,7 @@ public struct AppleClockRingView: View {
     private let selectedPreset: FocusPreset
     private let selectedDurationMinutes: Int
     private let dialMeetingSnapshot: DialMeetingBoundarySnapshot?
+    private let inspectionInfoLine: RibbonInspection.InfoLine
     private let onSelectPreset: (FocusPreset) -> Void
     private let onSelectDurationMinutes: (Int) -> Void
 
@@ -38,6 +39,7 @@ public struct AppleClockRingView: View {
         selectedPreset: FocusPreset,
         selectedDurationMinutes: Int? = nil,
         dialMeetingSnapshot: DialMeetingBoundarySnapshot? = nil,
+        inspectionInfoLine: RibbonInspection.InfoLine = .hidden,
         onSelectPreset: @escaping (FocusPreset) -> Void,
         onSelectDurationMinutes: ((Int) -> Void)? = nil
     ) {
@@ -48,6 +50,7 @@ public struct AppleClockRingView: View {
         self.selectedPreset = selectedPreset
         self.selectedDurationMinutes = selectedDurationMinutes ?? selectedPreset.minutes
         self.dialMeetingSnapshot = dialMeetingSnapshot
+        self.inspectionInfoLine = inspectionInfoLine
         self.onSelectPreset = onSelectPreset
         self.onSelectDurationMinutes = onSelectDurationMinutes ?? { minutes in
             if let preset = FocusPreset(rawValue: minutes) {
@@ -116,7 +119,7 @@ public struct AppleClockRingView: View {
         .sensoryFeedback(.selection, trigger: detentFeedbackTrigger)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(timeText)
+        .accessibilityValue(readyAccessibilityValue)
     }
 
     @ViewBuilder
@@ -230,30 +233,24 @@ public struct AppleClockRingView: View {
     }
 
     private var readyInteriorControls: some View {
-        VStack(spacing: 5) {
+        let text = inspectionInfoLine.text()
+        return VStack(spacing: 5) {
             presetMenuPill
 
-            if let snapshot = dialMeetingSnapshot,
-               let statusText = CalendarRibbonFormatter.dialBoundaryStatusText(for: snapshot) {
-                Text(statusText)
-                    .font(.system(size: 10.5, weight: snapshot.isColliding ? .medium : .regular))
-                    .monospacedDigit()
-                    .foregroundStyle(boundaryStatusColor(for: snapshot))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: Self.readyStatusMaxWidth)
-            }
+            Text(text.isEmpty ? " " : text)
+                .font(.system(size: 10.5, weight: inspectionInfoLine.isConflict ? .medium : .regular))
+                .monospacedDigit()
+                .foregroundStyle(inspectionInfoLine.isConflict ? YishiPalette.focus : .secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: Self.readyStatusMaxWidth)
+                .accessibilityHidden(true)
         }
     }
 
-    private func boundaryStatusColor(for snapshot: DialMeetingBoundarySnapshot) -> Color {
-        if snapshot.isColliding {
-            return YishiPalette.focus
-        }
-        if snapshot.isAlignedToBoundary {
-            return YishiPalette.quadrantQ2Accent
-        }
-        return .secondary
+    private var readyAccessibilityValue: String {
+        let info = inspectionInfoLine.text()
+        return phase == .ready && !info.isEmpty ? "\(timeText), \(info)" : timeText
     }
 
     private var dialDragGesture: some Gesture {

@@ -1,34 +1,44 @@
 Feature: Zero-modal scrollable timeline ribbon, frameless ghost block, and Braun dial meeting arc
 
-  Scenario: Resting at Now with 25m focus fits before upcoming meeting and keeps readout hidden
+  Scenario: Resting at Now with 25m focus fits before upcoming meeting and leaves the dial info line empty
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I evaluate the timeline window at Now for 25 minutes
     Then the loupe window should be free with 10 minutes buffer
-    And the timeline readout capsule should be hidden
+    And the dial info line should be empty
+    And the return to Now button should be hidden
     And the ghost block should have 0 conflict overlap slices
 
-  Scenario: Switching to 45m surfaces conflict readout and exact overlap slice while resting at Now
+  Scenario: Switching to 45m surfaces the conflict info line and exact overlap slice while resting at Now
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I evaluate the timeline window at Now for 45 minutes
     Then the loupe window should conflict with "Product Architecture Review" by 10 minutes
-    And the timeline readout capsule should be visible
+    And the dial info line should say "05:20-06:05 · 撞会 Product Architecture Review"
+    And the return to Now button should be hidden
     And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
-  Scenario: Scrolling away from Now surfaces floating readout capsule without modal mode
+  Scenario: Scrolling away from Now shows the inspected conflict and a return button
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Afternoon Sync" starting in 120 minutes for 30 minutes
     When I scroll the timeline to offset 110 minutes for 25 minutes
     Then the loupe window should conflict with "Afternoon Sync" by 15 minutes
-    And the timeline readout capsule should be visible
+    And the dial info line should say "07:10-07:35 · 撞会 Afternoon Sync"
+    And the return to Now button should be visible
     And offset 110 minutes should not be anchored near Now
 
-  Scenario: Scrolling near Now remains anchored at Now and keeps readout hidden when clear
+  Scenario: Scrolling near Now remains anchored at Now and leaves the dial info line empty when clear
     Given an empty calendar timeline workspace at reference time
     When I scroll the timeline to offset 2 minutes for 25 minutes
     Then offset 2 minutes should be anchored near Now
-    And the timeline readout capsule should be hidden
+    And the dial info line should be empty
+    And the return to Now button should be hidden
+
+  Scenario: A clear inspection away from Now shows only the time range
+    Given an empty calendar timeline workspace at reference time
+    When I scroll the timeline to offset 20 minutes for 25 minutes
+    Then the dial info line should say "05:40-06:05"
+    And the return to Now button should be visible
 
   Scenario: Scrubbing into the past surfaces recorded Pomodoro session before past events
     Given an empty calendar timeline workspace at reference time

@@ -233,22 +233,6 @@ struct DayTimelineEngineTests {
         #expect(pastEventOnlyEval == .past(matchedSession: nil, matchedEventTitle: "Morning Standup"))
     }
 
-    @Test("Floating readout stays hidden only when anchored near Now and not conflicting")
-    func floatingReadoutVisibilityRule() {
-        let now = makeDate(hour: 13, minute: 0)
-        let scrolledAway = now.addingTimeInterval(15 * 60)
-        let free = LoupeWindowEvaluation.free(bufferMinutesAfter: 10, nextEventStart: makeDate(hour: 13, minute: 35))
-        let conflict = LoupeWindowEvaluation.conflict(eventTitle: "Sync", accountLabel: "Google", overlapMinutes: 10)
-        let past = LoupeWindowEvaluation.past(matchedSession: nil, matchedEventTitle: nil)
-
-        #expect(!DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: free))
-        #expect(!DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: past))
-        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: now, now: now, evaluation: conflict))
-        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: free))
-        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: past))
-        #expect(DayTimelineEngine.shouldShowFloatingReadout(inspectStart: scrolledAway, now: now, evaluation: conflict))
-    }
-
     @Test("Now anchor rule treats offsets within 180s as anchored at Now and farther offsets as scrolled")
     func nowAnchorToleranceRule() {
         let now = makeDate(hour: 13, minute: 0)
@@ -437,6 +421,50 @@ struct DayTimelineEngineTests {
         }
     }
     #endif
+}
+
+extension DayTimelineEngineTests {
+    @Test("An empty info line at Now becomes a plain time range when inspecting a clear window")
+    func clearInspectionInfo() {
+        let now = makeDate(hour: 13, minute: 0)
+        for offset in [-181.0, -180, 0, 180, 181] {
+            let inspection = DayTimelineEngine.ribbonInspection(
+                inspectStart: now.addingTimeInterval(offset),
+                durationSeconds: 25 * 60,
+                now: now,
+                busyEvents: []
+            )
+            #expect(inspection.showsReturnToNow == (abs(offset) > 180))
+            #expect(!inspection.infoLine.isConflict)
+            let expected = offset == -181 ? "12:56-13:21" : offset == 181 ? "13:03-13:28" : ""
+            #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == expected)
+            #expect(inspection.overlapSlices.isEmpty)
+        }
+    }
+
+    @Test("Conflict info uses the largest individual overlap while the hatch covers every exact slice")
+    func conflictInspectionInfo() {
+        let now = makeDate(hour: 13)
+        let events = [
+            makeEvent(id: "short", title: "Standup", startHour: 12, startMinute: 50, endHour: 13, endMinute: 3),
+            makeEvent(id: "long", title: "产品架构评审会", startHour: 13, startMinute: 16, endHour: 14),
+            makeEvent(id: "touch", title: "Next", startHour: 13, startMinute: 25, endHour: 14)
+        ]
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: now.addingTimeInterval(120),
+            durationSeconds: 25 * 60,
+            now: now,
+            busyEvents: events
+        )
+        #expect(inspection.start == now)
+        #expect(!inspection.showsReturnToNow)
+        #expect(inspection.infoLine.isConflict)
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "13:00-13:25 · 撞会 产品架构评审会")
+        #expect(inspection.overlapSlices == [
+            DateInterval(start: now, end: makeDate(hour: 13, minute: 3)),
+            DateInterval(start: makeDate(hour: 13, minute: 16), end: makeDate(hour: 13, minute: 25))
+        ])
+    }
 }
 
 private struct StubCalendarProvider: CalendarSourceProvider {
