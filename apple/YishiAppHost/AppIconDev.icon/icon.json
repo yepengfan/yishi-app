@@ -64,7 +64,7 @@
             },
             {
               "appearance": "tinted",
-              "value": "automatic"
+              "value": "system-light"
             }
           ]
         },
@@ -86,7 +86,7 @@
             },
             {
               "appearance": "tinted",
-              "value": "automatic"
+              "value": "system-light"
             }
           ]
         }

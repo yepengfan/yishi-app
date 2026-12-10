@@ -19,9 +19,10 @@ On a 100 × 100 design grid scaled to 1024 × 1024:
 | Light | `#F4F1EC` to `#E6E0D7` | `#2A2A2C` | `#34507A` | `#B7791F` |
 | Dark | `#2B2B2E` to `#161618` | `#ECE8E1` | `#8FA9CF` | `#E0A84A` |
 
-The system derives the tinted and clear appearances. Both shapes must remain
-legible at Home Screen size. `AppIconDev.icon` uses the same composition and
-selects the amber line for the side-by-side 一事 Dev build.
+The system derives the tinted and clear colors. Both shapes use its light
+foreground role in the monochrome appearance to stay legible at Home Screen
+size. `AppIconDev.icon` uses the same composition and selects the amber line
+for the side-by-side 一事 Dev build.
 
 ## 1. Pure Apple-Native SwiftUI First
 
