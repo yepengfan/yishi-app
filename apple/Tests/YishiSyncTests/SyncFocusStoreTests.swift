@@ -1,0 +1,139 @@
+import CloudKit
+import Foundation
+import Testing
+import YishiCore
+@testable import YishiSync
+
+@MainActor
+struct SyncFocusStoreTests {
+    @Test func snapshotMigrationAndOutboxSurviveRelaunch() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ManualFocusClock(initialDate: now)
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let legacy = LocalFocusStore(fileURL: path)
+        let task = TaskItem(title: "Already stored", createdAt: now)
+        try legacy.save(FocusStoreSnapshot(tasks: [task], selectedTaskID: task.id, hiddenCalendarIDs: ["local"]))
+
+        let store = try SyncFocusStore(fileURL: path, clock: clock)
+        #expect(try store.bind(to: "same-account"))
+        #expect(store.pending.map(\.key.id) == [task.id])
+        _ = try store.receive(store.pending)
+        let engine = PomodoroEngine(clock: clock, store: store)
+        clock.advance(by: 1)
+        engine.deleteTask(task.id)
+
+        let reopened = try SyncFocusStore(fileURL: path, clock: clock)
+        #expect(try !reopened.bind(to: "different-account"))
+        #expect(try reopened.bind(to: "same-account"))
+        #expect(reopened.load()?.tasks.isEmpty == true)
+        #expect(reopened.load()?.hiddenCalendarIDs == ["local"])
+        let tombstone = try #require(reopened.pending.first)
+        #expect(tombstone.key.id == task.id)
+        #expect(tombstone.payload == nil)
+        #expect(try legacy.load()?.tasks.isEmpty == true)
+    }
+
+    @Test func remoteReloadLeavesRunningTimerAndLocalSelectionAlone() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ManualFocusClock(initialDate: now)
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Local", createdAt: now)
+        let local = LocalFocusStore(fileURL: path)
+        try local.save(FocusStoreSnapshot(tasks: [task], selectedTaskID: task.id, hiddenCalendarIDs: ["local"]))
+        let store = try SyncFocusStore(fileURL: path, clock: clock)
+        let engine = PomodoroEngine(clock: clock, store: store)
+        engine.startFocus()
+        let active = try #require(engine.activeSession)
+        #expect(!store.pending.contains { $0.key.kind == .focusSession })
+
+        let remote = TaskItem(title: "Remote", createdAt: now.addingTimeInterval(2))
+        let replica = SyncReplica(legacy: FocusStoreSnapshot(tasks: [remote], selectedTaskID: remote.id))
+        #expect(try store.receive(replica.pending))
+        try engine.reloadStoredEntities()
+        #expect(engine.activeSession == active)
+        #expect(engine.selectedTaskID == task.id)
+        #expect(engine.hiddenCalendarIDs == ["local"])
+        #expect(Set(engine.tasks) == [task, remote])
+
+        clock.advance(by: 90)
+        let session = try #require(engine.finishSession(outcome: .interrupted))
+        #expect(store.pending.contains { $0.key.kind == .focusSession && $0.key.id == session.id })
+    }
+
+    @Test func logAndContinuePersistsSessionWhenRemoteDeletionLeavesNoNextTarget() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ManualFocusClock(initialDate: now)
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Running", createdAt: now)
+        let initial = FocusStoreSnapshot(tasks: [task], selectedTaskID: task.id)
+        try LocalFocusStore(fileURL: path).save(initial)
+        let store = try SyncFocusStore(fileURL: path, clock: clock)
+        let engine = PomodoroEngine(clock: clock, store: store)
+        engine.startFocus()
+
+        clock.advance(by: 60)
+        var remote = SyncReplica(legacy: initial)
+        remote.capture(old: initial, new: FocusStoreSnapshot(), now: clock.now())
+        _ = try store.receive(remote.pending)
+        try engine.reloadStoredEntities()
+        let session = try #require(engine.logAndContinueFocus())
+        #expect(store.load()?.sessions == [session])
+        #expect(engine.phase == .ready)
+    }
+
+    @Test(arguments: [CKDatabase.DatabaseChange.Deletion.Reason.purged, .deleted])
+    func deletedZoneClearsSyncedDataAndIgnoresLateAcknowledgements(
+        reason: CKDatabase.DatabaseChange.Deletion.Reason
+    ) throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Delete from iCloud")
+        let legacy = LocalFocusStore(fileURL: path)
+        try legacy.save(FocusStoreSnapshot(tasks: [task], selectedTaskID: task.id, hiddenCalendarIDs: ["local"]))
+        let store = try SyncFocusStore(fileURL: path)
+        let inFlight = store.pending
+        #expect(try !store.applyZoneDeletion(reason))
+        #expect(try !store.receive(inFlight, acknowledgementsOnly: true))
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.pending.isEmpty)
+        #expect(reopened.load() == FocusStoreSnapshot(hiddenCalendarIDs: ["local"]))
+    }
+
+    @Test func encryptedZoneResetQueuesExistingDataForRecovery() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Recover after encryption reset", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try LocalFocusStore(fileURL: path).save(FocusStoreSnapshot(tasks: [task]))
+        let store = try SyncFocusStore(fileURL: path)
+        _ = try store.receive(store.pending)
+        #expect(store.pending.isEmpty)
+        #expect(try store.applyZoneDeletion(.encryptedDataReset))
+        #expect(store.pending.map(\.key.id) == [task.id])
+        #expect(store.load()?.tasks == [task])
+    }
+
+    @Test func backgroundCatchUpCommitsARecordWithItsTokenAndClearsTokenAfterPurge() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let store = try SyncFocusStore(fileURL: path)
+        let remote = TaskItem(title: "Arrived without push", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let replica = SyncReplica(legacy: FocusStoreSnapshot(tasks: [remote]))
+        let cursor = CloudCatchUpCursor(database: Data([1]), zone: Data([2]))
+        #expect(try store.receive(replica.pending, catchUpCursor: cursor))
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.load()?.tasks == [remote])
+        #expect(reopened.catchUpCursor == cursor)
+        #expect(try !reopened.applyZoneDeletion(.purged))
+        #expect(reopened.catchUpCursor == CloudCatchUpCursor())
+        #expect(reopened.load()?.tasks.isEmpty == true)
+    }
+
+    private func temporaryStoreURL() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+            .appendingPathComponent("focus-store.json")
+    }
+}

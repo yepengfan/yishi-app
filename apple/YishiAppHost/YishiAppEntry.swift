@@ -1,12 +1,21 @@
+#if os(macOS)
+import AppKit
+import os
+#endif
 import Foundation
 import SwiftUI
 import YishiCore
 import YishiLiveActivity
+import YishiSync
 import YishiUI
 
 @main
 struct YishiAppEntry: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var launchState = Self.makeLaunchState()
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(MacCloudNotifications.self) private var cloudNotifications
+    #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
     #endif
@@ -14,6 +23,7 @@ struct YishiAppEntry: App {
     private struct LaunchState {
         let engine: PomodoroEngine
         let calendarController: CalendarTimelineController
+        var cloudSync: CloudFocusSync?
         let initialTab: YishiTab
         let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
@@ -62,9 +72,13 @@ struct YishiAppEntry: App {
         }
         #endif
 
+        let isolateDemo = ProcessInfo.processInfo.arguments.contains("--seed-demo")
+        let sync = isolateDemo ? nil : CloudFocusSync.connect()
+        let local: any FocusStoreProtocol = isolateDemo ? InMemoryFocusStore() : CloudFocusSync.localStore()
         return LaunchState(
-            engine: PomodoroEngine(),
+            engine: sync?.focus ?? PomodoroEngine(store: local),
             calendarController: CalendarTimelineController(),
+            cloudSync: sync,
             initialTab: .focus,
             demoInspectOffsetMinutes: nil,
             demoOpenCalendarSheet: false,
@@ -101,6 +115,12 @@ struct YishiAppEntry: App {
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
+            .task(id: scenePhase) {
+                if let sync = launchState.cloudSync {
+                    cloudNotifications.start(sync: sync)
+                    if scenePhase == .active { await sync.refresh() }
+                }
+            }
         }
         .windowToolbarStyle(.unified)
         .commands { SidebarCommands() }
@@ -124,6 +144,9 @@ struct YishiAppEntry: App {
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
             .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
+            .task(id: scenePhase) {
+                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+            }
             #else
             YishiRootView(
                 engine: launchState.engine,
@@ -134,8 +157,40 @@ struct YishiAppEntry: App {
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
+            .task(id: scenePhase) {
+                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+            }
             #endif
         }
         #endif
     }
 }
+
+#if os(macOS)
+@MainActor
+private final class MacCloudNotifications: NSObject, NSApplicationDelegate {
+    private let logger = Logger(subsystem: "com.yepengfan.yishi", category: "CloudSync")
+    private weak var sync: CloudFocusSync?
+    private var requestedRegistration = false
+
+    func start(sync: CloudFocusSync) {
+        self.sync = sync
+        guard !requestedRegistration else { return }
+        requestedRegistration = true
+        NSApplication.shared.registerForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        logger.info("Mac registered for remote notifications")
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        requestedRegistration = false
+        logger.error("Mac remote notification registration failed with code \((error as NSError).code)")
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        sync?.receiveRemoteNotification(userInfo)
+    }
+}
+#endif

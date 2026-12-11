@@ -32,11 +32,13 @@ flowchart LR
     mcp_clients["<b>MCP Clients</b><br/>[External System]<br/>Claude & Orca agents"]:::external
     yishi["<b>一事</b><br/>[Software System]<br/>Planner, Pomodoro,<br/>AI & MCP"]:::system
     llm_provider["<b>LLM Provider</b><br/>[External System]<br/>P50/P80 & embeddings"]:::external
+    icloud["<b>iCloud</b><br/>[External System]<br/>Private device sync"]:::external
 
     owner -->|"Apps / CLI"| yishi
     owner -->|"Delegates"| mcp_clients
     mcp_clients -->|"MCP"| yishi
     yishi -->|"HTTPS"| llm_provider
+    yishi -->|"CloudKit"| icloud
 
     classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,stroke-width:1.5px
     classDef system fill:#1168BD,stroke:#0B4884,color:#FFFFFF,stroke-width:1.5px
@@ -64,10 +66,12 @@ flowchart LR
     end
 
     llm_provider["<b>LLM Provider</b><br/>[External]<br/>P50/P80 &<br/>embeddings"]:::external
+    cloudkit["<b>CloudKit</b><br/>[External]<br/>Private database"]:::external
 
     owner -->|"Apps"| apple_clients
     owner -->|"Agents"| mcp_clients
     apple_clients -->|"HTTPS"| api_gw
+    apple_clients -->|"CKSyncEngine"| cloudkit
     mcp_clients -->|"MCP"| api_gw
     api_gw -->|"Proxy"| core_api_mcp
 
@@ -92,11 +96,58 @@ flowchart LR
 
 ### Component Responsibilities
 
-- **Clients (`apple/`)**: Native SwiftUI applications for iOS and macOS built on a shared Swift Package. The shared package owns canonical client models, slack-based urgency computation for instant UI updates, a local offline cache, and an idempotent outbound sync queue so quick-capture and Pomodoro timers never wait on network round-trips.
+- **Clients (`apple/`)**: Native SwiftUI applications for iOS and macOS built on a shared Swift Package. YishiCore owns canonical client models and local-first domain state. YishiSync owns CloudKit transport and an atomic snapshot and outbox so quick capture and Pomodoro timers can run offline.
 - **Backend (`backend/`)**: Python AWS Lambda functions fronted by Amazon API Gateway HTTP API. Both the native client REST API and the Streamable HTTP MCP server (`/mcp`) invoke the same Python domain service layer so invariants, urgency rules, budget deductions, and audit logging never diverge.
 - **Infrastructure (`infra/`)**: AWS CDK (TypeScript) defining compute, storage, event triggers, IAM roles, CloudWatch dashboards/alarms, and OIDC deployment roles.
 - **Evaluations (`evals/`)**: Offline replay harness, baseline statistical estimators, prompt/model evaluation configs, and scoring reports driven by immutable S3 snapshots.
 - **Documentation (`docs/`)**: Architecture, roadmap, and design records.
+
+### Apple client sync
+
+```mermaid
+flowchart LR
+    subgraph client["iOS / macOS [Container]"]
+        host["App host [Component]<br/>Wires service to UI"]
+        core["YishiCore [Component]<br/>Pomodoro engine and store protocol"]
+        sync["YishiSync [Component]<br/>Record mapping, replica, CKSyncEngine delegate"]
+        local[("Local snapshot + outbox<br/>[Atomic JSON document]")]
+        host --> core
+        host --> sync
+        sync -->|"Implements store protocol"| core
+        sync <-->|"Atomic reads and writes"| local
+    end
+    sync <-->|"Incremental record and zone changes"| cloud[("CloudKit [External]<br/>Private database / Yishi zone")]
+```
+
+The `Yishi` custom zone holds four record types. Stable, type-prefixed UUIDs identify records
+across upgrades and retries. A `Task` has planning and completion fields. A `Queue` stores
+its configuration. Each `QueueItem` stores its queue ID, order, title, notes, completion,
+and any carried-over time. A `FocusSession` stores the immutable settled interval, actual
+duration, and task or queue item IDs. Active sessions, selection, focus duration presets,
+calendar filters, and the in-memory `--seed-demo` store stay on the current device.
+
+The store commits entity-level changes and their pending revisions with each local snapshot.
+CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
+While the app is running, an incremental catch-up checks the private database every 45 seconds
+for changes that missed a push. Its cursors are committed with the imported records.
+First sync merges the union of UUIDs. For conflicting edits of the same UUID, the most recent
+modification timestamp wins, with a revision UUID breaking ties. A tombstone wins against any
+edit and stays in the zone to protect against devices that have been offline. Outbound saves
+read and patch the current server record using its change tag. The mapping retains newer
+fields and keeps the higher schema version. A disk-write failure pauses the engine so it can
+retry from the last durable cursor. Sync resumes when the same iCloud account returns. The
+local store stays available if iCloud is signed out or the active account changes.
+Removing the iCloud zone clears synced entities and their pending changes on the device.
+An iCloud encrypted-data reset is recoverable, so it recreates the zone from the local replica.
+
+Queue item totals are the sum of distinct settled session durations plus a one-time migration
+baseline of `max(0, legacySpentSeconds - matchingSessionSeconds)`. This preserves time when
+some or all old session history is absent and avoids counting sessions twice. The baseline
+travels with the item. New focus time only travels as a session record. An existing production
+macOS install imports its legacy snapshot into its App Sandbox storage on first use.
+
+See [CloudKit release setup](cloudkit-release.md) for the Dev container and the owner action
+required before the first TestFlight build can sync.
 
 ### Monorepo Layout
 

@@ -1,0 +1,76 @@
+import CloudKit
+import Foundation
+
+enum CloudRecordMapper {
+    private enum MappingError: Error { case invalidRecord, invalidPayload }
+
+    static func makeRecord(
+        _ entity: SyncEntity, zone: CKRecordZone.ID, base: CKRecord? = nil
+    ) throws -> CKRecord {
+        let id = CKRecord.ID(recordName: entity.key.name, zoneID: zone)
+        let record = base ?? CKRecord(recordType: entity.key.kind.rawValue, recordID: id)
+        record["modifiedAt"] = entity.modifiedAt
+        record["revision"] = entity.revision.uuidString
+        record["schemaVersion"] = max(1, record["schemaVersion"] as? Int ?? 1)
+        record["isDeleted"] = entity.payload == nil ? 1 : 0
+        let updated = try entity.payload.map { try JSONEncoder().encode($0.value) }
+        if let existing = record["payload"] as? Data {
+            record["payload"] = try mergePayload(updated, into: existing, kind: entity.key.kind)
+        } else {
+            record["payload"] = updated
+        }
+        return record
+    }
+
+    static func entity(from record: CKRecord) throws -> SyncEntity {
+        guard let key = RecordKey(name: record.recordID.recordName), key.kind.rawValue == record.recordType,
+              let timestamp = record["modifiedAt"] as? Double, timestamp.isFinite,
+              let revision = (record["revision"] as? String).flatMap(UUID.init(uuidString:)),
+              let deleted = record["isDeleted"] as? Int else { throw MappingError.invalidRecord }
+        if deleted == 1 { return SyncEntity(key: key, modifiedAt: timestamp, revision: revision, payload: nil) }
+        guard deleted == 0, let data = record["payload"] as? Data else { throw MappingError.invalidRecord }
+        let payload = try SyncPayload(kind: key.kind, data: data)
+        guard payload.id == key.id else { throw MappingError.invalidRecord }
+        return SyncEntity(key: key, modifiedAt: timestamp, revision: revision, payload: payload)
+    }
+
+    private static func mergePayload(_ data: Data?, into existing: Data, kind: RecordKind) throws -> Data? {
+        var fields = try object(existing)
+        let updated = try data.map(object) ?? [:]
+        // Codable omits nil optionals. A tombstone also clears the known model fields.
+        for key in knownKeys(kind) where updated[key] == nil { fields.removeValue(forKey: key) }
+        for (key, value) in updated {
+            if key == "cadence",
+               let old = fields[key] as? [String: [String: Any]],
+               let new = value as? [String: [String: Any]],
+               let entry = new.first, let matching = old[entry.key] {
+                fields[key] = [entry.key: matching.merging(entry.value) { _, replacement in replacement }]
+            } else {
+                fields[key] = value
+            }
+        }
+        return fields.isEmpty ? nil : try JSONSerialization.data(withJSONObject: fields)
+    }
+
+    private static func object(_ data: Data) throws -> [String: Any] {
+        guard let fields = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw MappingError.invalidPayload
+        }
+        return fields
+    }
+
+    private static func knownKeys(_ kind: RecordKind) -> [String] {
+        switch kind {
+        case .task:
+            ["id", "title", "estimatedPomodoros", "importanceScore", "deadline", "userOverrideMinutes",
+             "isCompleted", "createdAt", "completedAt"]
+        case .queue:
+            ["id", "name", "cadence", "accent", "createdAt"]
+        case .queueItem:
+            ["id", "title", "notes", "isCompleted", "completedAt", "createdAt", "queueID", "position", "carriedOverSeconds"]
+        case .focusSession:
+            ["id", "taskID", "taskTitle", "startedAt", "endedAt", "plannedSeconds", "actualSeconds", "outcome",
+             "queueID", "queueItemID"]
+        }
+    }
+}

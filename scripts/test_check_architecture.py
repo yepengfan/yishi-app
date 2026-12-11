@@ -42,6 +42,19 @@ class CheckArchitectureTests(unittest.TestCase):
             self.assertIn("SwiftUI", violations[0])
             self.assertIn("AppKit", violations[1])
 
+    def test_cloudkit_imports_are_isolated_to_yishi_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "apple/Sources/YishiCore/Offline.swift", "import CloudKit\n")
+            self._write(root, "apple/Sources/YishiUI/Leaky.swift", "import YishiSync\n")
+            self._write(root, "apple/YishiAppHost/App.swift", "import YishiSync\nimport CloudKit\n")
+            self._write(root, "apple/Sources/YishiSync/Adapter.swift", "import CloudKit\nimport YishiCore\n")
+            self.assertEqual(len(check_architecture.check_yishi_core(root)), 1)
+            violations = check_architecture.check_yishi_sync(root)
+            self.assertEqual(len(violations), 2)
+            self.assertIn("YishiUI cannot import 'YishiSync'", violations[0])
+            self.assertIn("YishiAppHost cannot import 'CloudKit'", violations[1])
+
     def test_yishi_ui_rejects_file_manager_and_hardcoded_colors_except_palette(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

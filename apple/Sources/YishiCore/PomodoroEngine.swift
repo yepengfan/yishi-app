@@ -411,6 +411,7 @@ public final class PomodoroEngine {
         if startNextFocus {
             phase = .ready
             startFocus()
+            if activeSession == nil { persist() }
         } else if startBreak {
             breakContext = BreakContext(startedAt: now, durationSeconds: breakDurationSeconds)
             phase = .breakTime
@@ -449,6 +450,39 @@ public final class PomodoroEngine {
     }
 
     // MARK: - Persistence
+
+    /// Reloads durable entities after an external store update, preserving transient timer state.
+    public func reloadStoredEntities() throws {
+        guard let snapshot = try store.load() else { return }
+        tasks = snapshot.tasks
+        queues = snapshot.queues
+        sessions = snapshot.sessions
+        reconcileLocalSelection()
+    }
+
+    private func reconcileLocalSelection() {
+        if !tasks.contains(where: { $0.id == selectedTaskID && !$0.isCompleted }), activeSession == nil {
+            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id
+        }
+        if !tasks.contains(where: { $0.id == inspectedTaskID && !$0.isCompleted }) {
+            inspectedTaskID = nil
+        }
+        if let notice = pendingUndoCompletion, !tasks.contains(where: { $0.id == notice.taskID && $0.isCompleted }) {
+            pendingUndoCompletion = nil
+        }
+        if let notice = pendingQueueItemUndo,
+           !queues.contains(where: { queue in
+               queue.id == notice.queueID && queue.items.contains { $0.id == notice.itemID && $0.isCompleted }
+           }) {
+            pendingQueueItemUndo = nil
+        }
+        guard activeSession == nil, let queueID = selectedQueueID else { return }
+        let queue = queues.first { $0.id == queueID }
+        if queue?.openItems.contains(where: { $0.id == selectedQueueItemID }) != true {
+            selectedQueueItemID = queue?.headItem?.id
+            if selectedQueueItemID == nil { selectedQueueID = nil }
+        }
+    }
 
     func persist() {
         let snapshot = FocusStoreSnapshot(
