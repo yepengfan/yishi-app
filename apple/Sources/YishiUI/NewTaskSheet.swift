@@ -249,6 +249,7 @@ public struct NewTaskSheet: View {
     private var titleField: some View {
         let prompt = Text("What do you want to work on?", bundle: .module)
         return TextField(text: $title, prompt: prompt, axis: .vertical) { EmptyView() }
+            .font(.body)
             .labelsHidden()
             .accessibilityLabel(prompt)
             .accessibilityIdentifier("task-detail-title")

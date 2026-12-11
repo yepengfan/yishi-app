@@ -236,20 +236,21 @@ private extension YishiTaskFirstUITests {
         let original = recurrenceDetails(titled: title, in: app)
         reachRecurrenceControl(original, in: app)
         let originalID = String(original.identifier.dropFirst("task-details-".count))
+        let shortSubtitleHeight = original.frame.height
+        let complete = app.buttons["task-complete-\(originalID)"]
+        let undo = app.buttons["task-completion-undo"]
+        verifyDailyUndoBanner(complete: complete, undo: undo, chinese: chinese, in: app)
+        reachRecurrenceControl(original, in: app)
         tap(original)
         selectRepeatOption(chinese ? "自定义" : "Custom", from: "task-repeat-picker", in: app)
         selectRepeatOption(chinese ? "每周" : "Weekly", from: "task-repeat-frequency", in: app)
-        let monday = app.descendants(matching: .any)["task-repeat-weekday-\(Locale.Weekday.monday.rawValue)"].firstMatch
-        reachRecurrenceControl(monday, in: app, editor: true)
-        tap(monday)
+        chooseRecurrenceWeekdays(in: app, longLabel: chinese)
         captureRecurrence("Recurring controls \(name)", app)
         tap(save)
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
-        let complete = app.buttons["task-complete-\(originalID)"]
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        let undo = app.buttons["task-completion-undo"]
         tap(undo)
         reachRecurrenceControl(complete, in: app)
         tap(complete)
@@ -257,6 +258,7 @@ private extension YishiTaskFirstUITests {
         let successor = recurrenceDetails(titled: title, in: app)
         reachRecurrenceControl(successor, in: app)
         XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
+        captureRecurrenceList(successor, height: shortSubtitleHeight, chinese: chinese, name: name, in: app)
         let successorID = successor.identifier
         tap(successor)
         let notesField = app.descendants(matching: .any)["task-detail-notes"].firstMatch
@@ -289,6 +291,41 @@ private extension YishiTaskFirstUITests {
         }
         XCTAssertTrue(repeating.waitForNonExistence(timeout: 5))
         reachRecurrenceControl(restored, in: app, towardTop: true)
+    }
+
+    func verifyDailyUndoBanner(complete: XCUIElement, undo: XCUIElement, chinese: Bool, in app: XCUIApplication) {
+        reachRecurrenceControl(complete, in: app)
+        tap(complete)
+        XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
+        tap(undo)
+    }
+
+    func captureRecurrenceList(_ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication) {
+        XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
+        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line.")
+        captureRecurrence("Recurring Tasks list \(name)", app)
+        #if os(macOS)
+        let window = app.windows.firstMatch
+        let originalWidth = window.frame.width
+        resize(window, to: 700)
+        XCTAssertEqual(window.frame.width, 780, accuracy: 2)
+        reachRecurrenceControl(task, in: app)
+        XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
+        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line at minimum width.")
+        captureRecurrence("Recurring minimum-width list \(name)", app)
+        resize(window, to: originalWidth)
+        #endif
+    }
+
+    func chooseRecurrenceWeekdays(in app: XCUIApplication, longLabel: Bool) {
+        let days: [Locale.Weekday] = longLabel
+            ? [.monday, .tuesday, .wednesday, .thursday, .friday, .sunday]
+            : [.monday]
+        for day in days {
+            let toggle = app.descendants(matching: .any)["task-repeat-weekday-\(day.rawValue)"].firstMatch
+            reachRecurrenceControl(toggle, in: app, editor: true)
+            tap(toggle)
+        }
     }
 
     func placeRecurringTestWindow(in app: XCUIApplication) {
@@ -362,9 +399,17 @@ private extension YishiTaskFirstUITests {
         #else
         for _ in 0..<6 {
             if element.exists && element.isHittable { return }
-            let list = app.scrollViews["task-planning-scroll"].firstMatch
-            let target = !editor && list.exists ? list : app
-            if towardTop { target.swipeDown() } else { target.swipeUp() }
+            if editor {
+                let form = app.collectionViews["task-detail-form"].firstMatch
+                let target = form.exists ? form : app
+                let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.54))
+                let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.22))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else {
+                let list = app.scrollViews["task-planning-scroll"].firstMatch
+                let target = list.exists ? list : app
+                if towardTop { target.swipeDown() } else { target.swipeUp() }
+            }
         }
         #endif
         if !element.exists || !element.isHittable {

@@ -14,6 +14,7 @@ extension View {
 }
 
 struct TaskNotesField: View {
+    @ScaledMetric(relativeTo: .body) private var editorHeight = 64.0
     @Binding var notes: String
 
     var body: some View {
@@ -21,18 +22,19 @@ struct TaskNotesField: View {
         return ZStack(alignment: .topLeading) {
             TextEditor(text: $notes)
                 .scrollContentBackground(.hidden)
+                .lineSpacing(2)
+                .padding(.horizontal, -5)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier("task-detail-notes")
             if notes.isEmpty {
                 label
                     .foregroundStyle(.tertiary)
-                    .padding(.leading, 5)
                     .padding(.top, 8)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
         }
-        .frame(height: 54)
-        .padding(.horizontal, -5)
+        .font(.body)
+        .frame(height: editorHeight)
     }
 }

@@ -250,6 +250,7 @@ struct PlanningUndoToastPill: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     let notice: CompletedTaskUndoNotice
+    let now: Date
     let onUndo: () -> Void
 
     var body: some View {
@@ -289,11 +290,9 @@ struct PlanningUndoToastPill: View {
             return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
         }
         let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
-        let format = Date.FormatStyle(
-            date: .abbreviated, time: notice.nextDueAllDay ? .omitted : .shortened,
-            locale: locale, calendar: calendar, timeZone: calendar.timeZone
-        )
-        return String(localized: "Completed · Next \(date.formatted(format))", bundle: .module)
+        let day = PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        let next = notice.nextDueAllDay ? day : "\(day) \(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))"
+        return String(localized: "Completed · Next \(next)", bundle: .module)
     }
 }
 

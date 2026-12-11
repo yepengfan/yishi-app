@@ -446,6 +446,23 @@
         }
       }
     },
+    ", ": {
+      "comment": "List separator for abbreviated weekdays in a Simplified Chinese recurrence summary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "、"
+          }
+        }
+      }
+    },
     "1 Day Before": {
       "comment": "Reminder choice for the same local clock time on the preceding calendar day.",
       "localizations": {
@@ -1892,6 +1909,23 @@
         }
       }
     },
+    "Every": {
+      "comment": "Label for the numeric interval control in the custom repeat editor.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每"
+          }
+        }
+      }
+    },
     "Every %lld days": {
       "comment": "Custom interval stepper and task subtitle. The number is the interval in days.",
       "localizations": {
@@ -1901,7 +1935,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Every %lld day"
+                  "value": "Daily"
                 }
               },
               "other": {
@@ -1936,7 +1970,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Every %lld month"
+                  "value": "Monthly"
                 }
               },
               "other": {
@@ -1971,7 +2005,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Every %lld week"
+                  "value": "Weekly"
                 }
               },
               "other": {
@@ -2006,7 +2040,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Every %lld week on %@"
+                  "value": "Weekly on %2$@"
                 }
               },
               "other": {
@@ -2024,7 +2058,7 @@
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "每 %lld 周的%@"
+                  "value": "每 %1$lld 周的周%2$@"
                 }
               }
             }
@@ -2041,7 +2075,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Every %lld year"
+                  "value": "Yearly"
                 }
               },
               "other": {
@@ -4272,7 +4306,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "今天截"
+            "value": "今天"
           }
         }
       }
@@ -4323,7 +4357,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "明天截"
+            "value": "明天"
           }
         }
       }
@@ -4528,6 +4562,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "本周预算进度"
+          }
+        }
+      }
+    },
+    "Weekly on %@": {
+      "comment": "Custom weekly summary for an interval of one. The placeholder is the compact list of selected weekdays.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly on %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周%@"
           }
         }
       }

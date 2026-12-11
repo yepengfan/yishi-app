@@ -44,8 +44,12 @@ struct TaskRecurrenceEditor: View {
             .accessibilityIdentifier("task-repeat-frequency")
 
             Stepper(value: $rule.interval, in: 1...999) {
-                Text(rule.frequency.intervalLabel(rule.interval))
-                    .monospacedDigit()
+                LabeledContent {
+                    Text(rule.frequency.intervalValue(rule.interval, locale: locale))
+                        .monospacedDigit()
+                } label: {
+                    Text("Every", bundle: .module)
+                }
             }
             .accessibilityIdentifier("task-repeat-interval")
 

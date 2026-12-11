@@ -29,13 +29,41 @@ extension TaskRepeatFrequency {
         }
     }
 
-    func intervalLabel(_ count: Int) -> String {
-        switch self {
-        case .day: String(localized: "Every \(count) days", bundle: .module)
-        case .week: String(localized: "Every \(count) weeks", bundle: .module)
-        case .month: String(localized: "Every \(count) months", bundle: .module)
-        case .year: String(localized: "Every \(count) years", bundle: .module)
+    func intervalLabel(_ count: Int, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        if count == 1 {
+            let title: LocalizedStringResource = switch self {
+            case .day: .init("task-repeat.daily", defaultValue: "Daily", locale: locale, bundle: bundle)
+            case .week: .init("task-repeat.weekly", defaultValue: "Weekly", locale: locale, bundle: bundle)
+            case .month: .init("Monthly", locale: locale, bundle: bundle)
+            case .year: .init("Yearly", locale: locale, bundle: bundle)
+            }
+            return String(localized: title)
         }
+        let title: LocalizedStringResource = switch self {
+        case .day: .init("Every \(count) days", locale: locale, bundle: bundle)
+        case .week: .init("Every \(count) weeks", locale: locale, bundle: bundle)
+        case .month: .init("Every \(count) months", locale: locale, bundle: bundle)
+        case .year: .init("Every \(count) years", locale: locale, bundle: bundle)
+        }
+        return String(localized: title)
+    }
+
+    func intervalValue(_ count: Int, locale: Locale) -> String {
+        let unit: Calendar.Component = switch self {
+        case .day: .day
+        case .week: .weekOfMonth
+        case .month: .month
+        case .year: .year
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        var components = DateComponents()
+        components.setValue(count, for: unit)
+        let formatter = DateComponentsFormatter()
+        formatter.calendar = calendar
+        formatter.unitsStyle = .full
+        return formatter.string(from: components) ?? intervalLabel(count, locale: locale)
     }
 }
 
@@ -71,14 +99,11 @@ enum TaskRepeatFormatting {
     static func label(for schedule: TaskRecurrenceSchedule, calendar: Calendar, locale: Locale) -> String {
         let rule = schedule.rule
         guard rule.preset == .custom else { return rule.preset.localizedTitle }
-        let interval = rule.interval == 1 ? rule.frequency.localizedTitle : rule.frequency.intervalLabel(rule.interval)
+        let interval = rule.frequency.intervalLabel(rule.interval, locale: locale)
         switch rule.frequency {
         case .week:
-            let names = weekdays(calendar: calendar).filter(rule.weekdays.contains)
-                .map { weekday($0, locale: locale, style: .short) }
-            guard !names.isEmpty else { return interval }
-            let days = names.formatted(.list(type: .and, width: .short).locale(locale))
-            return String(localized: "Every \(rule.interval) weeks on \(days)", bundle: .module)
+            let selected = weekdays(calendar: calendar).filter(rule.weekdays.contains)
+            return selected.isEmpty ? interval : weeklyLabel(interval: rule.interval, days: selected, locale: locale)
         case .month:
             let pattern = switch rule.monthPattern {
             case .each:
@@ -93,5 +118,18 @@ enum TaskRepeatFormatting {
         case .day, .year:
             return interval
         }
+    }
+
+    private static func weeklyLabel(interval: Int, days: [Locale.Weekday], locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let chinese = locale.language.languageCode?.identifier == "zh"
+        let names = days.map { weekday($0, locale: locale, style: chinese ? .narrow : .short) }
+        let list = chinese
+            ? names.joined(separator: String(localized: LocalizedStringResource(", ", locale: locale, bundle: bundle)))
+            : names.formatted(.list(type: .and, width: .standard).locale(locale))
+        let resource: LocalizedStringResource = interval == 1
+            ? .init("Weekly on \(list)", locale: locale, bundle: bundle)
+            : .init("Every \(interval) weeks on \(list)", locale: locale, bundle: bundle)
+        return String(localized: resource)
     }
 }

@@ -206,7 +206,7 @@ public struct PlanningScreenView: View {
     private var undoToastOverlay: some View {
         let referenceNow = overrideNow ?? engine.currentDate
         if let notice = engine.activeUndoCompletion(at: referenceNow) {
-            PlanningUndoToastPill(notice: notice) {
+            PlanningUndoToastPill(notice: notice, now: referenceNow) {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     _ = engine.undoTaskCompletion()
                 }
