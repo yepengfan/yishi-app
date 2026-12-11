@@ -33,14 +33,14 @@ struct PlanningNextHeroRow: View {
                 Text(evaluation.task.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 8) {
                     EffortPipsStrip(pips: pips)
                     Text("\(ddlText) · \(durText)", bundle: .module)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,23 +105,17 @@ struct PlanningStandardTaskRow: View {
                 Text(evaluation.task.title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(evaluation.quadrant.rawValue)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(quadrantColor(evaluation.quadrant))
-                    Text("·")
-                        .foregroundStyle(.tertiary)
-                    Text(ddlText)
+                    Text("\(ddlText) · \(durText)", bundle: .module)
                         .foregroundStyle(.secondary)
-                    Text("·")
-                        .foregroundStyle(.tertiary)
-                    Text(durText)
-                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.caption2.monospacedDigit())
-                .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

@@ -22,6 +22,9 @@ text. Debug demo names use the app's selected language when the in-memory worksp
 CloudKit uses silent background notifications. Live Activity permission text comes from iOS,
 which includes the localized app display name.
 
+Use `--build-system swiftbuild` for SwiftPM commands. It applies Xcode's String Catalog resource
+rules on Swift 6.3. Swift 6.4 and later select Swift Build by default.
+
 ## Add a language
 
 1. In Xcode, select the **Yishi** project. Under **Info > Localizations**, add the language using

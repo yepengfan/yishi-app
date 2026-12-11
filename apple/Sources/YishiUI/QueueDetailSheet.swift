@@ -257,7 +257,7 @@ public struct QueueDetailSheet: View {
 
     private func quickAddField(queue: BudgetedQueue) -> some View {
         HStack(spacing: 8) {
-            TextField(String(localized: "Enter a title to add an item", bundle: .module), text: $quickAddTitle)
+            TextField(String(localized: "Item title", bundle: .module), text: $quickAddTitle)
                 .focused($isQuickAddFocused)
                 .submitLabel(.done)
                 .onSubmit {
@@ -358,7 +358,7 @@ private extension QueueDetailSheet {
                     Text(item.title)
                         .font(.subheadline.weight(isHead ? .semibold : .regular))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(QueueFormatting.itemSpentLabel(for: item))

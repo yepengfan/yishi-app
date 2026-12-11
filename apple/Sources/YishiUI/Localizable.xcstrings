@@ -1467,13 +1467,13 @@
         }
       }
     },
-    "Enter a title to add an item": {
+    "Item title": {
       "comment": "Queue detail",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a title to add an item"
+            "value": "Item title"
           }
         },
         "zh-Hans": {

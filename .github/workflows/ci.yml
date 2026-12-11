@@ -99,7 +99,7 @@ jobs:
         run: swiftlint lint --strict
 
       - name: Run SwiftPM unit tests (warnings as errors)
-        run: swift test --package-path apple -Xswiftc -warnings-as-errors
+        run: swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
 
       - name: Build iOS target (warnings as errors)
         run: >-

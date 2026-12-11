@@ -29,8 +29,8 @@ The native macOS 26+ / iOS 26+ SwiftUI Pomodoro vertical slice lives in `apple/`
 Run unit tests or launch on macOS from the command line:
 
 ```sh
-swift test --package-path apple
-swift run --package-path apple YishiApp
+swift test --build-system swiftbuild --package-path apple
+swift run --build-system swiftbuild --package-path apple YishiApp
 ```
 
 Run on a physical iPhone (or iOS Simulator / macOS) via Xcode:
@@ -64,7 +64,7 @@ Testing iOS Live Activity & Dynamic Island in Simulator:
 Every pull request and `main` push runs the required `verify` gate (`.github/workflows/ci.yml`), aggregating:
 
 - **Repository & architecture checks (`repo-checks`)**: `actionlint`, repository hygiene, architecture boundaries, and complete English and Simplified Chinese catalog translations.
-- **Apple native checks (`apple-checks`)**: `swiftlint lint --strict` (`.swiftlint.yml`), `swift test --package-path apple -Xswiftc -warnings-as-errors`, and multiplatform `xcodebuild` builds (`generic/platform=iOS` and `platform=macOS`) with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`.
+- **Apple native checks (`apple-checks`)**: strict SwiftLint, SwiftPM tests using Swift Build, and iOS and macOS builds with Swift warnings treated as errors.
 
 Run the full local guardrail suite before opening a PR:
 
@@ -73,7 +73,7 @@ python3 scripts/check-architecture.py
 python3 scripts/check_localization.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 swiftlint lint --strict
-swift test --package-path apple -Xswiftc -warnings-as-errors
+swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
 ```
 
 ## Status
