@@ -6,6 +6,9 @@ public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
+    #endif
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
@@ -13,7 +16,8 @@ public struct PlanningScreenView: View {
     private let onLaunchFocus: (TimerTarget) -> Void
 
     @State private var showingNewTaskSheet: Bool = false
-    @State private var editingTask: TaskItem?
+    private let externalEditingTask: Binding<TaskItem?>?
+    @State private var localEditingTask: TaskItem?
     @State private var inspectingQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
     @State private var scrollRequestID: UUID?
@@ -26,12 +30,14 @@ public struct PlanningScreenView: View {
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         initialDemoScrollToCandidates: Bool = false,
+        editingTask: Binding<TaskItem?>? = nil,
         onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
         self.calendarController = calendarController
         self.overrideNow = overrideNow
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
+        self.externalEditingTask = editingTask
         self.onLaunchFocus = onLaunchFocus
     }
 
@@ -43,7 +49,7 @@ public struct PlanningScreenView: View {
             #if os(macOS)
             // Keep the radar and scrollable task list inside the split view's offered height.
             GeometryReader { viewport in
-                planningContent(plan: plan, completedTasks: completedTasks, now: now)
+                planningContent(plan: plan, completedTasks: completedTasks, now: now, width: viewport.size.width)
                     .frame(width: viewport.size.width, height: viewport.size.height)
             }
             #else
@@ -73,14 +79,18 @@ public struct PlanningScreenView: View {
         }
         #if os(macOS)
         .inspector(isPresented: editingTaskPresented) {
-            if let task = editingTask {
+            if let task = taskToEdit.wrappedValue {
                 taskEditor(task, embedded: true)
                     .id(task.id)
-                    .inspectorColumnWidth(min: 270, ideal: 310, max: 420)
+                    .inspectorColumnWidth(
+                        min: MacWindowLayout.inspectorMinimumWidth,
+                        ideal: MacWindowLayout.inspectorMinimumWidth,
+                        max: taskInspectorMaxWidth
+                    )
             }
         }
         #else
-        .sheet(item: $editingTask) { task in
+        .sheet(item: taskToEdit) { task in
             taskEditor(task, embedded: false)
         }
         #endif
@@ -123,12 +133,19 @@ public struct PlanningScreenView: View {
     private func planningContent(
         plan: [PlannedTaskEvaluation],
         completedTasks: [TaskItem],
-        now: Date
+        now: Date,
+        width: CGFloat = 0
     ) -> some View {
         #if os(macOS)
-        HStack(alignment: .top, spacing: 16) {
+        let padding: CGFloat = 16
+        let spacing: CGFloat = 16
+        let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
+        HStack(alignment: .top, spacing: spacing) {
             radarSection(plan: plan, now: now, isCompact: false)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: radarWidth)
+                .frame(maxHeight: .infinity)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("planning-radar")
                 #if DEBUG
                 .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
                 #endif
@@ -138,6 +155,8 @@ public struct PlanningScreenView: View {
                 taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("planning-list")
             #if DEBUG
             .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.list: $0] }
             #endif
@@ -147,7 +166,7 @@ public struct PlanningScreenView: View {
                     .padding(.bottom, 10)
             }
         }
-        .padding(16)
+        .padding(padding)
         #else
         VStack(spacing: 10) {
             if !dynamicTypeSize.isAccessibilitySize {
@@ -395,9 +414,13 @@ public struct PlanningScreenView: View {
             )
         }
     }
+}
+
+private extension PlanningScreenView {
+    var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
 
     @ViewBuilder
-    private func rowContextMenu(for evaluation: PlannedTaskEvaluation) -> some View {
+    func rowContextMenu(for evaluation: PlannedTaskEvaluation) -> some View {
         Button {
             onLaunchFocus(.task(evaluation.id))
         } label: {
@@ -427,12 +450,10 @@ public struct PlanningScreenView: View {
             }
         }
     }
-}
 
-private extension PlanningScreenView {
     func openTaskDetails(_ task: TaskItem) {
         engine.inspectPlanningTask(task.id)
-        editingTask = task
+        taskToEdit.wrappedValue = task
     }
 
     func completeTask(_ id: UUID) {
@@ -442,12 +463,12 @@ private extension PlanningScreenView {
     }
 
     var editingTaskPresented: Binding<Bool> {
-        Binding(get: { editingTask != nil }, set: { if !$0 { editingTask = nil } })
+        Binding(get: { taskToEdit.wrappedValue != nil }, set: { if !$0 { taskToEdit.wrappedValue = nil } })
     }
 
     func taskEditor(_ task: TaskItem, embedded: Bool) -> some View {
         NewTaskSheet(
-            engine: engine, editingTask: task, embedded: embedded, onClose: { editingTask = nil },
+            engine: engine, editingTask: task, embedded: embedded, onClose: { taskToEdit.wrappedValue = nil },
             onSaved: { updatedID in
                 engine.inspectPlanningTask(updatedID)
                 scrollRequestID = updatedID

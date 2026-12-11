@@ -78,16 +78,25 @@ public struct PlanningRadarView: View {
             ? String(localized: "Q2 on track: \(q2Count) · At risk: \(q1Count)", bundle: .module)
             : String(localized: "On track in Q2: \(q2Count)", bundle: .module)
 
-        return HStack {
-            Text(summaryText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            Spacer()
-            Text("Horizontal axis: time remaining", bundle: .module)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+        let summary = Text(summaryText)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+        let axis = Text("Horizontal axis: time remaining", bundle: .module)
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                summary.fixedSize()
+                Spacer(minLength: 8)
+                axis.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                summary
+                axis
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func radarPlot(in size: CGSize) -> some View {
@@ -370,19 +379,35 @@ public struct PlanningRadarView: View {
             ? String(localized: "Q2 On Track", bundle: .module)
             : String(localized: "On track (Q2)", bundle: .module)
 
-        return HStack(spacing: 6) {
-            Text(leftCue)
-                .fontWeight(.semibold)
-                .foregroundStyle(YishiPalette.quadrantQ1Accent)
-            Spacer(minLength: 4)
-            Text(footerCenterHint)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            Text(rightCue)
-                .fontWeight(.semibold)
-                .foregroundStyle(YishiPalette.quadrantQ2Accent)
+        let left = Text(leftCue)
+            .fontWeight(.semibold)
+            .foregroundStyle(YishiPalette.quadrantQ1Accent)
+        let right = Text(rightCue)
+            .fontWeight(.semibold)
+            .foregroundStyle(YishiPalette.quadrantQ2Accent)
+        let hint = Text(footerCenterHint)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+
+        return Group {
+            if isCompact {
+                HStack(spacing: 6) {
+                    left
+                    Spacer(minLength: 4)
+                    hint.fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    right
+                }
+            } else {
+                VStack(spacing: 5) {
+                    HStack {
+                        left
+                        Spacer()
+                        right
+                    }
+                    hint
+                }
+            }
         }
         .font(.caption2)
         .padding(.horizontal, 4)

@@ -10,27 +10,48 @@ struct TaskDueSubtitle: View {
     @Environment(\.calendar) private var calendar
 
     var body: some View {
-        HStack(spacing: 4) {
+        Group {
             if let date = task.displayDeadline(calendar: calendar) {
-                HStack(spacing: 3) {
-                    Text(dayLabel(date))
-                    if !task.isDueAllDay {
-                        Text(date, format: .dateTime.hour().minute())
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        dueDate(date)
+                        Text("·").accessibilityHidden(true)
+                        Text(duration)
                     }
-                    if task.reminder != nil {
-                        Image(systemName: "bell")
-                            .accessibilityLabel(Text("Reminder", bundle: .module))
+                    .fixedSize()
+                    VStack(alignment: .leading, spacing: 2) {
+                        ViewThatFits(in: .horizontal) {
+                            dueDate(date).fixedSize()
+                            dueDate(date, stacked: true)
+                        }
+                        Text(duration)
                     }
                 }
-                .foregroundStyle(urgent ? YishiPalette.focus : .secondary)
-                .fixedSize()
-                Text("·").accessibilityHidden(true)
+            } else {
+                Text(duration)
             }
-            Text(duration)
         }
         .foregroundStyle(.secondary)
         .monospacedDigit()
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func dueDate(_ date: Date, stacked: Bool = false) -> some View {
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 3))
+        return layout {
+            Text(dayLabel(date))
+            if !task.isDueAllDay {
+                Text(date, format: .dateTime.hour().minute())
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            if task.reminder != nil {
+                Image(systemName: "bell")
+                    .accessibilityLabel(Text("Reminder", bundle: .module))
+            }
+        }
+        .foregroundStyle(urgent ? YishiPalette.focus : .secondary)
     }
 
     private func dayLabel(_ date: Date) -> String {

@@ -27,6 +27,7 @@
 		A10000040000000000000013 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000013 /* InfoPlist.xcstrings */; };
 		A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000014 /* Dev/InfoPlist.xcstrings */; };
 		A10000040000000000000015 /* YishiTaskFirstUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000015 /* YishiTaskFirstUITests.swift */; };
+		A10000040000000000000016 /* YishiTaskInspectorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000016 /* YishiTaskInspectorUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +79,7 @@
 		A10000030000000000000013 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000014 /* Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000015 /* YishiTaskFirstUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTaskFirstUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000016 /* YishiTaskInspectorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTaskInspectorUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -112,6 +114,7 @@
 				A10000020000000000000004 /* YishiWidgetsExtension */,
 				A1000003000000000000000C /* YishiCloudSyncUITests.swift */,
 				A10000030000000000000015 /* YishiTaskFirstUITests.swift */,
+				A10000030000000000000016 /* YishiTaskInspectorUITests.swift */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -296,6 +299,7 @@
 			files = (
 				A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */,
 				A10000040000000000000015 /* YishiTaskFirstUITests.swift in Sources */,
+				A10000040000000000000016 /* YishiTaskInspectorUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

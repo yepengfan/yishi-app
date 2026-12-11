@@ -44,6 +44,7 @@ public struct YishiRootView: View {
     @State private var isTimerPresented: Bool
     @State private var switchTarget: TimerTarget?
     @State private var confirmingSwitch = false
+    @State private var editingTask: TaskItem?
     #if os(macOS)
     @State private var destination: MacSidebarDestination
     #else
@@ -157,6 +158,7 @@ public struct YishiRootView: View {
             engine: engine,
             destination: $destination,
             isTimerPresented: isTimerPresented,
+            isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented,
             onReturnToTimer: reopenTimer
         ) {
             if isTimerPresented {
@@ -175,7 +177,10 @@ public struct YishiRootView: View {
                 }
             }
         }
-        .frame(minWidth: 720, idealWidth: 840, minHeight: 580, idealHeight: 640)
+        .onChange(of: destination) { _, _ in editingTask = nil }
+        .onChange(of: isTimerPresented) { _, presented in
+            if presented { editingTask = nil }
+        }
     }
     #endif
 
@@ -184,6 +189,7 @@ public struct YishiRootView: View {
             engine: engine,
             calendarController: calendarController,
             initialDemoScrollToCandidates: initialDemoScrollToCandidates,
+            editingTask: $editingTask,
             onLaunchFocus: requestTimer
         )
     }
