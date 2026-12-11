@@ -208,16 +208,14 @@ public struct CalendarFocusRibbonView: View {
         }
         .frame(height: Self.ribbonHeight)
         .glassEffect(.regular.interactive(), in: Capsule())
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("日历与专注时间轴")
-        .accessibilityValue(
-            CalendarRibbonFormatter.readoutText(
-                start: inspection.start,
-                durationSeconds: inspection.window.duration,
-                evaluation: evaluation
+        .accessibilityRepresentation {
+            CalendarRibbonAccessibility(
+                inspection: inspection,
+                evaluation: evaluation,
+                ribbonEvents: ribbonEvents,
+                bounds: dayBounds
             )
-        )
-        .accessibilityHint("左右滑动查看全天日程，轻点定位时间，双击回到现在")
+        }
     }
 
     @ViewBuilder
@@ -398,7 +396,7 @@ private struct CalendarRibbonTrack: View {
             Color.clear
                 .frame(width: totalWidth, height: CalendarFocusRibbonView.ribbonHeight)
 
-            hourTickLayer.accessibilityHidden(true)
+            hourTickLayer
             nowMarkerLayer
             eventBackgroundLayer
             sessionLayer
@@ -463,7 +461,6 @@ private struct CalendarRibbonTrack: View {
                     .padding(.horizontal, 4)
                     .frame(width: span.width, height: CalendarFocusRibbonView.trackHeight, alignment: .leading)
                     .offset(x: span.minX, y: CalendarFocusRibbonView.trackTopY)
-                    .accessibilityLabel(isFree ? Text("Free event: \(event.title)", bundle: .module) : Text(verbatim: event.title))
                     .allowsHitTesting(false)
             }
         }
