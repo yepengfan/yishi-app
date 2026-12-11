@@ -47,6 +47,17 @@ public struct TaskRepeatRule: Codable, Hashable, Sendable {
         self.monthPattern = monthPattern
         self.endDate = endDate
     }
+
+    func hasSamePattern(as other: Self) -> Bool {
+        guard preset == other.preset else { return false }
+        guard preset == .custom else { return true }
+        guard frequency == other.frequency, interval == other.interval else { return false }
+        switch frequency {
+        case .week: return weekdays == other.weekdays
+        case .month: return monthPattern == other.monthPattern
+        case .day, .year: return true
+        }
+    }
 }
 
 public struct TaskRecurrenceSchedule: Codable, Hashable, Sendable {
@@ -143,7 +154,16 @@ public struct TaskRecurrenceSchedule: Codable, Hashable, Sendable {
             switch rule.monthPattern {
             case .each: pattern.monthDays = [anchorDayOfMonth]
             case .lastDay: pattern.monthDays = [-1]
-            case .nthWeekday(let ordinal, let weekday): pattern.weekdays = [.nth(ordinal, weekday)]
+            case .nthWeekday(let ordinal, let weekday):
+                // Foundation on macOS 26 can ignore .nth. Intersect the weekday with its
+                // seven possible day numbers, counted from the end for the last weekday.
+                pattern.weekdays = [.every(weekday)]
+                if ordinal == -1 {
+                    pattern.monthDays = Array(-7 ... -1)
+                } else {
+                    let first = (min(max(ordinal, 1), 5) - 1) * 7 + 1
+                    pattern.monthDays = Array(first ... min(first + 6, 31))
+                }
             }
         }
         return pattern

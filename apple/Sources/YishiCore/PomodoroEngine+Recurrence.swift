@@ -14,7 +14,7 @@ extension PomodoroEngine {
             task.isDueAllDay = true
         }
         if var schedule = previous?.recurrence, previous?.deadline == deadline,
-           previous?.isDueAllDay == task.isDueAllDay {
+           previous?.isDueAllDay == task.isDueAllDay, schedule.rule.hasSamePattern(as: rule) {
             schedule.rule = rule
             task.recurrence = schedule
         } else {

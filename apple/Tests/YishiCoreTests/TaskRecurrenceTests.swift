@@ -53,6 +53,12 @@ struct TaskRecurrenceTests {
         let secondMonday = try date("2026-01-12T09:00:00Z")
         try expectNext(.custom, frequency: .month, monthPattern: .nthWeekday(2, .monday),
                        from: secondMonday, after: secondMonday, "2026-02-09T09:00:00Z")
+        let lastMonday = try date("2026-01-26T09:00:00Z")
+        try expectNext(.custom, frequency: .month, monthPattern: .nthWeekday(-1, .monday),
+                       from: lastMonday, after: lastMonday, "2026-02-23T09:00:00Z")
+        let fifthThursday = try date("2026-01-29T09:00:00Z")
+        try expectNext(.custom, frequency: .month, monthPattern: .nthWeekday(5, .thursday),
+                       from: fifthThursday, after: fifthThursday, "2026-04-30T09:00:00Z")
     }
 
     @Test func earlyCompletionAndEndDate() throws {
@@ -164,6 +170,48 @@ struct TaskRecurrenceTests {
         _ = engine.completeTask(task.id)
         let expected = try date("2027-01-28T15:00:00Z")
         #expect(engine.incompleteTasks.first?.deadline == expected)
+    }
+
+    @Test(arguments: [TaskRepeatPreset.weekly, .monthly, .custom])
+    func editingTheSuccessorsRepeatReanchorsToItsOwnDueDate(_ preset: TaskRepeatPreset) throws {
+        let monday = try date("2026-01-05T09:00:00Z")
+        let tuesday = try date("2026-01-06T09:00:00Z")
+        let clock = ManualFocusClock(initialDate: monday)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let task = try #require(engine.addTask(
+            title: "Report", deadline: monday, repeatRule: TaskRepeatRule(.daily), calendar: calendar
+        ))
+        _ = engine.completeTask(task.id)
+        let successor = try #require(engine.incompleteTasks.first)
+        #expect(successor.deadline == tuesday)
+        engine.updateTask(
+            successor.id, title: successor.title, importanceScore: successor.importanceScore, deadline: tuesday,
+            userOverrideMinutes: nil, repeatRule: TaskRepeatRule(preset, frequency: .month), calendar: calendar
+        )
+        _ = engine.completeTask(successor.id)
+        let expected = try date(preset == .weekly ? "2026-01-13T09:00:00Z" : "2026-02-06T09:00:00Z")
+        #expect(engine.incompleteTasks.first?.deadline == expected)
+    }
+
+    @Test func changingOnlyEndRepeatPreservesTheOriginalAnchor() throws {
+        let january = try date("2026-01-31T09:00:00Z")
+        let february = try date("2026-02-28T09:00:00Z")
+        let march = try date("2026-03-31T09:00:00Z")
+        let clock = ManualFocusClock(initialDate: january)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let task = try #require(engine.addTask(
+            title: "Report", deadline: january, repeatRule: TaskRepeatRule(.monthly), calendar: calendar
+        ))
+        _ = engine.completeTask(task.id)
+        let successor = try #require(engine.incompleteTasks.first)
+        #expect(successor.deadline == february)
+        let end = try date("2026-03-31T00:00:00Z")
+        engine.updateTask(
+            successor.id, title: successor.title, importanceScore: successor.importanceScore, deadline: february,
+            userOverrideMinutes: nil, repeatRule: TaskRepeatRule(.monthly, endDate: end), calendar: calendar
+        )
+        _ = engine.completeTask(successor.id)
+        #expect(engine.incompleteTasks.first?.deadline == march)
     }
 
     private func expectNext(
