@@ -11,6 +11,20 @@ final class YishiTaskFirstUITests: XCTestCase {
     func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
     func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
 
+    func testQueueHeadTimerUsesQuietGlass() throws {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-tab=queue"])
+        let timer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open timer for ")).firstMatch
+        show(timer, in: app)
+        capture("22 Queue head play", app)
+        try assertTimerAccent(timer, within: 0.01...0.2)
+        activate(timer)
+        tap(app.buttons["focus-control-play.fill"])
+        collapseTimer(app.buttons["collapse-timer"], in: app)
+        show(timer, in: app)
+        capture("23 Queue head countdown", app)
+        try assertTimerAccent(timer, within: 0...0.2)
+    }
+
     #if os(iOS)
     func testRadarKeepsExactImportanceWhenCurrentTierIsSelected() {
         continueAfterFailure = false
@@ -149,6 +163,9 @@ final class YishiTaskFirstUITests: XCTestCase {
         #endif
     }
 
+}
+
+extension YishiTaskFirstUITests {
     private func runFlow(language: String, dark: Bool) throws {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
@@ -167,6 +184,8 @@ final class YishiTaskFirstUITests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.count, 2)
         #endif
         capture("01 Tasks", app)
+        try assertTimerAccent(first, within: 0.4...1)
+        try assertTimerAccent(second, within: 0.01...0.2)
 
         activate(first)
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
@@ -211,6 +230,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertFalse(mini.exists)
         capture("08 Stopped and highlighted", app)
+        try assertTimerAccent(second, within: 0.01...0.2)
 
         show(second, in: app)
         activate(second)
@@ -230,6 +250,36 @@ final class YishiTaskFirstUITests: XCTestCase {
         return (row.frame.height, button.frame.height)
     }
 
+    private func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {
+        let screenshot = button.screenshot().image
+        #if os(macOS)
+        let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #else
+        let image = try XCTUnwrap(screenshot.cgImage)
+        #endif
+        // A terracotta glyph occupies a small fraction of the button. A filled surface occupies most of it.
+        let width = image.width
+        let height = image.height
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        let accentCount = (0..<(width * height)).count { pixel in
+            let offset = pixel * 4
+            let red = Int(pixels[offset])
+            let green = Int(pixels[offset + 1])
+            let blue = Int(pixels[offset + 2])
+            return red - green > 35 && red - blue > 35
+        }
+        let coverage = Double(accentCount) / Double(width * height)
+        XCTAssertTrue(
+            expectedCoverage.contains(coverage),
+            "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
+        )
+    }
+
     private func pauseMiniTimer(in app: XCUIApplication) {
         let toggle = app.buttons["mini-timer-toggle"].firstMatch
         #if os(macOS)
@@ -244,6 +294,7 @@ final class YishiTaskFirstUITests: XCTestCase {
     private func assertTimerRow(
         _ row: XCUIElement, button: XCUIElement, idle: (row: CGFloat, button: CGFloat), in app: XCUIApplication
     ) throws {
+        try assertTimerAccent(button, within: 0...0.2)
         XCTAssertEqual(row.frame.height, idle.row, accuracy: 1)
         let bounds = button.frame
         XCTAssertEqual(bounds.height, idle.button, accuracy: 1)

@@ -74,7 +74,7 @@ struct TimerRowButton: View {
     let engine: PomodoroEngine
     let target: TimerTarget
     let title: String
-    var emphasized = false
+    var isNextTask = false
     let onOpen: () -> Void
 
     @ScaledMetric(relativeTo: .caption) private var labelHeight = 24
@@ -95,7 +95,7 @@ struct TimerRowButton: View {
                         overrun: engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
                     )
                 }
-            } else if emphasized {
+            } else if isNextTask {
                 playButton
                     .buttonStyle(.glassProminent)
                     .tint(YishiPalette.focus)
@@ -104,6 +104,8 @@ struct TimerRowButton: View {
                     .buttonStyle(.glass)
             }
         }
+        // An inherited tint colors even regular glass surfaces on macOS.
+        .tint(nil as Color?)
         .fixedSize()
     }
 
@@ -111,6 +113,7 @@ struct TimerRowButton: View {
         Button(action: onOpen) {
             Image(systemName: "play.fill")
                 .font(.caption.weight(.semibold))
+                .foregroundColor(isNextTask ? nil : YishiPalette.focus)
                 .frame(width: labelHeight, height: labelHeight)
         }
         .buttonBorderShape(.circle)
