@@ -3,6 +3,7 @@
 Signed builds select the same container in the application Info.plist and entitlements through
 `YISHI_CLOUDKIT_CONTAINER`. The production app uses `iCloud.com.yepengfan.yishi` and the Dev app uses
 `iCloud.com.yepengfan.yishi.dev`. The widget has its own bundle identifier and no CloudKit capability.
+Debug builds use the Development environment. Release builds use Production.
 
 ## Deploy the production schema before TestFlight
 

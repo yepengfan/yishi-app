@@ -108,7 +108,8 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
             guard sync === engine, !store.pending.isEmpty else { return }
             try await sync.sendChanges()
         } catch {
-            Self.logger.debug("Sync refresh deferred: \(error.localizedDescription, privacy: .private)")
+            let code = (error as NSError).code
+            Self.logger.debug("Sync refresh deferred (code \(code)): \(error.localizedDescription, privacy: .private)")
         }
     }
 
