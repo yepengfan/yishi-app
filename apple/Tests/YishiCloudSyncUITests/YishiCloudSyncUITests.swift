@@ -1,3 +1,4 @@
+#if os(iOS)
 import XCTest
 
 /// Exercises a signed Dev installation after the Mac has synced the named fixtures.
@@ -106,7 +107,6 @@ final class YishiCloudSyncUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.yepengfan.yishi.dev")
         app.launchArguments = paused ? ["--pause-cloud-sync"] : []
         app.launch()
-        tap(app.tabBars.buttons["规划"])
         return app
     }
 
@@ -129,3 +129,4 @@ final class YishiCloudSyncUITests: XCTestCase {
         element.tap()
     }
 }
+#endif

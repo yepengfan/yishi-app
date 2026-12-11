@@ -57,7 +57,7 @@ Testing iOS Live Activity & Dynamic Island in Simulator:
 
 1. Start a focus session in the app on an iPhone Simulator with Dynamic Island (such as `iPhone 18 Pro`).
 2. Press `Shift+Cmd+H` to return to the Home Screen and inspect the compact Dynamic Island pill (long-press the pill to expand it).
-3. Press `Cmd+L` to lock the Simulator and inspect the Lock Screen Live Activity banner (tap it to jump straight back to the Focus tab).
+3. Press `Cmd+L` to lock the Simulator and inspect the Lock Screen Live Activity banner. Tap it to reopen the active task's timer.
 
 ## Quality Gates
 

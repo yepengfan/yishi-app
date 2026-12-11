@@ -22,9 +22,11 @@ struct YishiAppEntry: App {
 
     private struct LaunchState {
         let engine: PomodoroEngine
+        let reminders: TaskReminderCoordinator
         let calendarController: CalendarTimelineController
         var cloudSync: CloudFocusSync?
         let initialTab: YishiTab
+        let initialTimerPresented: Bool
         let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
         let demoOpenQueueDetail: Bool
@@ -35,51 +37,21 @@ struct YishiAppEntry: App {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("--seed-demo") || Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String == "YES" {
-            let now = Date()
-            var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
-            if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
-               let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
-                snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
-            }
-            let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
-            let engine = PomodoroEngine(store: demoStore)
-            if args.contains("--demo-focus-queue"),
-               let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
-                engine.launchFocus(onQueueID: reading.id)
-            }
-            let calendarController = CalendarTimelineController(
-                providers: [DebugCalendarProvider(anchorNow: now)],
-                isDemoMode: true
-            )
-            let inspectOffset: Double? = args
-                .first(where: { $0.hasPrefix("--demo-ribbon-offset-minutes=") })
-                .flatMap {
-                    Double($0.replacingOccurrences(of: "--demo-ribbon-offset-minutes=", with: ""))
-                }
-            let openSheet = args.contains("--demo-calendar-sheet")
-            let openQueueDetail = args.contains("--demo-open-queue-detail")
-            let scrollToCandidates = args.contains("--demo-scroll-candidates")
-            let initialTab = Self.parseDemoTab(from: args)
-            return LaunchState(
-                engine: engine,
-                calendarController: calendarController,
-                initialTab: initialTab,
-                demoInspectOffsetMinutes: inspectOffset,
-                demoOpenCalendarSheet: openSheet,
-                demoOpenQueueDetail: openQueueDetail,
-                demoScrollToCandidates: scrollToCandidates
-            )
+            return makeDemoLaunchState(from: args)
         }
         #endif
 
         let isolateDemo = ProcessInfo.processInfo.arguments.contains("--seed-demo")
         let sync = isolateDemo ? nil : CloudFocusSync.connect()
         let local: any FocusStoreProtocol = isolateDemo ? InMemoryFocusStore() : CloudFocusSync.localStore()
+        let engine = sync?.focus ?? PomodoroEngine(store: local)
         return LaunchState(
-            engine: sync?.focus ?? PomodoroEngine(store: local),
+            engine: engine,
+            reminders: TaskReminderCoordinator(engine: engine),
             calendarController: CalendarTimelineController(),
             cloudSync: sync,
-            initialTab: .focus,
+            initialTab: .tasks,
+            initialTimerPresented: false,
             demoInspectOffsetMinutes: nil,
             demoOpenCalendarSheet: false,
             demoOpenQueueDetail: false,
@@ -88,17 +60,70 @@ struct YishiAppEntry: App {
     }
 
     #if DEBUG
+    private static func makeDemoLaunchState(from args: [String]) -> LaunchState {
+        let now = Date()
+        var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
+        if args.contains("--demo-reminders") {
+            for (index, seconds) in [20, 50].enumerated() {
+                snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
+                snapshot.tasks[index].reminder = .atTime
+            }
+        }
+        if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
+           let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
+            snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
+        }
+        let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
+        let engine = PomodoroEngine(store: demoStore)
+        if args.contains("--demo-focus-queue"),
+           let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
+            engine.launchFocus(onQueueID: reading.id)
+        }
+        let calendarController = CalendarTimelineController(
+            providers: [DebugCalendarProvider(anchorNow: now)],
+            isDemoMode: true
+        )
+        let inspectOffset: Double? = args
+            .first(where: { $0.hasPrefix("--demo-ribbon-offset-minutes=") })
+            .flatMap {
+                Double($0.replacingOccurrences(of: "--demo-ribbon-offset-minutes=", with: ""))
+            }
+        let openSheet = args.contains("--demo-calendar-sheet")
+        let openQueueDetail = args.contains("--demo-open-queue-detail")
+        let scrollToCandidates = args.contains("--demo-scroll-candidates")
+        let initialTab = Self.parseDemoTab(from: args)
+        let showTimer = args.contains("--demo-focus-queue") || args.contains("--demo-tab=focus")
+            || openSheet || inspectOffset != nil
+        if showTimer, engine.activeSession == nil, let task = engine.selectedTask {
+            engine.openTimer(for: .task(task.id))
+            if args.contains(where: { $0.hasPrefix("--demo-preset=") }) {
+                engine.selectDuration(minutes: snapshot.selectedPresetMinutes)
+            }
+        }
+        return LaunchState(
+            engine: engine,
+            reminders: TaskReminderCoordinator(engine: engine),
+            calendarController: calendarController,
+            initialTab: initialTab,
+            initialTimerPresented: showTimer && (engine.timerDraft != nil || engine.activeSession != nil),
+            demoInspectOffsetMinutes: inspectOffset,
+            demoOpenCalendarSheet: openSheet,
+            demoOpenQueueDetail: openQueueDetail,
+            demoScrollToCandidates: scrollToCandidates
+        )
+    }
+
     private static func parseDemoTab(from args: [String]) -> YishiTab {
         guard let raw = args
             .first(where: { $0.hasPrefix("--demo-tab=") })?
             .replacingOccurrences(of: "--demo-tab=", with: "")
             .lowercased() else {
-            return .focus
+            return .tasks
         }
         switch raw {
         case "planning", "tasks": return .tasks
         case "queue": return .queue
-        default: return .focus
+        default: return .tasks
         }
     }
     #endif
@@ -107,24 +132,42 @@ struct YishiAppEntry: App {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Next"
     }
 
+    private var demoAppearance: ColorScheme? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--seed-demo") {
+            if args.contains("--demo-dark") { return .dark }
+            if args.contains("--demo-light") { return .light }
+        }
+        #endif
+        return nil
+    }
+
+    private var mainView: some View {
+        YishiRootView(
+            engine: launchState.engine,
+            calendarController: launchState.calendarController,
+            initialTab: launchState.initialTab,
+            initialTimerPresented: launchState.initialTimerPresented,
+            initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
+            initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
+            initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
+            initialDemoScrollToCandidates: launchState.demoScrollToCandidates
+        )
+        .environment(launchState.reminders)
+        .preferredColorScheme(demoAppearance)
+    }
+
     var body: some Scene {
         #if os(macOS)
         WindowGroup(appName) {
-            YishiRootView(
-                engine: launchState.engine,
-                calendarController: launchState.calendarController,
-                initialTab: launchState.initialTab,
-                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
-                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
-                initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
-                initialDemoScrollToCandidates: launchState.demoScrollToCandidates
-            )
-            .task(id: scenePhase) {
-                if let sync = launchState.cloudSync {
-                    cloudNotifications.start(sync: sync)
-                    if scenePhase == .active { await sync.refresh() }
+            mainView
+                .task(id: scenePhase) {
+                    if let sync = launchState.cloudSync { cloudNotifications.start(sync: sync) }
+                    guard scenePhase == .active else { return }
+                    await launchState.reminders.refreshAuthorization()
+                    await launchState.cloudSync?.refresh()
                 }
-            }
         }
         .windowToolbarStyle(.unified)
         .commands { SidebarCommands() }
@@ -137,34 +180,15 @@ struct YishiAppEntry: App {
         }
         #else
         WindowGroup(appName) {
-            #if os(iOS) && canImport(ActivityKit)
-            YishiRootView(
-                engine: launchState.engine,
-                calendarController: launchState.calendarController,
-                initialTab: launchState.initialTab,
-                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
-                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
-                initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
-                initialDemoScrollToCandidates: launchState.demoScrollToCandidates
-            )
-            .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
-            .task(id: scenePhase) {
-                if scenePhase == .active { await launchState.cloudSync?.refresh() }
-            }
-            #else
-            YishiRootView(
-                engine: launchState.engine,
-                calendarController: launchState.calendarController,
-                initialTab: launchState.initialTab,
-                initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
-                initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
-                initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
-                initialDemoScrollToCandidates: launchState.demoScrollToCandidates
-            )
-            .task(id: scenePhase) {
-                if scenePhase == .active { await launchState.cloudSync?.refresh() }
-            }
-            #endif
+            mainView
+                #if canImport(ActivityKit)
+                .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
+                #endif
+                .task(id: scenePhase) {
+                    guard scenePhase == .active else { return }
+                    await launchState.reminders.refreshAuthorization()
+                    await launchState.cloudSync?.refresh()
+                }
         }
         #endif
     }

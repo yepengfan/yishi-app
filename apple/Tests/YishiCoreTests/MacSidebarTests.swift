@@ -56,7 +56,7 @@ struct MacSidebarTests {
     }
 
     @Test(arguments: [
-        ("yishi://focus", MacSidebarDestination.focus),
+        ("yishi://focus", nil as MacSidebarDestination?),
         ("yishi://planning", .planning),
         ("yishi://tasks", .planning),
         ("yishi://queue", .queueOverview),
@@ -66,31 +66,6 @@ struct MacSidebarTests {
     func sidebarDeepLinkResolvesToAnExplicitPage(link: String, expected: MacSidebarDestination?) throws {
         let url = try #require(URL(string: link))
         #expect(MacSidebarDestination(url: url) == expected)
-    }
-
-    @Test
-    func timerBadgeFollowsTheEngineAndCapsuleRequiresHiddenSidebarAwayFromFocus() throws {
-        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 0))
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
-        engine.selectDuration(minutes: 27)
-        #expect(engine.sidebarFocusBadge().text == "27m")
-        #expect(!engine.sidebarFocusBadge().isLive)
-        let queue = try #require(engine.addQueue(name: "Reading", cadence: .weekly(targetMinutes: 180),
-                                                   firstItemTitle: "Chapter 1"))
-        engine.launchFocus(onQueueID: queue.id)
-        clock.advance(by: 65)
-        let badge = engine.sidebarFocusBadge()
-        #expect(badge.text == "25:55")
-        #expect(badge.isLive)
-        #expect(badge.taskTitle == "Chapter 1")
-        #expect(!badge.showsCapsule(sidebar: .full, isOnFocus: false))
-        #expect(!badge.showsCapsule(sidebar: .rail, isOnFocus: false))
-        #expect(!badge.showsCapsule(sidebar: .hiddenRail, isOnFocus: true))
-        #expect(badge.showsCapsule(sidebar: .hiddenRail, isOnFocus: false))
-        engine.pauseFocus()
-        clock.advance(by: 30)
-        #expect(engine.sidebarFocusBadge().text == "25:55")
-        #expect(!engine.sidebarFocusBadge().showsCapsule(sidebar: .hiddenRail, isOnFocus: false))
     }
 
     @Test

@@ -40,7 +40,6 @@ public enum MacSidebarState: String, Sendable {
 }
 
 public enum MacSidebarDestination: Hashable, Sendable {
-    case focus
     case planning
     case queueOverview
     case queue(UUID)
@@ -53,7 +52,6 @@ public enum MacSidebarDestination: Hashable, Sendable {
     public init?(url: URL) {
         guard url.scheme == "yishi" else { return nil }
         switch url.host {
-        case "focus": self = .focus
         case "planning", "tasks": self = .planning
         case "queue": self = .queueOverview
         default: return nil
@@ -61,27 +59,7 @@ public enum MacSidebarDestination: Hashable, Sendable {
     }
 }
 
-public struct SidebarFocusBadge {
-    public let text: String
-    public let taskTitle: String?
-    public var isLive: Bool { taskTitle != nil }
-
-    public func showsCapsule(sidebar: MacSidebarState, isOnFocus: Bool) -> Bool {
-        isLive && !sidebar.isVisible && !isOnFocus
-    }
-}
-
 extension PomodoroEngine {
-    public func sidebarFocusBadge(at now: Date? = nil) -> SidebarFocusBadge {
-        let reference = now ?? currentDate
-        let phase = effectivePhase(at: reference)
-        if let activeSession, phase == .focusing || phase == .overrun {
-            return SidebarFocusBadge(text: displayTimeText(at: reference), taskTitle: activeSession.taskTitle)
-        }
-        let text = phase == .paused ? displayTimeText(at: reference) : FocusText.compactMinutes(selectedDurationMinutes)
-        return SidebarFocusBadge(text: text, taskTitle: nil)
-    }
-
     public var sidebarPlanningBadge: String {
         tasks.count(where: \.isOpenForPlanning).formatted()
     }

@@ -5,14 +5,6 @@ import YishiCore
 ///
 /// Users never tag urgency manually: urgency and quadrant are computed automatically from deadline and duration.
 public struct NewTaskSheet: View {
-    private enum DeadlineChoice: Hashable {
-        case today
-        case tomorrow
-        case thisWeek
-        case none
-        case custom
-    }
-
     private enum DurationChoice: Hashable {
         case auto
         case minutes25
@@ -22,15 +14,22 @@ public struct NewTaskSheet: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calendar) private var calendar
+    @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
 
     private let engine: PomodoroEngine
     private let editingTask: TaskItem?
+    private let embedded: Bool
+    private let onClose: (() -> Void)?
     private let onSaved: ((UUID) -> Void)?
 
     @State private var title: String
     @State private var importanceScore: Double
-    @State private var deadlineChoice: DeadlineChoice
-    @State private var customDeadline: Date
+    @State private var hasDueDate: Bool
+    @State private var hasDueTime: Bool
+    @State private var dueDay: Date
+    @State private var dueTime: Date
+    @State private var reminder: TaskReminder?
     @State private var durationChoice: DurationChoice
     @State private var customMinutes: Int
     @FocusState private var titleFocused: Bool
@@ -38,25 +37,29 @@ public struct NewTaskSheet: View {
     public init(
         engine: PomodoroEngine,
         editingTask: TaskItem? = nil,
+        embedded: Bool = false,
+        onClose: (() -> Void)? = nil,
         onSaved: ((UUID) -> Void)? = nil
     ) {
         self.engine = engine
         self.editingTask = editingTask
         self.onSaved = onSaved
+        self.embedded = embedded
+        self.onClose = onClose
 
         let now = engine.currentDate
-        let defaultTomorrow = Self.defaultDeadline(for: .tomorrow, now: now) ?? now.addingTimeInterval(24 * 3600)
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let defaultTime = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+        _hasDueDate = State(initialValue: editingTask?.deadline != nil)
+        _hasDueTime = State(initialValue: editingTask?.deadline != nil && editingTask?.isDueAllDay == false)
+        _dueDay = State(initialValue: editingTask?.displayDeadline(calendar: calendar) ?? tomorrow)
+        _dueTime = State(initialValue: editingTask?.isDueAllDay == false ? editingTask?.deadline ?? defaultTime : defaultTime)
+        _reminder = State(initialValue: editingTask?.reminder)
 
         if let task = editingTask {
             _title = State(initialValue: task.title)
             _importanceScore = State(initialValue: task.importanceScore)
-            if let existingDeadline = task.deadline {
-                _deadlineChoice = State(initialValue: .custom)
-                _customDeadline = State(initialValue: existingDeadline)
-            } else {
-                _deadlineChoice = State(initialValue: .none)
-                _customDeadline = State(initialValue: defaultTomorrow)
-            }
             if let overrideMinutes = task.userOverrideMinutes {
                 switch overrideMinutes {
                 case 25: _durationChoice = State(initialValue: .minutes25)
@@ -72,8 +75,6 @@ public struct NewTaskSheet: View {
         } else {
             _title = State(initialValue: "")
             _importanceScore = State(initialValue: TaskImportancePreset.important.score)
-            _deadlineChoice = State(initialValue: .none)
-            _customDeadline = State(initialValue: defaultTomorrow)
             _durationChoice = State(initialValue: .auto)
             _customMinutes = State(initialValue: 60)
         }
@@ -84,15 +85,13 @@ public struct NewTaskSheet: View {
     }
 
     private var resolvedDeadline: Date? {
-        switch deadlineChoice {
-        case .today, .tomorrow, .thisWeek:
-            return Self.defaultDeadline(for: deadlineChoice, now: engine.currentDate)
-        case .none:
-            return nil
-        case .custom:
-            return customDeadline
-        }
+        guard hasDueDate else { return nil }
+        guard hasDueTime else { return TaskItem.encodedAllDayDeadline(for: dueDay, calendar: calendar) }
+        let time = calendar.dateComponents([.hour, .minute], from: dueTime)
+        return calendar.date(bySettingHour: time.hour ?? 18, minute: time.minute ?? 0, second: 0, of: dueDay)
     }
+
+    private var resolvedReminder: TaskReminder? { hasDueDate ? reminder : nil }
 
     private var resolvedOverrideMinutes: Int? {
         switch durationChoice {
@@ -111,6 +110,7 @@ public struct NewTaskSheet: View {
             estimatedPomodoros: editingTask?.estimatedPomodoros,
             importanceScore: importanceScore,
             deadline: resolvedDeadline,
+            isDueAllDay: !hasDueTime,
             userOverrideMinutes: nil,
             createdAt: editingTask?.createdAt ?? engine.currentDate
         )
@@ -128,6 +128,7 @@ public struct NewTaskSheet: View {
             estimatedPomodoros: editingTask?.estimatedPomodoros,
             importanceScore: importanceScore,
             deadline: resolvedDeadline,
+            isDueAllDay: !hasDueTime,
             userOverrideMinutes: resolvedOverrideMinutes,
             createdAt: editingTask?.createdAt ?? engine.currentDate
         )
@@ -140,76 +141,149 @@ public struct NewTaskSheet: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    liveQuadrantBanner
-                    TextField(String(localized: "What do you want to work on?", bundle: .module), text: $title)
-                        .focused($titleFocused)
-                        .onSubmit(submit)
-                }
-
-                Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
-                    importanceChips
-                }
-
-                Section(String(localized: "Deadline (optional)", bundle: .module)) {
-                    deadlineChips
-                    if deadlineChoice == .custom {
-                        DatePicker(
-                            String(localized: "Deadline", bundle: .module),
-                            selection: $customDeadline,
-                            displayedComponents: [.date, .hourAndMinute]
-                        )
+        if embedded {
+            form
+        } else {
+            NavigationStack {
+                form
+                    .navigationTitle(editingTask == nil
+                        ? String(localized: "New Task", bundle: .module)
+                        : String(localized: "Edit Task", bundle: .module))
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { cancelButton }
+                        ToolbarItem(placement: .confirmationAction) { saveButton }
                     }
-                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 380, minHeight: 420)
+            #endif
+        }
+    }
 
-                Section(String(localized: "Estimated duration (optional)", bundle: .module)) {
-                    durationChips
-                    if durationChoice == .custom {
-                        Stepper(value: $customMinutes, in: 10...480, step: 5) {
-                            HStack {
-                                Text("Custom duration", bundle: .module)
-                                Spacer()
-                                Text(FocusText.compactMinutes(customMinutes))
-                                    .font(.body.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
+    private var form: some View {
+        Form {
+            Section {
+                liveQuadrantBanner
+                TextField(String(localized: "What do you want to work on?", bundle: .module), text: $title)
+                    .focused($titleFocused)
+                    .onSubmit(submit)
+            }
+
+            Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
+                importanceChips
+            }
+
+            Section {
+                dueControls
+            } footer: {
+                if resolvedReminder != nil, reminders?.authorizationDenied == true {
+                    Label {
+                        Text("Notifications are off. Allow them in Settings to receive reminders.", bundle: .module)
+                    } icon: {
+                        Image(systemName: "bell.slash")
+                    }
+                    .font(.footnote)
+                }
+            }
+
+            Section(String(localized: "Estimated duration (optional)", bundle: .module)) {
+                durationChips
+                if durationChoice == .custom {
+                    Stepper(value: $customMinutes, in: 10...480, step: 5) {
+                        HStack {
+                            Text("Custom duration", bundle: .module)
+                            Spacer()
+                            Text(FocusText.compactMinutes(customMinutes))
+                                .font(.body.monospacedDigit())
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
-            .formStyle(.grouped)
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(editingTask == nil
-                ? String(localized: "New Task", bundle: .module)
-                : String(localized: "Edit Task", bundle: .module))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel", bundle: .module)) {
-                        dismiss()
+            if embedded {
+                Section {
+                    HStack {
+                        cancelButton
+                        Spacer()
+                        saveButton.buttonStyle(.borderedProminent)
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(editingTask == nil
-                        ? String(localized: "Add to Radar", bundle: .module)
-                        : String(localized: "Save", bundle: .module), action: submit)
-                        .disabled(trimmedTitle.isEmpty)
-                        .keyboardShortcut(.defaultAction)
-                }
-            }
-            .onAppear {
-                #if os(macOS)
-                titleFocused = true
-                #endif
             }
         }
-        #if os(macOS)
-        .frame(minWidth: 380, minHeight: 420)
-        #endif
+        .formStyle(.grouped)
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear {
+            #if os(macOS)
+            if editingTask == nil { titleFocused = true }
+            #endif
+        }
+        .task { await reminders?.refreshAuthorization() }
+    }
+
+    private var cancelButton: some View {
+        Button(String(localized: "Cancel", bundle: .module), action: close)
+    }
+
+    private var saveButton: some View {
+        Button(editingTask == nil
+            ? String(localized: "Add to Radar", bundle: .module)
+            : String(localized: "Save", bundle: .module), action: submit)
+            .disabled(trimmedTitle.isEmpty)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("task-detail-save")
+    }
+
+    @ViewBuilder
+    private var dueControls: some View {
+        Toggle(isOn: $hasDueDate) {
+            Text("Due Date", bundle: .module)
+        }
+        .accessibilityIdentifier("task-due-toggle")
+        .onChange(of: hasDueDate) { _, enabled in
+            if enabled { reminder = hasDueTime ? .atTime : .dayAtNine }
+        }
+
+        if hasDueDate {
+            DatePicker(selection: $dueDay, displayedComponents: .date) {
+                Text("Date", bundle: .module)
+            }
+            .accessibilityIdentifier("task-due-date")
+
+            Toggle(isOn: $hasDueTime) {
+                Text("Time", bundle: .module)
+            }
+            .accessibilityIdentifier("task-time-toggle")
+            .onChange(of: hasDueTime) { _, enabled in
+                if reminder != nil { reminder = enabled ? .atTime : .dayAtNine }
+            }
+
+            if hasDueTime {
+                DatePicker(selection: $dueTime, displayedComponents: .hourAndMinute) {
+                    Text("Due Time", bundle: .module)
+                }
+                .monospacedDigit()
+                .accessibilityIdentifier("task-due-time")
+            }
+
+            Picker(selection: $reminder) {
+                Text("None", bundle: .module).tag(nil as TaskReminder?)
+                ForEach(TaskReminder.options(allDay: !hasDueTime), id: \.self) { option in
+                    Text(option.localizedTitle(morning: morningLabel)).tag(Optional(option))
+                }
+            } label: {
+                Text("Reminder", bundle: .module)
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("task-reminder-picker")
+        }
+    }
+
+    private var morningLabel: String {
+        let morning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDay) ?? dueDay
+        return morning.formatted(.dateTime.hour().minute())
     }
 
     private var liveQuadrantBanner: some View {
@@ -239,28 +313,6 @@ public struct NewTaskSheet: View {
                 importanceScore = TaskImportancePreset.normal.score
             }
             Spacer()
-        }
-    }
-
-    private var deadlineChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                chipButton(String(localized: "Today", bundle: .module), isSelected: deadlineChoice == .today) {
-                    deadlineChoice = .today
-                }
-                chipButton(String(localized: "Tomorrow", bundle: .module), isSelected: deadlineChoice == .tomorrow) {
-                    deadlineChoice = .tomorrow
-                }
-                chipButton(String(localized: "This Week", bundle: .module), isSelected: deadlineChoice == .thisWeek) {
-                    deadlineChoice = .thisWeek
-                }
-                chipButton(String(localized: "No deadline", bundle: .module), isSelected: deadlineChoice == .none) {
-                    deadlineChoice = .none
-                }
-                chipButton(String(localized: "Custom", bundle: .module), isSelected: deadlineChoice == .custom) {
-                    deadlineChoice = .custom
-                }
-            }
         }
     }
 
@@ -310,6 +362,10 @@ public struct NewTaskSheet: View {
         .buttonStyle(.plain)
     }
 
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
+    }
+
     private func submit() {
         guard !trimmedTitle.isEmpty else { return }
         if let existing = editingTask {
@@ -318,35 +374,36 @@ public struct NewTaskSheet: View {
                 title: trimmedTitle,
                 importanceScore: importanceScore,
                 deadline: resolvedDeadline,
-                userOverrideMinutes: resolvedOverrideMinutes
+                userOverrideMinutes: resolvedOverrideMinutes,
+                isDueAllDay: !hasDueTime,
+                reminder: resolvedReminder
             )
             onSaved?(existing.id)
         } else if let created = engine.addTask(
             title: trimmedTitle,
             importanceScore: importanceScore,
             deadline: resolvedDeadline,
+            isDueAllDay: !hasDueTime,
+            reminder: resolvedReminder,
             userOverrideMinutes: resolvedOverrideMinutes,
             select: false
         ) {
             onSaved?(created.id)
         }
-        dismiss()
+        close()
     }
+}
 
-    private static func defaultDeadline(for choice: DeadlineChoice, now: Date) -> Date? {
-        let calendar = Calendar.current
-        switch choice {
-        case .today:
-            let todayEnd = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
-            return todayEnd > now ? todayEnd : now.addingTimeInterval(3 * 3600)
-        case .tomorrow:
-            let nextDay = calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(24 * 3600)
-            return calendar.date(bySettingHour: 18, minute: 0, second: 0, of: nextDay) ?? nextDay
-        case .thisWeek:
-            let inFourDays = calendar.date(byAdding: .day, value: 4, to: now) ?? now.addingTimeInterval(96 * 3600)
-            return calendar.date(bySettingHour: 18, minute: 0, second: 0, of: inFourDays) ?? inFourDays
-        case .none, .custom:
-            return nil
+private extension TaskReminder {
+    func localizedTitle(morning: String) -> String {
+        switch self {
+        case .atTime: String(localized: "At Time of Event", bundle: .module)
+        case .fiveMinutesBefore: String(localized: "5 Minutes Before", bundle: .module)
+        case .thirtyMinutesBefore: String(localized: "30 Minutes Before", bundle: .module)
+        case .oneHourBefore: String(localized: "1 Hour Before", bundle: .module)
+        case .oneDayBefore: String(localized: "1 Day Before", bundle: .module)
+        case .dayAtNine: String(localized: "On the Day at \(morning)", bundle: .module)
+        case .dayBeforeAtNine: String(localized: "The Day Before at \(morning)", bundle: .module)
         }
     }
 }

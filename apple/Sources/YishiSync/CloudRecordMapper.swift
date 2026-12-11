@@ -63,7 +63,7 @@ enum CloudRecordMapper {
         switch kind {
         case .task:
             ["id", "title", "estimatedPomodoros", "importanceScore", "deadline", "userOverrideMinutes",
-             "isCompleted", "createdAt", "completedAt"]
+             "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder"]
         case .queue:
             ["id", "name", "cadence", "accent", "createdAt"]
         case .queueItem:

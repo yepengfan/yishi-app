@@ -74,6 +74,8 @@ extension PomodoroEngine {
         estimatedPomodoros: Int? = nil,
         importanceScore: Double = TaskImportancePreset.important.score,
         deadline: Date? = nil,
+        isDueAllDay: Bool = false,
+        reminder: TaskReminder? = nil,
         userOverrideMinutes: Int? = nil,
         select: Bool = true
     ) -> TaskItem? {
@@ -84,12 +86,14 @@ extension PomodoroEngine {
             estimatedPomodoros: estimatedPomodoros,
             importanceScore: importanceScore,
             deadline: deadline,
+            isDueAllDay: isDueAllDay,
+            reminder: reminder,
             userOverrideMinutes: userOverrideMinutes,
             isCompleted: false,
             createdAt: currentDate
         )
         tasks.insert(task, at: 0)
-        if select || selectedTaskID == nil {
+        if activeSession == nil && timerDraft == nil && (select || selectedTaskID == nil) {
             selectTask(task.id)
         } else {
             persist()
@@ -102,7 +106,9 @@ extension PomodoroEngine {
         title: String,
         importanceScore: Double,
         deadline: Date?,
-        userOverrideMinutes: Int?
+        userOverrideMinutes: Int?,
+        isDueAllDay: Bool = false,
+        reminder: TaskReminder? = nil
     ) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
@@ -110,6 +116,8 @@ extension PomodoroEngine {
         tasks[index].title = trimmed
         tasks[index].importanceScore = TaskItem.clampedImportance(importanceScore)
         tasks[index].deadline = deadline
+        tasks[index].isDueAllDay = deadline != nil && isDueAllDay
+        tasks[index].reminder = deadline == nil ? nil : reminder
         tasks[index].userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
         if var active = activeSession, active.taskID == taskID {
             active.taskTitle = trimmed
@@ -134,6 +142,10 @@ extension PomodoroEngine {
     public func completeTask(_ taskID: UUID) -> TaskItem? {
         guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
         guard !tasks[index].isCompleted else { return nil }
+        if activeSession?.taskID == taskID, activeSession?.queueID == nil {
+            _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
+            return tasks[index]
+        }
         let completedAt = currentDate
         tasks[index].isCompleted = true
         tasks[index].completedAt = completedAt
@@ -261,6 +273,15 @@ extension PomodoroEngine {
     /// `Next #1`, and clears planning inspection so Planning opens cleanly at the top.
     @discardableResult
     public func completeFocusedTask() -> TaskItem? {
+        if let draft = timerDraft {
+            discardUnstartedTimer()
+            switch draft.target {
+            case .task(let id): return completeTask(id)
+            case .queueItem(let queueID, let itemID):
+                _ = completeQueueItem(itemID, in: queueID)
+                return nil
+            }
+        }
         if let active = activeSession {
             if active.queueID != nil {
                 _ = finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)

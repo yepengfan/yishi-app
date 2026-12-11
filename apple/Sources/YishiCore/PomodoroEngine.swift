@@ -55,7 +55,9 @@ public final class PomodoroEngine {
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
     public internal(set) var hiddenCalendarIDs: Set<String>
-    public private(set) var selectedDurationMinutes: Int
+    private var storedDurationMinutes: Int
+    public var selectedDurationMinutes: Int { timerDraft?.durationMinutes ?? storedDurationMinutes }
+    public internal(set) var timerDraft: TimerDraft?
     public private(set) var selectedPreset: FocusPreset
     public internal(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
@@ -97,7 +99,7 @@ public final class PomodoroEngine {
         self.pendingQueueItemUndo = nil
         self.hiddenCalendarIDs = snapshot.hiddenCalendarIDs
         let clampedMinutes = Self.clampedFocusDurationMinutes(snapshot.selectedPresetMinutes)
-        self.selectedDurationMinutes = clampedMinutes
+        self.storedDurationMinutes = clampedMinutes
         self.selectedPreset = FocusPreset(rawValue: clampedMinutes) ?? .classic
         self.selectedQueueID = nil
         self.selectedQueueItemID = nil
@@ -143,128 +145,16 @@ public final class PomodoroEngine {
         }
     }
 
-    /// Computes the live phase at `now` without mutating state (safe during view rendering).
-    public func effectivePhase(at now: Date) -> PomodoroPhase {
-        switch phase {
-        case .focusing:
-            if let active = activeSession,
-               active.elapsedActiveSeconds(at: now) >= active.plannedSeconds {
-                return .overrun
-            }
-            return .focusing
-        case .breakTime:
-            if let breakContext, breakContext.remainingSeconds(at: now) <= 0 {
-                return .ready
-            }
-            return .breakTime
-        case .ready, .paused, .overrun:
-            return phase
-        }
-    }
-
-    /// Synchronizes stored phase with wall-clock transitions (focus -> overrun, break -> ready).
-    public func tick(at now: Date? = nil) {
-        let reference = now ?? clock.now()
-        let computed = effectivePhase(at: reference)
-        guard computed != phase else { return }
-
-        if computed == .overrun {
-            phase = .overrun
-        } else if computed == .ready && phase == .breakTime {
-            breakContext = nil
-            phase = .ready
-        }
-    }
-
-    public func elapsedFocusSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let activeSession else { return 0 }
-        return activeSession.elapsedActiveSeconds(at: now ?? clock.now())
-    }
-
-    public func remainingFocusSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let activeSession else { return selectedDurationSeconds }
-        return max(0, activeSession.plannedSeconds - activeSession.elapsedActiveSeconds(at: now ?? clock.now()))
-    }
-
-    public func overrunSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let activeSession else { return 0 }
-        return max(0, activeSession.elapsedActiveSeconds(at: now ?? clock.now()) - activeSession.plannedSeconds)
-    }
-
-    /// Second-lap overrun progress (`0.0...1.0`) measured against the planned focus duration.
-    public func overrunProgress(at now: Date? = nil) -> Double {
-        guard let activeSession, activeSession.plannedSeconds > 0 else { return 0.0 }
-        let overrun = overrunSeconds(at: now)
-        guard overrun > 0 else { return 0.0 }
-        return min(1.0, overrun / activeSession.plannedSeconds)
-    }
-
-    public func remainingBreakSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let breakContext else { return 0 }
-        return breakContext.remainingSeconds(at: now ?? clock.now())
-    }
-
-    public func ringProgress(at now: Date? = nil) -> Double {
-        let reference = now ?? clock.now()
-        switch effectivePhase(at: reference) {
-        case .ready:
-            return 1.0
-        case .focusing, .paused:
-            guard let activeSession, activeSession.plannedSeconds > 0 else { return 1.0 }
-            let remaining = remainingFocusSeconds(at: reference)
-            return max(0.0, min(1.0, remaining / activeSession.plannedSeconds))
-        case .overrun:
-            return 1.0
-        case .breakTime:
-            guard let breakContext, breakContext.durationSeconds > 0 else { return 0.0 }
-            let remaining = breakContext.remainingSeconds(at: reference)
-            return max(0.0, min(1.0, remaining / breakContext.durationSeconds))
-        }
-    }
-
-    public func displayTimeText(at now: Date? = nil) -> String {
-        let reference = now ?? clock.now()
-        switch effectivePhase(at: reference) {
-        case .ready:
-            return TimerFormatter.formatCountdown(remainingSeconds: selectedDurationSeconds)
-        case .focusing, .paused:
-            let elapsed = elapsedFocusSeconds(at: reference)
-            if let activeSession, elapsed >= activeSession.plannedSeconds {
-                return TimerFormatter.formatOverrun(overrunSeconds: elapsed - activeSession.plannedSeconds)
-            }
-            return TimerFormatter.formatCountdown(remainingSeconds: remainingFocusSeconds(at: reference))
-        case .overrun:
-            return TimerFormatter.formatOverrun(overrunSeconds: overrunSeconds(at: reference))
-        case .breakTime:
-            return TimerFormatter.formatCountdown(remainingSeconds: remainingBreakSeconds(at: reference))
-        }
-    }
-
-    public func menuBarCompactTimeText(at now: Date? = nil) -> String? {
-        let reference = now ?? clock.now()
-        switch effectivePhase(at: reference) {
-        case .ready:
-            return nil
-        case .focusing, .paused, .overrun, .breakTime:
-            return displayTimeText(at: reference)
-        }
-    }
-
-    public func ribbonSegments(at now: Date? = nil) -> [FocusRibbonSegment] {
-        let reference = now ?? clock.now()
-        return RollingFocusWindow.segments(
-            from: sessions,
-            activeSession: activeSession,
-            endingAt: reference
-        )
-    }
-
     // MARK: - Persistence
 
     public func selectPreset(_ preset: FocusPreset) {
         guard phase == .ready else { return }
+        if timerDraft != nil {
+            timerDraft?.durationMinutes = preset.minutes
+            return
+        }
         selectedPreset = preset
-        selectedDurationMinutes = preset.minutes
+        storedDurationMinutes = preset.minutes
         persist()
     }
 
@@ -272,7 +162,11 @@ public final class PomodoroEngine {
         guard phase == .ready else { return }
         let clamped = Self.clampedFocusDurationMinutes(minutes)
         guard clamped != selectedDurationMinutes else { return }
-        selectedDurationMinutes = clamped
+        if timerDraft != nil {
+            timerDraft?.durationMinutes = clamped
+            return
+        }
+        storedDurationMinutes = clamped
         if let matchingPreset = FocusPreset(rawValue: clamped) {
             selectedPreset = matchingPreset
         }
@@ -303,6 +197,21 @@ public final class PomodoroEngine {
         let now = clock.now()
         tick(at: now)
         guard phase == .ready || phase == .breakTime else { return }
+        if let draft = timerDraft {
+            discardUnstartedTimer()
+            guard resolveTimerTarget(draft.target) != nil else { return }
+            storedDurationMinutes = draft.durationMinutes
+            selectedPreset = FocusPreset(rawValue: draft.durationMinutes) ?? .classic
+            switch draft.target {
+            case .task(let id):
+                selectedTaskID = id
+                selectedQueueID = nil
+                selectedQueueItemID = nil
+            case .queueItem(let queueID, let itemID):
+                selectedQueueID = queueID
+                selectedQueueItemID = itemID
+            }
+        }
 
         if startQueueFocusIfSelected(at: now) {
             return
@@ -492,7 +401,7 @@ public final class PomodoroEngine {
             selectedTaskID: selectedTaskID,
             selectedQueueID: selectedQueueID,
             selectedQueueItemID: selectedQueueItemID,
-            selectedPresetMinutes: selectedDurationMinutes,
+            selectedPresetMinutes: storedDurationMinutes,
             hiddenCalendarIDs: hiddenCalendarIDs
         )
         do {

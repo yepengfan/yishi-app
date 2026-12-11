@@ -31,14 +31,7 @@ enum MacSidebarBDDSteps {
                 #expect(world.macSidebar.rawValue == captures[0])
             }
         }
-        try registry.register("the macOS sidebar Focus badge is \"([^\"]+)\"") { world, captures in
-            #expect(world.engine.sidebarFocusBadge().text == captures[0])
-        }
-        try registry.register("the timer shortcut away from Focus is (present|absent)") { world, captures in
-            let badge = world.engine.sidebarFocusBadge()
-            #expect(badge.showsCapsule(sidebar: world.macSidebar, isOnFocus: false) == (captures[0] == "present"))
-        }
-        try registry.register("I select \"([^\"]+)\" from the macOS sidebar") { world, captures in
+        try registry.register("I select \"([^\"]+)\" from the macOS Queue page") { world, captures in
             let queue = try world.queue(named: captures[0])
             world.macDestination = .queue(queue.id)
         }
@@ -50,7 +43,7 @@ enum MacSidebarBDDSteps {
             #expect(world.macDestination == .queueOverview)
         }
         try registry.register(
-            "the macOS queue row for \"([^\"]+)\" shows \"([^\"]+)\" and is (met|unmet)"
+            "the Queue card for \"([^\"]+)\" shows \"([^\"]+)\" and is (met|unmet)"
         ) { world, captures in
             let evaluation = try world.queueEvaluation(named: captures[0])
             #expect(evaluation.sidebarBudgetText == captures[1])

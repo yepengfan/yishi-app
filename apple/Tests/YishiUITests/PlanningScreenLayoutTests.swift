@@ -12,7 +12,7 @@ struct PlanningScreenLayoutTests {
         let store = InMemoryFocusStore(initialSnapshot: FocusSeedData.makeInitialSnapshot(now: now))
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: store)
         let viewport = CGRect(x: 0, y: 0, width: 840 - 218, height: 640)
-        let plan = PlanningScreenView(engine: engine, overrideNow: now, onLaunchFocus: {})
+        let plan = PlanningScreenView(engine: engine, overrideNow: now, onLaunchFocus: { _ in })
         let host = NSHostingView(rootView: plan.frame(width: viewport.width))
         host.sizingOptions = .intrinsicContentSize
         #expect(host.fittingSize.height <= viewport.height)
@@ -26,7 +26,12 @@ struct PlanningScreenLayoutTests {
                     return Color.clear
                 }
             }
-        _ = try #require(ImageRenderer(content: page).cgImage)
+        let controller = NSHostingController(rootView: page)
+        let window = NSWindow(
+            contentRect: viewport, styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.contentViewController = controller
+        controller.view.layoutSubtreeIfNeeded()
         for column in [PlanningColumnBounds.Column.radar, .list] {
             let frame = try #require(frames[column])
             #expect(!frame.isEmpty)

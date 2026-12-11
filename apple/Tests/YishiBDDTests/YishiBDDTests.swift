@@ -10,11 +10,12 @@ final class YishiBDDWorld {
     let store: InMemoryFocusStore
     var engine: PomodoroEngine
     var macSidebar = MacSidebarState.full
-    var macDestination = MacSidebarDestination.focus
+    var macDestination = MacSidebarDestination.planning
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
+    var originalReminder: TaskReminderRequest?
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspection: RibbonInspection?
     var returnButtonVisible = false
@@ -146,6 +147,7 @@ struct YishiBDDTests {
         try MacSidebarBDDSteps.register(on: registry)
         try CloudSyncBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
+        try TaskFirstBDDSteps.register(on: registry)
 
         return registry
     }

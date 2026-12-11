@@ -176,7 +176,7 @@ public enum PlanningEngine {
         let radarY = min(1.0, max(0.0, 1.0 - task.importanceScore))
 
         let slackResult = computeSlack(
-            deadline: task.deadline,
+            deadline: task.effectiveDeadline(),
             remainingMinutes: estimate.remainingMinutes,
             now: now,
             dailyFocusCapacityHours: capacity,

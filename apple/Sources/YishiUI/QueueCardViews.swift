@@ -67,10 +67,12 @@ struct QueueWeeklySummaryCard: View {
 
 /// Low-cognitive-load queue card exposing strictly the single head item plus quiet budget status.
 struct QueueCardRow: View {
+    let engine: PomodoroEngine
     let evaluation: BudgetedQueueEvaluation
     let onOpenDetail: () -> Void
+    let onOpenHead: (QueueItem) -> Void
     let onCompleteHead: () -> Void
-    let onLaunchFocus: () -> Void
+    let onLaunchFocus: (QueueItem) -> Void
 
     var body: some View {
         let accentColor = YishiPalette.queueAccent(for: evaluation.queue.accent)
@@ -168,30 +170,35 @@ struct QueueCardRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Complete first item, \(head.title)", bundle: .module))
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(head.title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
+                Button { onOpenHead(head) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(head.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
 
-                    Text(QueueFormatting.itemSpentLabel(for: head))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onOpenDetail)
-
-                Button(action: onLaunchFocus) {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(isMet ? Color.secondary : Color.primary)
-                        .frame(width: 32, height: 32)
-                        .background(YishiPalette.subtleFill, in: Circle())
+                        Text(QueueFormatting.itemSpentLabel(for: head))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Start focusing on \(head.title)", bundle: .module))
+
+                Button { onLaunchFocus(head) } label: {
+                    TimerRowLabel(engine: engine, target: .queueItem(queueID: evaluation.queue.id, itemID: head.id)) {
+                        Image(systemName: "play.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(isMet ? Color.secondary : Color.primary)
+                            .frame(width: 32, height: 32)
+                            .background(YishiPalette.subtleFill, in: Circle())
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Open timer for \(head.title)", bundle: .module))
+
             }
         } else {
             Button(action: onOpenDetail) {

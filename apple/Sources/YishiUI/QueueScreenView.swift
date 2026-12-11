@@ -8,11 +8,13 @@ public struct QueueScreenView: View {
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
     private let onOpenQueue: ((UUID) -> Void)?
-    private let onLaunchFocus: () -> Void
+    private let onLaunchFocus: (TimerTarget) -> Void
     private let initialDemoOpenDetail: Bool
 
     @State private var showingCreateSheet: Bool = false
     @State private var selectedDetailQueueID: UUID?
+    @State private var pendingQueueTimer: TimerTarget?
+    @State private var editingHead: QueueItemSelection?
     @State private var appliedDemoSheet: Bool = false
 
     public init(
@@ -21,7 +23,7 @@ public struct QueueScreenView: View {
         overrideNow: Date? = nil,
         initialDemoOpenDetail: Bool = false,
         onOpenQueue: ((UUID) -> Void)? = nil,
-        onLaunchFocus: @escaping () -> Void
+        onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
         self.calendarController = calendarController
@@ -55,7 +57,7 @@ public struct QueueScreenView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 14)
         }
-        .navigationTitle(String(localized: "Queues", bundle: .module))
+        .navigationTitle(YishiTab.queue.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -72,12 +74,25 @@ public struct QueueScreenView: View {
         .sheet(isPresented: $showingCreateSheet) {
             CreateQueueSheet(engine: engine)
         }
-        .sheet(item: detailSelectionBinding) { selection in
+        #if os(macOS)
+        .inspector(isPresented: headEditorPresented) {
+            if let selection = editingHead {
+                headEditor(selection, embedded: true)
+                    .id(selection.id)
+                    .inspectorColumnWidth(min: 270, ideal: 310, max: 420)
+            }
+        }
+        #else
+        .sheet(item: $editingHead) { selection in
+            headEditor(selection, embedded: false)
+        }
+        #endif
+        .sheet(item: detailSelectionBinding, onDismiss: launchPendingQueueTimer) { selection in
             QueueDetailSheet(
                 engine: engine,
                 queueID: selection.id,
                 overrideNow: overrideNow,
-                onLaunchFocus: onLaunchFocus
+                onLaunchFocus: { pendingQueueTimer = $0 }
             )
         }
         .task {
@@ -111,6 +126,20 @@ public struct QueueScreenView: View {
                 return
             }
         }
+    }
+
+    private var headEditorPresented: Binding<Bool> {
+        Binding(get: { editingHead != nil }, set: { if !$0 { editingHead = nil } })
+    }
+
+    private func headEditor(_ selection: QueueItemSelection, embedded: Bool) -> some View {
+        QueueItemEditor(engine: engine, selection: selection, embedded: embedded) { editingHead = nil }
+    }
+
+    private func launchPendingQueueTimer() {
+        guard let target = pendingQueueTimer else { return }
+        pendingQueueTimer = nil
+        onLaunchFocus(target)
     }
 
     private func openDetail(_ queueID: UUID) {
@@ -202,18 +231,21 @@ public struct QueueScreenView: View {
                 Section {
                     ForEach(section.evaluations) { evaluation in
                         QueueCardRow(
+                            engine: engine,
                             evaluation: evaluation,
                             onOpenDetail: {
                                 openDetail(evaluation.queue.id)
+                            },
+                            onOpenHead: { item in
+                                editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
                             },
                             onCompleteHead: {
                                 withAnimation(.easeInOut(duration: 0.2)) {
                                     _ = engine.completeQueueHeadItem(in: evaluation.queue.id)
                                 }
                             },
-                            onLaunchFocus: {
-                                engine.launchFocus(onQueueID: evaluation.queue.id)
-                                onLaunchFocus()
+                            onLaunchFocus: { item in
+                                onLaunchFocus(.queueItem(queueID: evaluation.queue.id, itemID: item.id))
                             }
                         )
                         .listRowSeparator(.hidden)

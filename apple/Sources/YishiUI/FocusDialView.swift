@@ -117,11 +117,13 @@ struct FocusDialView: View {
                     Text("Focus Duration", bundle: .module)
                 }
                 .accessibilityValue(inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes))
+                .accessibilityIdentifier("focus-dial")
             } else {
                 let value = info.isEmpty ? face.timeText : String(localized: "\(face.timeText), \(info)", bundle: .module)
                 Text(value)
                     .accessibilityLabel(String(localized: "Focus Timer", bundle: .module))
                     .accessibilityValue(value)
+                    .accessibilityIdentifier("focus-time")
             }
         }
     }
