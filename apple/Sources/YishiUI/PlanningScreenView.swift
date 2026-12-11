@@ -120,12 +120,18 @@ public struct PlanningScreenView: View {
         HStack(alignment: .top, spacing: 16) {
             radarSection(plan: plan, now: now, isCompact: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                #if DEBUG
+                .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
+                #endif
 
             VStack(spacing: 10) {
                 listHeader(plan: plan)
                 taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if DEBUG
+            .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.list: $0] }
+            #endif
             .overlay(alignment: .bottom) {
                 undoToastOverlay
                     .padding(.horizontal, 4)
