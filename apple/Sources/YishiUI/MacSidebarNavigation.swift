@@ -2,14 +2,30 @@
 import SwiftUI
 import YishiCore
 
+enum MacWindowLayout {
+    static let planningMinimumWidth: CGFloat = 550
+    static let inspectorMinimumWidth: CGFloat = 310
+    static let inspectorMaximumWidth: CGFloat = 420
+    static let minimumWidth: CGFloat = 780
+    static let inspectorWindowMinimumWidth = planningMinimumWidth + inspectorMinimumWidth + 2
+}
+
+extension EnvironmentValues {
+    @Entry var taskInspectorMaxWidth: CGFloat = MacWindowLayout.inspectorMaximumWidth
+}
+
 struct MacSidebarNavigation<PageContent: View>: View {
     @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full
     @SceneStorage("macSidebarWindowState") private var sceneSidebar: String?
     @State private var sidebarReady = false
+    @State private var windowWidth: CGFloat = 0
+    @State private var visibleSidebarWidth: CGFloat = 0
+    @State private var inspectorCollapsedSidebar = false
     @Binding var destination: MacSidebarDestination
 
     let engine: PomodoroEngine
     let isTimerPresented: Bool
+    let isTaskInspectorPresented: Bool
     let onReturnToTimer: () -> Void
     @ViewBuilder let page: () -> PageContent
 
@@ -17,12 +33,14 @@ struct MacSidebarNavigation<PageContent: View>: View {
         engine: PomodoroEngine,
         destination: Binding<MacSidebarDestination>,
         isTimerPresented: Bool,
+        isTaskInspectorPresented: Bool,
         onReturnToTimer: @escaping () -> Void,
         @ViewBuilder page: @escaping () -> PageContent
     ) {
         self.engine = engine
         self._destination = destination
         self.isTimerPresented = isTimerPresented
+        self.isTaskInspectorPresented = isTaskInspectorPresented
         self.onReturnToTimer = onReturnToTimer
         self.page = page
     }
@@ -37,12 +55,34 @@ struct MacSidebarNavigation<PageContent: View>: View {
         deviceSidebar = mode
     }
 
+    private var sidebarFootprint: CGFloat { max(sidebarWidth, visibleSidebarWidth) + 1 }
+
+    private var inspectorNeedsSidebarSpace: Bool {
+        isTaskInspectorPresented && sidebar.isVisible &&
+            windowWidth < MacWindowLayout.inspectorWindowMinimumWidth + sidebarFootprint
+    }
+
+    private var inspectorMaxWidth: CGFloat {
+        let sidebarSpace = sidebar.isVisible && !inspectorHidesSidebar ? sidebarFootprint : 0
+        let availableWidth = windowWidth - sidebarSpace - MacWindowLayout.planningMinimumWidth - 2
+        return min(MacWindowLayout.inspectorMaximumWidth, max(MacWindowLayout.inspectorMinimumWidth, availableWidth))
+    }
+
+    private var inspectorHidesSidebar: Bool {
+        isTaskInspectorPresented && (inspectorCollapsedSidebar || inspectorNeedsSidebarSpace)
+    }
+
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding {
-            sidebar.isVisible && !isTimerPresented ? .all : .detailOnly
+            sidebar.isVisible && !isTimerPresented && !inspectorHidesSidebar ? .all : .detailOnly
         } set: { visibility in
-            guard sidebarReady, !isTimerPresented,
-                  let change = sidebar.visibilityChange(to: visibility != .detailOnly) else { return }
+            guard sidebarReady, !isTimerPresented, !inspectorHidesSidebar else { return }
+            // The native split view can report its collapsed state while removing the inspector.
+            if inspectorCollapsedSidebar {
+                if visibility != .detailOnly { inspectorCollapsedSidebar = false }
+                return
+            }
+            guard let change = sidebar.visibilityChange(to: visibility != .detailOnly) else { return }
             setSidebar(change)
         }
     }
@@ -62,20 +102,27 @@ struct MacSidebarNavigation<PageContent: View>: View {
             sidebarContent
                 .toolbar(removing: .sidebarToggle)
                 .toolbar {
-                    if sidebar == .full {
+                    if sidebar == .full && !inspectorHidesSidebar {
                         ToolbarItem(placement: .automatic) {
                             sidebarToggle
                         }
                     }
                 }
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { width in
+                    if width > 0 { visibleSidebarWidth = width }
+                })
                 .id(sidebar.usesRail)
                 .navigationSplitViewColumnWidth(
                     min: sidebarWidth, ideal: sidebarWidth, max: sidebar.usesRail ? sidebarWidth : 340
                 )
         } detail: {
             page()
+                .environment(\.taskInspectorMaxWidth, inspectorMaxWidth)
+                .navigationSplitViewColumnWidth(
+                    min: MacWindowLayout.planningMinimumWidth, ideal: 620
+                )
                 .toolbar {
-                    if sidebar != .full && !isTimerPresented {
+                    if sidebar != .full && !isTimerPresented && !inspectorHidesSidebar {
                         ToolbarItem(placement: .navigation) {
                             sidebarToggle
                         }
@@ -95,6 +142,24 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     }
                 }
         }
+        .frame(
+            minWidth: isTaskInspectorPresented ? MacWindowLayout.inspectorWindowMinimumWidth : MacWindowLayout.minimumWidth,
+            minHeight: 580
+        )
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { windowWidth = $0 })
+        .onChange(of: inspectorNeedsSidebarSpace) { _, needed in
+            if needed { inspectorCollapsedSidebar = true }
+        }
+        .onChange(of: isTaskInspectorPresented) { _, presented in
+            if presented { inspectorCollapsedSidebar = inspectorNeedsSidebarSpace }
+        }
+        .task(id: isTaskInspectorPresented) {
+            guard !isTaskInspectorPresented, inspectorCollapsedSidebar else { return }
+            // Let the split view restore visibility before accepting further native changes.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            inspectorCollapsedSidebar = false
+        }
         .task {
             if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
             await Task.yield()
@@ -113,7 +178,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
             ? String(localized: "Hide Sidebar", bundle: .module)
             : String(localized: "Show Sidebar", bundle: .module)
         return Button {
-            visibility.wrappedValue = sidebar.isVisible ? .detailOnly : .all
+            inspectorCollapsedSidebar = false
+            setSidebar(sidebar.settingVisible(!sidebar.isVisible))
         } label: {
             Label(title, systemImage: "sidebar.leading")
                 .labelStyle(.iconOnly)

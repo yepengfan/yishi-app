@@ -16,7 +16,6 @@ public struct NewTaskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
-    @ScaledMetric(relativeTo: .caption) private var durationChipWidth = 68
 
     private let engine: PomodoroEngine
     private let editingTask: TaskItem?
@@ -82,7 +81,7 @@ public struct NewTaskSheet: View {
     }
 
     private var trimmedTitle: String {
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
+        singleLineTitle(title).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var resolvedDeadline: Date? {
@@ -168,9 +167,7 @@ public struct NewTaskSheet: View {
         Form {
             Section {
                 liveQuadrantBanner
-                TextField(String(localized: "What do you want to work on?", bundle: .module), text: $title)
-                    .focused($titleFocused)
-                    .onSubmit(submit)
+                titleField
             }
 
             Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
@@ -222,6 +219,36 @@ public struct NewTaskSheet: View {
             #endif
         }
         .task { await reminders?.refreshAuthorization() }
+    }
+
+    private var titleField: some View {
+        let prompt = Text("What do you want to work on?", bundle: .module)
+        return TextField(text: $title, prompt: prompt, axis: .vertical) { EmptyView() }
+            .labelsHidden()
+            .accessibilityLabel(prompt)
+            .accessibilityIdentifier("task-detail-title")
+            .focused($titleFocused)
+            .onSubmit(submit)
+            .onChange(of: title, handleTitleChange)
+            #if os(iOS)
+            .submitLabel(.done)
+            #endif
+    }
+
+    private func singleLineTitle(_ value: String) -> String {
+        value.split(whereSeparator: \.isNewline).joined(separator: " ")
+    }
+
+    private func handleTitleChange(from previous: String, to updated: String) {
+        // A vertical TextField inserts Return instead of sending an onSubmit event.
+        guard updated.contains(where: \.isNewline) else { return }
+        let insertions = updated.difference(from: previous).insertions
+        if insertions.count == 1, case .insert(_, let character, _) = insertions.first, character.isNewline {
+            title = previous
+            submit()
+        } else {
+            title = singleLineTitle(updated)
+        }
     }
 
     private var cancelButton: some View {
@@ -320,23 +347,12 @@ public struct NewTaskSheet: View {
     private var durationChips: some View {
         let baselineMinutes = autoBaselineMinutes
 
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                ForEach(DurationChoice.allCases, id: \.self) { choice in
-                    durationChip(choice, baselineMinutes: baselineMinutes)
-                }
-            }
-            .fixedSize(horizontal: true, vertical: false)
-
-            VStack(alignment: .leading, spacing: 6) {
-                durationChip(.auto, baselineMinutes: baselineMinutes)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: durationChipWidth), alignment: .leading)], spacing: 6) {
-                    ForEach(DurationChoice.allCases.dropFirst(), id: \.self) { choice in
-                        durationChip(choice, baselineMinutes: baselineMinutes)
-                    }
-                }
+        return DurationChipLayout(spacing: 6) {
+            ForEach(DurationChoice.allCases, id: \.self) { choice in
+                durationChip(choice, baselineMinutes: baselineMinutes)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func durationChip(_ choice: DurationChoice, baselineMinutes: Int) -> some View {
@@ -400,6 +416,45 @@ public struct NewTaskSheet: View {
             onSaved?(created.id)
         }
         close()
+    }
+}
+
+/// Packs native buttons at their intrinsic widths, wrapping at the available form width.
+private struct DurationChipLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = chipFrames(in: proposal.width ?? .infinity, subviews: subviews)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (chip, frame) in zip(subviews, chipFrames(in: bounds.width, subviews: subviews)) {
+            chip.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func chipFrames(in width: CGFloat, subviews: Subviews) -> [CGRect] {
+        var rowTop: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var nextX: CGFloat = 0
+        return subviews.map { chip in
+            let idealWidth = chip.sizeThatFits(.unspecified).width
+            let size = chip.sizeThatFits(ProposedViewSize(width: min(idealWidth, width), height: nil))
+            if nextX > 0, nextX + size.width > width {
+                rowTop += rowHeight + spacing
+                rowHeight = 0
+                nextX = 0
+            }
+            let frame = CGRect(origin: CGPoint(x: nextX, y: rowTop), size: size)
+            nextX = frame.maxX + spacing
+            rowHeight = max(rowHeight, size.height)
+            return frame
+        }
     }
 }
 

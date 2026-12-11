@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class YishiTaskFirstUITests: XCTestCase {
-    private let report = "11111111-1111-1111-1111-111111111111"
+    let report = "11111111-1111-1111-1111-111111111111"
     private let nextTask = "22222222-2222-2222-2222-222222222222"
 
     func testEnglishLight() throws { try runFlow(language: "en", dark: false) }
@@ -373,7 +373,7 @@ extension YishiTaskFirstUITests {
         capture("13 Task with reminder", app)
     }
 
-    private func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
+    func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", dark ? "--demo-dark" : "--demo-light",
@@ -432,7 +432,7 @@ extension YishiTaskFirstUITests {
         app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", identifier, labels)).firstMatch
     }
 
-    private func show(_ element: XCUIElement, in app: XCUIApplication) {
+    func show(_ element: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
         for _ in 0..<6 {
             if element.exists && element.isHittable { return }
@@ -457,7 +457,7 @@ extension YishiTaskFirstUITests {
         show(element, in: app)
     }
 
-    private func tap(_ element: XCUIElement) {
+    func tap(_ element: XCUIElement) {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         activate(element)
     }
@@ -471,7 +471,7 @@ extension YishiTaskFirstUITests {
         #endif
     }
 
-    private func activate(_ element: XCUIElement) {
+    func activate(_ element: XCUIElement) {
         #if os(macOS)
         element.click()
         #else
@@ -479,7 +479,7 @@ extension YishiTaskFirstUITests {
         #endif
     }
 
-    private func capture(_ name: String, _ app: XCUIApplication) {
+    func capture(_ name: String, _ app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()
         #else
