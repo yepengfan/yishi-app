@@ -6,11 +6,10 @@ import YishiCore
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
-    private static let reservedTopRibbonSlotHeight: CGFloat = 58
-
     @Bindable private var engine: PomodoroEngine
     @State private var calendarController: CalendarTimelineController
     private let overrideNow: Date?
+    private let onCollapse: (() -> Void)?
     private let onReturnToPlanning: (() -> Void)?
     private let onReturnToQueue: (() -> Void)?
     private let initialDemoInspectOffsetMinutes: Double?
@@ -25,6 +24,7 @@ public struct FocusScreenView: View {
         engine: PomodoroEngine,
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
+        onCollapse: (() -> Void)? = nil,
         onReturnToPlanning: (() -> Void)? = nil,
         onReturnToQueue: (() -> Void)? = nil,
         initialDemoInspectOffsetMinutes: Double? = nil,
@@ -33,6 +33,7 @@ public struct FocusScreenView: View {
         self.engine = engine
         self._calendarController = State(initialValue: calendarController ?? CalendarTimelineController())
         self.overrideNow = overrideNow
+        self.onCollapse = onCollapse
         self.onReturnToPlanning = onReturnToPlanning
         self.onReturnToQueue = onReturnToQueue
         self.initialDemoInspectOffsetMinutes = initialDemoInspectOffsetMinutes
@@ -92,34 +93,7 @@ public struct FocusScreenView: View {
         )
         let focusTarget = engine.currentFocusTarget
 
-        ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: Self.reservedTopRibbonSlotHeight)
-
-                // Let the gaps compress so the dial and controls fit in short windows.
-                Spacer(minLength: 4)
-
-                FocusDialView(
-                    engine: engine,
-                    now: now,
-                    inspection: inspection,
-                    busyEvents: busyEvents,
-                    animates: overrideNow == nil
-                )
-
-                Spacer(minLength: 4)
-
-                focusTargetSection(target: focusTarget, at: now)
-                    .padding(.horizontal, 24)
-
-                Spacer(minLength: 4)
-
-                actionControls(phase: phase, focusTarget: focusTarget)
-                    .padding(.bottom, 44)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+        VStack(spacing: 0) {
             CalendarFocusRibbonView(
                 now: now,
                 sessions: engine.sessions,
@@ -131,12 +105,42 @@ public struct FocusScreenView: View {
                 ),
                 inspection: inspection,
                 calendarAuthorized: calendarController.authorizationState == .fullAccess,
+                onCollapse: onCollapse,
                 onOpenCalendarSheet: {
                     showingCalendarSheet = true
                 }
             )
             .padding(.horizontal, 16)
             .padding(.top, 12)
+
+            GeometryReader { space in
+                let maxDiameter: CGFloat = {
+                    #if os(iOS)
+                    310
+                    #else
+                    FocusDialArtwork.size
+                    #endif
+                }()
+                let diameter = max(1, min(maxDiameter, space.size.width - 32, space.size.height - 138))
+                VStack(spacing: 12) {
+                    FocusDialView(
+                        engine: engine,
+                        now: now,
+                        inspection: inspection,
+                        busyEvents: busyEvents,
+                        animates: overrideNow == nil
+                    )
+                    .scaleEffect(diameter / FocusDialArtwork.size)
+                    .frame(width: diameter, height: diameter)
+
+                    focusTargetSection(target: focusTarget, at: now)
+                        .padding(.horizontal, 24)
+
+                    actionControls(phase: phase, focusTarget: focusTarget)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.bottom, min(30, space.size.height * 0.06))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -223,6 +227,7 @@ public struct FocusScreenView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Complete task \(selectedTask.title)", bundle: .module))
+                    .accessibilityIdentifier("focus-complete")
                 }
 
                 Text(selectedTask.title)
@@ -399,6 +404,7 @@ extension FocusScreenView {
         .buttonBorderShape(.circle)
         .tint(YishiPalette.focus)
         .accessibilityLabel(label)
+        .accessibilityIdentifier("focus-control-\(systemImage)")
     }
 
     private func secondaryCircleButton(
@@ -415,6 +421,7 @@ extension FocusScreenView {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .accessibilityLabel(label)
+        .accessibilityIdentifier("focus-control-\(systemImage)")
     }
 
     static func pipSymbol(for kind: EffortPip.Kind) -> String {

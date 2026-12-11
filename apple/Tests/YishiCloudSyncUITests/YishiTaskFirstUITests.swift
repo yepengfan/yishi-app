@@ -1,0 +1,446 @@
+import Vision
+import XCTest
+
+@MainActor
+final class YishiTaskFirstUITests: XCTestCase {
+    private let report = "11111111-1111-1111-1111-111111111111"
+    private let nextTask = "22222222-2222-2222-2222-222222222222"
+
+    func testEnglishLight() throws { try runFlow(language: "en", dark: false) }
+    func testEnglishDark() throws { try runFlow(language: "en", dark: true) }
+    func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
+    func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
+
+    #if os(iOS)
+    func testRadarKeepsExactImportanceWhenCurrentTierIsSelected() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let dot = app.buttons["Radar point: Finalize DynamoDB single-table design"]
+        let reference = app.buttons["Radar point: Review and submit expense receipts"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        let offset = dot.frame.midY - reference.frame.midY
+        dot.press(forDuration: 0.65)
+        let critical = app.buttons["Critical"].firstMatch
+        XCTAssertTrue(critical.waitForExistence(timeout: 3))
+        capture("21 Radar importance picker", app)
+        activate(critical)
+        XCTAssertTrue(critical.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(dot.frame.midY - reference.frame.midY, offset, accuracy: 0.5)
+    }
+
+    func testRadarSwipeDoesNotChangeTaskImportance() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let dot = app.buttons["Radar point: Review and submit expense receipts"]
+        let reference = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Priority order")).firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        let quadrant = try XCTUnwrap(dot.value as? String)
+        XCTAssertTrue(quadrant.hasPrefix("Q3"))
+        let initialY = reference.frame.midY
+        let start = dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
+        capture("20 Scrolled from radar dot", app)
+        let moved = NSPredicate { _, _ in reference.frame.midY < initialY - 50 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 4),
+                       .completed)
+        XCTAssertEqual(dot.value as? String, quadrant)
+
+        app.swipeDown()
+        XCTAssertTrue(dot.isHittable)
+        dot.press(forDuration: 0.65)
+        tap(app.buttons["Important"].firstMatch)
+        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Q1") == true }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 4),
+                       .completed)
+    }
+    #endif
+
+    func testTimerRowAtCurrentTextSize() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let leadingTimer = app.buttons["task-timer-\(report)"]
+        let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
+        showLeadingTimer(leadingTimer, in: app)
+        let idleLayout = timerRowHeights(row, button: leadingTimer)
+        activate(leadingTimer)
+        tap(app.buttons["focus-control-play.fill"])
+        collapseTimer(app.buttons["collapse-timer"], in: app)
+        showLeadingTimer(leadingTimer, in: app)
+        try assertTimerRow(row, button: leadingTimer, idle: idleLayout, in: app)
+        capture("19 Timer row at current text size", app)
+    }
+
+    func testRadarUsesCivilDueDateWithoutTime() {
+        continueAfterFailure = false
+        let now = Date()
+        let due = now.addingTimeInterval(13 * 3600)
+        let expected = Calendar.current.isDate(due, inSameDayAs: now) ? "Due today" : "Due tomorrow"
+        let app = launch(language: "en", dark: false)
+        tap(app.buttons["task-details-\(report)"])
+        toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
+        tap(app.buttons["task-detail-save"].firstMatch)
+        respondToPermissionPrompt()
+        let suffix = "· \(expected)"
+        let callout = app.staticTexts.matching(
+            NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", suffix, suffix)
+        ).firstMatch
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        capture("18 All-day radar callout", app)
+    }
+
+    func testLocalNotificationActions() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
+        respondToPermissionPrompt()
+        #if os(iOS)
+        let notificationCenter = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        #else
+        let notificationCenter = XCUIApplication(bundleIdentifier: "com.apple.notificationcenterui")
+        #endif
+        let startTitle = "Finalize DynamoDB single-table design"
+        let completionTitle = "Write offline tests for AI estimates"
+        let first = app.buttons["task-timer-\(report)"]
+        let second = app.buttons["task-complete-\(nextTask)"]
+        show(first, in: app)
+
+        revealNotification(startTitle, in: notificationCenter)
+        let start = notificationCenter.buttons["Start Timer"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5), notificationCenter.debugDescription)
+        attach("14 Start Timer notification action", screenshot: XCUIScreen.main.screenshot())
+        activate(start)
+        XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[startTitle].exists)
+        capture("15 Timer opened from notification", app)
+        collapseTimer(app.buttons["collapse-timer"], in: app)
+
+        #if os(iOS)
+        XCUIDevice.shared.press(.home)
+        #else
+        app.typeKey("h", modifierFlags: .command)
+        #endif
+        revealNotification(completionTitle, in: notificationCenter)
+        let complete = notificationCenter.buttons["Mark Complete"].firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 5), notificationCenter.debugDescription)
+        attach("16 Mark Complete notification action", screenshot: XCUIScreen.main.screenshot())
+        activate(complete)
+        XCTAssertNotEqual(app.state, .runningForeground)
+        app.activate()
+        XCTAssertTrue(second.waitForNonExistence(timeout: 5))
+        capture("17 Task completed from notification", app)
+    }
+
+    private func revealNotification(_ title: String, in system: XCUIApplication) {
+        let banner = system.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", title)
+        ).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 38), system.windows.debugDescription)
+        #if os(iOS)
+        banner.press(forDuration: 1)
+        #else
+        banner.hover()
+        let options = system.buttons.matching(
+            NSPredicate(format: "label IN %@", ["Options", "Show Options", "Show Actions"])
+        ).firstMatch
+        tap(options)
+        #endif
+    }
+
+    private func runFlow(language: String, dark: Bool) throws {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: dark)
+        let first = app.buttons["task-timer-\(report)"]
+        let second = app.buttons["task-timer-\(nextTask)"]
+        let collapse = app.buttons["collapse-timer"]
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let play = app.buttons["focus-control-play.fill"]
+        let dial = app.sliders["focus-dial"].firstMatch
+
+        show(first, in: app)
+        let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
+        let idleLayout = timerRowHeights(row, button: first)
+        XCTAssertFalse(collapse.exists)
+        #if os(iOS)
+        XCTAssertEqual(app.tabBars.buttons.count, 2)
+        #endif
+        capture("01 Tasks", app)
+
+        activate(first)
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        let preset = String(describing: dial.value)
+        XCTAssertTrue(preset.contains("60"), preset)
+        capture("02 Timer preset", app)
+        turnDial(dial, in: app)
+        XCTAssertNotEqual(String(describing: dial.value), preset)
+        capture("03 Dial adjusted", app)
+        collapseTimer(collapse, in: app, swipe: true)
+        XCTAssertFalse(mini.exists)
+
+        show(first, in: app)
+        activate(first)
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        XCTAssertEqual(String(describing: dial.value), preset)
+        tap(play)
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].exists)
+        capture("04 Running timer", app)
+        collapseTimer(collapse, in: app)
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        capture("05 Mini timer", app)
+        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
+        pauseMiniTimer(in: app)
+        tap(mini)
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        capture("06 Reopened paused timer", app)
+        collapseTimer(collapse, in: app)
+        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
+
+        show(second, in: app)
+        activate(second)
+        let confirm = matchingButton(app, "timer-switch-confirm", ["End Session and Switch", "结束当前计时并切换"])
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("07 Switch confirmation", app)
+        tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
+        XCTAssertTrue(mini.exists)
+        activate(second)
+        tap(confirm)
+        tap(play)
+        tap(app.buttons["focus-control-stop.fill"])
+        XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(mini.exists)
+        capture("08 Stopped and highlighted", app)
+
+        show(second, in: app)
+        activate(second)
+        tap(play)
+        tap(app.buttons["focus-complete"])
+        let undo = app.buttons["task-completion-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        capture("09 Completion and Undo", app)
+        tap(undo)
+        show(second, in: app)
+
+        setReminder(in: app)
+    }
+
+    private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGFloat) {
+        XCTAssertTrue(row.exists)
+        return (row.frame.height, button.frame.height)
+    }
+
+    private func pauseMiniTimer(in app: XCUIApplication) {
+        let toggle = app.buttons["mini-timer-toggle"].firstMatch
+        #if os(macOS)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        // AppKit reports the grouped toolbar item's accessibility action for its child button.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        #else
+        tap(toggle)
+        #endif
+    }
+
+    private func assertTimerRow(
+        _ row: XCUIElement, button: XCUIElement, idle: (row: CGFloat, button: CGFloat), in app: XCUIApplication
+    ) throws {
+        XCTAssertEqual(row.frame.height, idle.row, accuracy: 1)
+        let bounds = button.frame
+        XCTAssertEqual(bounds.height, idle.button, accuracy: 1)
+
+        // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
+        let surface = app.windows.firstMatch
+        let frame = surface.frame
+        let screenshot = surface.screenshot().image
+        #if os(macOS)
+        let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #else
+        let image = try XCTUnwrap(screenshot.cgImage)
+        #endif
+        let region = bounds.insetBy(dx: -24, dy: -4).intersection(frame)
+        let xScale = CGFloat(image.width) / frame.width
+        let yScale = CGFloat(image.height) / frame.height
+        let pixels = CGRect(
+            x: (region.minX - frame.minX) * xScale, y: (region.minY - frame.minY) * yScale,
+            width: region.width * xScale, height: region.height * yScale
+        )
+        let cropped = try XCTUnwrap(image.cropping(to: pixels))
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: cropped).perform([request])
+        let label = request.results?.first {
+            $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
+        }
+        let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: region)
+        XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
+    }
+
+    private func imageFrame(_ normalized: CGRect, in surface: CGRect) -> CGRect {
+        CGRect(
+            x: surface.minX + normalized.minX * surface.width,
+            y: surface.minY + (1 - normalized.maxY) * surface.height,
+            width: normalized.width * surface.width, height: normalized.height * surface.height
+        )
+    }
+
+    private func setReminder(in app: XCUIApplication) {
+        let details = app.buttons["task-details-\(nextTask)"]
+        show(details, in: app)
+        activate(details)
+        let hasDueDate = app.descendants(matching: .any).matching(identifier: "task-due-toggle").firstMatch
+        XCTAssertTrue(hasDueDate.waitForExistence(timeout: 5))
+        // The demo task starts with a timed due date. Re-enable it and verify the reminder default and all-day choices.
+        toggle(hasDueDate)
+        let datePicker = app.descendants(matching: .any).matching(identifier: "task-due-date").firstMatch
+        XCTAssertTrue(datePicker.waitForNonExistence(timeout: 3))
+        toggle(hasDueDate)
+        XCTAssertTrue(datePicker.waitForExistence(timeout: 3))
+        let hasTime = app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch
+        let timePicker = app.descendants(matching: .any).matching(identifier: "task-due-time").firstMatch
+        toggle(hasTime)
+        XCTAssertTrue(timePicker.waitForNonExistence(timeout: 3), hasTime.debugDescription)
+        capture("10 All-day details", app)
+        toggle(hasTime)
+        XCTAssertTrue(timePicker.waitForExistence(timeout: 3), hasTime.debugDescription)
+        let picker = app.descendants(matching: .any).matching(identifier: "task-reminder-picker").firstMatch
+        tap(picker)
+        capture("11 Timed reminder choices", app)
+        let names = ["5 Minutes Before", "提前 5 分钟"]
+        #if os(macOS)
+        let option = picker.menuItems.matching(NSPredicate(format: "title IN %@", names)).firstMatch
+        #else
+        let option = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
+        #endif
+        tap(option)
+        capture("12 Timed task details", app)
+        let save = app.buttons["task-detail-save"].firstMatch
+        show(save, in: app)
+        activate(save)
+        respondToPermissionPrompt()
+        show(details, in: app)
+        capture("13 Task with reminder", app)
+    }
+
+    private func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+        ] + arguments
+        app.launch()
+        #if os(macOS)
+        placeTestWindow(app.windows.firstMatch)
+        #endif
+        return app
+    }
+
+    #if os(macOS)
+    private func placeTestWindow(_ window: XCUIElement) {
+        let frame = window.frame
+        guard frame.minX > frame.width else { return }
+        let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.02))
+        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: -frame.width, dy: 0)))
+    }
+    #endif
+
+    private func turnDial(_ dial: XCUIElement, in app: XCUIApplication) {
+        #if os(iOS)
+        let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.09))
+        let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.24))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        #else
+        app.typeKey(.leftArrow, modifierFlags: [])
+        #endif
+    }
+
+    private func collapseTimer(_ button: XCUIElement, in app: XCUIApplication, swipe: Bool = false) {
+        #if os(iOS)
+        if swipe {
+            let start = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: 0, dy: 145))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        } else {
+            tap(button)
+        }
+        #else
+        tap(button)
+        #endif
+        XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+    }
+
+    private func respondToPermissionPrompt() {
+        #if os(iOS)
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = system.alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        #endif
+    }
+
+    private func matchingButton(_ app: XCUIApplication, _ identifier: String, _ labels: [String]) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", identifier, labels)).firstMatch
+    }
+
+    private func show(_ element: XCUIElement, in app: XCUIApplication) {
+        #if os(iOS)
+        for _ in 0..<6 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+        #endif
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
+        XCTAssertTrue(element.isHittable, "Unable to reach \(element)")
+    }
+
+    private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {
+        #if os(iOS)
+        let accessoryTop = app.frame.minY + app.frame.height * 0.75
+        for _ in 0..<3 {
+            if element.exists, element.frame.maxY < accessoryTop, element.isHittable { return }
+            // Scroll the row clear of the tab bar and timer accessory before measuring the label.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.87))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.60))
+            start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        #endif
+        show(element, in: app)
+    }
+
+    private func tap(_ element: XCUIElement) {
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
+        activate(element)
+    }
+
+    private func toggle(_ element: XCUIElement) {
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
+        #if os(iOS)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        #else
+        activate(element)
+        #endif
+    }
+
+    private func activate(_ element: XCUIElement) {
+        #if os(macOS)
+        element.click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    private func capture(_ name: String, _ app: XCUIApplication) {
+        #if os(macOS)
+        let screenshot = app.windows.firstMatch.screenshot()
+        #else
+        let screenshot = app.screenshot()
+        #endif
+        attach(name, screenshot: screenshot)
+    }
+
+    private func attach(_ name: String, screenshot: XCUIScreenshot) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

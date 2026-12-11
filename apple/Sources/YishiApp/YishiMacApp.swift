@@ -11,6 +11,7 @@ struct YishiMacApp: App {
         let engine: PomodoroEngine
         let calendarController: CalendarTimelineController
         let initialTab: YishiTab
+        let initialTimerPresented: Bool
         let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
         let demoOpenQueueDetail: Bool
@@ -44,10 +45,19 @@ struct YishiMacApp: App {
             let openSheet = args.contains("--demo-calendar-sheet")
             let openQueueDetail = args.contains("--demo-open-queue-detail")
             let initialTab = Self.parseDemoTab(from: args)
+            let showTimer = args.contains("--demo-focus-queue") || args.contains("--demo-tab=focus")
+                || openSheet || inspectOffset != nil
+            if showTimer, engine.activeSession == nil, let task = engine.selectedTask {
+                engine.openTimer(for: .task(task.id))
+                if args.contains(where: { $0.hasPrefix("--demo-preset=") }) {
+                    engine.selectDuration(minutes: snapshot.selectedPresetMinutes)
+                }
+            }
             return LaunchState(
                 engine: engine,
                 calendarController: calendarController,
                 initialTab: initialTab,
+                initialTimerPresented: showTimer && (engine.timerDraft != nil || engine.activeSession != nil),
                 demoInspectOffsetMinutes: inspectOffset,
                 demoOpenCalendarSheet: openSheet,
                 demoOpenQueueDetail: openQueueDetail
@@ -58,7 +68,8 @@ struct YishiMacApp: App {
         return LaunchState(
             engine: PomodoroEngine(),
             calendarController: CalendarTimelineController(),
-            initialTab: .focus,
+            initialTab: .tasks,
+            initialTimerPresented: false,
             demoInspectOffsetMinutes: nil,
             demoOpenCalendarSheet: false,
             demoOpenQueueDetail: false
@@ -71,12 +82,12 @@ struct YishiMacApp: App {
             .first(where: { $0.hasPrefix("--demo-tab=") })?
             .replacingOccurrences(of: "--demo-tab=", with: "")
             .lowercased() else {
-            return .focus
+            return .tasks
         }
         switch raw {
         case "planning", "tasks": return .tasks
         case "queue": return .queue
-        default: return .focus
+        default: return .tasks
         }
     }
     #endif
@@ -88,6 +99,7 @@ struct YishiMacApp: App {
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
                 initialTab: launchState.initialTab,
+                initialTimerPresented: launchState.initialTimerPresented,
                 initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
@@ -108,6 +120,7 @@ struct YishiMacApp: App {
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
                 initialTab: launchState.initialTab,
+                initialTimerPresented: launchState.initialTimerPresented,
                 initialDemoInspectOffsetMinutes: launchState.demoInspectOffsetMinutes,
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail

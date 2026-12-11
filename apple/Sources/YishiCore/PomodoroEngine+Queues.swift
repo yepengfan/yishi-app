@@ -9,6 +9,9 @@ extension PomodoroEngine {
 
     /// Resolves the active focus target (active session target takes precedence over idle selection).
     public var currentFocusTarget: FocusTarget? {
+        if let draft = timerDraft {
+            return resolveTimerTarget(draft.target)
+        }
         if let active = activeSession {
             if let qID = active.queueID,
                let itemID = active.queueItemID,
@@ -171,6 +174,21 @@ extension PomodoroEngine {
     }
 
     // MARK: - Queue Item Mutations
+
+    public func updateQueueItem(_ itemID: UUID, in queueID: UUID, title: String, notes: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty,
+              let queueIndex = queues.firstIndex(where: { $0.id == queueID }),
+              let itemIndex = queues[queueIndex].items.firstIndex(where: { $0.id == itemID }) else { return }
+        let notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        queues[queueIndex].items[itemIndex].title = title
+        queues[queueIndex].items[itemIndex].notes = notes.isEmpty ? nil : notes
+        if var active = activeSession, active.queueID == queueID, active.queueItemID == itemID {
+            active.taskTitle = title
+            activeSession = active
+        }
+        persist()
+    }
 
     @discardableResult
     public func appendQueueItem(

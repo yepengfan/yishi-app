@@ -126,6 +126,12 @@ and any carried-over time. A `FocusSession` stores the immutable settled interva
 duration, and task or queue item IDs. Active sessions, selection, focus duration presets,
 calendar filters, and the in-memory `--seed-demo` store stay on the current device.
 
+Task deadlines share the existing `deadline` field. Timed deadlines are absolute instants.
+All-day deadlines use a UTC civil-day anchor and count as the end of that day in the device
+calendar for urgency. The task payload adds `isDueAllDay` and an optional `reminder`; older
+payloads keep their timed deadlines and have no reminder. Each device reconciles its own
+local notification requests using a stable identifier derived from the task UUID.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds

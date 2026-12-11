@@ -50,6 +50,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
     public var estimatedPomodoros: Int?
     public var importanceScore: Double
     public var deadline: Date?
+    public var isDueAllDay: Bool
+    public var reminder: TaskReminder?
     public var userOverrideMinutes: Int?
     public var isCompleted: Bool
     public let createdAt: Date
@@ -61,6 +63,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         estimatedPomodoros: Int? = nil,
         importanceScore: Double = TaskImportancePreset.important.score,
         deadline: Date? = nil,
+        isDueAllDay: Bool = false,
+        reminder: TaskReminder? = nil,
         userOverrideMinutes: Int? = nil,
         isCompleted: Bool = false,
         createdAt: Date = Date(),
@@ -71,6 +75,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.estimatedPomodoros = estimatedPomodoros.flatMap { $0 > 0 ? $0 : nil }
         self.importanceScore = Self.clampedImportance(importanceScore)
         self.deadline = deadline
+        self.isDueAllDay = deadline != nil && isDueAllDay
+        self.reminder = deadline == nil ? nil : reminder
         self.userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
         self.isCompleted = isCompleted || completedAt != nil
         self.createdAt = createdAt
@@ -109,6 +115,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         case estimatedPomodoros
         case importanceScore
         case deadline
+        case isDueAllDay
+        case reminder
         case userOverrideMinutes
         case isCompleted
         case createdAt
@@ -125,6 +133,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
             ?? TaskImportancePreset.important.score
         self.importanceScore = Self.clampedImportance(rawImportance)
         self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
+        self.isDueAllDay = deadline != nil && (try? container.decode(Bool.self, forKey: .isDueAllDay)) == true
+        self.reminder = deadline == nil ? nil : try? container.decode(TaskReminder.self, forKey: .reminder)
         let decodedOverride = try container.decodeIfPresent(Int.self, forKey: .userOverrideMinutes)
         self.userOverrideMinutes = decodedOverride.flatMap { $0 > 0 ? $0 : nil }
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)

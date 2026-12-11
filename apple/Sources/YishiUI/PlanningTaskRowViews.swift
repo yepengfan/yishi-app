@@ -3,6 +3,7 @@ import YishiCore
 
 /// Hero card representing the `Next #1` task in the anti-slip ranked list.
 struct PlanningNextHeroRow: View {
+    let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let pips: [EffortPip]
     let isSelected: Bool
@@ -12,10 +13,9 @@ struct PlanningNextHeroRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
-        HStack(spacing: 10) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 Image(systemName: "circle")
                     .font(.body)
@@ -24,37 +24,34 @@ struct PlanningNextHeroRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
+            .accessibilityIdentifier("task-complete-\(evaluation.id)")
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(PlanningFormatting.nextKicker(for: evaluation))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(YishiPalette.focus)
+            Button(action: onTap) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(PlanningFormatting.nextKicker(for: evaluation))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(YishiPalette.focus)
 
-                Text(evaluation.task.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 8) {
-                    EffortPipsStrip(pips: pips)
-                    Text("\(ddlText) · \(durText)", bundle: .module)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    Text(evaluation.task.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(action: onLaunchFocus) {
-                Image(systemName: "play.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 18, height: 18)
-                    .padding(4)
+                    TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: durText)
+                        .font(.caption2)
+                    EffortPipsStrip(pips: pips)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(YishiPalette.focus)
-            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("task-details-\(evaluation.id)")
+        } timer: {
+            TimerRowButton(
+                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
+                emphasized: true, onOpen: onLaunchFocus
+            )
+            .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
@@ -71,12 +68,14 @@ struct PlanningNextHeroRow: View {
             radius: isSelected ? 4 : 0
         )
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onTapGesture(perform: onTap)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-row-\(evaluation.id)")
     }
 }
 
 /// Restrained standard row for ranked tasks below `Next #1`.
 struct PlanningStandardTaskRow: View {
+    let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let isSelected: Bool
     let now: Date
@@ -85,13 +84,12 @@ struct PlanningStandardTaskRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
         let borderColor: Color = isSelected
             ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
 
-        HStack(spacing: 10) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 Image(systemName: "circle")
                     .font(.body)
@@ -100,26 +98,36 @@ struct PlanningStandardTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
+            .accessibilityIdentifier("task-complete-\(evaluation.id)")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(evaluation.task.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(evaluation.quadrant.rawValue)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(quadrantColor(evaluation.quadrant))
-                    Text("\(ddlText) · \(durText)", bundle: .module)
-                        .foregroundStyle(.secondary)
+            Button(action: onTap) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(evaluation.task.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.caption2.monospacedDigit())
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            compactPlayButton
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(evaluation.quadrant.rawValue)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(quadrantColor(evaluation.quadrant))
+                        TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: durText)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.caption2.monospacedDigit())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("task-details-\(evaluation.id)")
+        } timer: {
+            TimerRowButton(
+                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
+                emphasized: isSelected, onOpen: onLaunchFocus
+            )
+            .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -132,37 +140,26 @@ struct PlanningStandardTaskRow: View {
                 .stroke(borderColor, lineWidth: isSelected ? 1.5 : 1)
         )
         .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .onTapGesture(perform: onTap)
-    }
-
-    @ViewBuilder
-    private var compactPlayButton: some View {
-        if isSelected {
-            Button(action: onLaunchFocus) {
-                Image(systemName: "play.fill")
-                    .font(.caption.weight(.semibold))
-                    .frame(width: 16, height: 16)
-                    .padding(4)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(YishiPalette.focus)
-            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
-        } else {
-            Button(action: onLaunchFocus) {
-                Image(systemName: "play.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 30, height: 30)
-                    .background(YishiPalette.subtleFill, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
-        }
     }
 
     private func quadrantColor(_ quadrant: EisenhowerQuadrant) -> Color {
         YishiPalette.quadrantAccent(for: quadrant)
+    }
+}
+
+private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let details: () -> Details
+    @ViewBuilder let timer: () -> Timer
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            HStack(spacing: 10, content: details)
+            timer()
+        }
     }
 }
 
@@ -262,6 +259,7 @@ struct PlanningUndoToastPill: View {
                 .controlSize(.small)
                 .tint(YishiPalette.focus)
                 .accessibilityLabel(String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module))
+                .accessibilityIdentifier("task-completion-undo")
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)

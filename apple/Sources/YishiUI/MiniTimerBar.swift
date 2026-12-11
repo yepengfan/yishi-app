@@ -1,0 +1,134 @@
+import SwiftUI
+import YishiCore
+
+struct MiniTimerBar: View {
+    let engine: PomodoroEngine
+    let onOpen: () -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            if let session = engine.activeSession {
+                let now = engine.currentDate
+                let paused = engine.phase == .paused
+                let overrun = engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
+                let color = overrun ? YishiPalette.overrun : YishiPalette.focus
+                HStack(spacing: 4) {
+                    Button(action: onOpen) {
+                        HStack(spacing: 9) {
+                            progressRing(at: now, overrun: overrun)
+                            Text(session.taskTitle)
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(engine.displayTimeText(at: now))
+                                .monospacedDigit()
+                                .foregroundStyle(color)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Open timer for \(session.taskTitle)", bundle: .module))
+                    .accessibilityValue(engine.displayTimeText(at: now))
+                    .accessibilityIdentifier("mini-timer-open")
+
+                    Button {
+                        if paused { engine.resumeFocus() } else { engine.pauseFocus() }
+                    } label: {
+                        Image(systemName: paused ? "play.fill" : "pause.fill")
+                            .frame(width: 30, height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(paused
+                        ? String(localized: "Resume", bundle: .module)
+                        : String(localized: "Pause", bundle: .module))
+                    .accessibilityIdentifier("mini-timer-toggle")
+                }
+                .font(.subheadline)
+                .padding(.leading, 10)
+                .padding(.trailing, 5)
+                #if os(macOS)
+                .frame(maxWidth: 260)
+                #endif
+            }
+        }
+    }
+
+    private func progressRing(at now: Date, overrun: Bool) -> some View {
+        ZStack {
+            Circle().stroke(YishiPalette.focusTrack, lineWidth: 2)
+            Circle().trim(from: 0, to: overrun ? 1 : engine.ringProgress(at: now))
+                .stroke(YishiPalette.focus, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            if overrun {
+                Circle().trim(from: 0, to: engine.overrunProgress(at: now))
+                    .stroke(YishiPalette.overrun, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
+        }
+        .rotationEffect(.degrees(-90))
+        .frame(width: 17, height: 17)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Keeps the play button and live readout in the same trailing column.
+struct TimerRowButton: View {
+    let engine: PomodoroEngine
+    let target: TimerTarget
+    let title: String
+    var emphasized = false
+    let onOpen: () -> Void
+
+    @ScaledMetric(relativeTo: .caption) private var labelHeight = 24
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            // Reserve room for a long overrun before the session starts.
+            countdownButton(TimerFormatter.formatOverrun(overrunSeconds: 359_999), overrun: false)
+                .hidden()
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+
+            if engine.activeTimerTarget == target, let session = engine.activeSession {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let now = engine.currentDate
+                    countdownButton(
+                        engine.displayTimeText(at: now),
+                        overrun: engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
+                    )
+                }
+            } else if emphasized {
+                playButton
+                    .buttonStyle(.glassProminent)
+                    .tint(YishiPalette.focus)
+            } else {
+                playButton
+                    .buttonStyle(.glass)
+            }
+        }
+        .fixedSize()
+    }
+
+    private var playButton: some View {
+        Button(action: onOpen) {
+            Image(systemName: "play.fill")
+                .font(.caption.weight(.semibold))
+                .frame(width: labelHeight, height: labelHeight)
+        }
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
+    }
+
+    private func countdownButton(_ time: String, overrun: Bool) -> some View {
+        Button(action: onOpen) {
+            Text(time)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(overrun ? YishiPalette.overrun : .primary)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .frame(minHeight: labelHeight)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
+        .accessibilityValue(time)
+    }
+}

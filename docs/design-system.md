@@ -34,8 +34,10 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Rotating Focus dial | `Canvas` + `.rotationEffect` + `TimelineView(.animation)` + `DragGesture` + `.accessibilityAdjustableAction` | `FocusDialView`, `FocusDialArtwork` |
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
 | Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
-| Primary navigation (iOS) | Native Liquid Glass `TabView` with `Tab(...)` | `YishiRootView` |
-| Primary navigation (macOS) | Native `NavigationSplitView` with a sidebar `List`, `SidebarCommands`, and `MenuBarExtra` | `MacSidebarNavigation`, `YishiMenuBarViews` |
+| Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks and Queue tabs | `YishiRootView` |
+| Primary navigation (macOS) | Native `NavigationSplitView` with Tasks and Queue in a sidebar `List`, `SidebarCommands`, and `MenuBarExtra` | `MacSidebarNavigation`, `YishiMenuBarViews` |
+| Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
+| Collapsed timer | iOS `.tabViewBottomAccessory`, macOS `ToolbarItem` with a glass capsule | `MiniTimerBar` |
 | 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |
 | Budgeted Queues & Contacts A-Z Rail | Native `List` + `Section` + `.sectionIndexLabel(...)` + `.listSectionIndexVisibility(.visible)` + `.sheet` (`Form` / `List` + `.onMove` / `.onDelete`) | `QueueScreenView`, `QueueCardViews`, `QueueDetailSheet`, `CreateQueueSheet` |
 | Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
@@ -117,7 +119,7 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
   - Tapping any task row highlights its dot and reveals its callout on the radar; tapping Play binds and launches Focus immediately.
 - **Zero extra filter chrome**: do not add time-window chips (`25m / 1h / 2h+`) or Q1-Q4 filter pills to the Planning header.
 - **Completed tasks inline bottom disclosure & 3.5s Undo pill**: completed tasks never appear as radar dots and add zero navigation bar icons. Instead, they live inside a default-collapsed `已完成 · N 项` disclosure at the bottom of the prioritized list (shown even when active tasks are empty), with leading Sage Green (`YishiPalette.quadrantQ2Accent`) `checkmark.circle.fill` 1-tap restore buttons and tabular completion/actual-duration readouts. Completing a task in Planning (or returning to Planning after completing from Focus) surfaces a frosted `.regularMaterial` Undo pill (`已完成「...」· 撤销`) with a Matte Terracotta capsule action that expires strictly after 3.5 seconds of wall-clock time.
-- **Minimal Add/Edit Task Sheet**: only Title is required, with optional Importance chips, Deadline chips + native `DatePicker`, optional Manual Duration Override (`userOverrideMinutes`), and a live `自动落位：Qx` preview badge (no manual urgency control).
+- **Task details**. Title is required. The native `Form` provides optional importance, due date and time, reminder, and duration override. It appears in an iOS sheet or in the macOS inspector when editing a task.
 
 ## 5.5 Budgeted Queues ("队列"), Native Contacts A-Z Rail & Quiet Soft Candidates
 

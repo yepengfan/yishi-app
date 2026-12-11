@@ -8,7 +8,7 @@ public struct QueueDetailSheet: View {
     @Bindable private var engine: PomodoroEngine
     private let queueID: UUID
     private let overrideNow: Date?
-    private let onLaunchFocus: (() -> Void)?
+    private let onLaunchFocus: ((TimerTarget) -> Void)?
     private let embedded: Bool
 
     @FocusState private var isQuickAddFocused: Bool
@@ -22,7 +22,7 @@ public struct QueueDetailSheet: View {
         engine: PomodoroEngine,
         queueID: UUID,
         overrideNow: Date? = nil,
-        onLaunchFocus: (() -> Void)? = nil
+        onLaunchFocus: ((TimerTarget) -> Void)? = nil
     ) {
         self.init(engine: engine, queueID: queueID, overrideNow: overrideNow, embedded: false,
                   onLaunchFocus: onLaunchFocus)
@@ -33,7 +33,7 @@ public struct QueueDetailSheet: View {
         queueID: UUID,
         overrideNow: Date? = nil,
         embedded: Bool,
-        onLaunchFocus: (() -> Void)?
+        onLaunchFocus: ((TimerTarget) -> Void)?
     ) {
         self.engine = engine
         self.queueID = queueID
@@ -143,9 +143,9 @@ public struct QueueDetailSheet: View {
     }
 
     private func launchFocus() {
-        engine.launchFocus(onQueueID: queueID)
+        guard let item = currentQueue?.headItem else { return }
+        onLaunchFocus?(.queueItem(queueID: queueID, itemID: item.id))
         if !embedded { dismiss() }
-        onLaunchFocus?()
     }
 
     private func detailList(queue: BudgetedQueue, evaluation: BudgetedQueueEvaluation) -> some View {

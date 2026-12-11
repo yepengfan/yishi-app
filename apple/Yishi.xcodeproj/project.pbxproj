@@ -26,6 +26,7 @@
 		A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000012 /* Dev/InfoPlist.xcstrings */; };
 		A10000040000000000000013 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000013 /* InfoPlist.xcstrings */; };
 		A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000014 /* Dev/InfoPlist.xcstrings */; };
+		A10000040000000000000015 /* YishiTaskFirstUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000015 /* YishiTaskFirstUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,6 +77,7 @@
 		A10000030000000000000012 /* Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000013 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000014 /* Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000015 /* YishiTaskFirstUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTaskFirstUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +111,7 @@
 				A10000020000000000000002 /* YishiAppHost */,
 				A10000020000000000000004 /* YishiWidgetsExtension */,
 				A1000003000000000000000C /* YishiCloudSyncUITests.swift */,
+				A10000030000000000000015 /* YishiTaskFirstUITests.swift */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -290,7 +293,10 @@
 		A10000050000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */, );
+			files = (
+				A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */,
+				A10000040000000000000015 /* YishiTaskFirstUITests.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000050000000000000001 /* Sources */ = {
@@ -335,8 +341,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Yishi;
@@ -349,8 +355,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Yishi;

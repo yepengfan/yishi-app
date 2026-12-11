@@ -1,0 +1,119 @@
+import Foundation
+
+extension PomodoroEngine {
+    /// Computes the live phase at `now` without mutating state (safe during view rendering).
+    public func effectivePhase(at now: Date) -> PomodoroPhase {
+        switch phase {
+        case .focusing:
+            if let active = activeSession,
+               active.elapsedActiveSeconds(at: now) >= active.plannedSeconds {
+                return .overrun
+            }
+            return .focusing
+        case .breakTime:
+            if let breakContext, breakContext.remainingSeconds(at: now) <= 0 {
+                return .ready
+            }
+            return .breakTime
+        case .ready, .paused, .overrun:
+            return phase
+        }
+    }
+
+    /// Synchronizes stored phase with wall-clock transitions (focus -> overrun, break -> ready).
+    public func tick(at now: Date? = nil) {
+        let reference = now ?? currentDate
+        let computed = effectivePhase(at: reference)
+        guard computed != phase else { return }
+
+        if computed == .overrun {
+            phase = .overrun
+        } else if computed == .ready && phase == .breakTime {
+            breakContext = nil
+            phase = .ready
+        }
+    }
+
+    public func elapsedFocusSeconds(at now: Date? = nil) -> TimeInterval {
+        guard let activeSession else { return 0 }
+        return activeSession.elapsedActiveSeconds(at: now ?? currentDate)
+    }
+
+    public func remainingFocusSeconds(at now: Date? = nil) -> TimeInterval {
+        guard let activeSession else { return selectedDurationSeconds }
+        return max(0, activeSession.plannedSeconds - activeSession.elapsedActiveSeconds(at: now ?? currentDate))
+    }
+
+    public func overrunSeconds(at now: Date? = nil) -> TimeInterval {
+        guard let activeSession else { return 0 }
+        return max(0, activeSession.elapsedActiveSeconds(at: now ?? currentDate) - activeSession.plannedSeconds)
+    }
+
+    /// Second-lap overrun progress (`0.0...1.0`) measured against the planned focus duration.
+    public func overrunProgress(at now: Date? = nil) -> Double {
+        guard let activeSession, activeSession.plannedSeconds > 0 else { return 0.0 }
+        let overrun = overrunSeconds(at: now)
+        guard overrun > 0 else { return 0.0 }
+        return min(1.0, overrun / activeSession.plannedSeconds)
+    }
+
+    public func remainingBreakSeconds(at now: Date? = nil) -> TimeInterval {
+        guard let breakContext else { return 0 }
+        return breakContext.remainingSeconds(at: now ?? currentDate)
+    }
+
+    public func ringProgress(at now: Date? = nil) -> Double {
+        let reference = now ?? currentDate
+        switch effectivePhase(at: reference) {
+        case .ready:
+            return 1.0
+        case .focusing, .paused:
+            guard let activeSession, activeSession.plannedSeconds > 0 else { return 1.0 }
+            let remaining = remainingFocusSeconds(at: reference)
+            return max(0.0, min(1.0, remaining / activeSession.plannedSeconds))
+        case .overrun:
+            return 1.0
+        case .breakTime:
+            guard let breakContext, breakContext.durationSeconds > 0 else { return 0.0 }
+            let remaining = breakContext.remainingSeconds(at: reference)
+            return max(0.0, min(1.0, remaining / breakContext.durationSeconds))
+        }
+    }
+
+    public func displayTimeText(at now: Date? = nil) -> String {
+        let reference = now ?? currentDate
+        switch effectivePhase(at: reference) {
+        case .ready:
+            return TimerFormatter.formatCountdown(remainingSeconds: selectedDurationSeconds)
+        case .focusing, .paused:
+            let elapsed = elapsedFocusSeconds(at: reference)
+            if let activeSession, elapsed >= activeSession.plannedSeconds {
+                return TimerFormatter.formatOverrun(overrunSeconds: elapsed - activeSession.plannedSeconds)
+            }
+            return TimerFormatter.formatCountdown(remainingSeconds: remainingFocusSeconds(at: reference))
+        case .overrun:
+            return TimerFormatter.formatOverrun(overrunSeconds: overrunSeconds(at: reference))
+        case .breakTime:
+            return TimerFormatter.formatCountdown(remainingSeconds: remainingBreakSeconds(at: reference))
+        }
+    }
+
+    public func menuBarCompactTimeText(at now: Date? = nil) -> String? {
+        let reference = now ?? currentDate
+        switch effectivePhase(at: reference) {
+        case .ready:
+            return nil
+        case .focusing, .paused, .overrun, .breakTime:
+            return displayTimeText(at: reference)
+        }
+    }
+
+    public func ribbonSegments(at now: Date? = nil) -> [FocusRibbonSegment] {
+        let reference = now ?? currentDate
+        return RollingFocusWindow.segments(
+            from: sessions,
+            activeSession: activeSession,
+            endingAt: reference
+        )
+    }
+}

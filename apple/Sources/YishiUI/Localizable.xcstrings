@@ -307,23 +307,6 @@
         }
       }
     },
-    "%@ · Target met": {
-      "comment": "Mac sidebar. Placeholders in English order: budget text",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Target met"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 已达标"
-          }
-        }
-      }
-    },
     "%@, %@": {
       "comment": "VoiceOver combines a timer value and a status, or a radar quadrant and estimate",
       "localizations": {
@@ -459,6 +442,74 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "1 Day Before": {
+      "comment": "Reminder choice for the same local clock time on the preceding calendar day.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Day Before"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前 1 天"
+          }
+        }
+      }
+    },
+    "1 Hour Before": {
+      "comment": "Reminder choice relative to the due time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Hour Before"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前 1 小时"
+          }
+        }
+      }
+    },
+    "30 Minutes Before": {
+      "comment": "Reminder choice relative to the due time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Minutes Before"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前 30 分钟"
+          }
+        }
+      }
+    },
+    "5 Minutes Before": {
+      "comment": "Reminder choice relative to the due time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 Minutes Before"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前 5 分钟"
           }
         }
       }
@@ -667,6 +718,23 @@
         }
       }
     },
+    "At Time of Event": {
+      "comment": "Reminder choice for the exact due time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Time of Event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止时"
+          }
+        }
+      }
+    },
     "At risk (Q1)": {
       "comment": "Planning radar",
       "localizations": {
@@ -867,6 +935,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
+          }
+        }
+      }
+    },
+    "Collapse Timer": {
+      "comment": "Accessibility label for the chevron that returns to Tasks or Queue.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse Timer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起计时器"
           }
         }
       }
@@ -1211,36 +1296,19 @@
         }
       }
     },
-    "Deadline": {
-      "comment": "Task editor form",
+    "Date": {
+      "comment": "Date-only picker label in the task due section.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deadline"
+            "value": "Date"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "截止时间"
-          }
-        }
-      }
-    },
-    "Deadline (optional)": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deadline (optional)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截止时间（可选 · 自动推导紧迫度）"
+            "value": "日期"
           }
         }
       }
@@ -1330,6 +1398,40 @@
         }
       }
     },
+    "Due Date": {
+      "comment": "Toggle that enables a due date in the task form.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止日期"
+          }
+        }
+      }
+    },
+    "Due Time": {
+      "comment": "Time-only date picker label in the task due section.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止时间"
+          }
+        }
+      }
+    },
     "Due in %lld days": {
       "comment": "Planning task metadata. Placeholders in English order: days",
       "localizations": {
@@ -1365,6 +1467,23 @@
         }
       }
     },
+    "Due today": {
+      "comment": "Radar callout for an all-day due date. No time is displayed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天截止"
+          }
+        }
+      }
+    },
     "Due today at %@": {
       "comment": "Planning task metadata. Placeholders in English order: time string(for: deadline, calendar: calendar)",
       "localizations": {
@@ -1378,6 +1497,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %@ 截"
+          }
+        }
+      }
+    },
+    "Due tomorrow": {
+      "comment": "Radar callout for an all-day due date. No time is displayed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天截止"
           }
         }
       }
@@ -1450,6 +1586,23 @@
         }
       }
     },
+    "End Session and Switch": {
+      "comment": "Confirmation action that records the current session and opens the new timer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Session and Switch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束当前计时并切换"
+          }
+        }
+      }
+    },
     "Enter a title above to add the first item.": {
       "comment": "Queue detail",
       "localizations": {
@@ -1463,23 +1616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "队列已空，在上方输入标题即可快速入队。"
-          }
-        }
-      }
-    },
-    "Item title": {
-      "comment": "Placeholder in the quick-add field for a new queue item",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Item title"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "条目标题"
           }
         }
       }
@@ -1633,23 +1769,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "首项内容（选填）"
-          }
-        }
-      }
-    },
-    "Focus": {
-      "comment": "Main navigation",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注"
           }
         }
       }
@@ -1854,6 +1973,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "重要"
+          }
+        }
+      }
+    },
+    "Item title": {
+      "comment": "Placeholder in the quick-add field for a new queue item",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item title"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条目标题"
           }
         }
       }
@@ -2317,6 +2453,23 @@
         }
       }
     },
+    "None": {
+      "comment": "Reminder picker selection that turns off this task’s reminder.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
+          }
+        }
+      }
+    },
     "Normal": {
       "comment": "Task editor form",
       "localizations": {
@@ -2351,6 +2504,40 @@
         }
       }
     },
+    "Notes": {
+      "comment": "Multiline text field label for the queue item’s notes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注"
+          }
+        }
+      }
+    },
+    "Notifications are off. Allow them in Settings to receive reminders.": {
+      "comment": "Hint in the task form when the system has denied notification permission.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off. Allow them in Settings to receive reminders."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知已关闭。请在设置中允许通知以接收提醒。"
+          }
+        }
+      }
+    },
     "Now": {
       "comment": "Current-time marker on the six-hour chart",
       "localizations": {
@@ -2364,6 +2551,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "现在"
+          }
+        }
+      }
+    },
+    "On the Day at %@": {
+      "comment": "All-day reminder choice. Placeholder is 9 a.m. formatted with system locale preferences.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Day at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当天 %@"
           }
         }
       }
@@ -2432,6 +2636,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开队列 %@"
+          }
+        }
+      }
+    },
+    "Open timer for %@": {
+      "comment": "Accessibility action for opening or reopening the timer. Placeholder is the task or queue item title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open timer for %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“%@”的计时器"
           }
         }
       }
@@ -2517,23 +2738,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "待推进 · %lld 项"
-          }
-        }
-      }
-    },
-    "Plan": {
-      "comment": "Planning task list. Main navigation",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "规划"
           }
         }
       }
@@ -2674,6 +2878,23 @@
         }
       }
     },
+    "Queue": {
+      "comment": "Primary tab and screen title for the budgeted queue list.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列"
+          }
+        }
+      }
+    },
     "Queue Actions": {
       "comment": "Queue detail accessibility description",
       "localizations": {
@@ -2704,6 +2925,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "队列详情"
+          }
+        }
+      }
+    },
+    "Queue Item Details": {
+      "comment": "Title of the queue head item editor.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Item Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列事项详情"
           }
         }
       }
@@ -2776,23 +3014,6 @@
         }
       }
     },
-    "Queues": {
-      "comment": "Mac sidebar. Queue overview. Main navigation",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Queues"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "队列"
-          }
-        }
-      }
-    },
     "Quit %@": {
       "comment": "Mac menu bar controls. Placeholders in English order: object(for info dictionary key: \"cfbundle display name\") as? string ?? \"next\"",
       "localizations": {
@@ -2857,6 +3078,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "松手设为：%@（%@ · X 轴锁死）"
+          }
+        }
+      }
+    },
+    "Reminder": {
+      "comment": "Picker label for task reminder timing and accessibility label for the reminder bell.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
           }
         }
       }
@@ -2942,23 +3180,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续专注"
-          }
-        }
-      }
-    },
-    "Return to Focus": {
-      "comment": "Mac sidebar. Mac sidebar accessibility description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Return to Focus"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回到专注"
           }
         }
       }
@@ -3150,6 +3371,23 @@
         }
       }
     },
+    "Start Timer": {
+      "comment": "System notification action that opens this task’s timer screen.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Timer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开计时器"
+          }
+        }
+      }
+    },
     "Start focusing on %@": {
       "comment": "Planning task row accessibility description. Placeholders in English order: title. Queue card accessibility description. Placeholders in English order: title. Queue detail accessibility description. Placeholders in English order: title",
       "localizations": {
@@ -3235,6 +3473,23 @@
         }
       }
     },
+    "Switch timers?": {
+      "comment": "Confirmation title when opening a different timer during an active or paused session.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch timers?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换计时？"
+          }
+        }
+      }
+    },
     "System Calendar": {
       "comment": "System calendar fallback",
       "localizations": {
@@ -3269,6 +3524,40 @@
         }
       }
     },
+    "Tap to show in list · Touch and hold for importance": {
+      "comment": "Planning radar hint when the radar shares a scroll view with the task list at accessibility text sizes. Touch and hold a dot to open the importance menu.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to show in list · Touch and hold for importance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点跳列表 · 长按可调整重要度"
+          }
+        }
+      }
+    },
+    "Task Reminder": {
+      "comment": "Local system notification body. The notification title is the user’s task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task Reminder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务提醒"
+          }
+        }
+      }
+    },
     "Task effort": {
       "comment": "Focus screen accessibility description",
       "localizations": {
@@ -3282,6 +3571,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "任务投入"
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "comment": "Primary tab and screen title for the task list and priority radar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务"
           }
         }
       }
@@ -3303,19 +3609,19 @@
         }
       }
     },
-    "This Week": {
-      "comment": "Task editor form",
+    "The Day Before at %@": {
+      "comment": "All-day reminder choice. Placeholder is 9 a.m. formatted with system locale preferences.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Week"
+            "value": "The Day Before at %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本周"
+            "value": "前一天 %@"
           }
         }
       }
@@ -3337,6 +3643,23 @@
         }
       }
     },
+    "Time": {
+      "comment": "Toggle that adds a specific time to an otherwise all-day due date.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间"
+          }
+        }
+      }
+    },
     "Time budget": {
       "comment": "Queue creation form",
       "localizations": {
@@ -3350,6 +3673,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间预算"
+          }
+        }
+      }
+    },
+    "Title": {
+      "comment": "Text field label for the queue item’s title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题"
           }
         }
       }
@@ -3656,6 +3996,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "昨天"
+          }
+        }
+      }
+    },
+    "Your time on the current item will be recorded.": {
+      "comment": "Explains what happens to the active session when switching timers.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your time on the current item will be recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前事项的计时将被记录。"
           }
         }
       }

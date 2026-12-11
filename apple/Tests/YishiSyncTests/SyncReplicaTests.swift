@@ -112,6 +112,36 @@ struct SyncReplicaTests {
         #expect(mergedFields["title"] as? String == "Edited")
     }
 
+    @Test func taskReminderFieldsSurviveReplicationAndCanBeCleared() throws {
+        let legacy = TaskItem(title: "Report", deadline: start, createdAt: start)
+        let old = FocusStoreSnapshot(tasks: [legacy])
+        var sender = SyncReplica(legacy: old)
+        var receiver = SyncReplica(legacy: FocusStoreSnapshot())
+        let zone = CKRecordZone.ID(zoneName: "Test")
+        let record = try CloudRecordMapper.makeRecord(#require(sender.pending.first), zone: zone)
+        receiver.receive(try CloudRecordMapper.entity(from: record))
+        #expect(receiver.project(onto: old).tasks.first?.isDueAllDay == false)
+        #expect(receiver.project(onto: old).tasks.first?.reminder == nil)
+
+        var updated = old
+        updated.tasks[0].isDueAllDay = true
+        updated.tasks[0].reminder = .dayAtNine
+        sender.capture(old: old, new: updated, now: start.addingTimeInterval(1))
+        let edited = try CloudRecordMapper.makeRecord(#require(sender.pending.first), zone: zone, base: record)
+        receiver.receive(try CloudRecordMapper.entity(from: edited))
+        #expect(receiver.project(onto: old).tasks == updated.tasks)
+
+        var cleared = updated
+        cleared.tasks[0].deadline = nil
+        cleared.tasks[0].isDueAllDay = false
+        cleared.tasks[0].reminder = nil
+        sender.capture(old: updated, new: cleared, now: start.addingTimeInterval(2))
+        let result = try CloudRecordMapper.makeRecord(#require(sender.pending.first), zone: zone, base: edited)
+        receiver.receive(try CloudRecordMapper.entity(from: result))
+        #expect(receiver.project(onto: old).tasks == cleared.tasks)
+        #expect(result["schemaVersion"] as? Int == 1)
+    }
+
     @Test func tombstonesRemoveKnownPayloadAndKeepUnknownFields() throws {
         let task = TaskItem(title: "Delete me", createdAt: start)
         let old = FocusStoreSnapshot(tasks: [task])

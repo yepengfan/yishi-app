@@ -3,6 +3,7 @@ import YishiCore
 
 /// Pure Apple-native 2D label-free quadrant slack radar with tap-to-inspect and vertical-only importance drag.
 public struct PlanningRadarView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let evaluations: [PlannedTaskEvaluation]
     private let selectedTaskID: UUID?
     private let now: Date
@@ -34,6 +35,10 @@ public struct PlanningRadarView: View {
 
     private var nextTaskID: UUID? {
         evaluations.first?.id
+    }
+
+    private var usesImportanceMenu: Bool {
+        isCompact && dynamicTypeSize.isAccessibilitySize
     }
 
     private var activeCalloutEvaluation: PlannedTaskEvaluation? {
@@ -243,7 +248,7 @@ public struct PlanningRadarView: View {
             ? YishiPalette.quadrantQ1Accent
             : YishiPalette.quadrantAccent(for: effectiveQuadrant)
 
-        return ZStack {
+        let dot = ZStack {
             if isNext {
                 Circle()
                     .fill(YishiPalette.quadrantQ1Accent.opacity(0.22))
@@ -262,8 +267,8 @@ public struct PlanningRadarView: View {
         }
         .frame(width: 34, height: 34)
         .contentShape(Circle())
+        return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY)
         .position(x: cx, y: cy)
-        .gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
@@ -330,7 +335,7 @@ public struct PlanningRadarView: View {
         let clampedX = min(max(cx, 114), max(114, size.width - 114))
         let targetY = placeBelow ? min(size.height - 26, cy + 34) : max(26, cy - 34)
 
-        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
+        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
         return VStack(alignment: .leading, spacing: 2) {
@@ -387,6 +392,9 @@ public struct PlanningRadarView: View {
         guard let draggingID = draggingTaskID,
               let score = draggingImportance,
               let eval = evaluations.first(where: { $0.id == draggingID }) else {
+            if usesImportanceMenu {
+                return String(localized: "Tap to show in list · Touch and hold for importance", bundle: .module)
+            }
             return String(localized: "Tap to show in list · Drag vertically to set importance", bundle: .module)
         }
         let tier = PlanningFormatting.importanceTierLabel(for: score)
@@ -404,6 +412,45 @@ public struct PlanningRadarView: View {
         case (false, true): .q3
         case (false, false): .q4
         }
+    }
+}
+
+private extension PlanningRadarView {
+    @ViewBuilder
+    func interactiveDot(
+        _ dot: some View,
+        evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padY: CGFloat
+    ) -> some View {
+        if usesImportanceMenu {
+            Button { onSelectTask(evaluation.id) } label: { dot }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    importancePicker(for: evaluation)
+                }
+        } else {
+            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
+        }
+    }
+
+    func importancePicker(for evaluation: PlannedTaskEvaluation) -> some View {
+        let current = PlanningFormatting.importanceTier(for: evaluation.task.importanceScore)
+        let selection = Binding(
+            get: { current },
+            set: { tier in
+                guard tier != current else { return }
+                onCommitImportance(evaluation.id, tier.score)
+            }
+        )
+        return Picker(selection: selection) {
+            ForEach(TaskImportancePreset.allCases, id: \.self) { tier in
+                Text(PlanningFormatting.importanceTierLabel(for: tier.score)).tag(tier)
+            }
+        } label: {
+            Text("Importance (vertical axis)", bundle: .module)
+        }
+        .pickerStyle(.inline)
     }
 }
 

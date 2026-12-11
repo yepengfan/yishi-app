@@ -3,26 +3,31 @@ import YishiCore
 
 /// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
 enum PlanningFormatting {
-    static func deadlineLabel(for deadline: Date?, relativeTo now: Date) -> String {
-        guard let deadline else { return String(localized: "No deadline", bundle: .module) }
+    static func deadlineLabel(for task: TaskItem, relativeTo now: Date) -> String {
+        let calendar = Calendar.current
+        guard let deadline = task.effectiveDeadline(calendar: calendar),
+              let day = task.displayDeadline(calendar: calendar) else {
+            return String(localized: "No deadline", bundle: .module)
+        }
         let seconds = deadline.timeIntervalSince(now)
         if seconds <= 0 {
             return String(localized: "Overdue", bundle: .module)
         }
 
-        let calendar = Calendar.current
-        if calendar.isDate(deadline, inSameDayAs: now) {
+        if calendar.isDate(day, inSameDayAs: now) {
+            if task.isDueAllDay { return String(localized: "Due today", bundle: .module) }
             return String(localized: "Due today at \(FocusText.time(deadline, calendar: calendar))", bundle: .module)
         }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
-           calendar.isDate(deadline, inSameDayAs: tomorrow) {
+           calendar.isDate(day, inSameDayAs: tomorrow) {
+            if task.isDueAllDay { return String(localized: "Due tomorrow", bundle: .module) }
             return String(localized: "Due tomorrow at \(FocusText.time(deadline, calendar: calendar))", bundle: .module)
         }
         let days = max(1, Int(ceil(seconds / 86_400)))
-        if days <= 10 {
+        if !task.isDueAllDay && days <= 10 {
             return String(localized: "Due in \(days) days", bundle: .module)
         }
-        return String(localized: "Due \(FocusText.day(deadline, calendar: calendar))", bundle: .module)
+        return String(localized: "Due \(FocusText.day(day, calendar: calendar))", bundle: .module)
     }
 
     static func durationLabel(minutes: Int) -> String {
@@ -53,14 +58,17 @@ enum PlanningFormatting {
         return FocusText.day(completedAt, calendar: calendar)
     }
 
+    static func importanceTier(for score: Double) -> TaskImportancePreset {
+        if score >= 0.75 { return .core }
+        return score >= TaskItem.importanceThreshold ? .important : .normal
+    }
+
     static func importanceTierLabel(for score: Double) -> String {
-        if score >= 0.75 {
-            return String(localized: "Critical", bundle: .module)
+        switch importanceTier(for: score) {
+        case .core: String(localized: "Critical", bundle: .module)
+        case .important: String(localized: "Important", bundle: .module)
+        case .normal: String(localized: "Normal priority", bundle: .module)
         }
-        if score >= TaskItem.importanceThreshold {
-            return String(localized: "Important", bundle: .module)
-        }
-        return String(localized: "Normal priority", bundle: .module)
     }
 
     static func quadrantPreviewLabel(for quadrant: EisenhowerQuadrant) -> String {

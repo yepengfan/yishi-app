@@ -1,0 +1,106 @@
+import Foundation
+import Testing
+import YishiCore
+import YishiSync
+
+@MainActor
+enum TaskFirstBDDSteps {
+    static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registerTimerSteps(on: registry)
+        try registerReminderSteps(on: registry)
+    }
+
+    private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let historyStep = #"a task named "([^"]+)" with ([0-9]+) estimated minutes and ([0-9]+) minutes already recorded"#
+        try registry.register(historyStep) { world, captures in
+            let task = try #require(world.engine.addTask(title: captures[0], userOverrideMinutes: Int(captures[1])))
+            let minutes = try #require(Double(captures[2]))
+            world.engine.launchFocus(on: task.id)
+            world.clock.advance(by: minutes * 60)
+            world.engine.stopFocusSession()
+        }
+        try registry.register(#"a task named "([^"]+)" with no estimate"#) { world, captures in
+            _ = world.engine.addTask(title: captures[0])
+        }
+        try registry.register(#"I open the timer from the "([^"]+)" row"#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.openTimer(for: .task(task.id)) == .opened)
+        }
+        try registry.register(#"the dial shows ([0-9]+) minutes and has not started"#) { world, captures in
+            #expect(world.engine.timerDraft?.durationMinutes == Int(captures[0]))
+            #expect(world.engine.activeSession == nil)
+        }
+        try registry.register("I collapse the unstarted timer") { world, _ in
+            world.engine.discardUnstartedTimer()
+        }
+        try registry.register("there is no timer draft or active session and only the earlier session is recorded") { world, _ in
+            #expect(world.engine.timerDraft == nil)
+            #expect(world.engine.activeSession == nil)
+            #expect(world.engine.sessions.count == 1)
+        }
+        try registry.register("I start and pause the timer after ([0-9]+) seconds") { world, captures in
+            world.engine.startFocus()
+            world.clock.advance(by: try #require(Double(captures[0])))
+            world.engine.pauseFocus()
+        }
+        try registry.register(#"I request the timer for "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.openTimer(for: .task(task.id)) == .requiresConfirmation)
+        }
+        try registry.register(#"switching requires confirmation and "([^"]+)" stays paused"#) { world, captures in
+            #expect(world.engine.phase == .paused)
+            #expect(world.engine.activeSession?.taskTitle == captures[0])
+        }
+        try registry.register(#"I confirm the switch to "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.openTimer(for: .task(task.id), replacingActive: true) == .opened)
+        }
+        try registry.register("the last session has ([0-9]+) recorded seconds") { world, captures in
+            #expect(world.engine.sessions.last?.actualSeconds == Double(captures[0]))
+        }
+    }
+
+    private static func registerReminderSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("an open task with an all-day reminder for tomorrow") { world, _ in
+            let date = world.clock.now().addingTimeInterval(24 * 3600)
+            let task = try #require(world.engine.addTask(
+                title: "Reminder", deadline: TaskItem.encodedAllDayDeadline(for: date),
+                isDueAllDay: true, reminder: .dayAtNine
+            ))
+            world.originalReminder = TaskReminderRequest.desired(for: [task], after: world.clock.now()).first
+            _ = try #require(world.originalReminder)
+        }
+        try registry.register("I complete the task with the reminder") { world, _ in
+            let id = try #require(world.originalReminder?.taskID)
+            world.engine.completeTask(id)
+        }
+        try registry.register("the device cancels its pending reminder") { world, _ in
+            let request = try #require(world.originalReminder)
+            let desired = TaskReminderRequest.desired(for: world.engine.tasks, after: world.clock.now())
+            #expect(TaskReminderChanges(desired: desired, pending: [request]).cancel == [request.id])
+        }
+        try registry.register("I restore the task with the reminder") { world, _ in
+            let id = try #require(world.originalReminder?.taskID)
+            world.engine.restoreTask(id)
+        }
+        try registry.register("the device schedules the original reminder again") { world, _ in
+            let request = try #require(world.originalReminder)
+            let desired = TaskReminderRequest.desired(for: world.engine.tasks, after: world.clock.now())
+            #expect(TaskReminderChanges(desired: desired, pending: []).schedule == [request])
+        }
+        try registry.register("the phone sets an all-day due date and day-before reminder") { world, _ in
+            let old = world.sync.phone
+            let index = try #require(old.tasks.indices.first)
+            world.sync.phone.tasks[index].deadline = TaskItem.encodedAllDayDeadline(for: world.clock.now())
+            world.sync.phone.tasks[index].isDueAllDay = true
+            world.sync.phone.tasks[index].reminder = .dayBeforeAtNine
+            world.sync.phoneReplica.capture(old: old, new: world.sync.phone, now: world.clock.now().addingTimeInterval(1))
+        }
+        try registry.register(#"the Mac has the all-day due date and day-before reminder on "([^"]+)""#) { world, captures in
+            let task = try #require(world.sync.mac.tasks.first { $0.title == captures[0] })
+            #expect(task.isDueAllDay)
+            #expect(task.deadline == world.sync.phone.tasks.first?.deadline)
+            #expect(task.reminder == .dayBeforeAtNine)
+        }
+    }
+}

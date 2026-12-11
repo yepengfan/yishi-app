@@ -5,15 +5,17 @@ import YishiCore
 public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
     private let initialDemoScrollToCandidates: Bool
-    private let onLaunchFocus: () -> Void
+    private let onLaunchFocus: (TimerTarget) -> Void
 
     @State private var showingNewTaskSheet: Bool = false
     @State private var editingTask: TaskItem?
     @State private var inspectingQueueID: UUID?
+    @State private var pendingQueueTimer: TimerTarget?
     @State private var scrollRequestID: UUID?
     @State private var scrollToTopToken: Int = 0
     @State private var scrollToCompletedToken: Int = 0
@@ -24,7 +26,7 @@ public struct PlanningScreenView: View {
         calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         initialDemoScrollToCandidates: Bool = false,
-        onLaunchFocus: @escaping () -> Void
+        onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
         self.calendarController = calendarController
@@ -49,7 +51,7 @@ public struct PlanningScreenView: View {
             #endif
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
-        .navigationTitle(String(localized: "Plan", bundle: .module))
+        .navigationTitle(YishiTab.tasks.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -64,23 +66,30 @@ public struct PlanningScreenView: View {
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet(engine: engine) { createdID in
+            NewTaskSheet(engine: engine, onSaved: { createdID in
                 engine.inspectPlanningTask(createdID)
                 scrollRequestID = createdID
+            })
+        }
+        #if os(macOS)
+        .inspector(isPresented: editingTaskPresented) {
+            if let task = editingTask {
+                taskEditor(task, embedded: true)
+                    .id(task.id)
+                    .inspectorColumnWidth(min: 270, ideal: 310, max: 420)
             }
         }
+        #else
         .sheet(item: $editingTask) { task in
-            NewTaskSheet(engine: engine, editingTask: task) { updatedID in
-                engine.inspectPlanningTask(updatedID)
-                scrollRequestID = updatedID
-            }
+            taskEditor(task, embedded: false)
         }
-        .sheet(item: queueSheetBinding) { selection in
+        #endif
+        .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
             QueueDetailSheet(
                 engine: engine,
                 queueID: selection.id,
                 overrideNow: overrideNow,
-                onLaunchFocus: onLaunchFocus
+                onLaunchFocus: { pendingQueueTimer = $0 }
             )
         }
         .onAppear {
@@ -141,12 +150,9 @@ public struct PlanningScreenView: View {
         .padding(16)
         #else
         VStack(spacing: 10) {
-            radarSection(plan: plan, now: now, isCompact: true)
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-
-            listHeader(plan: plan)
-                .padding(.horizontal, 20)
+            if !dynamicTypeSize.isAccessibilitySize {
+                compactPlanningHeader(plan: plan, now: now)
+            }
 
             taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
         }
@@ -157,6 +163,19 @@ public struct PlanningScreenView: View {
         }
         #endif
     }
+
+    #if os(iOS)
+    private func compactPlanningHeader(plan: [PlannedTaskEvaluation], now: Date) -> some View {
+        VStack(spacing: 10) {
+            radarSection(plan: plan, now: now, isCompact: true)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+
+            listHeader(plan: plan)
+                .padding(.horizontal, 20)
+        }
+    }
+    #endif
 
     @ViewBuilder
     private var undoToastOverlay: some View {
@@ -242,6 +261,12 @@ public struct PlanningScreenView: View {
     ) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
+                #if os(iOS)
+                if dynamicTypeSize.isAccessibilitySize {
+                    compactPlanningHeader(plan: plan, now: now)
+                        .padding(.bottom, 10)
+                }
+                #endif
                 LazyVStack(spacing: 8) {
                     if !plan.isEmpty {
                         ForEach(plan) { evaluation in
@@ -349,44 +374,24 @@ public struct PlanningScreenView: View {
         let isSelected = engine.inspectedTaskID == evaluation.id
         if evaluation.rank == 1 {
             PlanningNextHeroRow(
+                engine: engine,
                 evaluation: evaluation,
                 pips: engine.effortPips(for: evaluation.task, at: now),
                 isSelected: isSelected,
                 now: now,
-                onTap: {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        engine.inspectPlanningTask(evaluation.id)
-                    }
-                },
-                onComplete: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        _ = engine.completeTask(evaluation.id)
-                    }
-                },
-                onLaunchFocus: {
-                    engine.launchFocus(on: evaluation.id)
-                    onLaunchFocus()
-                }
+                onTap: { openTaskDetails(evaluation.task) },
+                onComplete: { completeTask(evaluation.id) },
+                onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
             )
         } else {
             PlanningStandardTaskRow(
+                engine: engine,
                 evaluation: evaluation,
                 isSelected: isSelected,
                 now: now,
-                onTap: {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        engine.inspectPlanningTask(evaluation.id)
-                    }
-                },
-                onComplete: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        _ = engine.completeTask(evaluation.id)
-                    }
-                },
-                onLaunchFocus: {
-                    engine.launchFocus(on: evaluation.id)
-                    onLaunchFocus()
-                }
+                onTap: { openTaskDetails(evaluation.task) },
+                onComplete: { completeTask(evaluation.id) },
+                onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
             )
         }
     }
@@ -394,14 +399,13 @@ public struct PlanningScreenView: View {
     @ViewBuilder
     private func rowContextMenu(for evaluation: PlannedTaskEvaluation) -> some View {
         Button {
-            engine.launchFocus(on: evaluation.id)
-            onLaunchFocus()
+            onLaunchFocus(.task(evaluation.id))
         } label: {
             Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
         }
 
         Button {
-            editingTask = evaluation.task
+            openTaskDetails(evaluation.task)
         } label: {
             Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
         }
@@ -426,6 +430,37 @@ public struct PlanningScreenView: View {
 }
 
 private extension PlanningScreenView {
+    func openTaskDetails(_ task: TaskItem) {
+        engine.inspectPlanningTask(task.id)
+        editingTask = task
+    }
+
+    func completeTask(_ id: UUID) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            _ = engine.completeTask(id)
+        }
+    }
+
+    var editingTaskPresented: Binding<Bool> {
+        Binding(get: { editingTask != nil }, set: { if !$0 { editingTask = nil } })
+    }
+
+    func taskEditor(_ task: TaskItem, embedded: Bool) -> some View {
+        NewTaskSheet(
+            engine: engine, editingTask: task, embedded: embedded, onClose: { editingTask = nil },
+            onSaved: { updatedID in
+                engine.inspectPlanningTask(updatedID)
+                scrollRequestID = updatedID
+            }
+        )
+    }
+
+    func launchPendingQueueTimer() {
+        guard let target = pendingQueueTimer else { return }
+        pendingQueueTimer = nil
+        onLaunchFocus(target)
+    }
+
     var queueSheetBinding: Binding<QueueSheetIdentifier?> {
         Binding(
             get: { inspectingQueueID.map(QueueSheetIdentifier.init) },
@@ -443,8 +478,9 @@ private extension PlanningScreenView {
                     inspectingQueueID = queueID
                 },
                 onLaunchQueueFocus: { queueID in
-                    engine.launchFocus(onQueueID: queueID)
-                    onLaunchFocus()
+                    if let item = engine.queues.first(where: { $0.id == queueID })?.headItem {
+                        onLaunchFocus(.queueItem(queueID: queueID, itemID: item.id))
+                    }
                 }
             )
             .id("planning-queue-candidates")
