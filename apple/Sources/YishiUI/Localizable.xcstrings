@@ -3524,6 +3524,23 @@
         }
       }
     },
+    "Tap to show in list · Touch and hold for importance": {
+      "comment": "Planning radar hint when the radar shares a scroll view with the task list at accessibility text sizes. Touch and hold a dot to open the importance menu.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to show in list · Touch and hold for importance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点跳列表 · 长按可调整重要度"
+          }
+        }
+      }
+    },
     "Task Reminder": {
       "comment": "Local system notification body. The notification title is the user’s task title.",
       "localizations": {

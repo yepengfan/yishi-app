@@ -3,6 +3,7 @@ import YishiCore
 
 /// Pure Apple-native 2D label-free quadrant slack radar with tap-to-inspect and vertical-only importance drag.
 public struct PlanningRadarView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let evaluations: [PlannedTaskEvaluation]
     private let selectedTaskID: UUID?
     private let now: Date
@@ -34,6 +35,10 @@ public struct PlanningRadarView: View {
 
     private var nextTaskID: UUID? {
         evaluations.first?.id
+    }
+
+    private var usesImportanceMenu: Bool {
+        isCompact && dynamicTypeSize.isAccessibilitySize
     }
 
     private var activeCalloutEvaluation: PlannedTaskEvaluation? {
@@ -243,7 +248,7 @@ public struct PlanningRadarView: View {
             ? YishiPalette.quadrantQ1Accent
             : YishiPalette.quadrantAccent(for: effectiveQuadrant)
 
-        return ZStack {
+        let dot = ZStack {
             if isNext {
                 Circle()
                     .fill(YishiPalette.quadrantQ1Accent.opacity(0.22))
@@ -262,8 +267,8 @@ public struct PlanningRadarView: View {
         }
         .frame(width: 34, height: 34)
         .contentShape(Circle())
+        return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY)
         .position(x: cx, y: cy)
-        .gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
@@ -275,6 +280,29 @@ public struct PlanningRadarView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default) {
             onSelectTask(evaluation.id)
+        }
+    }
+
+    @ViewBuilder
+    private func interactiveDot(
+        _ dot: some View,
+        evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padY: CGFloat
+    ) -> some View {
+        if usesImportanceMenu {
+            Button { onSelectTask(evaluation.id) } label: { dot }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(String(localized: "Important", bundle: .module)) {
+                        onCommitImportance(evaluation.id, TaskImportancePreset.important.score)
+                    }
+                    Button(String(localized: "Normal", bundle: .module)) {
+                        onCommitImportance(evaluation.id, TaskImportancePreset.normal.score)
+                    }
+                }
+        } else {
+            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
         }
     }
 
@@ -387,6 +415,9 @@ public struct PlanningRadarView: View {
         guard let draggingID = draggingTaskID,
               let score = draggingImportance,
               let eval = evaluations.first(where: { $0.id == draggingID }) else {
+            if usesImportanceMenu {
+                return String(localized: "Tap to show in list · Touch and hold for importance", bundle: .module)
+            }
             return String(localized: "Tap to show in list · Drag vertically to set importance", bundle: .module)
         }
         let tier = PlanningFormatting.importanceTierLabel(for: score)

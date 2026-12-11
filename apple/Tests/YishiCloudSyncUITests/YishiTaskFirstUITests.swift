@@ -11,6 +11,36 @@ final class YishiTaskFirstUITests: XCTestCase {
     func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
     func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
 
+    #if os(iOS)
+    func testRadarSwipeDoesNotChangeTaskImportance() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let dot = app.buttons["Radar point: Review and submit expense receipts"]
+        let reference = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Priority order")).firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        let quadrant = try XCTUnwrap(dot.value as? String)
+        XCTAssertTrue(quadrant.hasPrefix("Q3"))
+        let initialY = reference.frame.midY
+        let start = dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
+        capture("20 Scrolled from radar dot", app)
+        let moved = NSPredicate { _, _ in reference.frame.midY < initialY - 50 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 4),
+                       .completed)
+        XCTAssertEqual(dot.value as? String, quadrant)
+
+        app.swipeDown()
+        XCTAssertTrue(dot.isHittable)
+        dot.press(forDuration: 0.65)
+        tap(app.buttons["Important"].firstMatch)
+        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Q1") == true }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 4),
+                       .completed)
+    }
+    #endif
+
     func testTimerRowAtCurrentTextSize() throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
