@@ -11,6 +11,34 @@ final class YishiTaskFirstUITests: XCTestCase {
     func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
     func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
 
+    #if targetEnvironment(simulator) && !DEBUG
+    func testReleaseSeedArgumentKeepsSavedTask() throws {
+        let bundleIdentifier = "com.yepengfan.yishi.launch-regression"
+        try XCTSkipUnless(
+            Bundle(for: Self.self).bundleIdentifier == "\(bundleIdentifier).uitests",
+            "Run against the isolated Release simulator app."
+        )
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
+        let title = "Saved task \(UUID().uuidString.prefix(8))"
+        let point = app.buttons["Radar point: \(title)"]
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        tap(app.buttons["New Task"].firstMatch)
+        let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        tap(titleField)
+        titleField.typeText(title)
+        tap(app.buttons["task-detail-save"].firstMatch)
+        XCTAssertTrue(point.waitForExistence(timeout: 5), "The test task should be visible after saving.")
+
+        app.terminate()
+        app.launchArguments += ["--seed-demo", "--demo-tab=queue"]
+        app.launchEnvironment["YISHI_SEED_DEMO"] = "YES"
+        app.launch()
+        XCTAssertTrue(point.waitForExistence(timeout: 5), "Demo launch inputs must leave the saved task visible.")
+    }
+    #endif
+
     func testQueueHeadTimerUsesQuietGlass() throws {
         let app = launch(language: "en", dark: false, arguments: ["--demo-tab=queue"])
         let timer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open timer for ")).firstMatch

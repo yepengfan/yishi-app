@@ -45,10 +45,8 @@ struct YishiAppEntry: App {
         }
         #endif
 
-        let isolateDemo = ProcessInfo.processInfo.arguments.contains("--seed-demo")
-        let sync = isolateDemo ? nil : CloudFocusSync.connect()
-        let local: any FocusStoreProtocol = isolateDemo ? InMemoryFocusStore() : CloudFocusSync.localStore()
-        let engine = sync?.focus ?? PomodoroEngine(store: local)
+        let sync = CloudFocusSync.connect()
+        let engine = sync?.focus ?? PomodoroEngine(store: CloudFocusSync.localStore())
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
