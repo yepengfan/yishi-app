@@ -330,7 +330,7 @@ public struct PlanningRadarView: View {
         let clampedX = min(max(cx, 114), max(114, size.width - 114))
         let targetY = placeBelow ? min(size.height - 26, cy + 34) : max(26, cy - 34)
 
-        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task.deadline, relativeTo: now)
+        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
         return VStack(alignment: .leading, spacing: 2) {

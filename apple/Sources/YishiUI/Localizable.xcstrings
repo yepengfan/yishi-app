@@ -1467,6 +1467,23 @@
         }
       }
     },
+    "Due today": {
+      "comment": "Radar callout for an all-day due date. No time is displayed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天截止"
+          }
+        }
+      }
+    },
     "Due today at %@": {
       "comment": "Planning task metadata. Placeholders in English order: time string(for: deadline, calendar: calendar)",
       "localizations": {
@@ -1480,6 +1497,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %@ 截"
+          }
+        }
+      }
+    },
+    "Due tomorrow": {
+      "comment": "Radar callout for an all-day due date. No time is displayed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天截止"
           }
         }
       }

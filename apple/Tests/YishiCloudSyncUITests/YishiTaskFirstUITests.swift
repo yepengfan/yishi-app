@@ -10,6 +10,24 @@ final class YishiTaskFirstUITests: XCTestCase {
     func testChineseLight() { runFlow(language: "zh-Hans", dark: false) }
     func testChineseDark() { runFlow(language: "zh-Hans", dark: true) }
 
+    func testRadarUsesCivilDueDateWithoutTime() {
+        continueAfterFailure = false
+        let now = Date()
+        let due = now.addingTimeInterval(13 * 3600)
+        let expected = Calendar.current.isDate(due, inSameDayAs: now) ? "Due today" : "Due tomorrow"
+        let app = launch(language: "en", dark: false)
+        tap(app.buttons["task-details-\(report)"])
+        toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
+        tap(app.buttons["task-detail-save"].firstMatch)
+        respondToPermissionPrompt()
+        let suffix = "· \(expected)"
+        let callout = app.staticTexts.matching(
+            NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", suffix, suffix)
+        ).firstMatch
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        capture("18 All-day radar callout", app)
+    }
+
     func testLocalNotificationActions() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
@@ -55,7 +73,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let banner = system.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", title)
         ).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 38), system.debugDescription)
+        XCTAssertTrue(banner.waitForExistence(timeout: 38), system.windows.debugDescription)
         #if os(iOS)
         banner.press(forDuration: 1)
         #else
