@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Testing
 import YishiCore
@@ -81,6 +82,37 @@ struct SyncFocusStoreTests {
         let session = try #require(engine.logAndContinueFocus())
         #expect(store.load()?.sessions == [session])
         #expect(engine.phase == .ready)
+    }
+
+    @Test(arguments: [CKDatabase.DatabaseChange.Deletion.Reason.purged, .deleted])
+    func deletedZoneClearsSyncedDataAndIgnoresLateAcknowledgements(
+        reason: CKDatabase.DatabaseChange.Deletion.Reason
+    ) throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Delete from iCloud")
+        let legacy = LocalFocusStore(fileURL: path)
+        try legacy.save(FocusStoreSnapshot(tasks: [task], selectedTaskID: task.id, hiddenCalendarIDs: ["local"]))
+        let store = try SyncFocusStore(fileURL: path)
+        let inFlight = store.pending
+        #expect(try !store.applyZoneDeletion(reason))
+        #expect(try !store.receive(inFlight, acknowledgementsOnly: true))
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.pending.isEmpty)
+        #expect(reopened.load() == FocusStoreSnapshot(hiddenCalendarIDs: ["local"]))
+    }
+
+    @Test func encryptedZoneResetQueuesExistingDataForRecovery() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Recover after encryption reset", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try LocalFocusStore(fileURL: path).save(FocusStoreSnapshot(tasks: [task]))
+        let store = try SyncFocusStore(fileURL: path)
+        _ = try store.receive(store.pending)
+        #expect(store.pending.isEmpty)
+        #expect(try store.applyZoneDeletion(.encryptedDataReset))
+        #expect(store.pending.map(\.key.id) == [task.id])
+        #expect(store.load()?.tasks == [task])
     }
 
     private func temporaryStoreURL() -> URL {

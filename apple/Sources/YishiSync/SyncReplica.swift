@@ -90,6 +90,12 @@ package struct SyncReplica: Codable, Sendable {
         }
     }
 
+    mutating func acknowledge(_ saved: SyncEntity) {
+        // An in-flight response can arrive after the zone has been purged locally.
+        guard entities[saved.key] != nil else { return }
+        receive(saved)
+    }
+
     mutating func receiveDeletion(_ key: RecordKey) {
         entities[key] = SyncEntity(key: key, modifiedAt: entities[key]?.modifiedAt ?? 0, payload: nil)
         unsent.remove(key)

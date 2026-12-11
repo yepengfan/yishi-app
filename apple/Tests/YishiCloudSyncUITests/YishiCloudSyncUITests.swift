@@ -83,9 +83,14 @@ final class YishiCloudSyncUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10))
     }
 
-    func testReconnect() {
+    func testCreateBackgroundProbe() {
         let app = launchPlanning()
-        XCTAssertFalse(app.buttons["标记完成 \(offline)"].exists)
+        tap(app.buttons["新建任务"])
+        let title = app.textFields.firstMatch
+        tap(title)
+        title.typeText("CloudKit E2E Background 1211")
+        tap(app.buttons["加入雷达"])
+        XCTAssertTrue(app.buttons["标记完成 CloudKit E2E Background 1211"].waitForExistence(timeout: 10))
     }
 
     private func launchPlanning(paused: Bool = false) -> XCUIApplication {

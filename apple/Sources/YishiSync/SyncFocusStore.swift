@@ -70,11 +70,19 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     /// Returns true when the live domain model needs reloading.
-    func receive(_ entities: [SyncEntity], deletions: [RecordKey] = []) throws -> Bool {
+    func receive(
+        _ entities: [SyncEntity], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false
+    ) throws -> Bool {
         guard !entities.isEmpty || !deletions.isEmpty else { return false }
         return try lock.withLock {
             var next = document
-            for entity in entities { next.replica.receive(entity) }
+            for entity in entities {
+                if acknowledgementsOnly {
+                    next.replica.acknowledge(entity)
+                } else {
+                    next.replica.receive(entity)
+                }
+            }
             for deletion in deletions { next.replica.receiveDeletion(deletion) }
             next.snapshot = next.replica.project(onto: document.snapshot)
             let changed = next.snapshot != document.snapshot
@@ -83,11 +91,25 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
         }
     }
 
-    func requeueAll() throws {
+    /// Returns whether CloudKit needs a replacement zone populated from the local data.
+    func applyZoneDeletion(_ reason: CKDatabase.DatabaseChange.Deletion.Reason) throws -> Bool {
         try lock.withLock {
             var next = document
-            next.replica.requeueAll()
+            let recover = reason == .encryptedDataReset
+            if recover {
+                next.replica.requeueAll()
+            } else {
+                next = Document(
+                    snapshot: FocusStoreSnapshot(
+                        selectedPresetMinutes: document.snapshot.selectedPresetMinutes,
+                        hiddenCalendarIDs: document.snapshot.hiddenCalendarIDs
+                    )
+                )
+                next.account = document.account
+                next.state = document.state
+            }
             try commit(next)
+            return recover
         }
     }
 

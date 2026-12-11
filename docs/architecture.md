@@ -135,6 +135,8 @@ read and patch the current server record using its change tag. The mapping retai
 fields and keeps the higher schema version. A disk-write failure pauses the engine so it can
 retry from the last durable cursor. Sync resumes when the same iCloud account returns. The
 local store stays available if iCloud is signed out or the active account changes.
+Removing the iCloud zone clears synced entities and their pending changes on the device.
+An iCloud encrypted-data reset is recoverable, so it recreates the zone from the local replica.
 
 Queue item totals are the sum of distinct settled session durations plus a one-time migration
 baseline of `max(0, legacySpentSeconds - matchingSessionSeconds)`. This preserves time when

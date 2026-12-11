@@ -194,10 +194,15 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     private func handleDatabaseChanges(
         _ changes: CKSyncEngine.Event.FetchedDatabaseChanges, engine: CKSyncEngine
     ) throws {
-        guard changes.deletions.contains(where: { $0.zoneID == zone }) else { return }
-        try store.requeueAll()
-        engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zone))])
-        enqueuePending()
+        guard let deletion = changes.deletions.first(where: { $0.zoneID == zone }) else { return }
+        if try store.applyZoneDeletion(deletion.reason) {
+            engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zone))])
+            enqueuePending()
+        } else {
+            engine.state.remove(pendingRecordZoneChanges: engine.state.pendingRecordZoneChanges)
+            engine.state.remove(pendingDatabaseChanges: engine.state.pendingDatabaseChanges)
+            try focus.reloadStoredEntities()
+        }
     }
 
     private func handleFetched(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) throws {
@@ -209,7 +214,8 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
 
     private func handleSent(_ changes: CKSyncEngine.Event.SentRecordZoneChanges, engine: CKSyncEngine) throws {
         var records = changes.savedRecords
-        for failure in changes.failedRecordSaves {
+        let pendingIDs = Set(store.pending.map { recordID($0.key) })
+        for failure in changes.failedRecordSaves where pendingIDs.contains(failure.record.recordID) {
             if let server = failure.error.serverRecord {
                 records.append(server)
             } else if failure.error.code == .zoneNotFound {
@@ -221,13 +227,15 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
             }
             Self.logger.notice("Record save failed with CloudKit code \(failure.error.errorCode)")
         }
-        try receive(records)
+        try receive(records, acknowledgementsOnly: true)
         // A new local mutation may have replaced the revision that just finished sending.
         enqueuePending()
         Self.logger.info("Saved \(changes.savedRecords.count) records")
     }
 
-    private func receive(_ records: [CKRecord], deletions: [RecordKey] = []) throws {
+    private func receive(
+        _ records: [CKRecord], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false
+    ) throws {
         let entities = records.filter { $0.recordID.zoneID == zone }.compactMap { record in
             guard RecordKind(rawValue: record.recordType) != nil else { return nil as SyncEntity? }
             do {
@@ -237,7 +245,9 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
                 return nil
             }
         }
-        if try store.receive(entities, deletions: deletions) { try focus.reloadStoredEntities() }
+        if try store.receive(entities, deletions: deletions, acknowledgementsOnly: acknowledgementsOnly) {
+            try focus.reloadStoredEntities()
+        }
     }
 
     public func nextRecordZoneChangeBatch(
@@ -284,7 +294,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     ) -> [CKRecord]? {
         let existing = ids.compactMap { id in try? base[id]?.get() }
         do {
-            try receive(existing)
+            try receive(existing, acknowledgementsOnly: true)
         } catch {
             suspendAfterStoreError(error)
             return nil

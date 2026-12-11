@@ -74,4 +74,26 @@ Mac app to the foreground to refresh when a push notification is delayed.
 5. `testDeleteWhileOffline` deletes `CloudKit E2E Offline 1211` with the Debug Dev-only
    `--pause-cloud-sync` launch argument. The local outbox stays active while transport is paused,
    so the iPhone can still communicate with the test runner. Make a later edit to that task on the
-   online Mac before running `testReconnect`. Verify the task disappears on the Mac after reconnection.
+   online Mac and wait for its edit to upload. Record the offline fixture's task UUID from the
+   Mac's Dev snapshot. Relaunch the iPhone app without the pause argument to reconnect:
+
+   ```sh
+   xcrun devicectl device process launch --terminate-existing \
+     --device '<registered-iPhone-UDID>' com.yepengfan.yishi.dev
+   ```
+
+   Copy the iPhone Dev app's `Library/Application Support/Yishi/focus-store.json` using
+   `xcrun devicectl device copy from --domain-type appDataContainer --domain-identifier
+   com.yepengfan.yishi.dev`. The Mac Dev snapshot is
+   `~/Library/Containers/com.yepengfan.yishi.dev/Data/Library/Application Support/Yishi/focus-store-dev.json`.
+   Run the following against snapshots taken after sync. The command succeeds when both
+   devices have acknowledged the same tombstone and the task is absent from both task lists.
+
+   ```sh
+   python3 apple/Tests/YishiCloudSyncUITests/verify_conflict.py \
+     '<offline-task-UUID>' '<Mac-snapshot-path>' '<iPhone-snapshot-path>'
+   ```
+
+To measure passive reception, keep the Mac app running in the background and run
+`testCreateBackgroundProbe`. Compare the iPhone's upload acknowledgment with the time the
+Mac receives `CloudKit E2E Background 1211` before activating its window.
