@@ -49,7 +49,7 @@ struct PlanningNextHeroRow: View {
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                emphasized: true, onOpen: onLaunchFocus
+                isNextTask: true, onOpen: onLaunchFocus
             )
             .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
@@ -125,7 +125,7 @@ struct PlanningStandardTaskRow: View {
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                emphasized: isSelected, onOpen: onLaunchFocus
+                onOpen: onLaunchFocus
             )
             .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
