@@ -42,3 +42,36 @@ the signed Xcode command for each device. Import the same schema into the Dev co
 Development environment with the command above and the Dev container identifier, or let the first
 successful Development writes create the types. Use the same iCloud account on both devices.
 In Console.app, filter by subsystem `com.yepengfan.yishi` and category `CloudSync`.
+
+## Signed two-device UI test
+
+Use a signed Debug Dev app on a Mac and a registered iPhone signed into the same iCloud account.
+The UI test scheme is opt-in and uses the Dev app's actual private database. On the Mac, create and
+sync the test tasks `CloudKit E2E 1211` and `CloudKit E2E Offline 1211`, plus the queue
+`CloudKit E2E Queue 1211` with `CloudKit E2E First` followed by `CloudKit E2E Second`.
+Settle a short focus session on the first item and verify the same time on the iPhone.
+
+From the repository root, replace `<registered-iPhone-UDID>` and `<scenario>`, then run:
+
+```sh
+xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
+  -configuration Debug -destination 'platform=iOS,id=<registered-iPhone-UDID>' \
+  DEVELOPMENT_TEAM=926CZZBG77 CODE_SIGN_STYLE=Automatic \
+  'PRODUCT_BUNDLE_IDENTIFIER=com.yepengfan.yishi.dev$(YISHI_DEV_SUFFIX_$(TARGET_NAME))' \
+  YISHI_DEV_SUFFIX_YishiWidgetsExtension=.widgets YISHI_DEV_SUFFIX_YishiCloudSyncUITests=.uitests \
+  'INFOPLIST_KEY_CFBundleDisplayName=一事 Dev' ASSETCATALOG_COMPILER_APPICON_NAME=AppIconDev \
+  YISHI_CLOUDKIT_CONTAINER=iCloud.com.yepengfan.yishi.dev -parallel-testing-enabled NO \
+  -only-testing:YishiCloudSyncUITests/YishiCloudSyncUITests/<scenario> test
+```
+
+Run one scenario at a time. Verify each change on the Mac before moving on. Bring the
+Mac app to the foreground to refresh when a push notification is delayed.
+
+1. `testEditTask` changes the title to `CloudKit E2E Edited 1211`.
+2. `testAddAndReorderQueueItem` adds `CloudKit E2E Phone` and moves the second item ahead of the first.
+3. `testCompleteEditedTask` completes the renamed task.
+4. `testDeleteCompletedTask` deletes that completed task.
+5. `testDeleteWhileOffline` deletes `CloudKit E2E Offline 1211` with the Debug Dev-only
+   `--pause-cloud-sync` launch argument. The local outbox stays active while transport is paused,
+   so the iPhone can still communicate with the test runner. Make a later edit to that task on the
+   online Mac before running `testReconnect`. Verify the task disappears on the Mac after reconnection.

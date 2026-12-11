@@ -21,9 +21,17 @@
 		A1000004000000000000000C /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000009 /* AppIcon.icon */; };
 		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
 		A1000004000000000000000E /* YishiSync in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000007 /* YishiSync */; };
+		A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000C /* YishiCloudSyncUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		A100000B0000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000060000000000000001;
+			remoteInfo = Yishi;
+		};
 		A100000B0000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A10000010000000000000001 /* Project object */;
@@ -58,6 +66,8 @@
 		A10000030000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000030000000000000009 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		A1000003000000000000000A /* AppIconDev.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDev.icon; sourceTree = "<group>"; };
+		A1000003000000000000000B /* YishiCloudSyncUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = YishiCloudSyncUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000003000000000000000C /* YishiCloudSyncUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiCloudSyncUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -90,6 +100,7 @@
 			children = (
 				A10000020000000000000002 /* YishiAppHost */,
 				A10000020000000000000004 /* YishiWidgetsExtension */,
+				A1000003000000000000000C /* YishiCloudSyncUITests.swift */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -111,6 +122,7 @@
 			children = (
 				A10000030000000000000001 /* Yishi.app */,
 				A10000030000000000000005 /* YishiWidgetsExtension.appex */,
+				A1000003000000000000000B /* YishiCloudSyncUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -128,6 +140,20 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A10000060000000000000003 /* YishiCloudSyncUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000090000000000000004 /* Build configuration list for PBXNativeTarget "YishiCloudSyncUITests" */;
+			buildPhases = (
+				A10000050000000000000008 /* Sources */,
+			);
+			dependencies = (
+				A100000C0000000000000002 /* PBXTargetDependency */,
+			);
+			name = YishiCloudSyncUITests;
+			productName = YishiCloudSyncUITests;
+			productReference = A1000003000000000000000B /* YishiCloudSyncUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A10000060000000000000001 /* Yishi */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000090000000000000002 /* Build configuration list for PBXNativeTarget "Yishi" */;
@@ -195,6 +221,10 @@
 					A10000060000000000000002 = {
 						CreatedOnToolsVersion = 26.0;
 					};
+					A10000060000000000000003 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = A10000060000000000000001;
+					};
 				};
 			};
 			buildConfigurationList = A10000090000000000000001 /* Build configuration list for PBXProject "Yishi" */;
@@ -215,6 +245,7 @@
 			targets = (
 				A10000060000000000000001 /* Yishi */,
 				A10000060000000000000002 /* YishiWidgetsExtension */,
+				A10000060000000000000003 /* YishiCloudSyncUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -240,6 +271,12 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A10000050000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A10000050000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -260,6 +297,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A100000C0000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000060000000000000001 /* Yishi */;
+			targetProxy = A100000B0000000000000002 /* PBXContainerItemProxy */;
+		};
 		A100000C0000000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			platformFilters = (
@@ -271,6 +313,34 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		A100000A0000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Yishi;
+			};
+			name = Debug;
+		};
+		A100000A0000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Yishi;
+			};
+			name = Release;
+		};
 		A100000A0000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -466,6 +536,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A10000090000000000000004 /* Build configuration list for PBXNativeTarget "YishiCloudSyncUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000A0000000000000007 /* Debug */,
+				A100000A0000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		A10000090000000000000001 /* Build configuration list for PBXProject "Yishi" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

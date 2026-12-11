@@ -10,6 +10,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     private let store: SyncFocusStore
     private let container: CKContainer
     private let zone = CKRecordZone.ID(zoneName: "Yishi")
+    private let transportEnabled: Bool
     private let reachability = NWPathMonitor()
     private var accountObserver: (any NSObjectProtocol)?
     private var engine: CKSyncEngine?
@@ -26,11 +27,20 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         let local = localStore(bundle: bundle)
         do {
             let store = try SyncFocusStore(fileURL: local.fileURL, legacy: legacyMacStore(bundle: bundle))
-            return CloudFocusSync(identifier: identifier, store: store)
+            return CloudFocusSync(identifier: identifier, store: store, transportEnabled: transportEnabled(bundle: bundle))
         } catch {
             logger.error("Sync store could not be opened: \(error.localizedDescription, privacy: .private)")
             return nil
         }
+    }
+
+    private static func transportEnabled(bundle: Bundle) -> Bool {
+        #if DEBUG
+        if bundle.bundleIdentifier == "com.yepengfan.yishi.dev" {
+            return !ProcessInfo.processInfo.arguments.contains("--pause-cloud-sync")
+        }
+        #endif
+        return true
     }
 
     public static func localStore(bundle: Bundle = .main) -> LocalFocusStore {
@@ -58,10 +68,12 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         #endif
     }
 
-    private init(identifier: String, store: SyncFocusStore) {
+    private init(identifier: String, store: SyncFocusStore, transportEnabled: Bool) {
         container = CKContainer(identifier: identifier)
         self.store = store
+        self.transportEnabled = transportEnabled
         focus = PomodoroEngine(store: store)
+        guard transportEnabled else { return }
         store.observeLocalChanges { [weak self] in
             Task { @MainActor in self?.enqueuePending() }
         }
@@ -84,7 +96,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     }
 
     public func refresh() async {
-        guard !refreshing else { return }
+        guard transportEnabled, !refreshing else { return }
         refreshing = true
         let generation = accountGeneration
         defer {
