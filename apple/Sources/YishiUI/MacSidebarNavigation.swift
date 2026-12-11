@@ -229,8 +229,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
             } else {
                 HStack {
                     Label(tab.title, systemImage: tab.systemImage)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     badgeText(badge, isLive: isLive)
+                        .fixedSize()
                 }
             }
         }

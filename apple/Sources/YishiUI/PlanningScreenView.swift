@@ -38,7 +38,15 @@ public struct PlanningScreenView: View {
             let now = overrideNow ?? context.date
             let plan = engine.rankedPlan(at: now)
             let completedTasks = engine.completedTasksSortedByRecency
+            #if os(macOS)
+            // Keep the radar and scrollable task list inside the split view's offered height.
+            GeometryReader { viewport in
+                planningContent(plan: plan, completedTasks: completedTasks, now: now)
+                    .frame(width: viewport.size.width, height: viewport.size.height)
+            }
+            #else
             planningContent(plan: plan, completedTasks: completedTasks, now: now)
+            #endif
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(String(localized: "Plan", bundle: .module))
