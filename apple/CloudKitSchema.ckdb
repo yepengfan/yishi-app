@@ -1,0 +1,33 @@
+DEFINE SCHEMA
+
+    RECORD TYPE Task (
+        isDeleted INT64,
+        modifiedAt DOUBLE,
+        payload BYTES,
+        revision STRING,
+        schemaVersion INT64
+    );
+
+    RECORD TYPE Queue (
+        isDeleted INT64,
+        modifiedAt DOUBLE,
+        payload BYTES,
+        revision STRING,
+        schemaVersion INT64
+    );
+
+    RECORD TYPE QueueItem (
+        isDeleted INT64,
+        modifiedAt DOUBLE,
+        payload BYTES,
+        revision STRING,
+        schemaVersion INT64
+    );
+
+    RECORD TYPE FocusSession (
+        isDeleted INT64,
+        modifiedAt DOUBLE,
+        payload BYTES,
+        revision STRING,
+        schemaVersion INT64
+    );
