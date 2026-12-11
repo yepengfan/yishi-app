@@ -43,6 +43,20 @@ Development environment with the command above and the Dev container identifier,
 successful Development writes create the types. Use the same iCloud account on both devices.
 In Console.app, filter by subsystem `com.yepengfan.yishi` and category `CloudSync`.
 
+## Release launch regression
+
+Run this test on a fresh iOS simulator. It saves a task and then verifies that the task is
+still visible after relaunch with the demo switches. The build uses a separate bundle
+identifier and an empty CloudKit container setting, so the test uses only its local store.
+
+```sh
+xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
+  -configuration Release -destination 'platform=iOS Simulator,id=<simulator-UDID>' \
+  -parallel-testing-enabled NO YISHI_SUFFIX_Production=.launch-regression \
+  YISHI_CLOUDKIT_CONTAINER= CODE_SIGNING_ALLOWED=NO \
+  -only-testing:YishiCloudSyncUITests/YishiTaskFirstUITests/testReleaseSeedArgumentKeepsSavedTask test
+```
+
 ## Signed two-device UI test
 
 Use a signed Debug Dev app on a Mac and a registered iPhone signed into the same iCloud account.
