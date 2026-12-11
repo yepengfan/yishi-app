@@ -37,7 +37,8 @@ let package = Package(
         ),
         .target(
             name: "YishiUI",
-            dependencies: ["YishiCore"]
+            dependencies: ["YishiCore"],
+            resources: [.process("Localizable.xcstrings")]
         ),
         .target(
             name: "YishiLiveActivity",

@@ -75,6 +75,35 @@ struct DayTimelineEngineTests {
         #expect(filtered.map(\.id) == ["keep"])
     }
 
+    @Test("Shows a free 18:00 Google event without marking it busy")
+    @MainActor
+    func showsFreeGoogleEventInRibbon() throws {
+        let dates = ISO8601DateFormatter()
+        let now = try #require(dates.date(from: "2026-12-11T16:32:00+10:00"))
+        let start = try #require(dates.date(from: "2026-12-11T18:00:00+10:00"))
+        let end = try #require(dates.date(from: "2026-12-11T19:00:00+10:00"))
+        let event = CalendarEvent(
+            id: "event-1800",
+            externalUID: "unique-event-1800",
+            title: "Optional event",
+            startDate: start,
+            endDate: end,
+            isAllDay: false,
+            availability: .free,
+            participationStatus: .accepted,
+            calendarID: "cal-google",
+            calendarTitle: "Personal",
+            accountName: "Google",
+            sourceKind: .google
+        )
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
+        #expect(engine.visibleRibbonEvents(from: [event]) == [event])
+        #expect(engine.visibleBusyEvents(from: [event]).isEmpty)
+
+        engine.setCalendarHidden(event.calendarID, hidden: true)
+        #expect(engine.visibleRibbonEvents(from: [event]).isEmpty)
+    }
+
     @Test("Merges overlapping and touching busy intervals into disjoint spans")
     func mergesOverlappingBusyIntervals() {
         let events = [
