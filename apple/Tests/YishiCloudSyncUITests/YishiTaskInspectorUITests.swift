@@ -43,6 +43,29 @@ extension YishiTaskFirstUITests {
     }
 
     #if os(iOS)
+    func testRecurringSubtitleFitsLargestTextSize() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "--demo-recurring",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let recurring = app.buttons["task-details-\(report)"]
+        show(recurring, in: app)
+        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -115)))
+        XCTAssertTrue(recurring.label.contains("Weekly"))
+        XCTAssertTrue(recurring.label.contains("Reminder"))
+        capture("Recurring accessible subtitle", app)
+        let screenshot = recurring.screenshot()
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        let image = try XCTUnwrap(UIImage(data: screenshot.pngRepresentation)?.cgImage)
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        let visible = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
+        XCTAssertTrue(visible.contains("2h 45m"), "The estimate should fit in the recurring row. Visible text: \(visible)")
+    }
+
     func testInspectorTitleReturnSavesEdit() throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)

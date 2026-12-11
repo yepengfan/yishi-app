@@ -8,6 +8,7 @@ struct TaskDueSubtitle: View {
     let duration: String
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -17,8 +18,17 @@ struct TaskDueSubtitle: View {
                 ViewThatFits(in: .horizontal) {
                     repeatingLine(date, label: label, showsLabel: true)
                     repeatingLine(date, label: label, showsLabel: false)
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            flexibleDueDate(date)
+                            HStack(spacing: 4) {
+                                repeatLabel(label, showsLabel: false)
+                                separator
+                                Text(duration)
+                            }
+                        }
+                    }
                 }
-                .lineLimit(1)
             } else if let date = task.displayDeadline(calendar: calendar) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 4) {
@@ -28,10 +38,7 @@ struct TaskDueSubtitle: View {
                     }
                     .fixedSize()
                     VStack(alignment: .leading, spacing: 2) {
-                        ViewThatFits(in: .horizontal) {
-                            dueDate(date).fixedSize()
-                            dueDate(date, stacked: true)
-                        }
+                        flexibleDueDate(date)
                         Text(duration)
                     }
                 }
@@ -56,6 +63,7 @@ struct TaskDueSubtitle: View {
             separator
             Text(duration)
         }
+        .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
     }
 
@@ -68,6 +76,13 @@ struct TaskDueSubtitle: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+    }
+
+    private func flexibleDueDate(_ date: Date) -> some View {
+        ViewThatFits(in: .horizontal) {
+            dueDate(date).fixedSize()
+            dueDate(date, stacked: true)
+        }
     }
 
     private func dueDate(_ date: Date, stacked: Bool = false) -> some View {
