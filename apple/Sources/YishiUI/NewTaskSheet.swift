@@ -107,7 +107,7 @@ public struct NewTaskSheet: View {
     private var autoBaselineMinutes: Int {
         let draft = TaskItem(
             id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
-            title: trimmedTitle.isEmpty ? "新任务" : trimmedTitle,
+            title: trimmedTitle.isEmpty ? String(localized: "New Task", bundle: .module) : trimmedTitle,
             estimatedPomodoros: editingTask?.estimatedPomodoros,
             importanceScore: importanceScore,
             deadline: resolvedDeadline,
@@ -124,7 +124,7 @@ public struct NewTaskSheet: View {
     private var previewEvaluation: PlannedTaskEvaluation {
         let draft = TaskItem(
             id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
-            title: trimmedTitle.isEmpty ? "新任务" : trimmedTitle,
+            title: trimmedTitle.isEmpty ? String(localized: "New Task", bundle: .module) : trimmedTitle,
             estimatedPomodoros: editingTask?.estimatedPomodoros,
             importanceScore: importanceScore,
             deadline: resolvedDeadline,
@@ -144,34 +144,34 @@ public struct NewTaskSheet: View {
             Form {
                 Section {
                     liveQuadrantBanner
-                    TextField("接下来想推进什么？（仅标题必填）", text: $title)
+                    TextField(String(localized: "What do you want to work on?", bundle: .module), text: $title)
                         .focused($titleFocused)
                         .onSubmit(submit)
                 }
 
-                Section("重要度（纵轴）") {
+                Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
                     importanceChips
                 }
 
-                Section("截止时间（可选 · 自动推导紧迫度）") {
+                Section(String(localized: "Deadline (optional)", bundle: .module)) {
                     deadlineChips
                     if deadlineChoice == .custom {
                         DatePicker(
-                            "截止时间",
+                            String(localized: "Deadline", bundle: .module),
                             selection: $customDeadline,
                             displayedComponents: [.date, .hourAndMinute]
                         )
                     }
                 }
 
-                Section("预估耗时（可选 · 覆盖自动基线）") {
+                Section(String(localized: "Estimated duration (optional)", bundle: .module)) {
                     durationChips
                     if durationChoice == .custom {
                         Stepper(value: $customMinutes, in: 10...480, step: 5) {
                             HStack {
-                                Text("手动耗时")
+                                Text("Custom duration", bundle: .module)
                                 Spacer()
-                                Text("\(customMinutes)m")
+                                Text(FocusText.compactMinutes(customMinutes))
                                     .font(.body.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
@@ -181,18 +181,22 @@ public struct NewTaskSheet: View {
             }
             .formStyle(.grouped)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(editingTask == nil ? "新任务" : "编辑任务")
+            .navigationTitle(editingTask == nil
+                ? String(localized: "New Task", bundle: .module)
+                : String(localized: "Edit Task", bundle: .module))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button(String(localized: "Cancel", bundle: .module)) {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(editingTask == nil ? "加入雷达" : "保存", action: submit)
+                    Button(editingTask == nil
+                        ? String(localized: "Add to Radar", bundle: .module)
+                        : String(localized: "Save", bundle: .module), action: submit)
                         .disabled(trimmedTitle.isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
@@ -213,7 +217,7 @@ public struct NewTaskSheet: View {
         let badgeColor = YishiPalette.quadrantAccent(for: preview.quadrant)
 
         return HStack {
-            Text("自动落位：\(PlanningFormatting.quadrantPreviewLabel(for: preview.quadrant))")
+            Text("Radar placement: \(PlanningFormatting.quadrantPreviewLabel(for: preview.quadrant))", bundle: .module)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(badgeColor)
             Spacer()
@@ -225,10 +229,13 @@ public struct NewTaskSheet: View {
 
     private var importanceChips: some View {
         HStack(spacing: 8) {
-            chipButton("重要", isSelected: importanceScore >= TaskItem.importanceThreshold) {
+            chipButton(String(
+                localized: "Important",
+                bundle: .module
+            ), isSelected: importanceScore >= TaskItem.importanceThreshold) {
                 importanceScore = TaskImportancePreset.important.score
             }
-            chipButton("普通", isSelected: importanceScore < TaskItem.importanceThreshold) {
+            chipButton(String(localized: "Normal", bundle: .module), isSelected: importanceScore < TaskItem.importanceThreshold) {
                 importanceScore = TaskImportancePreset.normal.score
             }
             Spacer()
@@ -238,19 +245,19 @@ public struct NewTaskSheet: View {
     private var deadlineChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chipButton("今天截", isSelected: deadlineChoice == .today) {
+                chipButton(String(localized: "Today", bundle: .module), isSelected: deadlineChoice == .today) {
                     deadlineChoice = .today
                 }
-                chipButton("明天截", isSelected: deadlineChoice == .tomorrow) {
+                chipButton(String(localized: "Tomorrow", bundle: .module), isSelected: deadlineChoice == .tomorrow) {
                     deadlineChoice = .tomorrow
                 }
-                chipButton("本周", isSelected: deadlineChoice == .thisWeek) {
+                chipButton(String(localized: "This Week", bundle: .module), isSelected: deadlineChoice == .thisWeek) {
                     deadlineChoice = .thisWeek
                 }
-                chipButton("无 DDL", isSelected: deadlineChoice == .none) {
+                chipButton(String(localized: "No deadline", bundle: .module), isSelected: deadlineChoice == .none) {
                     deadlineChoice = .none
                 }
-                chipButton("自定义", isSelected: deadlineChoice == .custom) {
+                chipButton(String(localized: "Custom", bundle: .module), isSelected: deadlineChoice == .custom) {
                     deadlineChoice = .custom
                 }
             }
@@ -262,19 +269,22 @@ public struct NewTaskSheet: View {
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chipButton("自动 ~\(baselineMinutes)m", isSelected: durationChoice == .auto) {
+                chipButton(String(
+                    localized: "Auto: about \(FocusText.compactMinutes(baselineMinutes))",
+                    bundle: .module
+                ), isSelected: durationChoice == .auto) {
                     durationChoice = .auto
                 }
-                chipButton("25m", isSelected: durationChoice == .minutes25) {
+                chipButton(FocusText.compactMinutes(25), isSelected: durationChoice == .minutes25) {
                     durationChoice = .minutes25
                 }
-                chipButton("1h", isSelected: durationChoice == .minutes60) {
+                chipButton(FocusText.compactMinutes(60), isSelected: durationChoice == .minutes60) {
                     durationChoice = .minutes60
                 }
-                chipButton("2h", isSelected: durationChoice == .minutes120) {
+                chipButton(FocusText.compactMinutes(120), isSelected: durationChoice == .minutes120) {
                     durationChoice = .minutes120
                 }
-                chipButton("自定义", isSelected: durationChoice == .custom) {
+                chipButton(String(localized: "Custom", bundle: .module), isSelected: durationChoice == .custom) {
                     durationChoice = .custom
                 }
             }

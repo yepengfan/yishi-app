@@ -23,7 +23,7 @@ struct PlanningNextHeroRow: View {
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("标记完成 \(evaluation.task.title)")
+            .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(PlanningFormatting.nextKicker(for: evaluation))
@@ -33,14 +33,14 @@ struct PlanningNextHeroRow: View {
                 Text(evaluation.task.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 8) {
                     EffortPipsStrip(pips: pips)
-                    Text("\(ddlText) · \(durText)")
+                    Text("\(ddlText) · \(durText)", bundle: .module)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,7 +54,7 @@ struct PlanningNextHeroRow: View {
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.circle)
             .tint(YishiPalette.focus)
-            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
@@ -99,29 +99,23 @@ struct PlanningStandardTaskRow: View {
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("标记完成 \(evaluation.task.title)")
+            .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(evaluation.task.title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(evaluation.quadrant.rawValue)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(quadrantColor(evaluation.quadrant))
-                    Text("·")
-                        .foregroundStyle(.tertiary)
-                    Text(ddlText)
+                    Text("\(ddlText) · \(durText)", bundle: .module)
                         .foregroundStyle(.secondary)
-                    Text("·")
-                        .foregroundStyle(.tertiary)
-                    Text(durText)
-                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.caption2.monospacedDigit())
-                .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -153,7 +147,7 @@ struct PlanningStandardTaskRow: View {
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.circle)
             .tint(YishiPalette.focus)
-            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
         } else {
             Button(action: onLaunchFocus) {
                 Image(systemName: "play.fill")
@@ -163,7 +157,7 @@ struct PlanningStandardTaskRow: View {
                     .background(YishiPalette.subtleFill, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("开始专注 \(evaluation.task.title)")
+            .accessibilityLabel(String(localized: "Start focusing on \(evaluation.task.title)", bundle: .module))
         }
     }
 
@@ -218,7 +212,7 @@ struct PlanningCompletedTaskRow: View {
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("恢复任务 \(task.title)")
+            .accessibilityLabel(String(localized: "Restore task \(task.title)", bundle: .module))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title)
@@ -227,7 +221,7 @@ struct PlanningCompletedTaskRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
 
-                Text("\(completedText) · \(actualText)")
+                Text("\(completedText) · \(actualText)", bundle: .module)
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -255,19 +249,19 @@ struct PlanningUndoToastPill: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("已完成「\(notice.taskTitle)」")
+            Text("Completed “\(notice.taskTitle)”", bundle: .module)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button("撤销", action: onUndo)
+            Button(String(localized: "Undo", bundle: .module), action: onUndo)
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .tint(YishiPalette.focus)
-                .accessibilityLabel("撤销完成 \(notice.taskTitle)")
+                .accessibilityLabel(String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module))
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
@@ -298,11 +292,11 @@ struct PlanningCompletedDisclosureSection: View {
     var body: some View {
         Button(action: onToggleExpanded) {
             HStack(spacing: 6) {
-                Text("已完成 · \(completedTasks.count) 项")
+                Text("Completed · \(completedTasks.count)", bundle: .module)
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -313,8 +307,10 @@ struct PlanningCompletedDisclosureSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("已完成任务，共 \(completedTasks.count) 项")
-        .accessibilityValue(isExpanded ? "已展开" : "已折叠")
+        .accessibilityLabel(String(localized: "\(completedTasks.count) completed tasks", bundle: .module))
+        .accessibilityValue(isExpanded
+            ? String(localized: "Expanded", bundle: .module)
+            : String(localized: "Collapsed", bundle: .module))
 
         if isExpanded {
             ForEach(completedTasks) { task in
@@ -328,7 +324,7 @@ struct PlanningCompletedDisclosureSection: View {
                     Button {
                         onRestore(task.id)
                     } label: {
-                        Label("恢复为未完成", systemImage: "arrow.uturn.backward.circle")
+                        Label(String(localized: "Restore to active", bundle: .module), systemImage: "arrow.uturn.backward.circle")
                     }
 
                     if canDelete(task.id) {
@@ -336,7 +332,7 @@ struct PlanningCompletedDisclosureSection: View {
                         Button(role: .destructive) {
                             onDelete(task.id)
                         } label: {
-                            Label("删除", systemImage: "trash")
+                            Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
                         }
                     }
                 }

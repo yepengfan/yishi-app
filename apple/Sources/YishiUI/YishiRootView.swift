@@ -11,9 +11,9 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .focus: "专注"
-        case .tasks: "规划"
-        case .queue: "队列"
+        case .focus: String(localized: "Focus", bundle: .module)
+        case .tasks: String(localized: "Plan", bundle: .module)
+        case .queue: String(localized: "Queues", bundle: .module)
         }
     }
 

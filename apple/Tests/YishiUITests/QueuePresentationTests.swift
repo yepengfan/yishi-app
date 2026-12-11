@@ -29,11 +29,11 @@ struct QueuePresentationTests {
             sessions: [],
             now: now
         )
-        #expect(QueueFormatting.cadencePillText(dailyQueue.cadence) == "每天 25m")
-        #expect(QueueFormatting.cadenceConversionHint(for: dailyQueue.cadence) == "折合每周 2h 55m")
+        #expect(QueueFormatting.cadencePillText(dailyQueue.cadence) == "25m daily")
+        #expect(QueueFormatting.cadenceConversionHint(for: dailyQueue.cadence) == "Equivalent to 2h 55m per week")
         #expect(QueueFormatting.cycleStatText(for: dailyUnmet) == "0m / 25m")
-        #expect(QueueFormatting.remainingBudgetLabel(for: dailyUnmet) == "今日剩 25m")
-        #expect(QueueFormatting.dailyWeeklyRollupText(for: dailyUnmet) == "本周累计 0m / 折合 2h 55m")
+        #expect(QueueFormatting.remainingBudgetLabel(for: dailyUnmet) == "25m left today")
+        #expect(QueueFormatting.dailyWeeklyRollupText(for: dailyUnmet) == "This week: 0m of 2h 55m")
 
         let metSession = FocusSession(
             taskID: dailyQueue.items[0].id,
@@ -51,7 +51,7 @@ struct QueuePresentationTests {
             sessions: [metSession],
             now: now
         )
-        #expect(QueueFormatting.cycleStatText(for: dailyMet) == "今日达标")
+        #expect(QueueFormatting.cycleStatText(for: dailyMet) == "Daily target met")
 
         let weeklyQueue = BudgetedQueue(
             name: "读书",
@@ -65,7 +65,7 @@ struct QueuePresentationTests {
             sessions: [],
             now: now
         )
-        #expect(QueueFormatting.cadencePillText(weeklyQueue.cadence) == "每周 3h")
+        #expect(QueueFormatting.cadencePillText(weeklyQueue.cadence) == "3h weekly")
         #expect(QueueFormatting.dailyWeeklyRollupText(for: weeklyEval) == nil)
     }
 

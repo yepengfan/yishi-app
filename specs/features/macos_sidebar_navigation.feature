@@ -25,11 +25,11 @@ Feature: macOS sidebar navigation
 
   Scenario: The queue row reflects period progress and the budget met state
     Given I create a daily queue "Piano" with target 25 minutes and first item "Practice"
-    Then the macOS queue row for "Piano" shows "0m/25m" and is unmet
+    Then the macOS queue row for "Piano" shows "0m / 25m" and is unmet
     When I launch focus on queue "Piano"
     And 25 minutes of focus elapse
     And I stop the active focus session
-    Then the macOS queue row for "Piano" shows "25m/25m" and is met
+    Then the macOS queue row for "Piano" shows "25m / 25m" and is met
 
   Scenario: A Queue deep link opens the overview after visiting a specific queue
     Given I create a weekly queue "Reading" with target 180 minutes and first item "Chapter 1"

@@ -70,8 +70,8 @@ public struct PlanningRadarView: View {
         let q1Count = evaluations.filter { $0.quadrant == .q1 }.count
         let q2Count = evaluations.filter { $0.quadrant == .q2 }.count
         let summaryText = q1Count > 0
-            ? "Q2 从容 \(q2Count) 项 · \(q1Count) 项逼近红线"
-            : "全局稳态 · \(q2Count) 项稳在 Q2 从容区"
+            ? String(localized: "Q2 on track: \(q2Count) · At risk: \(q1Count)", bundle: .module)
+            : String(localized: "On track in Q2: \(q2Count)", bundle: .module)
 
         return HStack {
             Text(summaryText)
@@ -79,7 +79,7 @@ public struct PlanningRadarView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             Spacer()
-            Text("X 轴 = 松弛时间（自动锁死）")
+            Text("Horizontal axis: time remaining", bundle: .module)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -265,9 +265,12 @@ public struct PlanningRadarView: View {
         .position(x: cx, y: cy)
         .gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("雷达点：\(evaluation.task.title)")
+        .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
-            "\(evaluation.quadrant.rawValue), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))"
+            Text(
+                "\(evaluation.quadrant.rawValue), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))",
+                bundle: .module
+            )
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default) {
@@ -335,10 +338,10 @@ public struct PlanningRadarView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Text("\(previewQuadrant.rawValue) · \(durText) · \(ddlText)")
+            Text("\(previewQuadrant.rawValue) · \(durText) · \(ddlText)", bundle: .module)
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(2)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -355,8 +358,12 @@ public struct PlanningRadarView: View {
     }
 
     private var radarFooter: some View {
-        let leftCue = isCompact ? "红线 Q1" : "← 逼近红线（Q1）"
-        let rightCue = isCompact ? "从容 Q2" : "余量充裕（Q2）→"
+        let leftCue = isCompact
+            ? String(localized: "Q1 At Risk", bundle: .module)
+            : String(localized: "At risk (Q1)", bundle: .module)
+        let rightCue = isCompact
+            ? String(localized: "Q2 On Track", bundle: .module)
+            : String(localized: "On track (Q2)", bundle: .module)
 
         return HStack(spacing: 6) {
             Text(leftCue)
@@ -365,8 +372,8 @@ public struct PlanningRadarView: View {
             Spacer(minLength: 4)
             Text(footerCenterHint)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Text(rightCue)
                 .fontWeight(.semibold)
@@ -380,14 +387,14 @@ public struct PlanningRadarView: View {
         guard let draggingID = draggingTaskID,
               let score = draggingImportance,
               let eval = evaluations.first(where: { $0.id == draggingID }) else {
-            return "轻点跳列表 · 上下拖改重要度"
+            return String(localized: "Tap to show in list · Drag vertically to set importance", bundle: .module)
         }
         let tier = PlanningFormatting.importanceTierLabel(for: score)
         let targetQ = quadrantFor(
             isImportant: score >= TaskItem.importanceThreshold,
             isUrgent: eval.isUrgent
         )
-        return "松手设为：\(tier)（\(targetQ.rawValue) · X 轴锁死）"
+        return String(localized: "Release to set \(tier) (\(targetQ.rawValue) · Horizontal axis fixed)", bundle: .module)
     }
 
     private func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {

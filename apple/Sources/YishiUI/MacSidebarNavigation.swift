@@ -66,8 +66,9 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     }
                 }
                 .id(sidebar.usesRail)
-                .frame(width: sidebarWidth)
-                .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
+                .navigationSplitViewColumnWidth(
+                    min: sidebarWidth, ideal: sidebarWidth, max: sidebar.usesRail ? sidebarWidth : 340
+                )
         } detail: {
             detailContent
                 .toolbar {
@@ -83,7 +84,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             } label: {
                                 Image(systemName: "plus")
                             }
-                            .accessibilityLabel("新建任务")
+                            .accessibilityLabel(String(localized: "New Task", bundle: .module))
                         }
                     }
                     if engine.sidebarFocusBadge().showsCapsule(sidebar: sidebar, isOnFocus: destination == .focus) {
@@ -113,11 +114,13 @@ struct MacSidebarNavigation<PageContent: View>: View {
     }
 
     private var sidebarToggle: some View {
-        let title: LocalizedStringKey = sidebar.isVisible ? "Hide Sidebar" : "Show Sidebar"
+        let title: String = sidebar.isVisible
+            ? String(localized: "Hide Sidebar", bundle: .module)
+            : String(localized: "Show Sidebar", bundle: .module)
         return Button {
             visibility.wrappedValue = sidebar.isVisible ? .detailOnly : .all
         } label: {
-            Label(title, systemImage: "sidebar.left")
+            Label(title, systemImage: "sidebar.leading")
                 .labelStyle(.iconOnly)
         }
         .accessibilityLabel(Text(title))
@@ -156,7 +159,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 }
                 if !queues.isEmpty {
                     Section {
-                        ForEach(queues) { evaluation in
+                        ForEach(BudgetedQueueEngine.sections(from: queues).flatMap(\.evaluations)) { evaluation in
                             queueRow(evaluation)
                                 .tag(MacSidebarDestination.queue(evaluation.id))
                         }
@@ -168,7 +171,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             .frame(width: 26)
                             .frame(maxWidth: .infinity)
                         } else {
-                            Text("队列")
+                            Text("Queues", bundle: .module)
                         }
                     }
                 }
@@ -181,13 +184,17 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     setSidebar(sidebar.togglingRail())
                 }
             } label: {
-                Image(systemName: rail ? "chevron.right.2" : "chevron.left.2")
+                Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
                     .frame(width: 32, height: 28)
             }
             .buttonStyle(.borderless)
             .tint(.secondary)
-            .help(rail ? "展开边栏" : "最小化边栏")
-            .accessibilityLabel(rail ? "展开边栏" : "最小化边栏")
+            .help(rail
+                ? String(localized: "Expand Sidebar", bundle: .module)
+                : String(localized: "Minimize Sidebar", bundle: .module))
+            .accessibilityLabel(rail
+                ? String(localized: "Expand Sidebar", bundle: .module)
+                : String(localized: "Minimize Sidebar", bundle: .module))
             .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
@@ -222,8 +229,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
             } else {
                 HStack {
                     Label(tab.title, systemImage: tab.systemImage)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     badgeText(badge, isLive: isLive)
+                        .fixedSize()
                 }
             }
         }
@@ -245,7 +254,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
         let accent = YishiPalette.queueAccent(for: queue.accent)
         let progressColor = evaluation.isBudgetMet ? YishiPalette.quadrantQ2Accent : accent
         let budgetText = evaluation.sidebarBudgetText
-        let status = evaluation.isBudgetMet ? "\(budgetText) · 已达标" : budgetText
+        let status = evaluation.isBudgetMet ? String(localized: "\(budgetText) · Target met", bundle: .module) : budgetText
 
         return Group {
             if sidebar.usesRail {
@@ -268,13 +277,14 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         .frame(width: 8, height: 8)
                         .frame(width: 16)
                     Text(queue.name)
-                        .lineLimit(1)
+                        .lineLimit(2)
                     Spacer(minLength: 4)
                     if evaluation.isBudgetMet {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(YishiPalette.quadrantQ2Accent)
                     } else {
                         badgeText(budgetText, isLive: false)
+                            .fixedSize()
                     }
                 }
             }
@@ -282,7 +292,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(queue.name)
         .accessibilityValue(status)
-        .help("\(queue.name) · \(status)")
+        .help(String(localized: "\(queue.name) · \(status)", bundle: .module))
     }
 
     private var timerCapsule: some View {
@@ -325,9 +335,9 @@ private struct SidebarTimerCapsule: View {
             .font(.callout)
         }
         .buttonBorderShape(.capsule)
-        .help("回到专注")
-        .accessibilityLabel("回到专注")
-        .accessibilityValue("\(title) · \(time)")
+        .help(String(localized: "Return to Focus", bundle: .module))
+        .accessibilityLabel(String(localized: "Return to Focus", bundle: .module))
+        .accessibilityValue(String(localized: "\(title) · \(time)", bundle: .module))
     }
 }
 #endif

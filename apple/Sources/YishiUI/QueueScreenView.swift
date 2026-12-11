@@ -55,7 +55,7 @@ public struct QueueScreenView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 14)
         }
-        .navigationTitle("队列")
+        .navigationTitle(String(localized: "Queues", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -66,7 +66,7 @@ public struct QueueScreenView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("新建队列")
+                .accessibilityLabel(String(localized: "New Queue", bundle: .module))
             }
         }
         .sheet(isPresented: $showingCreateSheet) {
@@ -86,11 +86,13 @@ public struct QueueScreenView: View {
             if let calendarController {
                 await calendarController.refreshIfNeeded(for: reference)
             }
+            #if DEBUG
             if initialDemoOpenDetail && !appliedDemoSheet,
-               let reading = engine.queues.first(where: { $0.name == "读书" }) ?? engine.queues.first {
+               let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
                 appliedDemoSheet = true
                 openDetail(reading.id)
             }
+            #endif
         }
         .task(id: engine.pendingQueueItemUndo?.id) {
             guard let notice = engine.pendingQueueItemUndo else { return }
@@ -128,11 +130,14 @@ public struct QueueScreenView: View {
 
     private var emptyStateView: some View {
         ContentUnavailableView {
-            Label("还没有预算队列", systemImage: "line.3.horizontal.decrease")
+            Label(String(localized: "No queues yet", bundle: .module), systemImage: "line.3.horizontal.decrease")
         } description: {
-            Text("为读书、论文、外语等长期投入设定周期预算，每个番茄钟自动扣减。")
+            Text(
+                "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it.",
+                bundle: .module
+            )
         } actions: {
-            Button("新建队列") {
+            Button(String(localized: "New Queue", bundle: .module)) {
                 showingCreateSheet = true
             }
             .buttonStyle(.borderedProminent)

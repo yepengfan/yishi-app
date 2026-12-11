@@ -1,0 +1,125 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@, Flow overrun": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Flow overrun"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，超时专注"
+          }
+        }
+      }
+    },
+    "%@, Flow overrun paused, %@": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title, formatted paused time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Flow overrun paused, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，超时专注已暂停，%@"
+          }
+        }
+      }
+    },
+    "%@, Focusing": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Focusing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，专注中"
+          }
+        }
+      }
+    },
+    "%@, Paused, %@": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title, formatted paused time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Paused, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，已暂停，%@"
+          }
+        }
+      }
+    },
+    "Flow overrun": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow overrun"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超时专注"
+          }
+        }
+      }
+    },
+    "Focusing": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focusing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注中"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "comment": "Lock Screen Live Activity and Dynamic Island accessibility",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

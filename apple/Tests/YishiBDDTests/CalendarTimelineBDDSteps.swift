@@ -9,6 +9,7 @@ enum CalendarTimelineBDDSteps {
         try registerSpecialEventSetupSteps(on: registry)
         try registerActionSteps(on: registry)
         try registerAssertionSteps(on: registry)
+        try registerIntervalAssertion(on: registry)
         try registerDialAssertionSteps(on: registry)
         try registerRecurringEventSteps(on: registry)
         try registerDialPauseSteps(on: registry)
@@ -360,6 +361,23 @@ enum CalendarTimelineBDDSteps {
         try registry.register("there should be (\\d+) unique calendar events") { world, captures in
             let expectedCount = Int(captures[0]) ?? -1
             #expect(world.aggregatedEvents.count == expectedCount)
+        }
+    }
+
+    private static func registerIntervalAssertion(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let pattern = "the dial info line should show the interval from (\\d{2}):(\\d{2}) to (\\d{2}):(\\d{2})"
+        try registry.register(pattern) { world, captures in
+            let info = try #require(world.lastInspection?.infoLine)
+            guard case .range(let interval) = info else {
+                throw GherkinStepError.assertionFailed("Expected a time range")
+            }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            let components = [interval.start, interval.end].flatMap { date in
+                [calendar.component(.hour, from: date), calendar.component(.minute, from: date)]
+            }
+            #expect(components == captures.compactMap(Int.init))
+            #expect(!info.text(calendar: calendar).isEmpty)
         }
     }
 

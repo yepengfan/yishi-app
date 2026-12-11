@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>CFBundleName</key>
+	<string>$(INFOPLIST_KEY_CFBundleDisplayName)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -16,7 +20,7 @@
 		</dict>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>一事 读取你的系统日历（包括 Apple 日历及在系统「日历」中同步的 Google 等日历），用于在专注时间轴上预览空闲专注时段与会议冲突。</string>
+	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads your calendars to show open focus time and meeting conflicts on the timeline.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>
@@ -25,5 +29,7 @@
 	</array>
 	<key>YishiCloudKitContainer</key>
 	<string>$(YISHI_CLOUDKIT_CONTAINER)</string>
+	<key>YishiSeedDemo</key>
+	<string>$(YISHI_SEED_DEMO)</string>
 </dict>
 </plist>

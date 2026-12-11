@@ -16,29 +16,22 @@ public struct RibbonInspection: Equatable, Sendable {
             case .hidden:
                 return ""
             case .range(let window):
-                return Self.formatRange(window, calendar: calendar)
+                return FocusText.timeRange(window.start, window.end, calendar: calendar)
             case .conflict(let meetingTitle, _):
-                return "撞会 · \(meetingTitle)"
+                return String(localized: "Meeting conflict · \(meetingTitle)", bundle: .module)
             }
         }
 
         public func accessibilityValue(minutes: Int) -> String {
-            let duration = "\(minutes) 分钟"
+            let duration = FocusText.minutes(minutes)
             switch self {
             case .hidden:
                 return duration
             case .range:
-                return "\(duration)，\(text())"
+                return String(localized: "\(duration), \(text())", bundle: .module)
             case .conflict(let title, let minute):
-                return "\(duration)，第 \(minute) 分钟撞会 \(title)"
+                return String(localized: "\(duration), meeting conflict at minute \(minute): \(title)", bundle: .module)
             }
-        }
-
-        private static func formatRange(_ window: DateInterval, calendar: Calendar) -> String {
-            func time(_ date: Date) -> String {
-                String(format: "%02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
-            }
-            return "\(time(window.start))-\(time(window.end))"
         }
     }
 

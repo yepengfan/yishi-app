@@ -209,7 +209,7 @@ public struct CalendarFocusRibbonView: View {
         .frame(height: Self.ribbonHeight)
         .glassEffect(.regular.interactive(), in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("日历与专注时间轴")
+        .accessibilityLabel(String(localized: "Calendar and focus timeline", bundle: .module))
         .accessibilityValue(
             CalendarRibbonFormatter.readoutText(
                 start: inspection.start,
@@ -217,7 +217,14 @@ public struct CalendarFocusRibbonView: View {
                 evaluation: evaluation
             )
         )
-        .accessibilityHint("左右滑动查看全天日程，轻点定位时间，双击回到现在")
+        .accessibilityHint(timelineAccessibilityHint)
+    }
+
+    private var timelineAccessibilityHint: String {
+        String(
+            localized: "Swipe horizontally to explore the day. Tap to inspect a time. Double-tap to return to now.",
+            bundle: .module
+        )
     }
 
     @ViewBuilder
@@ -322,13 +329,13 @@ public struct CalendarFocusRibbonView: View {
             id: .calendarButton,
             action: onOpenCalendarSheet
         )
-        .accessibilityLabel("日历来源与筛选")
+        .accessibilityLabel(String(localized: "Calendar Sources and Filters", bundle: .module))
     }
 
     private var returnToNowButton: some View {
         glassButton(symbol: "clock.arrow.circlepath", tint: .primary, id: .returnToNowButton, action: scrollBackToNow)
-            .help("回到现在")
-            .accessibilityLabel("回到现在")
+            .help(String(localized: "Return to Now", bundle: .module))
+            .accessibilityLabel(String(localized: "Return to Now", bundle: .module))
             .keyboardShortcut("t", modifiers: .command)
     }
 
@@ -418,7 +425,7 @@ private struct CalendarRibbonTrack: View {
                 .frame(width: 0.75, height: CalendarFocusRibbonView.ribbonHeight - 10)
                 .offset(x: xPos, y: 5)
 
-            Text(CalendarRibbonFormatter.formatHHmm(hourDate))
+            Text(CalendarRibbonFormatter.formatTime(hourDate))
                 .font(.system(size: 9.5, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

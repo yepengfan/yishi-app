@@ -18,14 +18,14 @@ struct QueueWeeklySummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("本周时间预算总览")
+                Text("Weekly time budget", bundle: .module)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
 
                 Spacer(minLength: 8)
 
                 Text(
-                    "\(QueueFormatting.compactMinutes(summary.totalWeeklySpentMinutes)) / \(QueueFormatting.compactMinutes(summary.totalWeeklyTargetMinutes))"
+                    String(localized: "\(QueueFormatting.compactMinutes(summary.totalWeeklySpentMinutes)) / \(QueueFormatting.compactMinutes(summary.totalWeeklyTargetMinutes))", bundle: .module)
                 )
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.primary)
@@ -38,14 +38,14 @@ struct QueueWeeklySummaryCard: View {
             )
 
             HStack(spacing: 12) {
-                Text("活跃队列 \(summary.activeQueueCount) · 已达标 \(summary.metQueueCount)")
+                Text("Active: \(summary.activeQueueCount) · Met: \(summary.metQueueCount)", bundle: .module)
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
 
                 Spacer(minLength: 8)
 
                 if let todayFreeMinutes {
-                    Text("今日余暇 \(QueueFormatting.compactMinutes(todayFreeMinutes))")
+                    Text("Free today: \(QueueFormatting.compactMinutes(todayFreeMinutes))", bundle: .module)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -151,7 +151,7 @@ struct QueueCardRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("打开队列 \(evaluation.queue.name)")
+        .accessibilityLabel(String(localized: "Open queue \(evaluation.queue.name)", bundle: .module))
     }
 
     @ViewBuilder
@@ -166,7 +166,7 @@ struct QueueCardRow: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("完成队头 \(head.title)")
+                .accessibilityLabel(String(localized: "Complete first item, \(head.title)", bundle: .module))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(head.title)
@@ -191,14 +191,14 @@ struct QueueCardRow: View {
                         .background(YishiPalette.subtleFill, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("开始专注 \(head.title)")
+                .accessibilityLabel(String(localized: "Start focusing on \(head.title)", bundle: .module))
             }
         } else {
             Button(action: onOpenDetail) {
                 HStack(spacing: 6) {
                     Image(systemName: "plus.circle")
                         .font(.caption)
-                    Text("队列暂无待推进内容 · 点击添加")
+                    Text("Queue is empty · Tap to add", bundle: .module)
                         .font(.caption)
                 }
                 .foregroundStyle(.secondary)
@@ -214,10 +214,10 @@ struct QueueCardRow: View {
         Button(action: onOpenDetail) {
             HStack(spacing: 4) {
                 let backlog = evaluation.queue.backlogCount
-                Text(backlog > 0 ? "后排 \(backlog) 项" : "查看完整队列")
+                Text(backlog > 0 ? String(localized: "\(backlog) more items", bundle: .module) : String(localized: "View full queue", bundle: .module))
                     .font(.caption2.weight(.medium).monospacedDigit())
                     .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.tertiary)
                 Spacer()
@@ -225,7 +225,7 @@ struct QueueCardRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("查看 \(evaluation.queue.name) 完整队列")
+        .accessibilityLabel(String(localized: "View the full \(evaluation.queue.name) queue", bundle: .module))
     }
 }
 
@@ -260,19 +260,19 @@ struct QueueUndoToastPill: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("已完成「\(notice.itemTitle)」")
+            Text("Completed “\(notice.itemTitle)”", bundle: .module)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button("撤销", action: onUndo)
+            Button(String(localized: "Undo", bundle: .module), action: onUndo)
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .tint(YishiPalette.focus)
-                .accessibilityLabel("撤销完成 \(notice.itemTitle)")
+                .accessibilityLabel(String(localized: "Undo completion of \(notice.itemTitle)", bundle: .module))
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
