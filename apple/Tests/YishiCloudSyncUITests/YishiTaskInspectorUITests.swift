@@ -44,19 +44,33 @@ extension YishiTaskFirstUITests {
 
     #if os(iOS)
     func testRecurringSubtitleFitsLargestTextSize() throws {
+        try assertRecurringEstimateVisible(
+            size: "UICTContentSizeCategoryAccessibilityXXXL", screenshotName: "Recurring accessible subtitle"
+        )
+    }
+
+    func testRecurringSubtitleFitsLargestStandardTextSize() throws {
+        try assertRecurringEstimateVisible(
+            size: "UICTContentSizeCategoryXXXL", screenshotName: "Recurring large-text subtitle"
+        )
+    }
+
+    private func assertRecurringEstimateVisible(size: String, screenshotName: String) throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: [
             "--demo-recurring",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            "-UIPreferredContentSizeCategoryName", size,
         ])
         let recurring = app.buttons["task-details-\(report)"]
         show(recurring, in: app)
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
-        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -115)))
+        if recurring.frame.maxY > app.frame.maxY - 120 {
+            let list = app.scrollViews["task-planning-scroll"].firstMatch
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -115)))
+        }
         XCTAssertTrue(recurring.label.contains("Weekly"))
         XCTAssertTrue(recurring.label.contains("Reminder"))
-        capture("Recurring accessible subtitle", app)
+        capture(screenshotName, app)
         let screenshot = recurring.screenshot()
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate

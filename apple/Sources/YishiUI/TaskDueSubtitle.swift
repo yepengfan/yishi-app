@@ -5,10 +5,9 @@ struct TaskDueSubtitle: View {
     let task: TaskItem
     let now: Date
     let urgent: Bool
-    let duration: String
+    let estimatedMinutes: Int
 
     @Environment(\.calendar) private var calendar
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -18,17 +17,18 @@ struct TaskDueSubtitle: View {
                 ViewThatFits(in: .horizontal) {
                     repeatingLine(date, label: label, showsLabel: true)
                     repeatingLine(date, label: label, showsLabel: false)
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 2) {
-                            flexibleDueDate(date)
-                            HStack(spacing: 4) {
-                                repeatLabel(label, showsLabel: false)
-                                separator
-                                Text(duration)
-                            }
+                    repeatingLine(date, label: label, showsLabel: false, compactEstimate: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        flexibleDueDate(date)
+                        HStack(spacing: 4) {
+                            separator
+                            repeatLabel(label, showsLabel: false)
+                            separator
+                            Text(duration)
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else if let date = task.displayDeadline(calendar: calendar) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 4) {
@@ -55,13 +55,18 @@ struct TaskDueSubtitle: View {
         Text("·").fixedSize().accessibilityHidden(true)
     }
 
-    private func repeatingLine(_ date: Date, label: String, showsLabel: Bool) -> some View {
-        HStack(spacing: 4) {
+    private var duration: String {
+        PlanningFormatting.durationLabel(minutes: estimatedMinutes)
+    }
+
+    private func repeatingLine(_ date: Date, label: String, showsLabel: Bool, compactEstimate: Bool = false) -> some View {
+        HStack(spacing: showsLabel ? 4 : 2) {
             dueDate(date)
             separator
             repeatLabel(label, showsLabel: showsLabel)
             separator
-            Text(duration)
+            Text(compactEstimate ? FocusText.compactMinutes(max(1, estimatedMinutes), locale: locale) : duration)
+                .accessibilityLabel(duration)
         }
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)

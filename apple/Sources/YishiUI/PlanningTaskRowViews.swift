@@ -13,7 +13,6 @@ struct PlanningNextHeroRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
         PlanningTaskRowLayout {
             Button(action: onComplete) {
@@ -37,8 +36,11 @@ struct PlanningNextHeroRow: View {
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: durText)
-                        .font(.caption2)
+                    TaskDueSubtitle(
+                        task: evaluation.task, now: now, urgent: evaluation.isUrgent,
+                        estimatedMinutes: evaluation.estimate.activeEstimateMinutes
+                    )
+                    .font(.caption2)
                     EffortPipsStrip(pips: pips)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +86,6 @@ struct PlanningStandardTaskRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
         let borderColor: Color = isSelected
             ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
@@ -111,9 +112,12 @@ struct PlanningStandardTaskRow: View {
                         Text(evaluation.quadrant.rawValue)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(quadrantColor(evaluation.quadrant))
-                        TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: durText)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        TaskDueSubtitle(
+                            task: evaluation.task, now: now, urgent: evaluation.isUrgent,
+                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes
+                        )
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.caption2.monospacedDigit())
                 }
