@@ -77,11 +77,14 @@ extension PomodoroEngine {
         isDueAllDay: Bool = false,
         reminder: TaskReminder? = nil,
         userOverrideMinutes: Int? = nil,
-        select: Bool = true
+        select: Bool = true,
+        notes: String? = nil,
+        repeatRule: TaskRepeatRule? = nil,
+        calendar: Calendar = .current
     ) -> TaskItem? {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let task = TaskItem(
+        var task = TaskItem(
             title: trimmed,
             estimatedPomodoros: estimatedPomodoros,
             importanceScore: importanceScore,
@@ -90,8 +93,10 @@ extension PomodoroEngine {
             reminder: reminder,
             userOverrideMinutes: userOverrideMinutes,
             isCompleted: false,
-            createdAt: currentDate
+            createdAt: currentDate,
+            notes: notes.flatMap { $0.isEmpty ? nil : $0 }
         )
+        setRecurrence(on: &task, rule: repeatRule, calendar: calendar)
         tasks.insert(task, at: 0)
         if activeSession == nil && timerDraft == nil && (select || selectedTaskID == nil) {
             selectTask(task.id)
@@ -108,17 +113,24 @@ extension PomodoroEngine {
         deadline: Date?,
         userOverrideMinutes: Int?,
         isDueAllDay: Bool = false,
-        reminder: TaskReminder? = nil
+        reminder: TaskReminder? = nil,
+        notes: String? = nil,
+        repeatRule: TaskRepeatRule? = nil,
+        calendar: Calendar = .current
     ) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
-        tasks[index].title = trimmed
-        tasks[index].importanceScore = TaskItem.clampedImportance(importanceScore)
-        tasks[index].deadline = deadline
-        tasks[index].isDueAllDay = deadline != nil && isDueAllDay
-        tasks[index].reminder = deadline == nil ? nil : reminder
-        tasks[index].userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
+        var task = tasks[index]
+        task.title = trimmed
+        task.importanceScore = TaskItem.clampedImportance(importanceScore)
+        task.deadline = deadline
+        task.isDueAllDay = deadline != nil && isDueAllDay
+        task.reminder = deadline == nil ? nil : reminder
+        task.userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
+        task.notes = notes.flatMap { $0.isEmpty ? nil : $0 }
+        setRecurrence(on: &task, rule: repeatRule, calendar: calendar, previous: tasks[index])
+        tasks[index] = task
         if var active = activeSession, active.taskID == taskID {
             active.taskTitle = trimmed
             activeSession = active
@@ -147,14 +159,8 @@ extension PomodoroEngine {
             return tasks[index]
         }
         let completedAt = currentDate
-        tasks[index].isCompleted = true
-        tasks[index].completedAt = completedAt
+        recordTaskCompletion(at: index, completedAt: completedAt)
         let completed = tasks[index]
-        pendingUndoCompletion = CompletedTaskUndoNotice(
-            taskID: completed.id,
-            taskTitle: completed.title,
-            completedAt: completedAt
-        )
         if inspectedTaskID == taskID {
             inspectedTaskID = nil
         }
@@ -173,6 +179,9 @@ extension PomodoroEngine {
         guard tasks[index].isCompleted || tasks[index].completedAt != nil else { return nil }
         tasks[index].isCompleted = false
         tasks[index].completedAt = nil
+        tasks[index].recurrence = nil
+        tasks[index].recurrenceSeriesID = nil
+        tasks[index].recurrencePredecessorID = nil
         let restored = tasks[index]
         if selectedTaskID == nil {
             selectedTaskID = restored.id

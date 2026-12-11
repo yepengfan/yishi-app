@@ -818,6 +818,23 @@
         }
       }
     },
+    "Review progress and share next steps.": {
+      "comment": "Sample notes for the repeating task in the seeded review build.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review progress and share next steps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回顾进展并分享后续计划。"
+          }
+        }
+      }
+    },
     "Shadow BBC 6 Minute English": {
       "comment": "Demo queue or queue item title",
       "localizations": {

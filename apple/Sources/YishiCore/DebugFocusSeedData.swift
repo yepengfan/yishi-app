@@ -15,10 +15,19 @@ public enum FocusSeedData {
     private static let doneLiveActivityTaskID = UUID(uuidString: "10101010-1010-1010-1010-101010101010") ?? UUID()
     private static let doneDesignSystemTaskID = UUID(uuidString: "20202020-2020-2020-2020-202020202020") ?? UUID()
 
-    public static func makeInitialSnapshot(now: Date) -> FocusStoreSnapshot {
+    public static func makeInitialSnapshot(now: Date, includeRecurringTask: Bool = false) -> FocusStoreSnapshot {
         let queueSeed = DebugQueueSeedData.makeSeedQueuesAndSessions(now: now)
+        var tasks = makeSeedTasks(now: now)
+        if includeRecurringTask, let index = tasks.firstIndex(where: { $0.id == q1TaskID }),
+           let deadline = tasks[index].deadline {
+            tasks[index].notes = String(localized: "Review progress and share next steps.", bundle: .module)
+            tasks[index].recurrenceSeriesID = UUID()
+            tasks[index].recurrence = TaskRecurrenceSchedule(
+                rule: TaskRepeatRule(.weekly), anchor: deadline, calendar: .current
+            )
+        }
         return FocusStoreSnapshot(
-            tasks: makeSeedTasks(now: now),
+            tasks: tasks,
             queues: queueSeed.queues,
             sessions: makeSeedSessions(now: now) + queueSeed.sessions,
             selectedTaskID: q1TaskID,

@@ -196,6 +196,7 @@ struct PlanningCompletedTaskRow: View {
     let actualMinutes: Double
     let now: Date
     let onRestore: () -> Void
+    let onInspect: () -> Void
 
     var body: some View {
         let completedText = PlanningFormatting.completedAtLabel(for: task.completedAt, relativeTo: now)
@@ -210,20 +211,25 @@ struct PlanningCompletedTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Restore task \(task.title)", bundle: .module))
+            .accessibilityIdentifier("task-restore-\(task.id)")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(task.title)
-                    .font(.subheadline)
-                    .strikethrough(true, color: .secondary)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            Button(action: onInspect) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.subheadline)
+                        .strikethrough(true, color: .secondary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
 
-                Text("\(completedText) · \(actualText)", bundle: .module)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    Text("\(completedText) · \(actualText)", bundle: .module)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -241,15 +247,18 @@ struct PlanningCompletedTaskRow: View {
 
 /// Lightweight 3.5-second frosted undo toast shown after completing a task.
 struct PlanningUndoToastPill: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
     let notice: CompletedTaskUndoNotice
     let onUndo: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("Completed “\(notice.taskTitle)”", bundle: .module)
+            Text(message)
                 .font(.caption.weight(.medium))
+                .monospacedDigit()
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(String(localized: "Undo", bundle: .module), action: onUndo)
@@ -274,6 +283,18 @@ struct PlanningUndoToastPill: View {
         )
         .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
     }
+
+    private var message: String {
+        guard let deadline = notice.nextDueDate else {
+            return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
+        }
+        let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
+        let format = Date.FormatStyle(
+            date: .abbreviated, time: notice.nextDueAllDay ? .omitted : .shortened,
+            locale: locale, calendar: calendar, timeZone: calendar.timeZone
+        )
+        return String(localized: "Completed · Next \(date.formatted(format))", bundle: .module)
+    }
 }
 
 /// Default-collapsed bottom disclosure showing completed tasks with 1-tap restore.
@@ -285,6 +306,7 @@ struct PlanningCompletedDisclosureSection: View {
     let canDelete: (UUID) -> Bool
     let onToggleExpanded: () -> Void
     let onRestore: (UUID) -> Void
+    let onInspect: (TaskItem) -> Void
     let onDelete: (UUID) -> Void
 
     var body: some View {
@@ -306,6 +328,7 @@ struct PlanningCompletedDisclosureSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "\(completedTasks.count) completed tasks", bundle: .module))
+        .accessibilityIdentifier("task-completed-disclosure")
         .accessibilityValue(isExpanded
             ? String(localized: "Expanded", bundle: .module)
             : String(localized: "Collapsed", bundle: .module))
@@ -316,7 +339,8 @@ struct PlanningCompletedDisclosureSection: View {
                     task: task,
                     actualMinutes: actualMinutes(task.id),
                     now: now,
-                    onRestore: { onRestore(task.id) }
+                    onRestore: { onRestore(task.id) },
+                    onInspect: { onInspect(task) }
                 )
                 .contextMenu {
                     Button {

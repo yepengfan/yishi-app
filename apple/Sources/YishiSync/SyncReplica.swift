@@ -32,16 +32,23 @@ package struct SyncEntity: Codable, Equatable, Sendable {
     let modifiedAt: Double
     let revision: UUID
     let payload: SyncPayload?
+    let isRecurrenceUndo: Bool?
 
-    init(key: RecordKey, modifiedAt: Double, revision: UUID = UUID(), payload: SyncPayload?) {
+    init(
+        key: RecordKey, modifiedAt: Double, revision: UUID = UUID(), payload: SyncPayload?,
+        isRecurrenceUndo: Bool? = nil
+    ) {
         self.key = key
         self.modifiedAt = modifiedAt
         self.revision = revision
         self.payload = payload
+        self.isRecurrenceUndo = isRecurrenceUndo
     }
 
     func supersedes(_ other: Self) -> Bool {
-        if (payload == nil) != (other.payload == nil) { return payload == nil }
+        let isDeletion = payload == nil && isRecurrenceUndo != true
+        let otherIsDeletion = other.payload == nil && other.isRecurrenceUndo != true
+        if isDeletion != otherIsDeletion { return isDeletion }
         if modifiedAt != other.modifiedAt { return modifiedAt > other.modifiedAt }
         return revision.uuidString > other.revision.uuidString
     }
@@ -72,13 +79,25 @@ package struct SyncReplica: Codable, Sendable {
         }
         let before = Self.flatten(old, baselines: baselines)
         let after = Self.flatten(new, baselines: baselines)
+        let restored = Set(new.tasks.filter { !$0.isCompleted && $0.recurrence != nil }.map(\.id))
+        let revision = UUID()
         for key in Set(before.keys).union(after.keys) where before[key] != after[key] {
-            guard entities[key].map({ $0.payload != nil }) ?? true else { continue }
+            if let current = entities[key], current.payload == nil, current.isRecurrenceUndo != true { continue }
             let previous = entities[key]?.modifiedAt.nextUp ?? -.infinity
             let timestamp = max(now.timeIntervalSince1970, previous)
-            entities[key] = SyncEntity(key: key, modifiedAt: timestamp, payload: after[key])
+            let isUndo = Self.isRecurrenceUndo(before[key], after: after[key], restored: restored)
+            entities[key] = SyncEntity(
+                key: key, modifiedAt: timestamp, revision: revision, payload: after[key],
+                isRecurrenceUndo: isUndo ? true : nil
+            )
             unsent.insert(key)
         }
+    }
+
+    private static func isRecurrenceUndo(_ before: SyncPayload?, after: SyncPayload?, restored: Set<UUID>) -> Bool {
+        guard after == nil, case .task(let task) = before,
+              let predecessor = task.recurrencePredecessorID else { return false }
+        return restored.contains(predecessor)
     }
 
     package mutating func receive(_ incoming: SyncEntity) {
@@ -108,8 +127,7 @@ package struct SyncReplica: Codable, Sendable {
     package func project(onto local: FocusStoreSnapshot) -> FocusStoreSnapshot {
         let payloads = entities.values.compactMap(\.payload)
         var snapshot = local
-        snapshot.tasks = payloads.compactMap { if case .task(let value) = $0 { value } else { nil } }
-            .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+        snapshot.tasks = Self.projectTasks(payloads)
         snapshot.sessions = payloads.compactMap { if case .focusSession(let value) = $0 { value } else { nil } }
             .sorted { ($0.endedAt, $0.id.uuidString) < ($1.endedAt, $1.id.uuidString) }
         let history = Self.sessionSeconds(snapshot.sessions)
@@ -125,6 +143,22 @@ package struct SyncReplica: Codable, Sendable {
                 return header.queue(items: items)
             }
         return snapshot
+    }
+
+    private static func projectTasks(_ payloads: [SyncPayload]) -> [TaskItem] {
+        let tasks = payloads.compactMap { if case .task(let value) = $0 { value } else { nil } }
+            .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+        let openSeries = Dictionary(uniqueKeysWithValues: tasks.compactMap { task -> (UUID, UUID)? in
+            guard !task.isCompleted, let series = task.recurrenceSeriesID else { return nil }
+            return (task.id, series)
+        })
+        var visibleSeries: Set<UUID> = []
+        return tasks.filter { task in
+            guard let series = openSeries[task.id] else { return true }
+            // A successor may arrive before its predecessor's completion, or outlive its undo.
+            if let predecessor = task.recurrencePredecessorID, openSeries[predecessor] == series { return false }
+            return visibleSeries.insert(series).inserted
+        }
     }
 
     private static func flatten(

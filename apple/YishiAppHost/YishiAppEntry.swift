@@ -40,8 +40,9 @@ struct YishiAppEntry: App {
     private static func makeLaunchState() -> LaunchState {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("--seed-demo") || Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String == "YES" {
-            return makeDemoLaunchState(from: args)
+        let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
+        if args.contains("--seed-demo") || mode == "YES" || mode == "RECURRING" {
+            return makeDemoLaunchState(from: args, includeRecurringTask: mode == "RECURRING")
         }
         #endif
 
@@ -62,9 +63,9 @@ struct YishiAppEntry: App {
     }
 
     #if DEBUG
-    private static func makeDemoLaunchState(from args: [String]) -> LaunchState {
+    private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool) -> LaunchState {
         let now = Date()
-        var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
+        var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
         if args.contains("--demo-reminders") {
             for (index, seconds) in [20, 50].enumerated() {
                 snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))

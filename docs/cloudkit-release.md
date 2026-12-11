@@ -5,6 +5,16 @@ Signed builds select the same container in the application Info.plist and entitl
 `iCloud.com.yepengfan.yishi.dev`. The widget has its own bundle identifier and no CloudKit capability.
 Debug builds use the Development environment. Release builds use Production.
 
+## Rolling out task notes and recurrence
+
+Update both the iPhone and Mac through TestFlight before using repeating tasks. Notes and recurrence
+use optional keys in the existing Task JSON payload, so the CloudKit schema stays the same.
+The previous mapper keeps unknown task keys when it updates an existing CloudKit record, even
+though the older app omits them from its UI and local snapshot. If an encrypted CloudKit zone reset
+causes an older app to rebuild a missing record from that snapshot, the re-created record can lose
+its notes and recurrence metadata. An updated app can advance a completion uploaded with a repeat
+rule still attached. Use updated builds for other changes to repeating tasks.
+
 ## Deploy the production schema before TestFlight
 
 1. Sign in as an administrator of Apple Developer team `926CZZBG77`. In

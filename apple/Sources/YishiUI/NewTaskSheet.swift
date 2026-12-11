@@ -24,6 +24,9 @@ public struct NewTaskSheet: View {
     private let onSaved: ((UUID) -> Void)?
 
     @State private var title: String
+    @State private var notes: String
+    @State private var repeatRule: TaskRepeatRule
+    @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
     @State private var hasDueDate: Bool
     @State private var hasDueTime: Bool
@@ -56,6 +59,8 @@ public struct NewTaskSheet: View {
         _dueDay = State(initialValue: editingTask?.displayDeadline(calendar: calendar) ?? tomorrow)
         _dueTime = State(initialValue: editingTask?.isDueAllDay == false ? editingTask?.deadline ?? defaultTime : defaultTime)
         _reminder = State(initialValue: editingTask?.reminder)
+        _notes = State(initialValue: editingTask?.notes ?? "")
+        _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
 
         if let task = editingTask {
             _title = State(initialValue: task.title)
@@ -143,6 +148,18 @@ public struct NewTaskSheet: View {
     public var body: some View {
         if embedded {
             form
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        Divider()
+                        HStack {
+                            cancelButton
+                            Spacer()
+                            saveButton.buttonStyle(.borderedProminent)
+                        }
+                        .padding(12)
+                    }
+                    .background(.bar)
+                }
         } else {
             NavigationStack {
                 form
@@ -158,7 +175,7 @@ public struct NewTaskSheet: View {
                     }
             }
             #if os(macOS)
-            .frame(minWidth: 380, minHeight: 420)
+            .frame(minWidth: 380, minHeight: 480)
             #endif
         }
     }
@@ -168,6 +185,7 @@ public struct NewTaskSheet: View {
             Section {
                 liveQuadrantBanner
                 titleField
+                TaskNotesField(notes: $notes)
             }
 
             Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
@@ -176,6 +194,9 @@ public struct NewTaskSheet: View {
 
             Section {
                 dueControls
+                if editingTask?.isCompleted != true {
+                    TaskRecurrenceEditor(rule: $repeatRule, dueDay: dueDay)
+                }
             } footer: {
                 if resolvedReminder != nil, reminders?.authorizationDenied == true {
                     Label {
@@ -189,6 +210,7 @@ public struct NewTaskSheet: View {
 
             Section(String(localized: "Estimated duration (optional)", bundle: .module)) {
                 durationChips
+                previousOccurrences
                 if durationChoice == .custom {
                     Stepper(value: $customMinutes, in: 10...480, step: 5) {
                         HStack {
@@ -201,18 +223,21 @@ public struct NewTaskSheet: View {
                     }
                 }
             }
-            if embedded {
+            if let task = editingTask, engine.activeSession?.taskID != task.id {
                 Section {
-                    HStack {
-                        cancelButton
-                        Spacer()
-                        saveButton.buttonStyle(.borderedProminent)
-                    }
+                    deleteButton(task)
                 }
             }
         }
         .formStyle(.grouped)
+        .accessibilityIdentifier("task-detail-form")
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: repeatRule.preset) { _, preset in
+            if preset != .never, !hasDueDate {
+                dueDay = engine.currentDate
+                hasDueDate = true
+            }
+        }
         .onAppear {
             #if os(macOS)
             if editingTask == nil { titleFocused = true }
@@ -253,6 +278,7 @@ public struct NewTaskSheet: View {
 
     private var cancelButton: some View {
         Button(String(localized: "Cancel", bundle: .module), action: close)
+            .accessibilityIdentifier("task-detail-cancel")
     }
 
     private var saveButton: some View {
@@ -271,7 +297,12 @@ public struct NewTaskSheet: View {
         }
         .accessibilityIdentifier("task-due-toggle")
         .onChange(of: hasDueDate) { _, enabled in
-            if enabled { reminder = hasDueTime ? .atTime : .dayAtNine }
+            if enabled {
+                reminder = hasDueTime ? .atTime : .dayAtNine
+            } else {
+                hasDueTime = false
+                repeatRule.preset = .never
+            }
         }
 
         if hasDueDate {
@@ -387,11 +418,14 @@ public struct NewTaskSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func close() {
+}
+
+private extension NewTaskSheet {
+    func close() {
         if let onClose { onClose() } else { dismiss() }
     }
 
-    private func submit() {
+    func submit() {
         guard !trimmedTitle.isEmpty else { return }
         if let existing = editingTask {
             engine.updateTask(
@@ -401,7 +435,10 @@ public struct NewTaskSheet: View {
                 deadline: resolvedDeadline,
                 userOverrideMinutes: resolvedOverrideMinutes,
                 isDueAllDay: !hasDueTime,
-                reminder: resolvedReminder
+                reminder: resolvedReminder,
+                notes: notes,
+                repeatRule: repeatRule,
+                calendar: calendar
             )
             onSaved?(existing.id)
         } else if let created = engine.addTask(
@@ -411,10 +448,48 @@ public struct NewTaskSheet: View {
             isDueAllDay: !hasDueTime,
             reminder: resolvedReminder,
             userOverrideMinutes: resolvedOverrideMinutes,
-            select: false
+            select: false,
+            notes: notes,
+            repeatRule: repeatRule,
+            calendar: calendar
         ) {
             onSaved?(created.id)
         }
+        close()
+    }
+
+    @ViewBuilder
+    var previousOccurrences: some View {
+        if let task = editingTask {
+            let values = engine.previousOccurrenceMinutes(for: task).suffix(3)
+            if !values.isEmpty {
+                LabeledContent {
+                    Text(values.map { FocusText.compactMinutes(Int($0.rounded())) }.joined(separator: "  "))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                } label: {
+                    Text("Previous Occurrences", bundle: .module)
+                }
+            }
+        }
+    }
+
+    func deleteButton(_ task: TaskItem) -> some View {
+        Button(role: .destructive) {
+            if task.recurrence != nil {
+                confirmingRecurringDeletion = true
+            } else {
+                delete(task.id)
+            }
+        } label: {
+            Text("Delete Task", bundle: .module)
+        }
+        .accessibilityIdentifier("task-detail-delete")
+        .confirmRepeatingTaskDeletion(isPresented: $confirmingRecurringDeletion) { delete(task.id) }
+    }
+
+    func delete(_ id: UUID) {
+        engine.deleteTask(id)
         close()
     }
 }

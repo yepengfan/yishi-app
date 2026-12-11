@@ -14,6 +14,7 @@ enum CloudRecordMapper {
         record["schemaVersion"] = max(1, record["schemaVersion"] as? Int ?? 1)
         record["isDeleted"] = entity.payload == nil ? 1 : 0
         let updated = try entity.payload.map { try JSONEncoder().encode($0.value) }
+            ?? (entity.isRecurrenceUndo == true ? JSONSerialization.data(withJSONObject: ["recurrenceUndo": true]) : nil)
         if let existing = record["payload"] as? Data {
             record["payload"] = try mergePayload(updated, into: existing, kind: entity.key.kind)
         } else {
@@ -27,7 +28,13 @@ enum CloudRecordMapper {
               let timestamp = record["modifiedAt"] as? Double, timestamp.isFinite,
               let revision = (record["revision"] as? String).flatMap(UUID.init(uuidString:)),
               let deleted = record["isDeleted"] as? Int else { throw MappingError.invalidRecord }
-        if deleted == 1 { return SyncEntity(key: key, modifiedAt: timestamp, revision: revision, payload: nil) }
+        if deleted == 1 {
+            let fields = (record["payload"] as? Data).flatMap { try? object($0) }
+            let isUndo = key.kind == .task && fields?["recurrenceUndo"] as? Bool == true
+            return SyncEntity(
+                key: key, modifiedAt: timestamp, revision: revision, payload: nil, isRecurrenceUndo: isUndo ? true : nil
+            )
+        }
         guard deleted == 0, let data = record["payload"] as? Data else { throw MappingError.invalidRecord }
         let payload = try SyncPayload(kind: key.kind, data: data)
         guard payload.id == key.id else { throw MappingError.invalidRecord }
@@ -63,7 +70,8 @@ enum CloudRecordMapper {
         switch kind {
         case .task:
             ["id", "title", "estimatedPomodoros", "importanceScore", "deadline", "userOverrideMinutes",
-             "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder"]
+             "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder", "notes", "recurrence",
+             "recurrenceSeriesID", "recurrencePredecessorID", "recurrenceUndo"]
         case .queue:
             ["id", "name", "cadence", "accent", "createdAt"]
         case .queueItem:

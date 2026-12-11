@@ -8,6 +8,7 @@ struct TaskDueSubtitle: View {
     let duration: String
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Group {
@@ -16,7 +17,7 @@ struct TaskDueSubtitle: View {
                     HStack(spacing: 4) {
                         dueDate(date)
                         Text("·").accessibilityHidden(true)
-                        Text(duration)
+                        repeatAndDuration
                     }
                     .fixedSize()
                     VStack(alignment: .leading, spacing: 2) {
@@ -24,7 +25,7 @@ struct TaskDueSubtitle: View {
                             dueDate(date).fixedSize()
                             dueDate(date, stacked: true)
                         }
-                        Text(duration)
+                        repeatAndDuration
                     }
                 }
             } else {
@@ -34,6 +35,33 @@ struct TaskDueSubtitle: View {
         .foregroundStyle(.secondary)
         .monospacedDigit()
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var repeatAndDuration: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                if let recurrence = task.recurrence {
+                    repeatLabel(recurrence)
+                    Text("·").accessibilityHidden(true)
+                }
+                Text(duration)
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                if let recurrence = task.recurrence {
+                    repeatLabel(recurrence)
+                }
+                Text(duration)
+            }
+        }
+    }
+
+    private func repeatLabel(_ recurrence: TaskRecurrenceSchedule) -> some View {
+        Label {
+            Text(TaskRepeatFormatting.label(for: recurrence, calendar: calendar, locale: locale))
+        } icon: {
+            Image(systemName: "repeat")
+        }
     }
 
     private func dueDate(_ date: Date, stacked: Bool = false) -> some View {

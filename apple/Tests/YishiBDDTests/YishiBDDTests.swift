@@ -16,6 +16,7 @@ final class YishiBDDWorld {
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?
+    var originalRecurringTaskID: UUID?
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspection: RibbonInspection?
     var returnButtonVisible = false
@@ -148,6 +149,7 @@ struct YishiBDDTests {
         try CloudSyncBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
+        try RecurringTaskBDDSteps.register(on: registry)
 
         return registry
     }

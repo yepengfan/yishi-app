@@ -9,17 +9,27 @@ public struct CompletedTaskUndoNotice: Equatable, Identifiable, Sendable {
     public let taskID: UUID
     public let taskTitle: String
     public let completedAt: Date
+    public let nextDueDate: Date?
+    public let nextDueAllDay: Bool
+    let recurrence: TaskRecurrenceSchedule?
+    let nextTaskID: UUID?
 
     public init(
         id: UUID = UUID(),
         taskID: UUID,
         taskTitle: String,
-        completedAt: Date
+        completedAt: Date,
+        recurrence: TaskRecurrenceSchedule? = nil,
+        successor: TaskItem? = nil
     ) {
         self.id = id
         self.taskID = taskID
         self.taskTitle = taskTitle
         self.completedAt = completedAt
+        self.recurrence = recurrence
+        self.nextTaskID = successor?.id
+        self.nextDueDate = successor?.deadline
+        self.nextDueAllDay = successor?.isDueAllDay ?? false
     }
 
     public func remainingDisplaySeconds(
@@ -111,6 +121,7 @@ public final class PomodoroEngine {
         } else {
             self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id
         }
+        if reconcileLegacyRecurringCompletions() { persist() }
     }
 
     // MARK: - Derived State
@@ -299,13 +310,7 @@ public final class PomodoroEngine {
             )
         } else {
             if markTaskCompleted, let idx = tasks.firstIndex(where: { $0.id == active.taskID }) {
-                tasks[idx].isCompleted = true
-                tasks[idx].completedAt = now
-                pendingUndoCompletion = CompletedTaskUndoNotice(
-                    taskID: tasks[idx].id,
-                    taskTitle: tasks[idx].title,
-                    completedAt: now
-                )
+                recordTaskCompletion(at: idx, completedAt: now)
                 if inspectedTaskID == active.taskID {
                     inspectedTaskID = nil
                 }
@@ -366,7 +371,9 @@ public final class PomodoroEngine {
         tasks = snapshot.tasks
         queues = snapshot.queues
         sessions = snapshot.sessions
+        let repaired = reconcileLegacyRecurringCompletions()
         reconcileLocalSelection()
+        if repaired { persist() }
     }
 
     private func reconcileLocalSelection() {
