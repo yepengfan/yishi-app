@@ -1,5 +1,8 @@
 import Vision
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 @MainActor
 extension YishiTaskFirstUITests {
@@ -53,6 +56,50 @@ extension YishiTaskFirstUITests {
         tap(details)
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertEqual(title.value as? String, editedTitle.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    func testInspectorTitleReturnOverSelectionSavesTitle() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let details = app.buttons["task-details-\(report)"]
+        show(details, in: app)
+        tap(details)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let originalTitle = try XCTUnwrap(title.value as? String)
+        title.doubleTap()
+        title.typeText("\n")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        show(details, in: app)
+        tap(details)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, originalTitle)
+    }
+
+    func testInspectorTitlePastesMultilineTextOnOneLine() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let details = app.buttons["task-details-\(report)"]
+        show(details, in: app)
+        tap(details)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        UIPasteboard.general.string = "Buy milk\nand eggs"
+        title.doubleTap()
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Paste")).firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        let allowPaste = app.alerts.buttons["Allow Paste"].firstMatch
+        if allowPaste.exists { allowPaste.tap() }
+        let pasted = try XCTUnwrap(title.value as? String)
+        XCTAssertTrue(pasted.contains("Buy milk and eggs"), pasted)
+        tap(app.buttons["task-detail-save"].firstMatch)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        show(details, in: app)
+        tap(details)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, pasted.trimmingCharacters(in: .whitespacesAndNewlines))
+        XCTAssertFalse(pasted.contains(where: \.isNewline))
     }
     #endif
 
