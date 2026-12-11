@@ -1468,7 +1468,7 @@
       }
     },
     "Item title": {
-      "comment": "Queue detail",
+      "comment": "Placeholder in the quick-add field for a new queue item",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1479,7 +1479,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入标题回车入队"
+            "value": "条目标题"
           }
         }
       }
