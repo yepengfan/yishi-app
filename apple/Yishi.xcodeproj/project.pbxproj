@@ -20,6 +20,7 @@
 		A1000004000000000000000B /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000006 /* YishiLiveActivity */; };
 		A1000004000000000000000C /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000009 /* AppIcon.icon */; };
 		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
+		A1000004000000000000000E /* YishiSync in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000007 /* YishiSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -67,6 +68,7 @@
 				A10000040000000000000003 /* YishiCore in Frameworks */,
 				A10000040000000000000004 /* YishiUI in Frameworks */,
 				A10000040000000000000005 /* YishiLiveActivity in Frameworks */,
+				A1000004000000000000000E /* YishiSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -145,6 +147,7 @@
 				A10000080000000000000001 /* YishiCore */,
 				A10000080000000000000002 /* YishiUI */,
 				A10000080000000000000003 /* YishiLiveActivity */,
+				A10000080000000000000007 /* YishiSync */,
 			);
 			productName = Yishi;
 			productReference = A10000030000000000000001 /* Yishi.app */;
@@ -184,6 +187,10 @@
 				TargetAttributes = {
 					A10000060000000000000001 = {
 						CreatedOnToolsVersion = 26.0;
+						SystemCapabilities = {
+							com.apple.Push = {enabled = 1; };
+							com.apple.iCloud = {enabled = 1; };
+						};
 					};
 					A10000060000000000000002 = {
 						CreatedOnToolsVersion = 26.0;
@@ -317,6 +324,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
+				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -359,6 +369,9 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
+				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -517,6 +530,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
 			productName = YishiLiveActivity;
+		};
+		A10000080000000000000007 /* YishiSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

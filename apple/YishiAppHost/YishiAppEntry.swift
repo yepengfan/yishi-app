@@ -2,10 +2,12 @@ import Foundation
 import SwiftUI
 import YishiCore
 import YishiLiveActivity
+import YishiSync
 import YishiUI
 
 @main
 struct YishiAppEntry: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var launchState = Self.makeLaunchState()
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
@@ -14,6 +16,7 @@ struct YishiAppEntry: App {
     private struct LaunchState {
         let engine: PomodoroEngine
         let calendarController: CalendarTimelineController
+        var cloudSync: CloudFocusSync?
         let initialTab: YishiTab
         let demoInspectOffsetMinutes: Double?
         let demoOpenCalendarSheet: Bool
@@ -62,9 +65,13 @@ struct YishiAppEntry: App {
         }
         #endif
 
+        let isolateDemo = ProcessInfo.processInfo.arguments.contains("--seed-demo")
+        let sync = isolateDemo ? nil : CloudFocusSync.connect()
+        let local: any FocusStoreProtocol = isolateDemo ? InMemoryFocusStore() : CloudFocusSync.localStore()
         return LaunchState(
-            engine: PomodoroEngine(),
+            engine: sync?.focus ?? PomodoroEngine(store: local),
             calendarController: CalendarTimelineController(),
+            cloudSync: sync,
             initialTab: .focus,
             demoInspectOffsetMinutes: nil,
             demoOpenCalendarSheet: false,
@@ -101,6 +108,9 @@ struct YishiAppEntry: App {
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
+            .task(id: scenePhase) {
+                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+            }
         }
         .windowToolbarStyle(.unified)
         .commands { SidebarCommands() }
@@ -124,6 +134,9 @@ struct YishiAppEntry: App {
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
             .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
+            .task(id: scenePhase) {
+                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+            }
             #else
             YishiRootView(
                 engine: launchState.engine,
@@ -134,6 +147,9 @@ struct YishiAppEntry: App {
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail,
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
+            .task(id: scenePhase) {
+                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+            }
             #endif
         }
         #endif

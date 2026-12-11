@@ -21,6 +21,10 @@ let package = Package(
             name: "YishiLiveActivity",
             targets: ["YishiLiveActivity"]
         ),
+        .library(
+            name: "YishiSync",
+            targets: ["YishiSync"]
+        ),
         .executable(
             name: "YishiApp",
             targets: ["YishiApp"]
@@ -38,9 +42,17 @@ let package = Package(
             name: "YishiLiveActivity",
             dependencies: ["YishiCore", "YishiUI"]
         ),
+        .target(
+            name: "YishiSync",
+            dependencies: ["YishiCore"]
+        ),
         .executableTarget(
             name: "YishiApp",
             dependencies: ["YishiCore", "YishiUI"]
+        ),
+        .testTarget(
+            name: "YishiSyncTests",
+            dependencies: ["YishiCore", "YishiSync"]
         ),
         .testTarget(
             name: "YishiCoreTests",
@@ -52,7 +64,7 @@ let package = Package(
         ),
         .testTarget(
             name: "YishiBDDTests",
-            dependencies: ["YishiCore"]
+            dependencies: ["YishiCore", "YishiSync"]
         ),
         .testTarget(
             name: "YishiUITests",

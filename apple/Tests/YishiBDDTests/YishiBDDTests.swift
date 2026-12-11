@@ -22,6 +22,7 @@ final class YishiBDDWorld {
     var lastTimelineOffset: Double?
     var reachedTimelineDragThreshold = false
     var lastDialSnap: DialSnapResult?
+    let sync = CloudSyncBDDWorld()
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)
@@ -143,6 +144,7 @@ struct YishiBDDTests {
         try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)
+        try CloudSyncBDDSteps.register(on: registry)
 
         return registry
     }

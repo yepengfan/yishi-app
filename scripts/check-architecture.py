@@ -4,8 +4,8 @@
 Zero third-party dependencies (Python stdlib only).
 
 Checks enforced:
-1. YishiCore boundary: files under apple/Sources/YishiCore/ must not import
-   SwiftUI, Charts, UIKit, AppKit, ActivityKit, WidgetKit, or EventKit.
+1. YishiCore imports only Foundation and Observation. YishiSync can import
+   YishiCore and its system services, and only YishiSync imports CloudKit.
 2. UI & Widget boundary: files under apple/Sources/YishiUI/,
    apple/Sources/YishiLiveActivity/, and apple/YishiWidgetsExtension/ must not
    use FileManager (direct file I/O) and must not hardcode colors outside
@@ -25,26 +25,19 @@ from pathlib import Path
 EM_DASH = "\u2014"
 EM_DASH_EXTENSIONS = {".md", ".swift", ".yml", ".yaml", ".py", ".feature"}
 
-FORBIDDEN_CORE_IMPORTS = (
-    "SwiftUI",
-    "Charts",
-    "UIKit",
-    "AppKit",
-    "ActivityKit",
-    "WidgetKit",
-    "EventKit",
-)
+CORE_IMPORTS = {"Foundation", "Observation"}
+SYNC_IMPORTS = {"CloudKit", "Foundation", "Network", "os", "YishiCore"}
 UI_CHECK_DIRS = (
     ("YishiUI", Path("apple/Sources/YishiUI")),
     ("YishiLiveActivity", Path("apple/Sources/YishiLiveActivity")),
     ("YishiWidgetsExtension", Path("apple/YishiWidgetsExtension")),
 )
-CORE_IMPORT_RE = re.compile(
-    r"^\s*(?:@\w+\s+)?"
+SWIFT_IMPORT_RE = re.compile(
+    r"^\s*(?:@\w+\s+)*"
     r"(?:(?:public|package|internal|fileprivate|private)\s+)?"
     r"import\s+"
     r"(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?"
-    r"(" + "|".join(FORBIDDEN_CORE_IMPORTS) + r")\b"
+    r"(\w+)\b"
 )
 
 UI_FILE_IO_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -131,22 +124,32 @@ def strip_swift_comments(source: str) -> str:
 
 
 def check_yishi_core(root: Path) -> list[str]:
-    """Ensure YishiCore does not import UI frameworks."""
-    violations: list[str] = []
-    core_dir = root / "apple" / "Sources" / "YishiCore"
-    if not core_dir.is_dir():
-        return violations
+    """Keep YishiCore independent of transport, UI and platform frameworks."""
+    return check_imports(root, Path("apple/Sources/YishiCore"), "YishiCore", CORE_IMPORTS, allowed=True)
 
-    for path in sorted(core_dir.rglob("*.swift")):
+
+def check_imports(
+    root: Path, directory: Path, name: str, modules: set[str], *, allowed: bool
+) -> list[str]:
+    """Check each declaration against the allowed or prohibited set for its module."""
+    violations: list[str] = []
+    for path in sorted((root / directory).rglob("*.swift")):
         rel = path.relative_to(root).as_posix()
         cleaned = strip_swift_comments(path.read_text(encoding="utf-8"))
         for lineno, line in enumerate(cleaned.splitlines(), start=1):
-            match = CORE_IMPORT_RE.match(line)
-            if match:
-                module = match.group(1)
-                violations.append(
-                    f"{rel}:{lineno}: YishiCore must remain UI-free; forbidden import '{module}'"
-                )
+            match = SWIFT_IMPORT_RE.match(line)
+            if match and ((match.group(1) in modules) != allowed):
+                violations.append(f"{rel}:{lineno}: {name} cannot import '{match.group(1)}'")
+    return violations
+
+
+def check_yishi_sync(root: Path) -> list[str]:
+    """Restrict sync dependencies and keep CloudKit behind the adapter."""
+    violations = check_imports(root, Path("apple/Sources/YishiSync"), "YishiSync", SYNC_IMPORTS, allowed=True)
+    for name, path in UI_CHECK_DIRS:
+        violations.extend(check_imports(root, path, name, {"CloudKit", "YishiSync"}, allowed=False))
+    for path in (Path("apple/Sources/YishiApp"), Path("apple/YishiAppHost")):
+        violations.extend(check_imports(root, path, path.name, {"CloudKit"}, allowed=False))
     return violations
 
 
@@ -234,6 +237,7 @@ def check_em_dashes(root: Path, files: list[Path] | None = None) -> list[str]:
 def run_all_checks(root: Path, files: list[Path] | None = None) -> list[str]:
     violations: list[str] = []
     violations.extend(check_yishi_core(root))
+    violations.extend(check_yishi_sync(root))
     violations.extend(check_yishi_ui(root))
     violations.extend(check_em_dashes(root, files=files))
     return violations
@@ -257,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {violation}", file=sys.stderr)
         return 1
 
-    print("Architecture and guardrail checks passed (YishiCore, YishiUI, em-dash check).")
+    print("Architecture and guardrail checks passed (YishiCore, YishiSync, YishiUI, em-dash check).")
     return 0
 
 
