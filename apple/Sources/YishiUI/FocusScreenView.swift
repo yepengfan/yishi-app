@@ -97,7 +97,8 @@ public struct FocusScreenView: View {
                 Color.clear
                     .frame(height: Self.reservedTopRibbonSlotHeight)
 
-                Spacer(minLength: 20)
+                // Let the gaps compress so the dial and controls fit in short windows.
+                Spacer(minLength: 4)
 
                 FocusDialView(
                     engine: engine,
@@ -107,15 +108,15 @@ public struct FocusScreenView: View {
                     animates: overrideNow == nil
                 )
 
-                Spacer(minLength: 20)
+                Spacer(minLength: 4)
 
                 focusTargetSection(target: focusTarget, at: now)
                     .padding(.horizontal, 24)
 
-                Spacer(minLength: 24)
+                Spacer(minLength: 4)
 
                 actionControls(phase: phase, focusTarget: focusTarget)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 44)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
