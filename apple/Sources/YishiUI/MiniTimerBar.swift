@@ -69,24 +69,66 @@ struct MiniTimerBar: View {
     }
 }
 
-/// Reuses each row's play styling while replacing the symbol with the active readout.
-struct TimerRowLabel<Idle: View>: View {
+/// Keeps the play button and live readout in the same trailing column.
+struct TimerRowButton: View {
     let engine: PomodoroEngine
     let target: TimerTarget
-    @ViewBuilder let idle: () -> Idle
+    let title: String
+    var emphasized = false
+    let onOpen: () -> Void
+
+    @ScaledMetric(relativeTo: .caption) private var labelHeight = 24
 
     var body: some View {
-        if engine.activeTimerTarget == target, let session = engine.activeSession {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                let now = engine.currentDate
-                Text(engine.displayTimeText(at: now))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
-                        ? YishiPalette.overrun : .primary)
-                    .padding(.horizontal, 6)
+        ZStack(alignment: .trailing) {
+            // Reserve room for a long overrun before the session starts.
+            countdownButton(TimerFormatter.formatOverrun(overrunSeconds: 359_999), overrun: false)
+                .hidden()
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+
+            if engine.activeTimerTarget == target, let session = engine.activeSession {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let now = engine.currentDate
+                    countdownButton(
+                        engine.displayTimeText(at: now),
+                        overrun: engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
+                    )
+                }
+            } else if emphasized {
+                playButton
+                    .buttonStyle(.glassProminent)
+                    .tint(YishiPalette.focus)
+            } else {
+                playButton
+                    .buttonStyle(.glass)
             }
-        } else {
-            idle()
         }
+        .fixedSize()
+    }
+
+    private var playButton: some View {
+        Button(action: onOpen) {
+            Image(systemName: "play.fill")
+                .font(.caption.weight(.semibold))
+                .frame(width: labelHeight, height: labelHeight)
+        }
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
+    }
+
+    private func countdownButton(_ time: String, overrun: Bool) -> some View {
+        Button(action: onOpen) {
+            Text(time)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(overrun ? YishiPalette.overrun : .primary)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .frame(minHeight: labelHeight)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
+        .accessibilityValue(time)
     }
 }

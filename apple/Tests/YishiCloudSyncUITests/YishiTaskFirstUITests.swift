@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 @MainActor
@@ -5,10 +6,25 @@ final class YishiTaskFirstUITests: XCTestCase {
     private let report = "11111111-1111-1111-1111-111111111111"
     private let nextTask = "22222222-2222-2222-2222-222222222222"
 
-    func testEnglishLight() { runFlow(language: "en", dark: false) }
-    func testEnglishDark() { runFlow(language: "en", dark: true) }
-    func testChineseLight() { runFlow(language: "zh-Hans", dark: false) }
-    func testChineseDark() { runFlow(language: "zh-Hans", dark: true) }
+    func testEnglishLight() throws { try runFlow(language: "en", dark: false) }
+    func testEnglishDark() throws { try runFlow(language: "en", dark: true) }
+    func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
+    func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
+
+    func testTimerRowAtCurrentTextSize() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let leadingTimer = app.buttons["task-timer-\(report)"]
+        let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
+        showLeadingTimer(leadingTimer, in: app)
+        let idleLayout = timerRowHeights(row, button: leadingTimer)
+        activate(leadingTimer)
+        tap(app.buttons["focus-control-play.fill"])
+        collapseTimer(app.buttons["collapse-timer"], in: app)
+        showLeadingTimer(leadingTimer, in: app)
+        try assertTimerRow(row, button: leadingTimer, idle: idleLayout, in: app)
+        capture("19 Timer row at current text size", app)
+    }
 
     func testRadarUsesCivilDueDateWithoutTime() {
         continueAfterFailure = false
@@ -85,7 +101,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         #endif
     }
 
-    private func runFlow(language: String, dark: Bool) {
+    private func runFlow(language: String, dark: Bool) throws {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
         let first = app.buttons["task-timer-\(report)"]
@@ -96,6 +112,8 @@ final class YishiTaskFirstUITests: XCTestCase {
         let dial = app.sliders["focus-dial"].firstMatch
 
         show(first, in: app)
+        let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
+        let idleLayout = timerRowHeights(row, button: first)
         XCTAssertFalse(collapse.exists)
         #if os(iOS)
         XCTAssertEqual(app.tabBars.buttons.count, 2)
@@ -123,11 +141,13 @@ final class YishiTaskFirstUITests: XCTestCase {
         collapseTimer(collapse, in: app)
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
         capture("05 Mini timer", app)
-        tap(app.buttons["mini-timer-toggle"].firstMatch)
+        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
+        pauseMiniTimer(in: app)
         tap(mini)
         XCTAssertTrue(play.waitForExistence(timeout: 5))
         capture("06 Reopened paused timer", app)
         collapseTimer(collapse, in: app)
+        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
 
         show(second, in: app)
         activate(second)
@@ -155,6 +175,61 @@ final class YishiTaskFirstUITests: XCTestCase {
         show(second, in: app)
 
         setReminder(in: app)
+    }
+
+    private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGFloat) {
+        XCTAssertTrue(row.exists)
+        return (row.frame.height, button.frame.height)
+    }
+
+    private func pauseMiniTimer(in app: XCUIApplication) {
+        let toggle = app.buttons["mini-timer-toggle"].firstMatch
+        #if os(macOS)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        // AppKit reports the grouped toolbar item's accessibility action for its child button.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        #else
+        tap(toggle)
+        #endif
+    }
+
+    private func assertTimerRow(
+        _ row: XCUIElement, button: XCUIElement, idle: (row: CGFloat, button: CGFloat), in app: XCUIApplication
+    ) throws {
+        XCTAssertEqual(row.frame.height, idle.row, accuracy: 1)
+        let bounds = button.frame
+        XCTAssertEqual(bounds.height, idle.button, accuracy: 1)
+
+        // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
+        let surface = app.windows.firstMatch
+        let frame = surface.frame
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        let screenshot = surface.screenshot().image
+        #if os(macOS)
+        let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #else
+        let image = try XCTUnwrap(screenshot.cgImage)
+        #endif
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        let region = bounds.insetBy(dx: -24, dy: -4)
+        let label = request.results?.first { observation in
+            let rect = imageFrame(observation.boundingBox, in: frame)
+            let text = observation.topCandidates(1).first?.string ?? ""
+            return text.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil
+                && region.contains(CGPoint(x: rect.midX, y: rect.midY))
+        }
+        let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: frame)
+        XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
+    }
+
+    private func imageFrame(_ normalized: CGRect, in surface: CGRect) -> CGRect {
+        CGRect(
+            x: surface.minX + normalized.minX * surface.width,
+            y: surface.minY + (1 - normalized.maxY) * surface.height,
+            width: normalized.width * surface.width, height: normalized.height * surface.height
+        )
     }
 
     private func setReminder(in app: XCUIApplication) {
@@ -263,6 +338,18 @@ final class YishiTaskFirstUITests: XCTestCase {
         #endif
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
         XCTAssertTrue(element.isHittable, "Unable to reach \(element)")
+    }
+
+    private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {
+        #if os(iOS)
+        if !element.isHittable {
+            // Scroll from beside the interactive radar instead of dragging one of its dots.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.87))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.43))
+            start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        #endif
+        show(element, in: app)
     }
 
     private func tap(_ element: XCUIElement) {

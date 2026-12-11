@@ -5,7 +5,7 @@ import YishiCore
 ///
 /// Users never tag urgency manually: urgency and quadrant are computed automatically from deadline and duration.
 public struct NewTaskSheet: View {
-    private enum DurationChoice: Hashable {
+    private enum DurationChoice: CaseIterable {
         case auto
         case minutes25
         case minutes60
@@ -16,6 +16,7 @@ public struct NewTaskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
+    @ScaledMetric(relativeTo: .caption) private var durationChipWidth = 68
 
     private let engine: PomodoroEngine
     private let editingTask: TaskItem?
@@ -319,27 +320,35 @@ public struct NewTaskSheet: View {
     private var durationChips: some View {
         let baselineMinutes = autoBaselineMinutes
 
-        return ScrollView(.horizontal, showsIndicators: false) {
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
-                chipButton(String(
-                    localized: "Auto: about \(FocusText.compactMinutes(baselineMinutes))",
-                    bundle: .module
-                ), isSelected: durationChoice == .auto) {
-                    durationChoice = .auto
-                }
-                chipButton(FocusText.compactMinutes(25), isSelected: durationChoice == .minutes25) {
-                    durationChoice = .minutes25
-                }
-                chipButton(FocusText.compactMinutes(60), isSelected: durationChoice == .minutes60) {
-                    durationChoice = .minutes60
-                }
-                chipButton(FocusText.compactMinutes(120), isSelected: durationChoice == .minutes120) {
-                    durationChoice = .minutes120
-                }
-                chipButton(String(localized: "Custom", bundle: .module), isSelected: durationChoice == .custom) {
-                    durationChoice = .custom
+                ForEach(DurationChoice.allCases, id: \.self) { choice in
+                    durationChip(choice, baselineMinutes: baselineMinutes)
                 }
             }
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: 6) {
+                durationChip(.auto, baselineMinutes: baselineMinutes)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: durationChipWidth), alignment: .leading)], spacing: 6) {
+                    ForEach(DurationChoice.allCases.dropFirst(), id: \.self) { choice in
+                        durationChip(choice, baselineMinutes: baselineMinutes)
+                    }
+                }
+            }
+        }
+    }
+
+    private func durationChip(_ choice: DurationChoice, baselineMinutes: Int) -> some View {
+        let label = switch choice {
+        case .auto: String(localized: "Auto: about \(FocusText.compactMinutes(baselineMinutes))", bundle: .module)
+        case .minutes25: FocusText.compactMinutes(25)
+        case .minutes60: FocusText.compactMinutes(60)
+        case .minutes120: FocusText.compactMinutes(120)
+        case .custom: String(localized: "Custom", bundle: .module)
+        }
+        return chipButton(label, isSelected: durationChoice == choice) {
+            durationChoice = choice
         }
     }
 

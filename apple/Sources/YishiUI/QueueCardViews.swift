@@ -98,7 +98,7 @@ struct QueueCardRow: View {
             Divider()
                 .overlay(YishiPalette.hairline)
 
-            headItemSection(isMet: isMet)
+            headItemSection
 
             footerSection
         }
@@ -157,7 +157,7 @@ struct QueueCardRow: View {
     }
 
     @ViewBuilder
-    private func headItemSection(isMet: Bool) -> some View {
+    private var headItemSection: some View {
         if let head = evaluation.headItem {
             HStack(spacing: 10) {
                 Button(action: onCompleteHead) {
@@ -187,18 +187,10 @@ struct QueueCardRow: View {
                 }
                 .buttonStyle(.plain)
 
-                Button { onLaunchFocus(head) } label: {
-                    TimerRowLabel(engine: engine, target: .queueItem(queueID: evaluation.queue.id, itemID: head.id)) {
-                        Image(systemName: "play.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(isMet ? Color.secondary : Color.primary)
-                            .frame(width: 32, height: 32)
-                            .background(YishiPalette.subtleFill, in: Circle())
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Open timer for \(head.title)", bundle: .module))
-
+                TimerRowButton(
+                    engine: engine, target: .queueItem(queueID: evaluation.queue.id, itemID: head.id),
+                    title: head.title, onOpen: { onLaunchFocus(head) }
+                )
             }
         } else {
             Button(action: onOpenDetail) {

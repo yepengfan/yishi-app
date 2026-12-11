@@ -15,7 +15,7 @@ struct PlanningNextHeroRow: View {
     var body: some View {
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
-        HStack(spacing: 10) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 Image(systemName: "circle")
                     .font(.body)
@@ -37,35 +37,20 @@ struct PlanningNextHeroRow: View {
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            EffortPipsStrip(pips: pips)
-                            dueSubtitle(durText)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            dueSubtitle(durText)
-                            EffortPipsStrip(pips: pips)
-                        }
-                    }
+                    TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: durText)
+                        .font(.caption2)
+                    EffortPipsStrip(pips: pips)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-
-            Button(action: onLaunchFocus) {
-                TimerRowLabel(engine: engine, target: .task(evaluation.id)) {
-                    Image(systemName: "play.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(width: 18, height: 18)
-                        .padding(4)
-                }
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(YishiPalette.focus)
-            .accessibilityLabel(String(localized: "Open timer for \(evaluation.task.title)", bundle: .module))
+        } timer: {
+            TimerRowButton(
+                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
+                emphasized: true, onOpen: onLaunchFocus
+            )
             .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 14)
@@ -83,11 +68,8 @@ struct PlanningNextHeroRow: View {
             radius: isSelected ? 4 : 0
         )
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func dueSubtitle(_ duration: String) -> some View {
-        TaskDueSubtitle(task: evaluation.task, now: now, urgent: evaluation.isUrgent, duration: duration)
-            .font(.caption)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-row-\(evaluation.id)")
     }
 }
 
@@ -107,7 +89,7 @@ struct PlanningStandardTaskRow: View {
             ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
 
-        HStack(spacing: 10) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 Image(systemName: "circle")
                     .font(.body)
@@ -140,8 +122,12 @@ struct PlanningStandardTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-
-            compactPlayButton
+        } timer: {
+            TimerRowButton(
+                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
+                emphasized: isSelected, onOpen: onLaunchFocus
+            )
+            .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -156,40 +142,24 @@ struct PlanningStandardTaskRow: View {
         .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
-    @ViewBuilder
-    private var compactPlayButton: some View {
-        if isSelected {
-            Button(action: onLaunchFocus) {
-                TimerRowLabel(engine: engine, target: .task(evaluation.id)) {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.semibold))
-                        .frame(width: 16, height: 16)
-                        .padding(4)
-                }
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(YishiPalette.focus)
-            .accessibilityLabel(String(localized: "Open timer for \(evaluation.task.title)", bundle: .module))
-            .accessibilityIdentifier("task-timer-\(evaluation.id)")
-        } else {
-            Button(action: onLaunchFocus) {
-                TimerRowLabel(engine: engine, target: .task(evaluation.id)) {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 30, height: 30)
-                        .background(YishiPalette.subtleFill, in: Circle())
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Open timer for \(evaluation.task.title)", bundle: .module))
-            .accessibilityIdentifier("task-timer-\(evaluation.id)")
-        }
-    }
-
     private func quadrantColor(_ quadrant: EisenhowerQuadrant) -> Color {
         YishiPalette.quadrantAccent(for: quadrant)
+    }
+}
+
+private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let details: () -> Details
+    @ViewBuilder let timer: () -> Timer
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            HStack(spacing: 10, content: details)
+            timer()
+        }
     }
 }
 

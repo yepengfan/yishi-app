@@ -5,6 +5,7 @@ import YishiCore
 public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
@@ -149,12 +150,9 @@ public struct PlanningScreenView: View {
         .padding(16)
         #else
         VStack(spacing: 10) {
-            radarSection(plan: plan, now: now, isCompact: true)
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-
-            listHeader(plan: plan)
-                .padding(.horizontal, 20)
+            if !dynamicTypeSize.isAccessibilitySize {
+                compactPlanningHeader(plan: plan, now: now)
+            }
 
             taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
         }
@@ -165,6 +163,19 @@ public struct PlanningScreenView: View {
         }
         #endif
     }
+
+    #if os(iOS)
+    private func compactPlanningHeader(plan: [PlannedTaskEvaluation], now: Date) -> some View {
+        VStack(spacing: 10) {
+            radarSection(plan: plan, now: now, isCompact: true)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+
+            listHeader(plan: plan)
+                .padding(.horizontal, 20)
+        }
+    }
+    #endif
 
     @ViewBuilder
     private var undoToastOverlay: some View {
@@ -250,6 +261,12 @@ public struct PlanningScreenView: View {
     ) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
+                #if os(iOS)
+                if dynamicTypeSize.isAccessibilitySize {
+                    compactPlanningHeader(plan: plan, now: now)
+                        .padding(.bottom, 10)
+                }
+                #endif
                 LazyVStack(spacing: 8) {
                     if !plan.isEmpty {
                         ForEach(plan) { evaluation in
