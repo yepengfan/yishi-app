@@ -61,7 +61,7 @@ public enum FocusDial {
 
         public var timeText: String {
             let seconds = Int(isOverrun ? floor(-remainingSeconds) : ceil(remainingSeconds))
-            return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+            return FocusText.clock(seconds: seconds, showHours: false)
         }
     }
 
@@ -124,14 +124,14 @@ public enum FocusDial {
         remainingSeconds: TimeInterval,
         busyEvents: [CalendarEvent]
     ) -> String {
-        if remainingSeconds < 0 { return "已超出" }
+        if remainingSeconds < 0 { return String(localized: "Overrun", bundle: .module) }
         if let current = busyEvents.first(where: { $0.startDate <= now && now < $0.endDate }) {
-            return "\(current.title) 进行中"
+            return String(localized: "\(current.title) in progress", bundle: .module)
         }
         let end = now.addingTimeInterval(remainingSeconds)
         if let next = busyEvents.first(where: { $0.startDate > now && $0.startDate < end }) {
             let minutes = Int(ceil(next.startDate.timeIntervalSince(now) / 60))
-            return "\(minutes) 分钟后 \(next.title)"
+            return String(localized: "\(next.title) in \(FocusText.minutes(minutes))", bundle: .module)
         }
         return ""
     }

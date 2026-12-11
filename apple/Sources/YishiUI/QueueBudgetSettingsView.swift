@@ -18,7 +18,7 @@ struct QueueBudgetSettingsView: View {
                     }
                     if engine.activeSession?.queueID != queueID {
                         Section {
-                            Button("删除队列", role: .destructive) {
+                            Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
                                 showingDeleteConfirm = true
                             }
                         }
@@ -26,22 +26,22 @@ struct QueueBudgetSettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("队列设置")
+            .navigationTitle(String(localized: "Queue Settings", bundle: .module))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
             .confirmationDialog(
-                "确认删除此队列？",
+                String(localized: "Delete this queue?", bundle: .module),
                 isPresented: $showingDeleteConfirm,
                 titleVisibility: .visible
             ) {
-                Button("删除队列", role: .destructive) {
+                Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
                     dismiss()
                     engine.deleteQueue(queueID)
                 }
-                Button("取消", role: .cancel) {}
+                Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             }
         }
         .frame(minWidth: 360)
@@ -52,7 +52,10 @@ struct QueueBudgetFooter: View {
     let cadence: BudgetCadence
 
     var body: some View {
-        Text("\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))")
+        Text(
+            "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))",
+            bundle: .module
+        )
             .monospacedDigit()
     }
 }
@@ -83,15 +86,17 @@ struct QueueBudgetControls: View {
             ? 10...BudgetCadence.maxDailyMinutes
             : 30...BudgetCadence.maxWeeklyMinutes
         Group {
-            Picker("预算周期", selection: isDailyBinding) {
-                Text("按周").tag(false)
-                Text("按天").tag(true)
+            Picker(String(localized: "Budget period", bundle: .module), selection: isDailyBinding) {
+                Text("Weekly", bundle: .module).tag(false)
+                Text("Daily", bundle: .module).tag(true)
             }
             .pickerStyle(.segmented)
 
             Stepper(value: targetBinding, in: range, step: step) {
                 HStack {
-                    Text(queue.cadence.isDaily ? "每日目标" : "每周目标")
+                    Text(queue.cadence.isDaily
+                        ? String(localized: "Daily target", bundle: .module)
+                        : String(localized: "Weekly target", bundle: .module))
                     Spacer()
                     Text(QueueFormatting.compactMinutes(queue.cadence.targetMinutes))
                         .font(.body.weight(.semibold).monospacedDigit())

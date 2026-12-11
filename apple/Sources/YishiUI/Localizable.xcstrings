@@ -1,0 +1,3665 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "#%lld": {
+      "comment": "Queue detail. Placeholders in English order: index + 1",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 项"
+          }
+        }
+      }
+    },
+    "%@ - Now": {
+      "comment": "Six-hour focus timeline. Placeholders in English order: start",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ - Now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 至现在"
+          }
+        }
+      }
+    },
+    "%@ / %@": {
+      "comment": "Weekly budget: total time spent followed by the time budget",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        }
+      }
+    },
+    "%@ daily": {
+      "comment": "Queue budget summary. Placeholders in English order: target minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ daily"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %@"
+          }
+        }
+      }
+    },
+    "%@ focused": {
+      "comment": "Queue budget summary. Placeholders in English order: compact minutes(minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ focused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已专注 %@"
+          }
+        }
+      }
+    },
+    "%@ left this week": {
+      "comment": "Remaining weekly focus budget",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left this week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周剩 %@"
+          }
+        }
+      }
+    },
+    "%@ left today": {
+      "comment": "Remaining daily focus budget",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日剩 %@"
+          }
+        }
+      }
+    },
+    "%@ weekly": {
+      "comment": "Queue budget summary. Placeholders in English order: target minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周 %@"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "comment": "Queue creation form. Placeholders in English order: cadence pill text(cadence), cadence conversion hint(for: cadence). Mac sidebar. Placeholders in English order: name, status. Mac sidebar accessibility description. Placeholders in English order: title, time. Planning task row. Placeholders in English order: ddl text, dur text. Queue settings. Placeholders in English order: cadence pill text(cadence), cadence conversion hint(for: cadence)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ focused · %@": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range, compact minutes(mins), task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ focused · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 实测 %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ overlap · %@": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range, compact minutes(overlap minutes), event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ overlap · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 撞会 %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@": {
+      "comment": "Planning radar. Placeholders in English order: raw value, dur text, ddl text",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · Ends at your %@ event": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range, format hhmm(next event start, calendar: calendar)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Ends at your %@ event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 贴合 %@ 日程"
+          }
+        }
+      }
+    },
+    "%@ · Event · %@": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range, matched event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Event · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 日程 · %@"
+          }
+        }
+      }
+    },
+    "%@ · Free until the next event": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Free until the next event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 可专注 · 刚好衔接日程"
+          }
+        }
+      }
+    },
+    "%@ · Free · %@ buffer": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range, compact minutes(buffer)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Free · %@ buffer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 可专注 · 余 %@ 缓冲"
+          }
+        }
+      }
+    },
+    "%@ · Free · No later events": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Free · No later events"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 可专注 · 之后无日程"
+          }
+        }
+      }
+    },
+    "%@ · No focus recorded": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: range",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · No focus recorded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 过去时段 · 无专注记录"
+          }
+        }
+      }
+    },
+    "%@ · Target met": {
+      "comment": "Mac sidebar. Placeholders in English order: budget text",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Target met"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 已达标"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "comment": "VoiceOver combines a timer value and a status, or a radar quadrant and estimate",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%@"
+          }
+        }
+      }
+    },
+    "%lld completed": {
+      "comment": "Focus screen accessibility description. Placeholders in English order: id)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld completed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 %lld 次"
+          }
+        }
+      }
+    },
+    "%lld completed tasks": {
+      "comment": "Planning task row accessibility description. Placeholders in English order: count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld completed task"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld completed tasks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已完成任务，共 %lld 项"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld focus sessions": {
+      "comment": "Six-hour focus timeline accessibility description. Placeholders in English order: count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld focus session"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld focus sessions"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 次专注"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more items": {
+      "comment": "Queue card. Placeholders in English order: backlog",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more items"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "后排 %lld 项"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About %@": {
+      "comment": "Planning task metadata. Placeholders in English order: compact minutes(max(1, minutes))",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约 %@"
+          }
+        }
+      }
+    },
+    "About %@ per day": {
+      "comment": "Queue budget summary. Placeholders in English order: daily equivalent minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ per day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约每天 %@"
+          }
+        }
+      }
+    },
+    "Active: %lld · Met: %lld": {
+      "comment": "Queue card. Placeholders in English order: active queue count, met queue count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active: %lld · Met: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活跃队列 %lld · 已达标 %lld"
+          }
+        }
+      }
+    },
+    "Actual": {
+      "comment": "Focus screen",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实测"
+          }
+        }
+      }
+    },
+    "Actual: %@": {
+      "comment": "Planning task metadata. Placeholders in English order: compact minutes(rounded)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实测 %@"
+          }
+        }
+      }
+    },
+    "Add a task in Plan": {
+      "comment": "Focus screen. Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a task in Plan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去规划页添加任务"
+          }
+        }
+      }
+    },
+    "Add a task to see it on the radar based on its importance and time remaining.": {
+      "comment": "Planning task list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a task to see it on the radar based on its importance and time remaining."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。"
+          }
+        }
+      }
+    },
+    "Add to Queue": {
+      "comment": "Queue detail accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到队列"
+          }
+        }
+      }
+    },
+    "Add to Radar": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Radar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入雷达"
+          }
+        }
+      }
+    },
+    "Allow Calendar Access": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Calendar Access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许读取系统日历"
+          }
+        }
+      }
+    },
+    "Amber": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amber"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暖沙金"
+          }
+        }
+      }
+    },
+    "Apple": {
+      "comment": "System calendar fallback",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple"
+          }
+        }
+      }
+    },
+    "At risk (Q1)": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At risk (Q1)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "← 逼近红线（Q1）"
+          }
+        }
+      }
+    },
+    "Auto: about %@": {
+      "comment": "Task editor form. Placeholders in English order: compact minutes(baseline minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: about %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动约 %@"
+          }
+        }
+      }
+    },
+    "Back to Next": {
+      "comment": "Planning task list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Next"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到 Next"
+          }
+        }
+      }
+    },
+    "Backlog · %lld": {
+      "comment": "Queue detail. Placeholders in English order: count - 1",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backlog · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后排 · %lld 项"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "comment": "Bottom coordinate of a mark on the six-hour chart",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底部"
+          }
+        }
+      }
+    },
+    "Budget period": {
+      "comment": "Queue creation form. Queue settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget period"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预算周期"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日历"
+          }
+        }
+      }
+    },
+    "Calendar Access Is Off": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar Access Is Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未开启日历读取权限"
+          }
+        }
+      }
+    },
+    "Calendar Sources and Filters": {
+      "comment": "Calendar timeline accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar Sources and Filters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日历来源与筛选"
+          }
+        }
+      }
+    },
+    "Calendar and focus timeline": {
+      "comment": "Calendar timeline accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar and focus timeline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日历与专注时间轴"
+          }
+        }
+      }
+    },
+    "Calendars appear here after you add an iCloud or Google account in Calendar.": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendars appear here after you add an iCloud or Google account in Calendar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统「日历」中添加 iCloud 或 Google 账号后，此处会自动显示。"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "comment": "Queue creation form. Task editor form. Queue settings. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "comment": "Planning task row accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已折叠"
+          }
+        }
+      }
+    },
+    "Color": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色标"
+          }
+        }
+      }
+    },
+    "Complete %@": {
+      "comment": "Queue detail accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成 %@"
+          }
+        }
+      }
+    },
+    "Complete Session": {
+      "comment": "Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成本段专注"
+          }
+        }
+      }
+    },
+    "Complete first item, %@": {
+      "comment": "Queue card accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete first item, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成队头 %@"
+          }
+        }
+      }
+    },
+    "Complete queue item %@": {
+      "comment": "Focus screen accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete queue item %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成队列项 %@"
+          }
+        }
+      }
+    },
+    "Complete task %@": {
+      "comment": "Focus screen accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete task %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成任务 %@"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "Completed %@": {
+      "comment": "Focus screen accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 %@"
+          }
+        }
+      }
+    },
+    "Completed · %lld": {
+      "comment": "Planning task row. Placeholders in English order: count. Queue detail. Placeholders in English order: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 · %lld 项"
+          }
+        }
+      }
+    },
+    "Completed “%@”": {
+      "comment": "Planning task row. Placeholders in English order: task title. Queue card. Placeholders in English order: item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成「%@」"
+          }
+        }
+      }
+    },
+    "Connect Calendar": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接系统日历"
+          }
+        }
+      }
+    },
+    "Connect Calendar to see free focus time and meeting conflicts from your Apple, Google, and other calendars.": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect Calendar to see free focus time and meeting conflicts from your Apple, Google, and other calendars."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接系统日历，自动读取 Apple 日历及在系统「日历」中登录的 Google 等日历，在时间轴上预览空闲专注时段与会议冲突。"
+          }
+        }
+      }
+    },
+    "Create": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建"
+          }
+        }
+      }
+    },
+    "Critical": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核心重要"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        }
+      }
+    },
+    "Custom duration": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom duration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动耗时"
+          }
+        }
+      }
+    },
+    "Daily": {
+      "comment": "Queue creation form. Queue settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天"
+          }
+        }
+      }
+    },
+    "Daily target": {
+      "comment": "Queue creation form. Queue settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily target"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日目标"
+          }
+        }
+      }
+    },
+    "Daily target met": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily target met"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日达标"
+          }
+        }
+      }
+    },
+    "Deadline": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止时间"
+          }
+        }
+      }
+    },
+    "Deadline (optional)": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadline (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止时间（可选 · 自动推导紧迫度）"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "comment": "Planning task list. Planning task row. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "Delete Queue": {
+      "comment": "Queue settings. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除队列"
+          }
+        }
+      }
+    },
+    "Delete this queue?": {
+      "comment": "Queue settings. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this queue?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认删除此队列？"
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "Calendar permissions and filters. Queue settings. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "Due %@": {
+      "comment": "Task deadline with a localized calendar date",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 截止"
+          }
+        }
+      }
+    },
+    "Due in %lld days": {
+      "comment": "Planning task metadata. Placeholders in English order: days",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Due in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Due in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 天后截"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Due today at %@": {
+      "comment": "Planning task metadata. Placeholders in English order: time string(for: deadline, calendar: calendar)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due today at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@ 截"
+          }
+        }
+      }
+    },
+    "Due tomorrow at %@": {
+      "comment": "Planning task metadata. Placeholders in English order: time string(for: deadline, calendar: calendar)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due tomorrow at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天 %@ 截"
+          }
+        }
+      }
+    },
+    "Edit Task": {
+      "comment": "Task editor form. Planning task list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑任务"
+          }
+        }
+      }
+    },
+    "End": {
+      "comment": "End of a session segment on the six-hour chart",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束"
+          }
+        }
+      }
+    },
+    "End Focus Session": {
+      "comment": "Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Focus Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束本段番茄"
+          }
+        }
+      }
+    },
+    "Enter a title above to add the first item.": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a title above to add the first item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列已空，在上方输入标题即可快速入队。"
+          }
+        }
+      }
+    },
+    "Enter a title to add an item": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a title to add an item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入标题回车入队"
+          }
+        }
+      }
+    },
+    "Enter a title to add the first item.": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a title to add the first item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列已空，输入标题即可快速入队。"
+          }
+        }
+      }
+    },
+    "Enter your first item": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your first item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入第一本想读的书或第一篇论文"
+          }
+        }
+      }
+    },
+    "Equivalent to %@ per week": {
+      "comment": "Queue budget summary. Placeholders in English order: weekly equivalent minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equivalent to %@ per week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折合每周 %@"
+          }
+        }
+      }
+    },
+    "Estimate": {
+      "comment": "Focus screen",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计"
+          }
+        }
+      }
+    },
+    "Estimated duration (optional)": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated duration (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估耗时（可选 · 覆盖自动基线）"
+          }
+        }
+      }
+    },
+    "Event": {
+      "comment": "System calendar fallback",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日程"
+          }
+        }
+      }
+    },
+    "Expand Sidebar": {
+      "comment": "Mac sidebar. Mac sidebar accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand Sidebar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开边栏"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "comment": "Planning task row accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已展开"
+          }
+        }
+      }
+    },
+    "First item (optional)": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First item (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首项内容（选填）"
+          }
+        }
+      }
+    },
+    "Focus": {
+      "comment": "Main navigation",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注"
+          }
+        }
+      }
+    },
+    "Focus Duration": {
+      "comment": "Focus timer dial accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus Duration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时长"
+          }
+        }
+      }
+    },
+    "Focus Timer": {
+      "comment": "Focus timer dial accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus Timer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注计时"
+          }
+        }
+      }
+    },
+    "Focus on First Item": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus on First Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始专注队头"
+          }
+        }
+      }
+    },
+    "For example, Reading or Language Practice": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, Reading or Language Practice"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：读书、论文精读、英语精听"
+          }
+        }
+      }
+    },
+    "Free today: %@": {
+      "comment": "Queue card. Placeholders in English order: compact minutes(today free minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free today: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日余暇 %@"
+          }
+        }
+      }
+    },
+    "Full Queue": {
+      "comment": "Planning queue suggestions",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整队列"
+          }
+        }
+      }
+    },
+    "Grant full Calendar access in Settings to show your Apple, Google, and other calendars.": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant full Calendar access in Settings to show your Apple, Google, and other calendars."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在系统设置中为「一事」开启完全日历访问权限，以便同步 Apple 与 Google 等系统日历。"
+          }
+        }
+      }
+    },
+    "Hide Sidebar": {
+      "comment": "Mac sidebar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Sidebar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏边栏"
+          }
+        }
+      }
+    },
+    "Horizontal axis: time remaining": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal axis: time remaining"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 轴 = 松弛时间（自动锁死）"
+          }
+        }
+      }
+    },
+    "Importance (vertical axis)": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importance (vertical axis)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重要度（纵轴）"
+          }
+        }
+      }
+    },
+    "Important": {
+      "comment": "Task editor form. Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重要"
+          }
+        }
+      }
+    },
+    "Just now": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚刚"
+          }
+        }
+      }
+    },
+    "Last 6 hours focus timeline": {
+      "comment": "Six-hour focus timeline accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 6 hours focus timeline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去六小时的专注时间轴"
+          }
+        }
+      }
+    },
+    "Local Calendar": {
+      "comment": "System calendar fallback",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地日历"
+          }
+        }
+      }
+    },
+    "Log & Complete Task": {
+      "comment": "Focus screen accessibility description. Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log & Complete Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录并完成任务"
+          }
+        }
+      }
+    },
+    "Log & Continue Focus": {
+      "comment": "Focus screen accessibility description. Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log & Continue Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录并继续下一段专注"
+          }
+        }
+      }
+    },
+    "Log and Complete Queue Item": {
+      "comment": "Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log and Complete Queue Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录并完成队列项"
+          }
+        }
+      }
+    },
+    "Log and Start a %@ Break": {
+      "comment": "Focus screen accessibility description. Placeholders in English order: default break minutes). Mac menu bar controls. Placeholders in English order: default break minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log and Start a %@ Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录并开始 %@休息"
+          }
+        }
+      }
+    },
+    "Log as Interrupted": {
+      "comment": "Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log as Interrupted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录为中断"
+          }
+        }
+      }
+    },
+    "Mark %@ complete": {
+      "comment": "Planning task row accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark %@ complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记完成 %@"
+          }
+        }
+      }
+    },
+    "Mark Complete": {
+      "comment": "Planning task list. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark Complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记完成"
+          }
+        }
+      }
+    },
+    "Minimize Sidebar": {
+      "comment": "Mac sidebar. Mac sidebar accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimize Sidebar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最小化边栏"
+          }
+        }
+      }
+    },
+    "Mist gray": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mist gray"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静雾灰"
+          }
+        }
+      }
+    },
+    "Move Down": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下移一位"
+          }
+        }
+      }
+    },
+    "Move Up": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上移一位"
+          }
+        }
+      }
+    },
+    "New Queue": {
+      "comment": "Queue creation form. Queue overview accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建队列"
+          }
+        }
+      }
+    },
+    "New Task": {
+      "comment": "Mac sidebar accessibility description. Task editor form. Planning task list accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建任务"
+          }
+        }
+      }
+    },
+    "Next #1 · At risk": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next #1 · At risk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT #1 · 防滑落优先"
+          }
+        }
+      }
+    },
+    "Next #1 · Due soon": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next #1 · Due soon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT #1 · 临期可清"
+          }
+        }
+      }
+    },
+    "Next #1 · Overdue": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next #1 · Overdue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT #1 · 已逾期优先"
+          }
+        }
+      }
+    },
+    "Next #1 · Q2 on track": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next #1 · Q2 on track"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT #1 · Q2 从容推进"
+          }
+        }
+      }
+    },
+    "Next #1 · Top choice": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next #1 · Top choice"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT #1 · 顺位首选"
+          }
+        }
+      }
+    },
+    "No Calendars Available": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Calendars Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无可用日历"
+          }
+        }
+      }
+    },
+    "No deadline": {
+      "comment": "Task editor form. Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No deadline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 DDL"
+          }
+        }
+      }
+    },
+    "No focus time yet": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No focus time yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未计时"
+          }
+        }
+      }
+    },
+    "No queues yet": {
+      "comment": "Queue overview",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queues yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有预算队列"
+          }
+        }
+      }
+    },
+    "No tasks yet": {
+      "comment": "Planning task list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tasks yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有待办事项"
+          }
+        }
+      }
+    },
+    "No time logged": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No time logged"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未计时"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普通"
+          }
+        }
+      }
+    },
+    "Normal priority": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal priority"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常规"
+          }
+        }
+      }
+    },
+    "Now": {
+      "comment": "Current-time marker on the six-hour chart",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在"
+          }
+        }
+      }
+    },
+    "On track (Q2)": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track (Q2)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余量充裕（Q2）→"
+          }
+        }
+      }
+    },
+    "On track in Q2: %lld": {
+      "comment": "Planning radar. Placeholders in English order: q2count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track in Q2: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局稳态 · %lld 项稳在 Q2 从容区"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "comment": "Calendar permissions and filters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往系统设置"
+          }
+        }
+      }
+    },
+    "Open queue %@": {
+      "comment": "Queue card accessibility description. Placeholders in English order: name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open queue %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开队列 %@"
+          }
+        }
+      }
+    },
+    "Outside the radar": {
+      "comment": "Planning queue suggestions",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the radar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不占四象限"
+          }
+        }
+      }
+    },
+    "Overdue": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已逾期"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "comment": "Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
+          }
+        }
+      }
+    },
+    "Pause Focus": {
+      "comment": "Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停专注"
+          }
+        }
+      }
+    },
+    "Pending · %lld": {
+      "comment": "Queue detail. Placeholders in English order: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待推进 · %lld 项"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "comment": "Planning task list. Main navigation",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规划"
+          }
+        }
+      }
+    },
+    "Priority order · %lld": {
+      "comment": "Planning task list. Placeholders in English order: count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priority order · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防滑落顺位 · %lld 项"
+          }
+        }
+      }
+    },
+    "Q1 At Risk": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q1 At Risk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "红线 Q1"
+          }
+        }
+      }
+    },
+    "Q1 · At risk": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q1 · At risk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q1 · 逼近红线"
+          }
+        }
+      }
+    },
+    "Q2 On Track": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q2 On Track"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从容 Q2"
+          }
+        }
+      }
+    },
+    "Q2 on track: %lld · At risk: %lld": {
+      "comment": "Planning radar. Placeholders in English order: q2count, q1count",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q2 on track: %lld · At risk: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q2 从容 %lld 项 · %lld 项逼近红线"
+          }
+        }
+      }
+    },
+    "Q2 · On track": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q2 · On track"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q2 · 从容推进"
+          }
+        }
+      }
+    },
+    "Q3 · Due soon": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q3 · Due soon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q3 · 临期琐事"
+          }
+        }
+      }
+    },
+    "Q4 · Later": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q4 · Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q4 · 以后再说"
+          }
+        }
+      }
+    },
+    "Queue Actions": {
+      "comment": "Queue detail accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列操作"
+          }
+        }
+      }
+    },
+    "Queue Details": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列详情"
+          }
+        }
+      }
+    },
+    "Queue Removed": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Removed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列已移除"
+          }
+        }
+      }
+    },
+    "Queue Settings": {
+      "comment": "Queue settings. Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列设置"
+          }
+        }
+      }
+    },
+    "Queue is empty · Tap to add": {
+      "comment": "Queue card",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue is empty · Tap to add"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列暂无待推进内容 · 点击添加"
+          }
+        }
+      }
+    },
+    "Queue name and color": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue name and color"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列名称与标识"
+          }
+        }
+      }
+    },
+    "Queues": {
+      "comment": "Mac sidebar. Queue overview. Main navigation",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queues"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列"
+          }
+        }
+      }
+    },
+    "Quit %@": {
+      "comment": "Mac menu bar controls. Placeholders in English order: object(for info dictionary key: \"cfbundle display name\") as? string ?? \"next\"",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出%@"
+          }
+        }
+      }
+    },
+    "Radar placement: %@": {
+      "comment": "Task editor form. Placeholders in English order: quadrant)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radar placement: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动落位：%@"
+          }
+        }
+      }
+    },
+    "Radar point: %@": {
+      "comment": "Planning radar accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radar point: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雷达点：%@"
+          }
+        }
+      }
+    },
+    "Release to set %@ (%@ · Horizontal axis fixed)": {
+      "comment": "Planning radar. Placeholders in English order: tier, raw value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to set %@ (%@ · Horizontal axis fixed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松手设为：%@（%@ · X 轴锁死）"
+          }
+        }
+      }
+    },
+    "Restore %@": {
+      "comment": "Queue detail accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复 %@"
+          }
+        }
+      }
+    },
+    "Restore task %@": {
+      "comment": "Planning task row accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore task %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复任务 %@"
+          }
+        }
+      }
+    },
+    "Restore to active": {
+      "comment": "Planning task row",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore to active"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复为未完成"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "comment": "Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
+    "Resume Focus": {
+      "comment": "Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续专注"
+          }
+        }
+      }
+    },
+    "Return to Focus": {
+      "comment": "Mac sidebar. Mac sidebar accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到专注"
+          }
+        }
+      }
+    },
+    "Return to Now": {
+      "comment": "Calendar timeline. Calendar timeline accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to Now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到现在"
+          }
+        }
+      }
+    },
+    "Sage": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠尾草"
+          }
+        }
+      }
+    },
+    "Save": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "Sessions": {
+      "comment": "Focus screen",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注次数"
+          }
+        }
+      }
+    },
+    "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it.": {
+      "comment": "Queue overview",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为读书、论文、外语等长期投入设定周期预算，每个番茄钟自动扣减。"
+          }
+        }
+      }
+    },
+    "Show Sidebar": {
+      "comment": "Mac sidebar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Sidebar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示边栏"
+          }
+        }
+      }
+    },
+    "Skip Break": {
+      "comment": "Focus screen accessibility description. Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过休息"
+          }
+        }
+      }
+    },
+    "Slate": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "板岩蓝"
+          }
+        }
+      }
+    },
+    "Start": {
+      "comment": "Start of a session segment on the six-hour chart",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始"
+          }
+        }
+      }
+    },
+    "Start Focus": {
+      "comment": "Focus screen accessibility description. Planning task list. Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始专注"
+          }
+        }
+      }
+    },
+    "Start Next Focus": {
+      "comment": "Focus screen accessibility description. Mac menu bar controls",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Next Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始下一段专注"
+          }
+        }
+      }
+    },
+    "Start focusing on %@": {
+      "comment": "Planning task row accessibility description. Placeholders in English order: title. Queue card accessibility description. Placeholders in English order: title. Queue detail accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start focusing on %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始专注 %@"
+          }
+        }
+      }
+    },
+    "Start focusing on %@ in %@": {
+      "comment": "Planning queue suggestions accessibility description. Placeholders in English order: title, name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start focusing on %@ in %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始专注队列 %2$@ %1$@"
+          }
+        }
+      }
+    },
+    "Subscribed Calendar": {
+      "comment": "System calendar fallback",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribed Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅日历"
+          }
+        }
+      }
+    },
+    "Suggested queue items": {
+      "comment": "Planning queue suggestions",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested queue items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日预算建议"
+          }
+        }
+      }
+    },
+    "Swipe horizontally to explore the day. Tap to inspect a time. Double-tap to return to now.": {
+      "comment": "Calendar timeline accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe horizontally to explore the day. Tap to inspect a time. Double-tap to return to now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左右滑动查看全天日程，轻点定位时间，双击回到现在"
+          }
+        }
+      }
+    },
+    "System Calendar": {
+      "comment": "System calendar fallback",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统日历"
+          }
+        }
+      }
+    },
+    "Tap to show in list · Drag vertically to set importance": {
+      "comment": "Planning radar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to show in list · Drag vertically to set importance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点跳列表 · 上下拖改重要度"
+          }
+        }
+      }
+    },
+    "Task effort": {
+      "comment": "Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task effort"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务投入"
+          }
+        }
+      }
+    },
+    "Terracotta": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terracotta"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "陶土红"
+          }
+        }
+      }
+    },
+    "This Week": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周"
+          }
+        }
+      }
+    },
+    "This week: %@ of %@": {
+      "comment": "Queue budget summary. Placeholders in English order: spent, target",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %@ of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周累计 %@ / 折合 %@"
+          }
+        }
+      }
+    },
+    "Time budget": {
+      "comment": "Queue creation form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time budget"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间预算"
+          }
+        }
+      }
+    },
+    "Today": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天截"
+          }
+        }
+      }
+    },
+    "Today at %@": {
+      "comment": "Planning task metadata. Placeholders in English order: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@"
+          }
+        }
+      }
+    },
+    "Today’s Budget Progress": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today’s Budget Progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日预算进度"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天截"
+          }
+        }
+      }
+    },
+    "Top": {
+      "comment": "Top coordinate of a mark on the six-hour chart",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶部"
+          }
+        }
+      }
+    },
+    "Touch and hold to reorder": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold to reorder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按拖动可调整顺位"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "comment": "Planning task row. Queue card",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        }
+      }
+    },
+    "Undo completion of %@": {
+      "comment": "Planning task row accessibility description. Placeholders in English order: task title. Queue card accessibility description. Placeholders in English order: item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo completion of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销完成 %@"
+          }
+        }
+      }
+    },
+    "Up Next": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up Next"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队头"
+          }
+        }
+      }
+    },
+    "View full queue": {
+      "comment": "Queue card",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View full queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看完整队列"
+          }
+        }
+      }
+    },
+    "View the full %@ queue": {
+      "comment": "Queue card accessibility description. Placeholders in English order: name",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the full %@ queue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 %@ 完整队列"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "comment": "Queue creation form. Queue settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按周"
+          }
+        }
+      }
+    },
+    "Weekly Budget Progress": {
+      "comment": "Queue detail",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly Budget Progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周预算进度"
+          }
+        }
+      }
+    },
+    "Weekly target": {
+      "comment": "Queue creation form. Queue settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly target"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周目标"
+          }
+        }
+      }
+    },
+    "Weekly target met": {
+      "comment": "Queue budget summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly target met"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周达标"
+          }
+        }
+      }
+    },
+    "Weekly time budget": {
+      "comment": "Queue card",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly time budget"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周时间预算总览"
+          }
+        }
+      }
+    },
+    "What do you want to work on?": {
+      "comment": "Task editor form",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you want to work on?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来想推进什么？（仅标题必填）"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "comment": "Planning task metadata",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨天"
+          }
+        }
+      }
+    },
+    "·": {
+      "comment": "Compact separator between two task metadata fields",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

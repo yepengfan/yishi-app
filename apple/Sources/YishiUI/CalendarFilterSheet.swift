@@ -25,13 +25,13 @@ public struct CalendarFilterSheet: View {
     public var body: some View {
         NavigationStack {
             content
-                .navigationTitle("日历")
+                .navigationTitle(String(localized: "Calendar", bundle: .module))
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("完成") {
+                        Button(String(localized: "Done", bundle: .module)) {
                             dismiss()
                         }
                     }
@@ -63,10 +63,13 @@ public struct CalendarFilterSheet: View {
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(YishiPalette.focus)
 
-            Text("连接系统日历")
+            Text("Connect Calendar", bundle: .module)
                 .font(.title3.weight(.semibold))
 
-            Text("连接系统日历，自动读取 Apple 日历及在系统「日历」中登录的 Google 等日历，在时间轴上预览空闲专注时段与会议冲突。")
+            Text(
+                "Connect Calendar to see free focus time and meeting conflicts from your Apple, Google, and other calendars.",
+                bundle: .module
+            )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -77,7 +80,7 @@ public struct CalendarFilterSheet: View {
                     await controller.requestAccess()
                 }
             } label: {
-                Text("允许读取系统日历")
+                Text("Allow Calendar Access", bundle: .module)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: 240)
                     .padding(.vertical, 6)
@@ -95,10 +98,10 @@ public struct CalendarFilterSheet: View {
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(.secondary)
 
-            Text("尚未开启日历读取权限")
+            Text("Calendar Access Is Off", bundle: .module)
                 .font(.title3.weight(.semibold))
 
-            Text("请在系统设置中为「一事」开启完全日历访问权限，以便同步 Apple 与 Google 等系统日历。")
+            Text("Grant full Calendar access in Settings to show your Apple, Google, and other calendars.", bundle: .module)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -107,7 +110,7 @@ public struct CalendarFilterSheet: View {
             Button {
                 openSystemSettings()
             } label: {
-                Text("前往系统设置")
+                Text("Open Settings", bundle: .module)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: 220)
                     .padding(.vertical, 6)
@@ -124,9 +127,9 @@ public struct CalendarFilterSheet: View {
         let groups = controller.groupedCalendars
         if groups.isEmpty {
             ContentUnavailableView(
-                "暂无可用日历",
+                String(localized: "No Calendars Available", bundle: .module),
                 systemImage: "calendar",
-                description: Text("在系统「日历」中添加 iCloud 或 Google 账号后，此处会自动显示。")
+                description: Text("Calendars appear here after you add an iCloud or Google account in Calendar.", bundle: .module)
             )
         } else {
             List {

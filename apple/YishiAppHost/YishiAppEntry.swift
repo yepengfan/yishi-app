@@ -34,7 +34,7 @@ struct YishiAppEntry: App {
     private static func makeLaunchState() -> LaunchState {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("--seed-demo") {
+        if args.contains("--seed-demo") || Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String == "YES" {
             let now = Date()
             var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
             if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
@@ -44,7 +44,7 @@ struct YishiAppEntry: App {
             let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
             let engine = PomodoroEngine(store: demoStore)
             if args.contains("--demo-focus-queue"),
-               let reading = engine.queues.first(where: { $0.name == "读书" }) ?? engine.queues.first {
+               let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
                 engine.launchFocus(onQueueID: reading.id)
             }
             let calendarController = CalendarTimelineController(
@@ -103,9 +103,13 @@ struct YishiAppEntry: App {
     }
     #endif
 
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Next"
+    }
+
     var body: some Scene {
         #if os(macOS)
-        WindowGroup("一事") {
+        WindowGroup(appName) {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
@@ -132,7 +136,7 @@ struct YishiAppEntry: App {
             YishiMenuBarTimerLabel(engine: launchState.engine)
         }
         #else
-        WindowGroup("一事") {
+        WindowGroup(appName) {
             #if os(iOS) && canImport(ActivityKit)
             YishiRootView(
                 engine: launchState.engine,

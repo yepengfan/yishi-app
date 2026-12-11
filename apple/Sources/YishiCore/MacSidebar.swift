@@ -78,37 +78,23 @@ extension PomodoroEngine {
         if let activeSession, phase == .focusing || phase == .overrun {
             return SidebarFocusBadge(text: displayTimeText(at: reference), taskTitle: activeSession.taskTitle)
         }
-        let text = phase == .paused ? displayTimeText(at: reference) : "\(selectedDurationMinutes)m"
+        let text = phase == .paused ? displayTimeText(at: reference) : FocusText.compactMinutes(selectedDurationMinutes)
         return SidebarFocusBadge(text: text, taskTitle: nil)
     }
 
     public var sidebarPlanningBadge: String {
-        String(tasks.count(where: \.isOpenForPlanning))
+        tasks.count(where: \.isOpenForPlanning).formatted()
     }
 }
 
 extension BudgetedQueueEvaluation {
     public var sidebarBudgetText: String {
-        let spent = SidebarBudgetFormat.minutes(cycleSpentMinutes, condensed: true)
-        let target = SidebarBudgetFormat.minutes(cycleTargetMinutes, condensed: true)
-        return "\(spent)/\(target)"
+        FocusText.budgetProgress(spent: cycleSpentMinutes, target: cycleTargetMinutes)
     }
 }
 
 extension WeeklyQueueBudgetSummary {
     public var sidebarBudgetText: String {
-        let spent = SidebarBudgetFormat.minutes(totalWeeklySpentMinutes)
-        let target = SidebarBudgetFormat.minutes(totalWeeklyTargetMinutes)
-        return "\(spent) / \(target)"
-    }
-}
-
-private enum SidebarBudgetFormat {
-    static func minutes(_ minutes: Int, condensed: Bool = false) -> String {
-        let hours = minutes / 60
-        let remainder = minutes % 60
-        if hours == 0 { return "\(remainder)m" }
-        if remainder == 0 { return "\(hours)h" }
-        return condensed ? "\(hours)h\(remainder)" : "\(hours)h \(remainder)m"
+        FocusText.budgetProgress(spent: totalWeeklySpentMinutes, target: totalWeeklyTargetMinutes)
     }
 }

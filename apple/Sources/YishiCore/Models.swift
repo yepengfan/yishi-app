@@ -21,7 +21,7 @@ public enum FocusPreset: Int, Codable, Sendable, Hashable, CaseIterable, Identif
     }
 
     public var label: String {
-        "\(rawValue)m"
+        FocusText.compactMinutes(rawValue)
     }
 }
 
@@ -287,14 +287,6 @@ public enum TimerFormatter {
     }
 
     private static func formatDuration(totalSeconds: Int) -> String {
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        let minuteString = minutes < 10 ? "0\(minutes)" : "\(minutes)"
-        let secondString = seconds < 10 ? "0\(seconds)" : "\(seconds)"
-        if hours > 0 {
-            return "\(hours):\(minuteString):\(secondString)"
-        }
-        return "\(minuteString):\(secondString)"
+        FocusText.clock(seconds: totalSeconds, showHours: totalSeconds >= 3600)
     }
 }

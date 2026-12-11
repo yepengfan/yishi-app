@@ -29,7 +29,7 @@ struct YishiMacApp: App {
             let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
             let engine = PomodoroEngine(store: demoStore)
             if args.contains("--demo-focus-queue"),
-               let reading = engine.queues.first(where: { $0.name == "读书" }) ?? engine.queues.first {
+               let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
                 engine.launchFocus(onQueueID: reading.id)
             }
             let calendarController = CalendarTimelineController(
@@ -83,7 +83,7 @@ struct YishiMacApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        WindowGroup("Yishi") {
+        WindowGroup(String(localized: "Next", bundle: .module)) {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
@@ -103,7 +103,7 @@ struct YishiMacApp: App {
             YishiMenuBarTimerLabel(engine: launchState.engine)
         }
         #else
-        WindowGroup("Yishi") {
+        WindowGroup(String(localized: "Next", bundle: .module)) {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,

@@ -93,8 +93,8 @@ struct FocusDialTests {
     func runningInfoUsesExactTime() {
         let events = [meeting("Standup", 0.75, 15)]
         #expect(FocusDial.runningInfo(now: start, remainingSeconds: 30, busyEvents: events).isEmpty)
-        #expect(FocusDial.runningInfo(now: start, remainingSeconds: 60, busyEvents: events) == "1 分钟后 Standup")
-        #expect(FocusDial.runningInfo(now: start, remainingSeconds: -1, busyEvents: events) == "已超出")
+        #expect(FocusDial.runningInfo(now: start, remainingSeconds: 60, busyEvents: events) == "Standup in 1 minute")
+        #expect(FocusDial.runningInfo(now: start, remainingSeconds: -1, busyEvents: events) == "Overrun")
     }
 
     @Test("Dial uses total minutes and asymmetric second rounding")

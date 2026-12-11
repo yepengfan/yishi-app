@@ -4,84 +4,71 @@ import YishiCore
 /// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
 enum PlanningFormatting {
     static func deadlineLabel(for deadline: Date?, relativeTo now: Date) -> String {
-        guard let deadline else { return "无 DDL" }
+        guard let deadline else { return String(localized: "No deadline", bundle: .module) }
         let seconds = deadline.timeIntervalSince(now)
         if seconds <= 0 {
-            return "已逾期"
+            return String(localized: "Overdue", bundle: .module)
         }
 
         let calendar = Calendar.current
         if calendar.isDate(deadline, inSameDayAs: now) {
-            return "今天 \(timeString(for: deadline, calendar: calendar)) 截"
+            return String(localized: "Due today at \(FocusText.time(deadline, calendar: calendar))", bundle: .module)
         }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(deadline, inSameDayAs: tomorrow) {
-            return "明天 \(timeString(for: deadline, calendar: calendar)) 截"
+            return String(localized: "Due tomorrow at \(FocusText.time(deadline, calendar: calendar))", bundle: .module)
         }
         let days = max(1, Int(ceil(seconds / 86_400)))
         if days <= 10 {
-            return "\(days) 天后截"
+            return String(localized: "Due in \(days) days", bundle: .module)
         }
-        let comps = calendar.dateComponents([.month, .day], from: deadline)
-        return "\(comps.month ?? 1)/\(comps.day ?? 1) 截"
+        return String(localized: "Due \(FocusText.day(deadline, calendar: calendar))", bundle: .module)
     }
 
     static func durationLabel(minutes: Int) -> String {
-        "约 \(max(1, minutes))m"
+        String(localized: "About \(FocusText.compactMinutes(max(1, minutes)))", bundle: .module)
     }
 
     static func actualDurationLabel(minutes: Double) -> String {
         let rounded = Int(minutes.rounded())
-        return rounded > 0 ? "实测 \(rounded)m" : "未计时"
+        return rounded > 0 ? String(localized: "Actual: \(FocusText.compactMinutes(rounded))", bundle: .module) : String(localized: "No time logged", bundle: .module)
     }
 
     static func completedAtLabel(for completedAt: Date?, relativeTo now: Date) -> String {
-        guard let completedAt else { return "已完成" }
+        guard let completedAt else { return String(localized: "Completed", bundle: .module) }
         let elapsed = now.timeIntervalSince(completedAt)
         if elapsed < 120 {
-            return "刚刚"
+            return String(localized: "Just now", bundle: .module)
         }
 
         let calendar = Calendar.current
         if calendar.isDate(completedAt, inSameDayAs: now) {
-            let time = completedAt.formatted(
-                Date.VerbatimFormatStyle(
-                    format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
-                    timeZone: calendar.timeZone,
-                    calendar: calendar
-                )
-            )
-            return "今天 \(time)"
+            let time = FocusText.time(completedAt, calendar: calendar)
+            return String(localized: "Today at \(time)", bundle: .module)
         }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
            calendar.isDate(completedAt, inSameDayAs: yesterday) {
-            return "昨天"
+            return String(localized: "Yesterday", bundle: .module)
         }
-        return completedAt.formatted(
-            Date.VerbatimFormatStyle(
-                format: "\(month: .defaultDigits)/\(day: .defaultDigits)",
-                timeZone: calendar.timeZone,
-                calendar: calendar
-            )
-        )
+        return FocusText.day(completedAt, calendar: calendar)
     }
 
     static func importanceTierLabel(for score: Double) -> String {
         if score >= 0.75 {
-            return "核心重要"
+            return String(localized: "Critical", bundle: .module)
         }
         if score >= TaskItem.importanceThreshold {
-            return "重要"
+            return String(localized: "Important", bundle: .module)
         }
-        return "常规"
+        return String(localized: "Normal priority", bundle: .module)
     }
 
     static func quadrantPreviewLabel(for quadrant: EisenhowerQuadrant) -> String {
         switch quadrant {
-        case .q1: "Q1 · 逼近红线"
-        case .q2: "Q2 · 从容推进"
-        case .q3: "Q3 · 临期琐事"
-        case .q4: "Q4 · 以后再说"
+        case .q1: String(localized: "Q1 · At risk", bundle: .module)
+        case .q2: String(localized: "Q2 · On track", bundle: .module)
+        case .q3: String(localized: "Q3 · Due soon", bundle: .module)
+        case .q4: String(localized: "Q4 · Later", bundle: .module)
         }
     }
 
@@ -89,23 +76,14 @@ enum PlanningFormatting {
         switch evaluation.quadrant {
         case .q1:
             return evaluation.slackStatus == .overdue
-                ? "NEXT #1 · 已逾期优先"
-                : "NEXT #1 · 防滑落优先"
+                ? String(localized: "Next #1 · Overdue", bundle: .module)
+                : String(localized: "Next #1 · At risk", bundle: .module)
         case .q2:
-            return "NEXT #1 · Q2 从容推进"
+            return String(localized: "Next #1 · Q2 on track", bundle: .module)
         case .q3:
-            return "NEXT #1 · 临期可清"
+            return String(localized: "Next #1 · Due soon", bundle: .module)
         case .q4:
-            return "NEXT #1 · 顺位首选"
+            return String(localized: "Next #1 · Top choice", bundle: .module)
         }
-    }
-
-    private static func timeString(for date: Date, calendar: Calendar) -> String {
-        let comps = calendar.dateComponents([.hour, .minute], from: date)
-        let hour = comps.hour ?? 0
-        let minute = comps.minute ?? 0
-        let hourText = hour < 10 ? "0\(hour)" : "\(hour)"
-        let minuteText = minute < 10 ? "0\(minute)" : "\(minute)"
-        return "\(hourText):\(minuteText)"
     }
 }

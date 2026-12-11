@@ -106,12 +106,24 @@ struct FocusDialView: View {
             }
             .frame(width: FocusDialArtwork.infoWidth)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isReady ? "专注时长" : "专注计时")
-        .accessibilityValue(isReady
-            ? inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes)
-            : ([face.timeText, info].filter { !$0.isEmpty }.joined(separator: "，")))
-        .modifier(DialAccessibilityAdjustment(isReady: isReady, step: step))
+        .accessibilityRepresentation {
+            if isReady {
+                let minutes = Binding(
+                    get: { Double(engine.selectedDurationMinutes) },
+                    set: { step(by: Int($0) - engine.selectedDurationMinutes) }
+                )
+                let limits = Double(PomodoroEngine.minFocusDurationMinutes)...Double(PomodoroEngine.maxFocusDurationMinutes)
+                Slider(value: minutes, in: limits, step: 1) {
+                    Text("Focus Duration", bundle: .module)
+                }
+                .accessibilityValue(inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes))
+            } else {
+                let value = info.isEmpty ? face.timeText : String(localized: "\(face.timeText), \(info)", bundle: .module)
+                Text(value)
+                    .accessibilityLabel(String(localized: "Focus Timer", bundle: .module))
+                    .accessibilityValue(value)
+            }
+        }
     }
 
     private func infoColor(face: FocusDial.Face, hasActiveSession: Bool) -> Color {
@@ -188,23 +200,4 @@ struct FocusDialView: View {
         select(rawMinutes: selection)
     }
     #endif
-}
-
-private struct DialAccessibilityAdjustment: ViewModifier {
-    let isReady: Bool
-    let step: (Int) -> Void
-
-    func body(content: Content) -> some View {
-        if isReady {
-            content.accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: step(1)
-                case .decrement: step(-1)
-                @unknown default: break
-                }
-            }
-        } else {
-            content
-        }
-    }
 }

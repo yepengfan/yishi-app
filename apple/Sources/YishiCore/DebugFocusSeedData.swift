@@ -34,7 +34,7 @@ public enum FocusSeedData {
         [
             TaskItem(
                 id: q1TaskID,
-                title: "DynamoDB 单表建模定稿",
+                title: String(localized: "Finalize DynamoDB single-table design", bundle: .module),
                 estimatedPomodoros: 6,
                 importanceScore: 0.86,
                 deadline: now.addingTimeInterval(13 * 3600),
@@ -44,7 +44,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q2EvalTaskID,
-                title: "编写 AI 估时离线评测脚本",
+                title: String(localized: "Write offline tests for AI estimates", bundle: .module),
                 estimatedPomodoros: 6,
                 importanceScore: 0.80,
                 deadline: now.addingTimeInterval(46 * 3600),
@@ -54,7 +54,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q2ReadingTaskID,
-                title: "精读 DDIA 第七章事务隔离",
+                title: String(localized: "Read DDIA chapter 7 on isolation", bundle: .module),
                 estimatedPomodoros: 2,
                 importanceScore: 0.72,
                 deadline: nil,
@@ -64,7 +64,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q2PolishTaskID,
-                title: "检查 iOS 27 Liquid Glass 动效细节",
+                title: String(localized: "Review iOS 27 Liquid Glass animations", bundle: .module),
                 estimatedPomodoros: 1,
                 importanceScore: 0.62,
                 deadline: now.addingTimeInterval(72 * 3600),
@@ -74,7 +74,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q2CdkTaskID,
-                title: "整理下一版 CDK 部署权限清单",
+                title: String(localized: "List CDK deployment permissions", bundle: .module),
                 estimatedPomodoros: 3,
                 importanceScore: 0.56,
                 deadline: now.addingTimeInterval(156 * 3600),
@@ -89,7 +89,7 @@ public enum FocusSeedData {
         [
             TaskItem(
                 id: q3InvoiceTaskID,
-                title: "确认报销发票并提交审批",
+                title: String(localized: "Review and submit expense receipts", bundle: .module),
                 estimatedPomodoros: 1,
                 importanceScore: 0.28,
                 deadline: now.addingTimeInterval(2.5 * 3600),
@@ -99,7 +99,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q3DomainTaskID,
-                title: "续费域名与检查 SSL 自动续期",
+                title: String(localized: "Renew domain and check SSL renewal", bundle: .module),
                 estimatedPomodoros: 1,
                 importanceScore: 0.17,
                 deadline: now.addingTimeInterval(4.5 * 3600),
@@ -109,7 +109,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q4SnapStartTaskID,
-                title: "调研 Lambda SnapStart 冷启动数据",
+                title: String(localized: "Research Lambda SnapStart cold starts", bundle: .module),
                 estimatedPomodoros: 2,
                 importanceScore: 0.27,
                 deadline: now.addingTimeInterval(96 * 3600),
@@ -119,7 +119,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: q4CleanupTaskID,
-                title: "清理桌面与下载目录归档",
+                title: String(localized: "Organize Desktop and Downloads", bundle: .module),
                 estimatedPomodoros: 1,
                 importanceScore: 0.15,
                 deadline: nil,
@@ -134,7 +134,7 @@ public enum FocusSeedData {
         [
             TaskItem(
                 id: doneLiveActivityTaskID,
-                title: "完成 iOS 灵动岛 Live Activity 验收",
+                title: String(localized: "Test the iOS Dynamic Island Live Activity", bundle: .module),
                 estimatedPomodoros: 2,
                 importanceScore: 0.84,
                 deadline: nil,
@@ -145,7 +145,7 @@ public enum FocusSeedData {
             ),
             TaskItem(
                 id: doneDesignSystemTaskID,
-                title: "沉淀 Next 设计系统与 SwiftLint 门禁",
+                title: String(localized: "Document the design system and SwiftLint checks", bundle: .module),
                 estimatedPomodoros: 2,
                 importanceScore: 0.72,
                 deadline: nil,
@@ -162,7 +162,7 @@ public enum FocusSeedData {
             FocusSession(
                 id: UUID(uuidString: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee") ?? UUID(),
                 taskID: doneLiveActivityTaskID,
-                taskTitle: "完成 iOS 灵动岛 Live Activity 验收",
+                taskTitle: String(localized: "Test the iOS Dynamic Island Live Activity", bundle: .module),
                 startedAt: now.addingTimeInterval(-5.5 * 3600),
                 endedAt: now.addingTimeInterval(-5.5 * 3600 + 32 * 60),
                 plannedSeconds: 25 * 60,
@@ -172,7 +172,7 @@ public enum FocusSeedData {
             FocusSession(
                 id: UUID(uuidString: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa") ?? UUID(),
                 taskID: q2EvalTaskID,
-                taskTitle: "编写 AI 估时离线评测脚本",
+                taskTitle: String(localized: "Write offline tests for AI estimates", bundle: .module),
                 startedAt: now.addingTimeInterval(-4.8 * 3600),
                 endedAt: now.addingTimeInterval(-4.8 * 3600 + 25 * 60),
                 plannedSeconds: 25 * 60,
@@ -182,7 +182,7 @@ public enum FocusSeedData {
             FocusSession(
                 id: UUID(uuidString: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb") ?? UUID(),
                 taskID: q1TaskID,
-                taskTitle: "DynamoDB 单表建模定稿",
+                taskTitle: String(localized: "Finalize DynamoDB single-table design", bundle: .module),
                 startedAt: now.addingTimeInterval(-3.4 * 3600),
                 endedAt: now.addingTimeInterval(-3.4 * 3600 + 14 * 60),
                 plannedSeconds: 25 * 60,
@@ -192,7 +192,7 @@ public enum FocusSeedData {
             FocusSession(
                 id: UUID(uuidString: "cccccccc-cccc-cccc-cccc-cccccccccccc") ?? UUID(),
                 taskID: q1TaskID,
-                taskTitle: "DynamoDB 单表建模定稿",
+                taskTitle: String(localized: "Finalize DynamoDB single-table design", bundle: .module),
                 startedAt: now.addingTimeInterval(-2.2 * 3600),
                 endedAt: now.addingTimeInterval(-2.2 * 3600 + 25 * 60),
                 plannedSeconds: 25 * 60,
@@ -202,7 +202,7 @@ public enum FocusSeedData {
             FocusSession(
                 id: UUID(uuidString: "dddddddd-dddd-dddd-dddd-dddddddddddd") ?? UUID(),
                 taskID: q1TaskID,
-                taskTitle: "DynamoDB 单表建模定稿",
+                taskTitle: String(localized: "Finalize DynamoDB single-table design", bundle: .module),
                 startedAt: now.addingTimeInterval(-1.1 * 3600),
                 endedAt: now.addingTimeInterval(-1.1 * 3600 + 28 * 60),
                 plannedSeconds: 25 * 60,

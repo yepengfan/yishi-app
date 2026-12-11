@@ -5,7 +5,7 @@ import Foundation
 /// Covers 8 distinct Contacts A-Z letters (B, D, G, J, K, L, X, Y) across daily/weekly and unmet/met states.
 public enum DebugQueueSeedData {
     private static let podcastQueueID = UUID(uuidString: "a1000001-0000-0000-0000-000000000001") ?? UUID()
-    private static let readingQueueID = UUID(uuidString: "a1000002-0000-0000-0000-000000000002") ?? UUID()
+    public static let readingQueueID = UUID(uuidString: "a1000002-0000-0000-0000-000000000002") ?? UUID()
     private static let pianoQueueID = UUID(uuidString: "a1000003-0000-0000-0000-000000000003") ?? UUID()
     private static let fitnessQueueID = UUID(uuidString: "a1000004-0000-0000-0000-000000000004") ?? UUID()
     private static let courseQueueID = UUID(uuidString: "a1000005-0000-0000-0000-000000000005") ?? UUID()
@@ -47,18 +47,24 @@ public enum DebugQueueSeedData {
     private static func makePodcastQueue(now: Date) -> BudgetedQueue {
         BudgetedQueue(
             id: podcastQueueID,
-            name: "播客精听",
+            name: String(localized: "Audio Podcasts", bundle: .module),
             cadence: .daily(targetMinutes: 25),
             accent: .slate,
             items: [
                 QueueItem(
                     id: podcastHeadID,
-                    title: "Lex Fridman #442 精听笔记",
+                    title: String(localized: "Notes on Lex Fridman #442", bundle: .module),
                     spentSeconds: 50 * 60,
                     createdAt: now.addingTimeInterval(-96 * 3600)
                 ),
-                QueueItem(title: "Huberman Lab 睡眠节律与昼夜节律", createdAt: now.addingTimeInterval(-72 * 3600)),
-                QueueItem(title: "Acquired NVIDIA 深度专题（上）", createdAt: now.addingTimeInterval(-48 * 3600))
+                QueueItem(
+                    title: String(localized: "Huberman Lab: Sleep and Circadian Rhythms", bundle: .module),
+                    createdAt: now.addingTimeInterval(-72 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Acquired: NVIDIA Deep Dive, Part 1", bundle: .module),
+                    createdAt: now.addingTimeInterval(-48 * 3600)
+                )
             ],
             createdAt: now.addingTimeInterval(-120 * 3600)
         )
@@ -67,21 +73,30 @@ public enum DebugQueueSeedData {
     private static func makeReadingQueue(now: Date) -> BudgetedQueue {
         BudgetedQueue(
             id: readingQueueID,
-            name: "读书",
+            name: String(localized: "Reading", bundle: .module),
             cadence: .weekly(targetMinutes: 180),
             accent: .terracotta,
             items: [
                 QueueItem(
                     id: readingHeadID,
-                    title: "《数据密集型应用系统设计》第 7 章",
+                    title: String(localized: "Designing Data-Intensive Applications, Chapter 7", bundle: .module),
                     spentSeconds: 75 * 60,
                     createdAt: now.addingTimeInterval(-110 * 3600)
                 ),
-                QueueItem(title: "《设计心理学》第四章：约束与反馈", createdAt: now.addingTimeInterval(-90 * 3600)),
-                QueueItem(title: "《Staff Engineer》技术路线案例", createdAt: now.addingTimeInterval(-60 * 3600)),
-                QueueItem(title: "《思考，快与慢》第二部分", createdAt: now.addingTimeInterval(-36 * 3600)),
                 QueueItem(
-                    title: "《极简主义数字生活》全书复盘",
+                    title: String(localized: "The Design of Everyday Things, Chapter 4", bundle: .module),
+                    createdAt: now.addingTimeInterval(-90 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Staff Engineer career path examples", bundle: .module),
+                    createdAt: now.addingTimeInterval(-60 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Thinking, Fast and Slow, Part 2", bundle: .module),
+                    createdAt: now.addingTimeInterval(-36 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Review Digital Minimalism", bundle: .module),
                     spentSeconds: 140 * 60,
                     isCompleted: true,
                     completedAt: now.addingTimeInterval(-48 * 3600),
@@ -95,18 +110,24 @@ public enum DebugQueueSeedData {
     private static func makePianoQueue(now: Date) -> BudgetedQueue {
         BudgetedQueue(
             id: pianoQueueID,
-            name: "钢琴练习",
+            name: String(localized: "Piano Practice", bundle: .module),
             cadence: .daily(targetMinutes: 20),
             accent: .amber,
             items: [
                 QueueItem(
                     id: pianoHeadID,
-                    title: "肖邦夜曲 Op.9 No.2 左手连奏",
+                    title: String(localized: "Chopin Nocturne Op. 9 No. 2, left-hand legato", bundle: .module),
                     spentSeconds: 65 * 60,
                     createdAt: now.addingTimeInterval(-100 * 3600)
                 ),
-                QueueItem(title: "哈农指法 No.12 均匀度慢练", createdAt: now.addingTimeInterval(-80 * 3600)),
-                QueueItem(title: "久石让 Summer 副歌踏板衔接", createdAt: now.addingTimeInterval(-40 * 3600))
+                QueueItem(
+                    title: String(localized: "Practice Hanon No. 12 slowly and evenly", bundle: .module),
+                    createdAt: now.addingTimeInterval(-80 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Practice pedal transitions in Joe Hisaishi’s Summer", bundle: .module),
+                    createdAt: now.addingTimeInterval(-40 * 3600)
+                )
             ],
             createdAt: now.addingTimeInterval(-110 * 3600)
         )
@@ -115,99 +136,133 @@ public enum DebugQueueSeedData {
     private static func makeFitnessQueue(now: Date) -> BudgetedQueue {
         BudgetedQueue(
             id: fitnessQueueID,
-            name: "健身训练",
+            name: String(localized: "Fitness", bundle: .module),
             cadence: .weekly(targetMinutes: 150),
             accent: .sage,
             items: [
                 QueueItem(
                     id: fitnessHeadID,
-                    title: "上肢推拉核心循环 A",
+                    title: String(localized: "Upper-body push, pull, and core circuit A", bundle: .module),
                     spentSeconds: 90 * 60,
                     createdAt: now.addingTimeInterval(-105 * 3600)
                 ),
                 QueueItem(
-                    title: "Zone 2 有氧慢跑 40 分钟",
+                    title: String(localized: "Zone 2 aerobic jog", bundle: .module),
                     spentSeconds: 65 * 60,
                     createdAt: now.addingTimeInterval(-70 * 3600)
                 ),
-                QueueItem(title: "下肢力量与髋关节拉伸", createdAt: now.addingTimeInterval(-30 * 3600))
+                QueueItem(
+                    title: String(localized: "Lower-body strength and hip stretches", bundle: .module),
+                    createdAt: now.addingTimeInterval(-30 * 3600)
+                )
             ],
             createdAt: now.addingTimeInterval(-105 * 3600)
         )
     }
 
     private static func makeSecondHalfQueues(now: Date) -> [BudgetedQueue] {
-        [
-            BudgetedQueue(
-                id: courseQueueID,
-                name: "课程学习",
-                cadence: .weekly(targetMinutes: 120),
-                accent: .slate,
-                items: [
-                    QueueItem(
-                        id: courseHeadID,
-                        title: "MIT 6.824 Raft 共识实验 Lab 2B",
-                        spentSeconds: 45 * 60,
-                        createdAt: now.addingTimeInterval(-95 * 3600)
-                    ),
-                    QueueItem(title: "SwiftUI 26 Liquid Glass WWDC 精讲", createdAt: now.addingTimeInterval(-64 * 3600)),
-                    QueueItem(title: "DynamoDB 单表事务与二级索引", createdAt: now.addingTimeInterval(-28 * 3600))
-                ],
-                createdAt: now.addingTimeInterval(-100 * 3600)
-            ),
-            BudgetedQueue(
-                id: paperQueueID,
-                name: "论文精读",
-                cadence: .weekly(targetMinutes: 120),
-                accent: .terracotta,
-                items: [
-                    QueueItem(
-                        id: paperHeadID,
-                        title: "Spanner: Globally-Distributed Database",
-                        spentSeconds: 30 * 60,
-                        createdAt: now.addingTimeInterval(-88 * 3600)
-                    ),
-                    QueueItem(title: "Dynamo: Highly Available Key-Value Store", createdAt: now.addingTimeInterval(-56 * 3600)),
-                    QueueItem(title: "Attention Is All You Need 精读复盘", createdAt: now.addingTimeInterval(-24 * 3600))
-                ],
-                createdAt: now.addingTimeInterval(-95 * 3600)
-            ),
-            BudgetedQueue(
-                id: writingQueueID,
-                name: "写作沉淀",
-                cadence: .weekly(targetMinutes: 90),
-                accent: .amber,
-                items: [
-                    QueueItem(
-                        id: writingHeadID,
-                        title: "《离线评测闭环实践》草稿",
-                        spentSeconds: 20 * 60,
-                        createdAt: now.addingTimeInterval(-82 * 3600)
-                    ),
-                    QueueItem(title: "Apple 原生 Liquid Glass 细节复盘", createdAt: now.addingTimeInterval(-44 * 3600))
-                ],
-                createdAt: now.addingTimeInterval(-90 * 3600)
-            ),
-            BudgetedQueue(
-                id: englishQueueID,
-                name: "英语精听",
-                cadence: .daily(targetMinutes: 30),
-                accent: .sage,
-                items: [
-                    QueueItem(
-                        id: englishHeadID,
-                        title: "The Economist 本周科技专题跟读",
-                        spentSeconds: 40 * 60,
-                        createdAt: now.addingTimeInterval(-78 * 3600)
-                    ),
-                    QueueItem(title: "BBC 6 Minute English 影子跟读", createdAt: now.addingTimeInterval(-52 * 3600)),
-                    QueueItem(title: "技术播客无字幕盲听复述", createdAt: now.addingTimeInterval(-18 * 3600))
-                ],
-                createdAt: now.addingTimeInterval(-85 * 3600)
-            )
-        ]
+        [makeCourseQueue(now: now), makePaperQueue(now: now), makeWritingQueue(now: now), makeEnglishQueue(now: now)]
     }
 
+    private static func makeCourseQueue(now: Date) -> BudgetedQueue {
+        BudgetedQueue(
+            id: courseQueueID,
+            name: String(localized: "Coursework", bundle: .module),
+            cadence: .weekly(targetMinutes: 120),
+            accent: .slate,
+            items: [
+                QueueItem(
+                    id: courseHeadID,
+                    title: String(localized: "MIT 6.824 Raft Consensus Lab 2B", bundle: .module),
+                    spentSeconds: 45 * 60,
+                    createdAt: now.addingTimeInterval(-95 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "WWDC SwiftUI 26 Liquid Glass session", bundle: .module),
+                    createdAt: now.addingTimeInterval(-64 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "DynamoDB single-table transactions and secondary indexes", bundle: .module),
+                    createdAt: now.addingTimeInterval(-28 * 3600)
+                )
+            ],
+            createdAt: now.addingTimeInterval(-100 * 3600)
+        )
+    }
+
+    private static func makePaperQueue(now: Date) -> BudgetedQueue {
+        BudgetedQueue(
+            id: paperQueueID,
+            name: String(localized: "Journal Reading", bundle: .module),
+            cadence: .weekly(targetMinutes: 120),
+            accent: .terracotta,
+            items: [
+                QueueItem(
+                    id: paperHeadID,
+                    title: String(localized: "Spanner: Globally-Distributed Database", bundle: .module),
+                    spentSeconds: 30 * 60,
+                    createdAt: now.addingTimeInterval(-88 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Dynamo: Highly Available Key-Value Store", bundle: .module),
+                    createdAt: now.addingTimeInterval(-56 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Review Attention Is All You Need", bundle: .module),
+                    createdAt: now.addingTimeInterval(-24 * 3600)
+                )
+            ],
+            createdAt: now.addingTimeInterval(-95 * 3600)
+        )
+    }
+
+    private static func makeWritingQueue(now: Date) -> BudgetedQueue {
+        BudgetedQueue(
+            id: writingQueueID,
+            name: String(localized: "Writing", bundle: .module),
+            cadence: .weekly(targetMinutes: 90),
+            accent: .amber,
+            items: [
+                QueueItem(
+                    id: writingHeadID,
+                    title: String(localized: "Draft an article on offline evaluation", bundle: .module),
+                    spentSeconds: 20 * 60,
+                    createdAt: now.addingTimeInterval(-82 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Review Apple’s native Liquid Glass details", bundle: .module),
+                    createdAt: now.addingTimeInterval(-44 * 3600)
+                )
+            ],
+            createdAt: now.addingTimeInterval(-90 * 3600)
+        )
+    }
+
+    private static func makeEnglishQueue(now: Date) -> BudgetedQueue {
+        BudgetedQueue(
+            id: englishQueueID,
+            name: String(localized: "English Listening", bundle: .module),
+            cadence: .daily(targetMinutes: 30),
+            accent: .sage,
+            items: [
+                QueueItem(
+                    id: englishHeadID,
+                    title: String(localized: "Shadow this week’s Economist technology feature", bundle: .module),
+                    spentSeconds: 40 * 60,
+                    createdAt: now.addingTimeInterval(-78 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Shadow BBC 6 Minute English", bundle: .module),
+                    createdAt: now.addingTimeInterval(-52 * 3600)
+                ),
+                QueueItem(
+                    title: String(localized: "Summarize a tech podcast from listening", bundle: .module),
+                    createdAt: now.addingTimeInterval(-18 * 3600)
+                )
+            ],
+            createdAt: now.addingTimeInterval(-85 * 3600)
+        )
+    }
     private static func makeQueueSessions(now: Date, calendar: Calendar) -> [FocusSession] {
         let weekBounds = BudgetCadence.weekBounds(for: now, calendar: calendar)
         let dayStart = calendar.startOfDay(for: now)
@@ -222,7 +277,7 @@ public enum DebugQueueSeedData {
                 id: "c1000001-0000-0000-0000-000000000001",
                 queueID: pianoQueueID,
                 itemID: pianoHeadID,
-                title: "肖邦夜曲 Op.9 No.2 左手连奏",
+                title: String(localized: "Chopin Nocturne Op. 9 No. 2, left-hand legato", bundle: .module),
                 endedAt: earlierToday,
                 minutes: 25
             ),
@@ -230,7 +285,7 @@ public enum DebugQueueSeedData {
                 id: "c1000002-0000-0000-0000-000000000002",
                 queueID: englishQueueID,
                 itemID: englishHeadID,
-                title: "The Economist 本周科技专题跟读",
+                title: String(localized: "Shadow this week’s Economist technology feature", bundle: .module),
                 endedAt: max(dayStart.addingTimeInterval(300), now.addingTimeInterval(-80 * 60)),
                 minutes: 10
             ),
@@ -238,7 +293,7 @@ public enum DebugQueueSeedData {
                 id: "c1000003-0000-0000-0000-000000000003",
                 queueID: readingQueueID,
                 itemID: readingHeadID,
-                title: "《数据密集型应用系统设计》第 7 章",
+                title: String(localized: "Designing Data-Intensive Applications, Chapter 7", bundle: .module),
                 endedAt: priorDayAnchor,
                 minutes: 75
             ),
@@ -246,7 +301,7 @@ public enum DebugQueueSeedData {
                 id: "c1000004-0000-0000-0000-000000000004",
                 queueID: fitnessQueueID,
                 itemID: fitnessHeadID,
-                title: "上肢推拉核心循环 A",
+                title: String(localized: "Upper-body push, pull, and core circuit A", bundle: .module),
                 endedAt: priorDayAnchor,
                 minutes: 155
             ),
@@ -254,7 +309,7 @@ public enum DebugQueueSeedData {
                 id: "c1000005-0000-0000-0000-000000000005",
                 queueID: courseQueueID,
                 itemID: courseHeadID,
-                title: "MIT 6.824 Raft 共识实验 Lab 2B",
+                title: String(localized: "MIT 6.824 Raft Consensus Lab 2B", bundle: .module),
                 endedAt: priorDayAnchor,
                 minutes: 45
             ),
@@ -262,7 +317,7 @@ public enum DebugQueueSeedData {
                 id: "c1000006-0000-0000-0000-000000000006",
                 queueID: paperQueueID,
                 itemID: paperHeadID,
-                title: "Spanner: Globally-Distributed Database",
+                title: String(localized: "Spanner: Globally-Distributed Database", bundle: .module),
                 endedAt: priorDayAnchor,
                 minutes: 30
             ),
@@ -270,7 +325,7 @@ public enum DebugQueueSeedData {
                 id: "c1000007-0000-0000-0000-000000000007",
                 queueID: writingQueueID,
                 itemID: writingHeadID,
-                title: "《离线评测闭环实践》草稿",
+                title: String(localized: "Draft an article on offline evaluation", bundle: .module),
                 endedAt: priorDayAnchor,
                 minutes: 20
             )
@@ -289,7 +344,7 @@ public enum DebugQueueSeedData {
                 id: "c1000008-0000-0000-0000-000000000008",
                 queueID: podcastQueueID,
                 itemID: podcastHeadID,
-                title: "Lex Fridman #442 精听笔记",
+                title: String(localized: "Notes on Lex Fridman #442", bundle: .module),
                 endedAt: anchor,
                 minutes: 50
             ),
@@ -297,7 +352,7 @@ public enum DebugQueueSeedData {
                 id: "c1000009-0000-0000-0000-000000000009",
                 queueID: pianoQueueID,
                 itemID: pianoHeadID,
-                title: "肖邦夜曲 Op.9 No.2 左手连奏",
+                title: String(localized: "Chopin Nocturne Op. 9 No. 2, left-hand legato", bundle: .module),
                 endedAt: anchor,
                 minutes: 40
             ),
@@ -305,7 +360,7 @@ public enum DebugQueueSeedData {
                 id: "c1000010-0000-0000-0000-000000000010",
                 queueID: englishQueueID,
                 itemID: englishHeadID,
-                title: "The Economist 本周科技专题跟读",
+                title: String(localized: "Shadow this week’s Economist technology feature", bundle: .module),
                 endedAt: anchor,
                 minutes: 90
             )

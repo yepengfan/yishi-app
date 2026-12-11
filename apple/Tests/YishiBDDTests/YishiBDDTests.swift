@@ -145,6 +145,7 @@ struct YishiBDDTests {
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)
         try CloudSyncBDDSteps.register(on: registry)
+        try LocalizationBDDSteps.register(on: registry)
 
         return registry
     }

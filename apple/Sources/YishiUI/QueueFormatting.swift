@@ -3,69 +3,65 @@ import YishiCore
 
 /// Pure formatting helpers for Budgeted Queue cards, sheets, and Planning soft candidates.
 public enum QueueFormatting {
-    /// Formats a minute count concisely (`0m`, `25m`, `3h`, `1h 15m`).
     public static func compactMinutes(_ minutes: Int) -> String {
-        let clamped = max(0, minutes)
-        if clamped < 60 {
-            return "\(clamped)m"
-        }
-        let hours = clamped / 60
-        let remainder = clamped % 60
-        if remainder == 0 {
-            return "\(hours)h"
-        }
-        return "\(hours)h \(remainder)m"
+        FocusText.compactMinutes(minutes)
     }
 
     public static func cadencePillText(_ cadence: BudgetCadence) -> String {
         switch cadence {
         case .daily:
-            return "每天 \(compactMinutes(cadence.targetMinutes))"
+            return String(localized: "\(compactMinutes(cadence.targetMinutes)) daily", bundle: .module)
         case .weekly:
-            return "每周 \(compactMinutes(cadence.targetMinutes))"
+            return String(localized: "\(compactMinutes(cadence.targetMinutes)) weekly", bundle: .module)
         }
     }
 
     public static func cycleStatText(for evaluation: BudgetedQueueEvaluation) -> String {
         if evaluation.isBudgetMet {
-            return evaluation.queue.cadence.isDaily ? "今日达标" : "本周达标"
+            return evaluation.queue.cadence.isDaily
+                ? String(localized: "Daily target met", bundle: .module)
+                : String(localized: "Weekly target met", bundle: .module)
         }
-        return "\(compactMinutes(evaluation.cycleSpentMinutes)) / \(compactMinutes(evaluation.cycleTargetMinutes))"
+        return FocusText.budgetProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
     }
 
     public static func remainingBudgetLabel(for evaluation: BudgetedQueueEvaluation) -> String {
-        let prefix = evaluation.queue.cadence.isDaily ? "今日剩" : "本周剩"
-        return "\(prefix) \(compactMinutes(evaluation.remainingCycleMinutes))"
+        let remaining = compactMinutes(evaluation.remainingCycleMinutes)
+        return evaluation.queue.cadence.isDaily
+            ? String(localized: "\(remaining) left today", bundle: .module)
+            : String(localized: "\(remaining) left this week", bundle: .module)
     }
 
     public static func dailyWeeklyRollupText(for evaluation: BudgetedQueueEvaluation) -> String? {
         guard evaluation.queue.cadence.isDaily else { return nil }
         let spent = compactMinutes(evaluation.weeklySpentMinutes)
         let target = compactMinutes(evaluation.weeklyTargetMinutes)
-        return "本周累计 \(spent) / 折合 \(target)"
+        return String(localized: "This week: \(spent) of \(target)", bundle: .module)
     }
 
     public static func cadenceConversionHint(for cadence: BudgetCadence) -> String {
         switch cadence {
         case .daily:
-            return "折合每周 \(compactMinutes(cadence.weeklyEquivalentMinutes))"
+            return String(localized: "Equivalent to \(compactMinutes(cadence.weeklyEquivalentMinutes)) per week", bundle: .module)
         case .weekly:
-            return "约每天 \(compactMinutes(cadence.dailyEquivalentMinutes))"
+            return String(localized: "About \(compactMinutes(cadence.dailyEquivalentMinutes)) per day", bundle: .module)
         }
     }
 
     public static func itemSpentLabel(for item: QueueItem) -> String {
         let minutes = item.roundedSpentMinutes
-        return minutes > 0 ? "已专注 \(compactMinutes(minutes))" : "尚未计时"
+        return minutes > 0
+            ? String(localized: "\(compactMinutes(minutes)) focused", bundle: .module)
+            : String(localized: "No focus time yet", bundle: .module)
     }
 
     public static func accentName(for token: QueueAccentToken) -> String {
         switch token {
-        case .terracotta: "陶土红"
-        case .sage: "鼠尾草"
-        case .slate: "板岩蓝"
-        case .amber: "暖沙金"
-        case .mist: "静雾灰"
+        case .terracotta: String(localized: "Terracotta", bundle: .module)
+        case .sage: String(localized: "Sage", bundle: .module)
+        case .slate: String(localized: "Slate", bundle: .module)
+        case .amber: String(localized: "Amber", bundle: .module)
+        case .mist: String(localized: "Mist gray", bundle: .module)
         }
     }
 }
