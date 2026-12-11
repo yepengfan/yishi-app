@@ -184,8 +184,20 @@ final class YishiTaskFirstUITests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         app.launch()
+        #if os(macOS)
+        placeTestWindow(app.windows.firstMatch)
+        #endif
         return app
     }
+
+    #if os(macOS)
+    private func placeTestWindow(_ window: XCUIElement) {
+        let frame = window.frame
+        guard frame.minX > frame.width else { return }
+        let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.02))
+        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: -frame.width, dy: 0)))
+    }
+    #endif
 
     private func turnDial(_ dial: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
