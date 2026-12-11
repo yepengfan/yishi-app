@@ -98,7 +98,7 @@ public struct CalendarFilterSheet: View {
             Text("尚未开启日历读取权限")
                 .font(.title3.weight(.semibold))
 
-            Text("请在系统设置中为「Next - 一事」开启完全日历访问权限，以便同步 Apple 与 Google 等系统日历。")
+            Text("请在系统设置中为「一事」开启完全日历访问权限，以便同步 Apple 与 Google 等系统日历。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

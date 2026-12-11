@@ -1,4 +1,4 @@
-# Next - 一事
+# 一事
 
 A low-cognitive-load personal planner (`yepengfan/yishi-app`) built around doing one right thing next.
 

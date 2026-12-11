@@ -1,6 +1,6 @@
 # Architecture
 
-This document defines the system architecture for **Next - 一事** (`yepengfan/yishi-app`).
+This document defines the system architecture for **一事** (`yepengfan/yishi-app`).
 
 ## 1. Product & Engineering Goals
 
@@ -30,7 +30,7 @@ This document defines the system architecture for **Next - 一事** (`yepengfan/
 flowchart LR
     owner["<b>Owner</b><br/>[Person]<br/>Plans & tracks work"]:::person
     mcp_clients["<b>MCP Clients</b><br/>[External System]<br/>Claude & Orca agents"]:::external
-    yishi["<b>Next - 一事</b><br/>[Software System]<br/>Planner, Pomodoro,<br/>AI & MCP"]:::system
+    yishi["<b>一事</b><br/>[Software System]<br/>Planner, Pomodoro,<br/>AI & MCP"]:::system
     llm_provider["<b>LLM Provider</b><br/>[External System]<br/>P50/P80 & embeddings"]:::external
     icloud["<b>iCloud</b><br/>[External System]<br/>Private device sync"]:::external
 
@@ -53,7 +53,7 @@ flowchart LR
     owner["<b>Owner</b><br/>[Person]<br/>Daily work<br/>& evals"]:::person
     mcp_clients["<b>MCP Clients</b><br/>[External]<br/>Claude &<br/>Orca"]:::external
 
-    subgraph yishi["Next - 一事 [Software System]"]
+    subgraph yishi["一事 [Software System]"]
         direction LR
         apple_clients["<b>iOS & macOS</b><br/>[Container]<br/>SwiftUI cache<br/>& Pomodoro"]:::container
         api_gw["<b>API Gateway</b><br/>[Container]<br/>AWS HTTP API<br/>& auth"]:::container

@@ -1,6 +1,6 @@
 # Design System & Visual Constitution
 
-This document is the authoritative visual and interaction specification for **Next - 一事** (`yepengfan/yishi-app`) across iOS 26+ and macOS 26+. Its purpose is to keep the product calm, unmistakable, and free from aesthetic or structural drift over long-term development.
+This document is the authoritative visual and interaction specification for **一事** (`yepengfan/yishi-app`) across iOS 26+ and macOS 26+. Its purpose is to keep the product calm, unmistakable, and free from aesthetic or structural drift over long-term development.
 
 ## App Icon
 
