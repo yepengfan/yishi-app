@@ -203,24 +203,28 @@ final class YishiTaskFirstUITests: XCTestCase {
         // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
         let surface = app.windows.firstMatch
         let frame = surface.frame
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
         let screenshot = surface.screenshot().image
         #if os(macOS)
         let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
         #else
         let image = try XCTUnwrap(screenshot.cgImage)
         #endif
-        try VNImageRequestHandler(cgImage: image).perform([request])
-        let region = bounds.insetBy(dx: -24, dy: -4)
-        let label = request.results?.first { observation in
-            let rect = imageFrame(observation.boundingBox, in: frame)
-            let text = observation.topCandidates(1).first?.string ?? ""
-            return text.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil
-                && region.contains(CGPoint(x: rect.midX, y: rect.midY))
+        let region = bounds.insetBy(dx: -24, dy: -4).intersection(frame)
+        let xScale = CGFloat(image.width) / frame.width
+        let yScale = CGFloat(image.height) / frame.height
+        let pixels = CGRect(
+            x: (region.minX - frame.minX) * xScale, y: (region.minY - frame.minY) * yScale,
+            width: region.width * xScale, height: region.height * yScale
+        )
+        let cropped = try XCTUnwrap(image.cropping(to: pixels))
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: cropped).perform([request])
+        let label = request.results?.first {
+            $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
         }
-        let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: frame)
+        let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: region)
         XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
     }
 
@@ -342,10 +346,12 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
-        if !element.isHittable {
-            // Scroll from beside the interactive radar instead of dragging one of its dots.
+        let accessoryTop = app.frame.minY + app.frame.height * 0.75
+        for _ in 0..<3 {
+            if element.exists, element.frame.maxY < accessoryTop, element.isHittable { return }
+            // Scroll the row clear of the tab bar and timer accessory before measuring the label.
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.87))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.43))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.60))
             start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         #endif
