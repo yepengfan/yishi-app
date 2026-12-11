@@ -153,6 +153,13 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .onChange(of: isTaskInspectorPresented) { _, presented in
             if presented { inspectorCollapsedSidebar = inspectorNeedsSidebarSpace }
         }
+        .task(id: isTaskInspectorPresented) {
+            guard !isTaskInspectorPresented, inspectorCollapsedSidebar else { return }
+            // Let the split view restore visibility before accepting further native changes.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            inspectorCollapsedSidebar = false
+        }
         .task {
             if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
             await Task.yield()

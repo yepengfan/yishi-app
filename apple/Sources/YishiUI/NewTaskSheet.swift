@@ -229,7 +229,22 @@ public struct NewTaskSheet: View {
             .accessibilityIdentifier("task-detail-title")
             .focused($titleFocused)
             .onSubmit(submit)
+            #if os(iOS)
+            .submitLabel(.done)
+            .onChange(of: title, handleTitleChange)
+            #endif
     }
+
+    #if os(iOS)
+    private func handleTitleChange(from previous: String, to updated: String) {
+        // A vertical TextField inserts Return instead of sending an onSubmit event.
+        guard updated.count == previous.count + 1 else { return }
+        let changes = updated.difference(from: previous)
+        guard changes.count == 1, case .insert(_, let character, _) = changes.first, character.isNewline else { return }
+        title = previous
+        submit()
+    }
+    #endif
 
     private var cancelButton: some View {
         Button(String(localized: "Cancel", bundle: .module), action: close)

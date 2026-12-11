@@ -34,6 +34,28 @@ extension YishiTaskFirstUITests {
         #endif
     }
 
+    #if os(iOS)
+    func testInspectorTitleReturnSavesEdit() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let details = app.buttons["task-details-\(report)"]
+        show(details, in: app)
+        tap(details)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        title.typeText(" revised")
+        let editedTitle = try XCTUnwrap(title.value as? String)
+        XCTAssertTrue(editedTitle.contains("revised"))
+        title.typeText("\n")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        show(details, in: app)
+        tap(details)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, editedTitle.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    #endif
+
     #if os(macOS)
     func testTaskInspectorKeepsPlanningUsableAtMinimumWindowWidth() {
         continueAfterFailure = false
@@ -56,6 +78,10 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["Cancel"].firstMatch)
         XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
         capture("Inspector closed sidebar restored", app)
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
     }
 
     func testInspectorKeepsPlanningUsableWhenResizing() {
