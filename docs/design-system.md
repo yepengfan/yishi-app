@@ -16,12 +16,12 @@ On a 100 × 100 design grid scaled to 1024 × 1024:
 
 | Appearance | Background, top to bottom | Triangle | Production line | Dev line |
 | --- | --- | --- | --- | --- |
-| Light | `#F4F1EC` to `#E6E0D7` | `#2A2A2C` | `#34507A` | `#B7791F` |
-| Dark | `#2B2B2E` to `#161618` | `#ECE8E1` | `#8FA9CF` | `#E0A84A` |
+| Light | `#F4F1EC` to `#E6E0D7` | `#2A2A2C` | `#B7791F` | `#34507A` |
+| Dark | `#2B2B2E` to `#161618` | `#ECE8E1` | `#E0A84A` | `#8FA9CF` |
 
 The system derives the tinted and clear colors. Both shapes use its light
 foreground role in the monochrome appearance to stay legible at Home Screen
-size. `AppIconDev.icon` uses the same composition and selects the amber line
+size. `AppIconDev.icon` uses the same composition and selects the ink-blue line
 for the side-by-side 一事 Dev build.
 
 ## 1. Pure Apple-Native SwiftUI First
