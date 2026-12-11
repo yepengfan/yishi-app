@@ -18,6 +18,8 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     private var refreshing = false
     private var accountGeneration = 0
     private var retry: Task<Void, Never>?
+    private var catchUpTask: Task<Void, Never>?
+    private var zoneGeneration = 0
     private var deferredRecords: Set<CKRecord.ID> = []
     public let focus: PomodoroEngine
 
@@ -92,6 +94,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     isolated deinit {
         reachability.cancel()
         retry?.cancel()
+        catchUpTask?.cancel()
         if let accountObserver { NotificationCenter.default.removeObserver(accountObserver) }
     }
 
@@ -125,6 +128,17 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         }
     }
 
+    public func receiveRemoteNotification(_ payload: [String: Any]) {
+        guard transportEnabled,
+              let notification = CKNotification(fromRemoteNotificationDictionary: payload) as? CKDatabaseNotification,
+              notification.databaseScope == .private,
+              notification.containerIdentifier == container.containerIdentifier else { return }
+        // CKSyncEngine listens for CloudKit pushes itself. Use its public fetch path
+        // when the hosting application receives the same notification.
+        Self.logger.debug("Received private CloudKit database notification")
+        Task { await refresh() }
+    }
+
     private func startEngine() -> CKSyncEngine {
         let state = store.state
         let config = CKSyncEngine.Configuration(
@@ -133,6 +147,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         let sync = CKSyncEngine(config)
         engine = sync
         if state == nil { sync.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zone))]) }
+        startCatchUp()
         Self.logger.info("Sync engine started for \(self.container.containerIdentifier ?? "", privacy: .public)")
         return sync
     }
@@ -195,7 +210,11 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         _ changes: CKSyncEngine.Event.FetchedDatabaseChanges, engine: CKSyncEngine
     ) throws {
         guard let deletion = changes.deletions.first(where: { $0.zoneID == zone }) else { return }
-        if try store.applyZoneDeletion(deletion.reason) {
+        try handleZoneDeletion(deletion.reason, engine: engine)
+    }
+
+    private func handleZoneDeletion(_ reason: CKDatabase.DatabaseChange.Deletion.Reason, engine: CKSyncEngine) throws {
+        if try store.applyZoneDeletion(reason) {
             engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zone))])
             enqueuePending()
         } else {
@@ -203,6 +222,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
             engine.state.remove(pendingDatabaseChanges: engine.state.pendingDatabaseChanges)
             try focus.reloadStoredEntities()
         }
+        zoneGeneration += 1
     }
 
     private func handleFetched(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) throws {
@@ -234,7 +254,8 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     }
 
     private func receive(
-        _ records: [CKRecord], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false
+        _ records: [CKRecord], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false,
+        catchUpCursor: CloudCatchUpCursor? = nil
     ) throws {
         let entities = records.filter { $0.recordID.zoneID == zone }.compactMap { record in
             guard RecordKind(rawValue: record.recordType) != nil else { return nil as SyncEntity? }
@@ -245,7 +266,9 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
                 return nil
             }
         }
-        if try store.receive(entities, deletions: deletions, acknowledgementsOnly: acknowledgementsOnly) {
+        if try store.receive(
+            entities, deletions: deletions, acknowledgementsOnly: acknowledgementsOnly, catchUpCursor: catchUpCursor
+        ) {
             try focus.reloadStoredEntities()
         }
     }
@@ -349,5 +372,68 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         engine = nil
         Task { await previous?.cancelOperations() }
         scheduleRetry(after: 30)
+    }
+}
+
+private extension CloudFocusSync {
+    func startCatchUp() {
+        guard catchUpTask == nil else { return }
+        catchUpTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(45))
+                guard !Task.isCancelled, let self, let sync = self.engine else { continue }
+                await self.checkForMissedChanges(using: sync)
+            }
+        }
+    }
+
+    func checkForMissedChanges(using sync: CKSyncEngine) async {
+        var cursor = store.catchUpCursor
+        let generation = zoneGeneration
+        do {
+            let changes = try await sync.database.databaseChanges(since: CloudCatchUpCursor.decode(cursor.database))
+            guard engine === sync, generation == zoneGeneration else { return }
+            if changes.deletions.contains(where: { $0.zoneID == zone }) {
+                // Let the engine apply zone resets once through its own database cursor.
+                // Applying the same deletion twice could erase a newer local edit.
+                try await sync.fetchChanges()
+                guard engine === sync, generation == zoneGeneration else { return }
+                cursor.zone = nil
+            }
+            let nextDatabase = try CloudCatchUpCursor.encode(changes.changeToken)
+            if changes.modifications.contains(where: { $0.zoneID == zone }) {
+                try await catchUpZone(using: sync, cursor: cursor, nextDatabase: nextDatabase)
+            } else {
+                cursor.database = nextDatabase
+                _ = try store.receive([], catchUpCursor: cursor)
+            }
+        } catch let error as CKError where error.code == .changeTokenExpired {
+            guard engine === sync, generation == zoneGeneration else { return }
+            do {
+                _ = try store.receive([], catchUpCursor: CloudCatchUpCursor())
+            } catch {
+                suspendAfterStoreError(error)
+            }
+        } catch {
+            Self.logger.debug("Background catch-up deferred (code \((error as NSError).code))")
+        }
+    }
+
+    func catchUpZone(using sync: CKSyncEngine, cursor original: CloudCatchUpCursor, nextDatabase: Data) async throws {
+        var cursor = original
+        let generation = zoneGeneration
+        while !Task.isCancelled {
+            let token = try CloudCatchUpCursor.decode(cursor.zone)
+            let changes = try await sync.database.recordZoneChanges(inZoneWith: zone, since: token)
+            guard engine === sync, generation == zoneGeneration else { return }
+            let records = try changes.modificationResultsByID.values.map { try $0.get().record }
+            let removed = changes.deletions.compactMap { RecordKey(name: $0.recordID.recordName) }
+            cursor.zone = try CloudCatchUpCursor.encode(changes.changeToken)
+            if !changes.moreComing { cursor.database = nextDatabase }
+            try receive(records, deletions: removed, catchUpCursor: cursor)
+            enqueuePending()
+            Self.logger.info("Background catch-up fetched \(records.count) changed and \(removed.count) removed records")
+            if !changes.moreComing { return }
+        }
     }
 }

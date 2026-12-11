@@ -1,3 +1,7 @@
+#if os(macOS)
+import AppKit
+import os
+#endif
 import Foundation
 import SwiftUI
 import YishiCore
@@ -9,6 +13,9 @@ import YishiUI
 struct YishiAppEntry: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var launchState = Self.makeLaunchState()
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(MacCloudNotifications.self) private var cloudNotifications
+    #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
     #endif
@@ -109,7 +116,10 @@ struct YishiAppEntry: App {
                 initialDemoScrollToCandidates: launchState.demoScrollToCandidates
             )
             .task(id: scenePhase) {
-                if scenePhase == .active { await launchState.cloudSync?.refresh() }
+                if let sync = launchState.cloudSync {
+                    cloudNotifications.start(sync: sync)
+                    if scenePhase == .active { await sync.refresh() }
+                }
             }
         }
         .windowToolbarStyle(.unified)
@@ -155,3 +165,32 @@ struct YishiAppEntry: App {
         #endif
     }
 }
+
+#if os(macOS)
+@MainActor
+private final class MacCloudNotifications: NSObject, NSApplicationDelegate {
+    private let logger = Logger(subsystem: "com.yepengfan.yishi", category: "CloudSync")
+    private weak var sync: CloudFocusSync?
+    private var requestedRegistration = false
+
+    func start(sync: CloudFocusSync) {
+        self.sync = sync
+        guard !requestedRegistration else { return }
+        requestedRegistration = true
+        NSApplication.shared.registerForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        logger.info("Mac registered for remote notifications")
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        requestedRegistration = false
+        logger.error("Mac remote notification registration failed with code \((error as NSError).code)")
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        sync?.receiveRemoteNotification(userInfo)
+    }
+}
+#endif

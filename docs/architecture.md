@@ -128,6 +128,8 @@ calendar filters, and the in-memory `--seed-demo` store stay on the current devi
 
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
+While the app is running, an incremental catch-up checks the private database every 45 seconds
+for changes that missed a push. Its cursors are committed with the imported records.
 First sync merges the union of UUIDs. For conflicting edits of the same UUID, the most recent
 modification timestamp wins, with a revision UUID breaking ties. A tombstone wins against any
 edit and stays in the zone to protect against devices that have been offline. Outbound saves

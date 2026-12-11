@@ -46,6 +46,9 @@ In Console.app, filter by subsystem `com.yepengfan.yishi` and category `CloudSyn
 ## Signed two-device UI test
 
 Use a signed Debug Dev app on a Mac and a registered iPhone signed into the same iCloud account.
+Copy the signed Mac app to `~/Applications` and launch that copy for notification testing.
+macOS can unregister push notifications for an app launched from a temporary build directory
+even after the registration callback succeeds.
 The UI test scheme is opt-in and uses the Dev app's actual private database. On the Mac, create and
 sync the test tasks `CloudKit E2E 1211` and `CloudKit E2E Offline 1211`, plus the queue
 `CloudKit E2E Queue 1211` with `CloudKit E2E First` followed by `CloudKit E2E Second`.

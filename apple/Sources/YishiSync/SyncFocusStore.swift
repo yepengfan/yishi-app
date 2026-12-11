@@ -60,6 +60,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     var state: CKSyncEngine.State.Serialization? { lock.withLock { document.state } }
+    var catchUpCursor: CloudCatchUpCursor { lock.withLock { document.catchUpCursor ?? CloudCatchUpCursor() } }
 
     func saveState(_ state: CKSyncEngine.State.Serialization) throws {
         try lock.withLock {
@@ -71,10 +72,12 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
 
     /// Returns true when the live domain model needs reloading.
     func receive(
-        _ entities: [SyncEntity], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false
+        _ entities: [SyncEntity], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false,
+        catchUpCursor: CloudCatchUpCursor? = nil
     ) throws -> Bool {
-        guard !entities.isEmpty || !deletions.isEmpty else { return false }
         return try lock.withLock {
+            if entities.isEmpty && deletions.isEmpty
+                && (catchUpCursor == nil || catchUpCursor == document.catchUpCursor) { return false }
             var next = document
             for entity in entities {
                 if acknowledgementsOnly {
@@ -85,6 +88,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             }
             for deletion in deletions { next.replica.receiveDeletion(deletion) }
             next.snapshot = next.replica.project(onto: document.snapshot)
+            if let catchUpCursor { next.catchUpCursor = catchUpCursor }
             let changed = next.snapshot != document.snapshot
             try commit(next)
             return changed
@@ -98,6 +102,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             let recover = reason == .encryptedDataReset
             if recover {
                 next.replica.requeueAll()
+                next.catchUpCursor = nil
             } else {
                 next = Document(
                     snapshot: FocusStoreSnapshot(
@@ -127,8 +132,9 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
         var replica: SyncReplica
         var account: String?
         var state: CKSyncEngine.State.Serialization?
+        var catchUpCursor: CloudCatchUpCursor?
 
-        private enum CodingKeys: String, CodingKey { case cloudReplica, cloudAccount, cloudState }
+        private enum CodingKeys: String, CodingKey { case cloudReplica, cloudAccount, cloudState, cloudCatchUpCursor }
 
         init(snapshot: FocusStoreSnapshot) {
             replica = SyncReplica(legacy: snapshot)
@@ -146,6 +152,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             snapshot = replica.project(onto: local)
             account = try fields.decodeIfPresent(String.self, forKey: .cloudAccount)
             state = try fields.decodeIfPresent(CKSyncEngine.State.Serialization.self, forKey: .cloudState)
+            catchUpCursor = try fields.decodeIfPresent(CloudCatchUpCursor.self, forKey: .cloudCatchUpCursor)
         }
 
         func encode(to encoder: any Encoder) throws {
@@ -154,6 +161,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             try fields.encode(JSONEncoder().encode(replica), forKey: .cloudReplica)
             try fields.encodeIfPresent(account, forKey: .cloudAccount)
             try fields.encodeIfPresent(state, forKey: .cloudState)
+            try fields.encodeIfPresent(catchUpCursor, forKey: .cloudCatchUpCursor)
         }
     }
 }

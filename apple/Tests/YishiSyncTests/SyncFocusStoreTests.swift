@@ -115,6 +115,22 @@ struct SyncFocusStoreTests {
         #expect(store.load()?.tasks == [task])
     }
 
+    @Test func backgroundCatchUpCommitsARecordWithItsTokenAndClearsTokenAfterPurge() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let store = try SyncFocusStore(fileURL: path)
+        let remote = TaskItem(title: "Arrived without push", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let replica = SyncReplica(legacy: FocusStoreSnapshot(tasks: [remote]))
+        let cursor = CloudCatchUpCursor(database: Data([1]), zone: Data([2]))
+        #expect(try store.receive(replica.pending, catchUpCursor: cursor))
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.load()?.tasks == [remote])
+        #expect(reopened.catchUpCursor == cursor)
+        #expect(try !reopened.applyZoneDeletion(.purged))
+        #expect(reopened.catchUpCursor == CloudCatchUpCursor())
+        #expect(reopened.load()?.tasks.isEmpty == true)
+    }
+
     private func temporaryStoreURL() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
