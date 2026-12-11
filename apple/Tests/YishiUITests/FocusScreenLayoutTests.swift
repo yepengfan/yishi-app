@@ -29,14 +29,14 @@ struct FocusScreenLayoutTests {
         window.setFrame(compactFrame, display: false)
         controller.view.layoutSubtreeIfNeeded()
 
-        let splitView = try #require(splitView(in: controller.view))
+        let splitView = try #require(findSplitView(in: controller.view))
         let frameInWindow = splitView.convert(splitView.bounds, to: nil)
         #expect(abs(frameInWindow.minY) < 1)
     }
 
-    private func splitView(in view: NSView) -> NSSplitView? {
+    private func findSplitView(in view: NSView) -> NSSplitView? {
         if let splitView = view as? NSSplitView { return splitView }
-        return view.subviews.lazy.compactMap { splitView(in: $0) }.first
+        return view.subviews.lazy.compactMap { findSplitView(in: $0) }.first
     }
 }
 #endif
