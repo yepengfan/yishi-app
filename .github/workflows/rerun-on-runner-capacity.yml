@@ -1,0 +1,30 @@
+name: Rerun on macOS runner capacity
+
+on:
+  workflow_run:
+    workflows: [validate]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: rerun-on-runner-capacity-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  check-runner-capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # workflow_run points github.sha at the trusted default branch.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Rerun failed jobs after a hosted macOS runner capacity cancellation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/rerun_on_runner_capacity.py
