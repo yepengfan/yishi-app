@@ -124,7 +124,7 @@ public struct FocusScreenView: View {
                 now: now,
                 sessions: engine.sessions,
                 segments: segments,
-                busyEvents: busyEvents,
+                ribbonEvents: engine.visibleRibbonEvents(from: calendarController.events),
                 inspectStart: Binding(
                     get: { inspectStart ?? initialInspectStart },
                     set: { inspectStart = $0 }

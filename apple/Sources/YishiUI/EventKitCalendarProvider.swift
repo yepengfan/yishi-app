@@ -69,8 +69,15 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
                 end: range.upperBound,
                 calendars: nil
             )
-            return store.events(matching: predicate).compactMap { Self.mapEvent($0) }
+            return store.events(matching: predicate).compactMap { event in
+                guard Self.shouldImport(status: event.status) else { return nil }
+                return Self.mapEvent(event)
+            }
         }
+    }
+
+    static func shouldImport(status: EKEventStatus) -> Bool {
+        status != .canceled
     }
 
     static func mapAuthorizationStatus(_ status: EKAuthorizationStatus) -> CalendarAuthorizationState {

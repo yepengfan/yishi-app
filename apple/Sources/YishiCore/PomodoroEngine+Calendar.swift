@@ -31,4 +31,9 @@ public extension PomodoroEngine {
             hiddenCalendarIDs: hiddenCalendarIDs
         )
     }
+
+    /// Returns the timed events shown on the ribbon, including events marked free.
+    func visibleRibbonEvents(from events: [CalendarEvent]) -> [CalendarEvent] {
+        DayTimelineEngine.filteredRibbonEvents(from: events, hiddenCalendarIDs: hiddenCalendarIDs)
+    }
 }

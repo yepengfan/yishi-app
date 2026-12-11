@@ -79,11 +79,21 @@ public enum DayTimelineEngine {
         from events: [CalendarEvent],
         hiddenCalendarIDs: Set<String>
     ) -> [CalendarEvent] {
+        filteredRibbonEvents(
+            from: events.filter { $0.availability != .free },
+            hiddenCalendarIDs: hiddenCalendarIDs
+        )
+    }
+
+    /// Keeps timed events, including events marked free, from visible calendars.
+    public static func filteredRibbonEvents(
+        from events: [CalendarEvent],
+        hiddenCalendarIDs: Set<String>
+    ) -> [CalendarEvent] {
         events
             .filter { event in
                 !hiddenCalendarIDs.contains(event.calendarID) &&
                     !event.isAllDay &&
-                    event.availability != .free &&
                     event.participationStatus != .declined &&
                     event.endDate > event.startDate
             }

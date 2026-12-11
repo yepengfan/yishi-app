@@ -22,7 +22,7 @@ public struct CalendarFocusRibbonView: View {
     private let now: Date
     private let sessions: [FocusSession]
     private let segments: [FocusRibbonSegment]
-    private let busyEvents: [CalendarEvent]
+    private let ribbonEvents: [CalendarEvent]
     private let inspection: RibbonInspection
     private let calendarAuthorized: Bool
     private let onOpenCalendarSheet: () -> Void
@@ -47,7 +47,7 @@ public struct CalendarFocusRibbonView: View {
         now: Date,
         sessions: [FocusSession],
         segments: [FocusRibbonSegment],
-        busyEvents: [CalendarEvent],
+        ribbonEvents: [CalendarEvent],
         inspectStart: Binding<Date>,
         inspection: RibbonInspection,
         calendarAuthorized: Bool,
@@ -56,7 +56,7 @@ public struct CalendarFocusRibbonView: View {
         self.now = now
         self.sessions = sessions
         self.segments = segments
-        self.busyEvents = busyEvents
+        self.ribbonEvents = ribbonEvents
         self._inspectStart = inspectStart
         self.inspection = inspection
         self.calendarAuthorized = calendarAuthorized
@@ -84,7 +84,7 @@ public struct CalendarFocusRibbonView: View {
     private var dayBounds: ClosedRange<Date> {
         DayTimelineEngine.dayBounds(
             for: now,
-            events: busyEvents,
+            events: ribbonEvents,
             sessions: sessions
         )
     }
@@ -94,7 +94,7 @@ public struct CalendarFocusRibbonView: View {
             start: inspection.start,
             durationSeconds: inspection.window.duration,
             now: now,
-            busyEvents: busyEvents,
+            busyEvents: ribbonEvents,
             sessions: sessions
         )
     }
@@ -208,7 +208,7 @@ public struct CalendarFocusRibbonView: View {
         }
         .frame(height: Self.ribbonHeight)
         .glassEffect(.regular.interactive(), in: Capsule())
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("日历与专注时间轴")
         .accessibilityValue(
             CalendarRibbonFormatter.readoutText(
@@ -226,7 +226,7 @@ public struct CalendarFocusRibbonView: View {
             now: now,
             dayBounds: dayBounds,
             segments: allDaySegments,
-            busyEvents: busyEvents,
+            events: ribbonEvents,
             inspection: inspection,
             evaluation: evaluation,
             pointsPerSecond: layout.pointsPerSecond,
@@ -386,7 +386,7 @@ private struct CalendarRibbonTrack: View {
     let now: Date
     let dayBounds: ClosedRange<Date>
     let segments: [FocusRibbonSegment]
-    let busyEvents: [CalendarEvent]
+    let events: [CalendarEvent]
     let inspection: RibbonInspection
     let evaluation: LoupeWindowEvaluation
     let pointsPerSecond: CGFloat
@@ -398,12 +398,12 @@ private struct CalendarRibbonTrack: View {
             Color.clear
                 .frame(width: totalWidth, height: CalendarFocusRibbonView.ribbonHeight)
 
-            hourTickLayer
+            hourTickLayer.accessibilityHidden(true)
             nowMarkerLayer
-            busyEventBackgroundLayer
+            eventBackgroundLayer
             sessionLayer
             framelessGhostBlockLayer
-            busyEventTitleLayer
+            eventTitleLayer
         }
         .frame(width: totalWidth, height: CalendarFocusRibbonView.ribbonHeight, alignment: .topLeading)
     }
@@ -428,17 +428,21 @@ private struct CalendarRibbonTrack: View {
     }
 
     @ViewBuilder
-    private var busyEventBackgroundLayer: some View {
-        ForEach(busyEvents, id: \.occurrenceID) { event in
+    private var eventBackgroundLayer: some View {
+        ForEach(events, id: \.occurrenceID) { event in
             if let span = clampedTrackSpan(start: event.startDate, end: event.endDate), span.width >= 3 {
+                let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+                let isFree = event.availability == .free
                 ZStack {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(YishiPalette.calendarBusyFill)
-                    DiagonalHatchShape(spacing: 6)
-                        .stroke(YishiPalette.calendarBusyHatch, lineWidth: 0.9)
-                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .stroke(YishiPalette.calendarBusyStroke, lineWidth: 0.85)
+                    if isFree {
+                        shape.strokeBorder(Color.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 0.85, dash: [3, 2]))
+                    } else {
+                        shape.fill(YishiPalette.calendarBusyFill)
+                        DiagonalHatchShape(spacing: 6)
+                            .stroke(YishiPalette.calendarBusyHatch, lineWidth: 0.9)
+                            .clipShape(shape)
+                        shape.stroke(YishiPalette.calendarBusyStroke, lineWidth: 0.85)
+                    }
                 }
                 .frame(width: span.width, height: CalendarFocusRibbonView.trackHeight)
                 .offset(x: span.minX, y: CalendarFocusRibbonView.trackTopY)
@@ -447,17 +451,19 @@ private struct CalendarRibbonTrack: View {
     }
 
     @ViewBuilder
-    private var busyEventTitleLayer: some View {
-        ForEach(busyEvents, id: \.occurrenceID) { event in
+    private var eventTitleLayer: some View {
+        ForEach(events, id: \.occurrenceID) { event in
             if let span = clampedTrackSpan(start: event.startDate, end: event.endDate), span.width >= 34 {
+                let isFree = event.availability == .free
                 Text(event.title)
                     .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(YishiPalette.calendarBusyInk)
+                    .foregroundStyle(isFree ? Color.secondary : YishiPalette.calendarBusyInk)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .padding(.horizontal, 4)
                     .frame(width: span.width, height: CalendarFocusRibbonView.trackHeight, alignment: .leading)
                     .offset(x: span.minX, y: CalendarFocusRibbonView.trackTopY)
+                    .accessibilityLabel(isFree ? Text("Free event: \(event.title)", bundle: .module) : Text(verbatim: event.title))
                     .allowsHitTesting(false)
             }
         }

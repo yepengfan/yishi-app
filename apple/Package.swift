@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "Yishi",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v26),
         .iOS(.v26)

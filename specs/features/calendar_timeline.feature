@@ -80,13 +80,15 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     Then the ribbon can distinguish both occurrences of the recurring event
     And the ghost block should have 1 conflict overlap slice totaling 25 minutes
 
-  Scenario: All-day free and declined events do not block focus windows
+  Scenario: Timed free events appear on the ribbon without blocking focus windows
     Given an empty calendar timeline workspace at reference time
     And an all-day calendar event "Architecture Sprint Week"
     And a free calendar event "Optional Office Hours" starting in 10 minutes for 30 minutes
     And a declined calendar event "Skipped Vendor Call" starting in 10 minutes for 30 minutes
     When I evaluate the timeline window at Now for 25 minutes
     Then the loupe window should be free with no upcoming meeting
+    And the ribbon should show only "Optional Office Hours"
+    And the ghost block should have 0 conflict overlap slices
 
   Scenario: Multi-provider aggregator deduplicates identical events across providers
     Given an empty calendar timeline workspace at reference time

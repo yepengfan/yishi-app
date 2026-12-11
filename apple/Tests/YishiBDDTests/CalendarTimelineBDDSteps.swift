@@ -12,7 +12,7 @@ enum CalendarTimelineBDDSteps {
         try registerDialAssertionSteps(on: registry)
         try registerRecurringEventSteps(on: registry)
         try registerDialPauseSteps(on: registry)
-        try registerReturnButtonSteps(on: registry)
+        try registerRibbonSteps(on: registry)
     }
 
     private static func registerBusyEventSetupSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -418,7 +418,12 @@ extension CalendarTimelineBDDSteps {
         }
     }
 
-    private static func registerReturnButtonSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+    private static func registerRibbonSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the ribbon should show only \"([^\"]+)\"") { world, captures in
+            let events = world.engine.visibleRibbonEvents(from: world.calendarEvents)
+            #expect(events.map(\.title) == captures)
+        }
+
         try registry.register("the ribbon is (moving|settled)") { world, captures in
             guard let inspection = world.lastInspection else {
                 throw GherkinStepError.assertionFailed("No ribbon inspection recorded")

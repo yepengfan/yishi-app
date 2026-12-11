@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Free event: %@": {
+      "comment": "Focus ribbon accessibility label. The placeholder is the original calendar event title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free event: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空闲日程：%@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
