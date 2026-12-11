@@ -78,8 +78,12 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         if authorization == .notDetermined,
            engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
            !UserDefaults.standard.bool(forKey: Self.permissionRequestedKey) {
-            UserDefaults.standard.set(true, forKey: Self.permissionRequestedKey)
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            do {
+                _ = try await center.requestAuthorization(options: [.alert, .sound])
+                UserDefaults.standard.set(true, forKey: Self.permissionRequestedKey)
+            } catch {
+                return
+            }
             authorization = await center.notificationSettings().authorizationStatus
         }
         authorizationDenied = authorization == .denied
