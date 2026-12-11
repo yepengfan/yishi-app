@@ -12,6 +12,24 @@ final class YishiTaskFirstUITests: XCTestCase {
     func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
 
     #if os(iOS)
+    func testRadarKeepsExactImportanceWhenCurrentTierIsSelected() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let dot = app.buttons["Radar point: Finalize DynamoDB single-table design"]
+        let reference = app.buttons["Radar point: Review and submit expense receipts"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        let offset = dot.frame.midY - reference.frame.midY
+        dot.press(forDuration: 0.65)
+        let critical = app.buttons["Critical"].firstMatch
+        XCTAssertTrue(critical.waitForExistence(timeout: 3))
+        capture("21 Radar importance picker", app)
+        activate(critical)
+        XCTAssertTrue(critical.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(dot.frame.midY - reference.frame.midY, offset, accuracy: 0.5)
+    }
+
     func testRadarSwipeDoesNotChangeTaskImportance() throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: [

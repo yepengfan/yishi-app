@@ -58,14 +58,17 @@ enum PlanningFormatting {
         return FocusText.day(completedAt, calendar: calendar)
     }
 
+    static func importanceTier(for score: Double) -> TaskImportancePreset {
+        if score >= 0.75 { return .core }
+        return score >= TaskItem.importanceThreshold ? .important : .normal
+    }
+
     static func importanceTierLabel(for score: Double) -> String {
-        if score >= 0.75 {
-            return String(localized: "Critical", bundle: .module)
+        switch importanceTier(for: score) {
+        case .core: String(localized: "Critical", bundle: .module)
+        case .important: String(localized: "Important", bundle: .module)
+        case .normal: String(localized: "Normal priority", bundle: .module)
         }
-        if score >= TaskItem.importanceThreshold {
-            return String(localized: "Important", bundle: .module)
-        }
-        return String(localized: "Normal priority", bundle: .module)
     }
 
     static func quadrantPreviewLabel(for quadrant: EisenhowerQuadrant) -> String {

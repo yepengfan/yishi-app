@@ -283,29 +283,6 @@ public struct PlanningRadarView: View {
         }
     }
 
-    @ViewBuilder
-    private func interactiveDot(
-        _ dot: some View,
-        evaluation: PlannedTaskEvaluation,
-        size: CGSize,
-        padY: CGFloat
-    ) -> some View {
-        if usesImportanceMenu {
-            Button { onSelectTask(evaluation.id) } label: { dot }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button(String(localized: "Important", bundle: .module)) {
-                        onCommitImportance(evaluation.id, TaskImportancePreset.important.score)
-                    }
-                    Button(String(localized: "Normal", bundle: .module)) {
-                        onCommitImportance(evaluation.id, TaskImportancePreset.normal.score)
-                    }
-                }
-        } else {
-            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
-        }
-    }
-
     private func dotDragGesture(
         for evaluation: PlannedTaskEvaluation,
         size: CGSize,
@@ -435,6 +412,45 @@ public struct PlanningRadarView: View {
         case (false, true): .q3
         case (false, false): .q4
         }
+    }
+}
+
+private extension PlanningRadarView {
+    @ViewBuilder
+    func interactiveDot(
+        _ dot: some View,
+        evaluation: PlannedTaskEvaluation,
+        size: CGSize,
+        padY: CGFloat
+    ) -> some View {
+        if usesImportanceMenu {
+            Button { onSelectTask(evaluation.id) } label: { dot }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    importancePicker(for: evaluation)
+                }
+        } else {
+            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
+        }
+    }
+
+    func importancePicker(for evaluation: PlannedTaskEvaluation) -> some View {
+        let current = PlanningFormatting.importanceTier(for: evaluation.task.importanceScore)
+        let selection = Binding(
+            get: { current },
+            set: { tier in
+                guard tier != current else { return }
+                onCommitImportance(evaluation.id, tier.score)
+            }
+        )
+        return Picker(selection: selection) {
+            ForEach(TaskImportancePreset.allCases, id: \.self) { tier in
+                Text(PlanningFormatting.importanceTierLabel(for: tier.score)).tag(tier)
+            }
+        } label: {
+            Text("Importance (vertical axis)", bundle: .module)
+        }
+        .pickerStyle(.inline)
     }
 }
 
