@@ -12,7 +12,7 @@ import YishiUI
 @main
 struct YishiAppEntry: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var launchState = Self.makeLaunchState()
+    private let launchState: LaunchState
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MacCloudNotifications.self) private var cloudNotifications
     #endif
@@ -20,11 +20,15 @@ struct YishiAppEntry: App {
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
     #endif
 
+    init() {
+        launchState = Self.makeLaunchState()
+    }
+
     private struct LaunchState {
         let engine: PomodoroEngine
         let reminders: TaskReminderCoordinator
         let calendarController: CalendarTimelineController
-        var cloudSync: CloudFocusSync?
+        let cloudSync: CloudFocusSync?
         let initialTab: YishiTab
         let initialTimerPresented: Bool
         let demoInspectOffsetMinutes: Double?
@@ -104,6 +108,7 @@ struct YishiAppEntry: App {
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
             calendarController: calendarController,
+            cloudSync: nil,
             initialTab: initialTab,
             initialTimerPresented: showTimer && (engine.timerDraft != nil || engine.activeSession != nil),
             demoInspectOffsetMinutes: inspectOffset,

@@ -140,24 +140,23 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
 
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        guard let request = Self.reminderRequest(response.notification.request) else { return }
-        switch response.actionIdentifier {
-        case Self.startID, UNNotificationDefaultActionIdentifier:
-            await openTimer(request.taskID)
-        case Self.completeID:
-            await completeTask(request.taskID)
-        default:
-            break
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        let request = Self.reminderRequest(response.notification.request)
+        let action = response.actionIdentifier
+        Task { @MainActor in
+            // UIKit can update background snapshots when the notification callback finishes.
+            defer { completionHandler() }
+            guard let request else { return }
+            switch action {
+            case Self.startID, UNNotificationDefaultActionIdentifier:
+                requestToOpen = request.taskID
+            case Self.completeID:
+                _ = engine.completeTask(request.taskID)
+            default:
+                break
+            }
         }
-    }
-
-    private func openTimer(_ id: UUID) {
-        requestToOpen = id
-    }
-
-    private func completeTask(_ id: UUID) {
-        _ = engine.completeTask(id)
     }
 }
