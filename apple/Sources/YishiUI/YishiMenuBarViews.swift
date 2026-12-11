@@ -65,52 +65,52 @@ public struct YishiMenuBarControlsView: View {
 
                 switch phase {
                 case .ready:
-                    Button("Start Focus") {
+                    Button(String(localized: "Start Focus", bundle: .module)) {
                         engine.startFocus()
                     }
                     .disabled(!engine.canStartFocus)
                 case .focusing:
-                    Button("Pause") {
+                    Button(String(localized: "Pause", bundle: .module)) {
                         engine.pauseFocus()
                     }
-                    Button("Complete Session") {
+                    Button(String(localized: "Complete Session", bundle: .module)) {
                         engine.finishSession(outcome: .completed)
                     }
-                    Button("Log as Interrupted") {
+                    Button(String(localized: "Log as Interrupted", bundle: .module)) {
                         engine.finishSession(outcome: .interrupted)
                     }
                 case .paused:
-                    Button("Resume") {
+                    Button(String(localized: "Resume", bundle: .module)) {
                         engine.resumeFocus()
                     }
-                    Button("Complete Session") {
+                    Button(String(localized: "Complete Session", bundle: .module)) {
                         engine.finishSession(outcome: .completed)
                     }
-                    Button("Log as Interrupted") {
+                    Button(String(localized: "Log as Interrupted", bundle: .module)) {
                         engine.finishSession(outcome: .interrupted)
                     }
                 case .overrun:
-                    Button("Log & Start 5m Break") {
+                    Button(String(localized: "Log and Start a \(FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))) Break", bundle: .module)) {
                         engine.logAndStartBreak()
                     }
-                    Button("Log & Complete Task") {
+                    Button(String(localized: "Log & Complete Task", bundle: .module)) {
                         engine.logAndCompleteTask()
                     }
-                    Button("Log & Continue Focus") {
+                    Button(String(localized: "Log & Continue Focus", bundle: .module)) {
                         engine.logAndContinueFocus()
                     }
                 case .breakTime:
-                    Button("Start Next Focus") {
+                    Button(String(localized: "Start Next Focus", bundle: .module)) {
                         engine.startFocus()
                     }
-                    Button("Skip Break") {
+                    Button(String(localized: "Skip Break", bundle: .module)) {
                         engine.skipBreak()
                     }
                 }
 
                 Divider()
 
-                Button("Quit Yishi") {
+                Button(String(localized: "Quit \(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Next")", bundle: .module)) {
                     NSApplication.shared.terminate(nil)
                 }
                 .keyboardShortcut("q")

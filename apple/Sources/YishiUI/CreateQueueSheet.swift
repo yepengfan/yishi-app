@@ -33,11 +33,11 @@ public struct CreateQueueSheet: View {
     public var body: some View {
         NavigationStack {
             Form {
-                Section("队列名称与标识") {
-                    TextField("例如：读书、论文精读、英语精听", text: $name)
+                Section(String(localized: "Queue name and color", bundle: .module)) {
+                    TextField(String(localized: "For example, Reading or Language Practice", bundle: .module), text: $name)
 
                     HStack(spacing: 14) {
-                        Text("色标")
+                        Text("Color", bundle: .module)
                             .foregroundStyle(.secondary)
                         Spacer()
                         ForEach(QueueAccentToken.allCases) { token in
@@ -63,9 +63,9 @@ public struct CreateQueueSheet: View {
                 }
 
                 Section {
-                    Picker("预算周期", selection: $isDaily) {
-                        Text("按周").tag(false)
-                        Text("按天").tag(true)
+                    Picker(String(localized: "Budget period", bundle: .module), selection: $isDaily) {
+                        Text("Weekly", bundle: .module).tag(false)
+                        Text("Daily", bundle: .module).tag(true)
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: isDaily) { _, newIsDaily in
@@ -81,7 +81,9 @@ public struct CreateQueueSheet: View {
                         : 30...BudgetCadence.maxWeeklyMinutes
                     Stepper(value: $targetMinutes, in: range, step: step) {
                         HStack {
-                            Text(isDaily ? "每日目标" : "每周目标")
+                            Text(isDaily
+                                ? String(localized: "Daily target", bundle: .module)
+                                : String(localized: "Weekly target", bundle: .module))
                             Spacer()
                             Text(QueueFormatting.compactMinutes(targetMinutes))
                                 .font(.body.weight(.semibold).monospacedDigit())
@@ -89,31 +91,34 @@ public struct CreateQueueSheet: View {
                         }
                     }
                 } header: {
-                    Text("时间预算")
+                    Text("Time budget", bundle: .module)
                 } footer: {
                     Text(
-                        "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))"
+                        String(
+                            localized: "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))",
+                            bundle: .module
+                        )
                     )
                     .monospacedDigit()
                 }
 
-                Section("首项内容（选填）") {
-                    TextField("输入第一本想读的书或第一篇论文", text: $firstItemTitle)
+                Section(String(localized: "First item (optional)", bundle: .module)) {
+                    TextField(String(localized: "Enter your first item", bundle: .module), text: $firstItemTitle)
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("新建队列")
+            .navigationTitle(String(localized: "New Queue", bundle: .module))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button(String(localized: "Cancel", bundle: .module)) {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("创建") {
+                    Button(String(localized: "Create", bundle: .module)) {
                         if let created = engine.addQueue(
                             name: name,
                             cadence: cadence,

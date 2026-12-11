@@ -429,7 +429,7 @@ struct DayTimelineEngineTests {
             now: now,
             busyEvents: busy
         )
-        #expect(inspection.infoLine == .conflict(meetingTitle: "产品架构评审会", startMinute: 10))
+        #expect(inspection.infoLine == .conflict(meetingTitle: "Product Architecture Review", startMinute: 10))
         #expect(inspection.overlapSlices == [DateInterval(start: now.addingTimeInterval(10 * 60), duration: 15 * 60)])
     }
     #endif
@@ -451,7 +451,7 @@ extension DayTimelineEngineTests {
         )
         #expect(inspection.showsReturnToNow)
         #expect(!inspection.infoLine.isConflict)
-        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "12:35-13:00")
+        #expect(inspection.infoLine == .range(DateInterval(start: start, duration: 25 * 60)))
         #expect(inspection.overlapSlices == [DateInterval(start: past.startDate, end: past.endDate)])
     }
 
@@ -466,7 +466,7 @@ extension DayTimelineEngineTests {
             now: now,
             busyEvents: [standup]
         )
-        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "撞会 · Standup")
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "Meeting conflict · Standup")
         #expect(inspection.overlapSlices == [DateInterval(start: standup.startDate, end: standup.endDate)])
     }
 
@@ -482,8 +482,10 @@ extension DayTimelineEngineTests {
             )
             #expect(inspection.showsReturnToNow == (abs(offset) > 180))
             #expect(!inspection.infoLine.isConflict)
-            let expected = offset == -181 ? "12:56-13:21" : offset == 181 ? "13:03-13:28" : ""
-            #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == expected)
+            let expected: RibbonInspection.InfoLine = abs(offset) > 180
+                ? .range(DateInterval(start: now.addingTimeInterval(offset), duration: 25 * 60))
+                : .hidden
+            #expect(inspection.infoLine == expected)
             #expect(inspection.overlapSlices.isEmpty)
         }
     }
@@ -505,8 +507,8 @@ extension DayTimelineEngineTests {
         #expect(inspection.start == now)
         #expect(!inspection.showsReturnToNow)
         #expect(inspection.infoLine.isConflict)
-        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "撞会 · 产品架构评审会")
-        #expect(inspection.infoLine.accessibilityValue(minutes: 25) == "25 分钟，第 16 分钟撞会 产品架构评审会")
+        #expect(inspection.infoLine.text(calendar: Self.fixedCalendar) == "Meeting conflict · 产品架构评审会")
+        #expect(inspection.infoLine.accessibilityValue(minutes: 25) == "25 minutes, meeting conflict at minute 16: 产品架构评审会")
         #expect(inspection.overlapSlices == [
             DateInterval(start: now, end: makeDate(hour: 13, minute: 3)),
             DateInterval(start: makeDate(hour: 13, minute: 16), end: makeDate(hour: 13, minute: 25))

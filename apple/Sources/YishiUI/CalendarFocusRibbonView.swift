@@ -320,13 +320,13 @@ public struct CalendarFocusRibbonView: View {
             id: .calendarButton,
             action: onOpenCalendarSheet
         )
-        .accessibilityLabel("日历来源与筛选")
+        .accessibilityLabel(String(localized: "Calendar Sources and Filters", bundle: .module))
     }
 
     private var returnToNowButton: some View {
         glassButton(symbol: "clock.arrow.circlepath", tint: .primary, id: .returnToNowButton, action: scrollBackToNow)
-            .help("回到现在")
-            .accessibilityLabel("回到现在")
+            .help(String(localized: "Return to Now", bundle: .module))
+            .accessibilityLabel(String(localized: "Return to Now", bundle: .module))
             .keyboardShortcut("t", modifiers: .command)
     }
 
@@ -416,7 +416,7 @@ private struct CalendarRibbonTrack: View {
                 .frame(width: 0.75, height: CalendarFocusRibbonView.ribbonHeight - 10)
                 .offset(x: xPos, y: 5)
 
-            Text(CalendarRibbonFormatter.formatHHmm(hourDate))
+            Text(CalendarRibbonFormatter.formatTime(hourDate))
                 .font(.system(size: 9.5, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

@@ -149,6 +149,15 @@ macOS install imports its legacy snapshot into its App Sandbox storage on first 
 See [CloudKit release setup](cloudkit-release.md) for the Dev container and the owner action
 required before the first TestFlight build can sync.
 
+### Apple client localization
+
+The SwiftUI clients share English and Simplified Chinese String Catalogs through the
+`YishiUI` and `YishiLiveActivity` package bundles. `YishiCore` uses Foundation for localized
+time descriptions, demo data, and locale-aware queue collation. The app host and widget
+extension localize their system metadata in their own catalogs, with a separate catalog for
+each Dev bundle. Apple resolves the system or per-app language and English fallback.
+See [Localization](localization.md) for the catalog layout and translation workflow.
+
 ### Monorepo Layout
 
 ```text

@@ -22,7 +22,10 @@
 		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
 		A1000004000000000000000E /* YishiSync in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000007 /* YishiSync */; };
 		A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000C /* YishiCloudSyncUITests.swift */; };
-		A10000040000000000000010 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000E /* InfoPlist.strings */; platformFilters = (macos, ); };
+		A10000040000000000000011 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000011 /* InfoPlist.xcstrings */; };
+		A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000012 /* Dev/InfoPlist.xcstrings */; };
+		A10000040000000000000013 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000013 /* InfoPlist.xcstrings */; };
+		A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000014 /* Dev/InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,7 +72,10 @@
 		A1000003000000000000000A /* AppIconDev.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDev.icon; sourceTree = "<group>"; };
 		A1000003000000000000000B /* YishiCloudSyncUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = YishiCloudSyncUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000003000000000000000C /* YishiCloudSyncUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiCloudSyncUITests.swift; sourceTree = SOURCE_ROOT; };
-		A1000003000000000000000D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A10000030000000000000011 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000012 /* Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000013 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000014 /* Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,12 +116,13 @@
 		A10000020000000000000002 /* YishiAppHost */ = {
 			isa = PBXGroup;
 			children = (
+				A10000030000000000000012 /* Dev/InfoPlist.xcstrings */,
+				A10000030000000000000011 /* InfoPlist.xcstrings */,
 				A10000030000000000000002 /* YishiAppEntry.swift */,
 				A10000030000000000000009 /* AppIcon.icon */,
 				A1000003000000000000000A /* AppIconDev.icon */,
 				A10000030000000000000003 /* Assets.xcassets */,
 				A10000030000000000000004 /* Info.plist */,
-				A1000003000000000000000E /* InfoPlist.strings */,
 			);
 			path = YishiAppHost;
 			sourceTree = "<group>";
@@ -133,6 +140,8 @@
 		A10000020000000000000004 /* YishiWidgetsExtension */ = {
 			isa = PBXGroup;
 			children = (
+				A10000030000000000000014 /* Dev/InfoPlist.xcstrings */,
+				A10000030000000000000013 /* InfoPlist.xcstrings */,
 				A10000030000000000000006 /* YishiWidgetsBundle.swift */,
 				A10000030000000000000007 /* FocusLiveActivityWidget.swift */,
 				A10000030000000000000008 /* Info.plist */,
@@ -236,7 +245,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
-				Base,
+				zh-Hans,
 			);
 			mainGroup = A10000020000000000000001;
 			packageReferences = (
@@ -258,10 +267,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */,
+				A10000040000000000000011 /* InfoPlist.xcstrings in Resources */,
 				A1000004000000000000000C /* AppIcon.icon in Resources */,
 				A1000004000000000000000D /* AppIconDev.icon in Resources */,
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
-				A10000040000000000000010 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +279,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */,
+				A10000040000000000000013 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,23 +328,12 @@
 		};
 /* End PBXTargetDependency section */
 
-/* Begin PBXVariantGroup section */
-		A1000003000000000000000E /* InfoPlist.strings */ = {
-			isa = PBXVariantGroup;
-			children = (
-				A1000003000000000000000D /* en */,
-			);
-			name = InfoPlist.strings;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
 		A100000A0000000000000007 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -346,7 +347,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -360,6 +361,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				YISHI_FLAVOR = Production;
+				YISHI_ICON_Dev = AppIconDev;
+				YISHI_ICON_Production = AppIcon;
+				YISHI_NAME_Dev = "Next Dev";
+				YISHI_NAME_Production = Next;
+				YISHI_SUFFIX_Dev = .dev;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -382,6 +389,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				YISHI_FLAVOR = Production;
+				YISHI_ICON_Dev = AppIconDev;
+				YISHI_ICON_Production = AppIcon;
+				YISHI_NAME_Dev = "Next Dev";
+				YISHI_NAME_Production = Next;
+				YISHI_SUFFIX_Dev = .dev;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -399,7 +412,7 @@
 		A100000A0000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "$(YISHI_ICON_$(YISHI_FLAVOR))";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -409,11 +422,14 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Development;
-				INFOPLIST_KEY_CFBundleDisplayName = "一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -429,24 +445,24 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR))";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 			};
 			name = Debug;
 		};
 		A100000A0000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "$(YISHI_ICON_$(YISHI_FLAVOR))";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -456,11 +472,14 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Production;
-				INFOPLIST_KEY_CFBundleDisplayName = "一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -476,17 +495,17 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR))";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 			};
 			name = Release;
 		};
@@ -499,7 +518,10 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "一事";
+				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiWidgetsExtension/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiWidgetsExtension/InfoPlist.xcstrings";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -508,7 +530,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -529,7 +551,10 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "一事";
+				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiWidgetsExtension/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiWidgetsExtension/InfoPlist.xcstrings";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -538,7 +563,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yepengfan.yishi.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yepengfan.yishi$(YISHI_SUFFIX_$(YISHI_FLAVOR)).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

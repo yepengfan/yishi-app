@@ -57,13 +57,13 @@ public struct FocusLiveActivityLockScreenView: View {
     private var accessibilityLabel: String {
         switch effectiveMode {
         case .focusing:
-            return "\(snapshot.taskTitle), Focusing"
+            return String(localized: "\(snapshot.taskTitle), Focusing", bundle: .module)
         case .paused:
             return snapshot.isPausedInOverrun
-                ? "\(snapshot.taskTitle), Flow overrun paused, \(snapshot.formattedPausedTime)"
-                : "\(snapshot.taskTitle), Paused, \(snapshot.formattedPausedTime)"
+                ? String(localized: "\(snapshot.taskTitle), Flow overrun paused, \(snapshot.formattedPausedTime)", bundle: .module)
+                : String(localized: "\(snapshot.taskTitle), Paused, \(snapshot.formattedPausedTime)", bundle: .module)
         case .overrun:
-            return "\(snapshot.taskTitle), Flow overrun"
+            return String(localized: "\(snapshot.taskTitle), Flow overrun", bundle: .module)
         }
     }
 }
@@ -202,11 +202,11 @@ public struct FocusDynamicIslandIconView: View {
     private var accessibilityLabel: String {
         switch effectiveMode {
         case .focusing:
-            return "Focusing"
+            return String(localized: "Focusing", bundle: .module)
         case .paused:
-            return "Paused"
+            return String(localized: "Paused", bundle: .module)
         case .overrun:
-            return "Flow overrun"
+            return String(localized: "Flow overrun", bundle: .module)
         }
     }
 }

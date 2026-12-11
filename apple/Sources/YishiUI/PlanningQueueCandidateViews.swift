@@ -11,11 +11,11 @@ struct PlanningQueueCandidatesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text("今日预算建议")
+                Text("Suggested queue items", bundle: .module)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("不占四象限")
+                Text("Outside the radar", bundle: .module)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -64,8 +64,8 @@ private struct PlanningQueueCandidateCard: View {
                     Spacer(minLength: 4)
 
                     HStack(spacing: 2) {
-                        Text("完整队列")
-                        Image(systemName: "chevron.right")
+                        Text("Full Queue", bundle: .module)
+                        Image(systemName: "chevron.forward")
                             .font(.system(size: 8, weight: .semibold))
                     }
                     .font(.caption2.weight(.medium))
@@ -89,7 +89,7 @@ private struct PlanningQueueCandidateCard: View {
                     .background(YishiPalette.subtleFill, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("开始专注队列 \(candidate.queue.name) \(candidate.headItem.title)")
+            .accessibilityLabel(String(localized: "Start focusing on \(candidate.headItem.title) in \(candidate.queue.name)", bundle: .module))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

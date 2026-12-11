@@ -30,7 +30,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And a busy Google calendar event "Product Architecture Review" starting in 35 minutes for 45 minutes
     When I evaluate the timeline window at Now for 45 minutes
     Then the loupe window should conflict with "Product Architecture Review" by 10 minutes
-    And the dial info line should say "撞会 · Product Architecture Review"
+    And the dial info line should say "Meeting conflict · Product Architecture Review"
     And the return to Now button should be hidden
     And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
@@ -39,7 +39,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And a busy Google calendar event "Afternoon Sync" starting in 120 minutes for 30 minutes
     When I scroll the timeline to offset 110 minutes for 25 minutes
     Then the loupe window should conflict with "Afternoon Sync" by 15 minutes
-    And the dial info line should say "撞会 · Afternoon Sync"
+    And the dial info line should say "Meeting conflict · Afternoon Sync"
     And the return to Now button should be visible
     And offset 110 minutes should not be anchored near Now
 
@@ -53,7 +53,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
   Scenario: A clear inspection away from Now shows only the time range
     Given an empty calendar timeline workspace at reference time
     When I scroll the timeline to offset 20 minutes for 25 minutes
-    Then the dial info line should say "05:40-06:05"
+    Then the dial info line should show the interval from 05:40 to 06:05
     And the return to Now button should be visible
 
   Scenario: Scrubbing into the past surfaces recorded Pomodoro session before past events
@@ -62,7 +62,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And a busy Apple calendar event "Morning Standup" starting 90 minutes ago for 25 minutes
     When I scroll the timeline to offset -90 minutes for 25 minutes
     Then the loupe window should match past session "DynamoDB single-table modeling"
-    And the dial info line should say "03:50-04:15"
+    And the dial info line should show the interval from 03:50 to 04:15
     And the return to Now button should be visible
 
   Scenario: Hiding a calendar persists across reload and removes its conflict live
@@ -114,7 +114,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     When I drag the focus dial to 45 minutes
     Then the dial should settle at 45 minutes without boundary snap
     And the dial should draw a meeting arc from angle -360 to -210
-    And the dial info line should say "撞会 · Product Architecture Review"
+    And the dial info line should say "Meeting conflict · Product Architecture Review"
     And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
   Scenario: The inspected meeting end is a snap target
@@ -131,11 +131,11 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And a busy Google calendar event "Review" starting in 10 minutes for 45 minutes
     When I add an important task "Architecture" with no deadline
     And I launch focus on "Architecture"
-    Then the running dial info line should say "10 分钟后 Review"
+    Then the running dial info line should say "Review in 10 minutes"
     When 10 minutes of focus elapse
-    Then the running dial info line should say "Review 进行中"
+    Then the running dial info line should say "Review in progress"
     When 16 minutes of focus elapse
-    Then the running dial info line should say "已超出"
+    Then the running dial info line should say "Overrun"
 
   Scenario: An upcoming meeting stays aligned with the pointer after a pause
     Given an empty calendar timeline workspace at reference time
@@ -144,7 +144,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And I launch focus on "Architecture"
     And 5 minutes of focus elapse
     And I pause focus for 10 minutes and resume
-    Then the running dial info line should say "5 分钟后 Review"
+    Then the running dial info line should say "Review in 5 minutes"
     And the meeting arc should begin 30 degrees counterclockwise from the index
 
   Scenario: Primary mouse drag follows the pointer then glides on release

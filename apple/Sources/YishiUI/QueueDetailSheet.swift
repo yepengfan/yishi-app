@@ -65,17 +65,20 @@ public struct QueueDetailSheet: View {
                let evaluation = engine.queueEvaluation(for: queueID, at: overrideNow ?? engine.currentDate) {
                 detailList(queue: queue, evaluation: evaluation)
             } else {
-                ContentUnavailableView("队列已移除", systemImage: "line.3.horizontal.decrease")
+                ContentUnavailableView(String(
+                    localized: "Queue Removed",
+                    bundle: .module
+                ), systemImage: "line.3.horizontal.decrease")
             }
         }
-        .navigationTitle(currentQueue?.name ?? "队列详情")
+        .navigationTitle(currentQueue?.name ?? String(localized: "Queue Details", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             if !embedded {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") {
+                    Button(String(localized: "Done", bundle: .module)) {
                         dismiss()
                     }
                 }
@@ -87,14 +90,14 @@ public struct QueueDetailSheet: View {
                             Button {
                                 showingSettings = true
                             } label: {
-                                Label("队列设置", systemImage: "gearshape")
+                                Label(String(localized: "Queue Settings", bundle: .module), systemImage: "gearshape")
                             }
                         }
                         if queue.headItem != nil {
                             Button {
                                 launchFocus()
                             } label: {
-                                Label("开始专注队头", systemImage: "play.fill")
+                                Label(String(localized: "Focus on First Item", bundle: .module), systemImage: "play.fill")
                             }
                         }
 
@@ -103,13 +106,13 @@ public struct QueueDetailSheet: View {
                             Button(role: .destructive) {
                                 showingDeleteConfirm = true
                             } label: {
-                                Label("删除队列", systemImage: "trash")
+                                Label(String(localized: "Delete Queue", bundle: .module), systemImage: "trash")
                             }
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
-                    .accessibilityLabel("队列操作")
+                    .accessibilityLabel(String(localized: "Queue Actions", bundle: .module))
                 }
                 if embedded {
                     ToolbarItem(placement: .primaryAction) {
@@ -118,7 +121,7 @@ public struct QueueDetailSheet: View {
                         } label: {
                             Image(systemName: "plus")
                         }
-                        .accessibilityLabel("添加到队列")
+                        .accessibilityLabel(String(localized: "Add to Queue", bundle: .module))
                     }
                 }
             }
@@ -127,15 +130,15 @@ public struct QueueDetailSheet: View {
             QueueBudgetSettingsView(engine: engine, queueID: queueID)
         }
         .confirmationDialog(
-            "确认删除此队列？",
+            String(localized: "Delete this queue?", bundle: .module),
             isPresented: $showingDeleteConfirm,
             titleVisibility: .visible
         ) {
-            Button("删除队列", role: .destructive) {
+            Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
                 engine.deleteQueue(queueID)
                 dismiss()
             }
-            Button("取消", role: .cancel) {}
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         }
     }
 
@@ -155,7 +158,7 @@ public struct QueueDetailSheet: View {
                     budgetProgress(queue: queue, evaluation: evaluation)
                 }
                 if let head = openItems.first {
-                    Section("队头") {
+                    Section(String(localized: "Up Next", bundle: .module)) {
                         openItemRow(queue: queue, item: head, index: 0, totalCount: openItems.count)
                     }
                 } else {
@@ -205,7 +208,9 @@ public struct QueueDetailSheet: View {
         let accentColor = YishiPalette.queueAccent(for: queue.accent)
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(queue.cadence.isDaily ? "今日预算进度" : "本周预算进度")
+                Text(queue.cadence.isDaily
+                    ? String(localized: "Today’s Budget Progress", bundle: .module)
+                    : String(localized: "Weekly Budget Progress", bundle: .module))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -239,7 +244,7 @@ public struct QueueDetailSheet: View {
                 engine.moveOpenQueueItems(in: queue.id, fromOffsets: queueOffsets, toOffset: destination + 1)
             }
         } header: {
-            Text("后排 · \(openItems.count - 1) 项")
+            Text("Backlog · \(openItems.count - 1)", bundle: .module)
                 .monospacedDigit()
         }
     }
@@ -252,7 +257,7 @@ public struct QueueDetailSheet: View {
 
     private func quickAddField(queue: BudgetedQueue) -> some View {
         HStack(spacing: 8) {
-            TextField("输入标题回车入队", text: $quickAddTitle)
+            TextField(String(localized: "Item title", bundle: .module), text: $quickAddTitle)
                 .focused($isQuickAddFocused)
                 .submitLabel(.done)
                 .onSubmit {
@@ -267,12 +272,14 @@ public struct QueueDetailSheet: View {
             .buttonBorderShape(.circle)
             .tint(YishiPalette.focus)
             .disabled(quickAddTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityLabel("添加到队列")
+            .accessibilityLabel(String(localized: "Add to Queue", bundle: .module))
         }
     }
 
     private var emptyQueueHint: some View {
-        Text(embedded ? "队列已空，输入标题即可快速入队。" : "队列已空，在上方输入标题即可快速入队。")
+        Text(embedded
+            ? String(localized: "Enter a title to add the first item.", bundle: .module)
+            : String(localized: "Enter a title above to add the first item.", bundle: .module))
             .font(.caption)
             .foregroundStyle(.secondary)
     }
@@ -296,11 +303,11 @@ public struct QueueDetailSheet: View {
             }
         } header: {
             HStack {
-                Text("待推进 · \(openItems.count) 项")
+                Text("Pending · \(openItems.count)", bundle: .module)
                     .monospacedDigit()
                 Spacer()
                 if openItems.count > 1 {
-                    Text("长按拖动可调整顺位")
+                    Text("Touch and hold to reorder", bundle: .module)
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -330,12 +337,14 @@ private extension QueueDetailSheet {
             }
             .buttonStyle(.borderless)
             .buttonBorderShape(.circle)
-            .accessibilityLabel("完成 \(item.title)")
+            .accessibilityLabel(String(localized: "Complete \(item.title)", bundle: .module))
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if !embedded {
-                        Text(isHead ? "队头" : "#\(index + 1)")
+                        Text(isHead
+                            ? String(localized: "Up Next", bundle: .module)
+                            : String(localized: "#\(index + 1)", bundle: .module))
                             .font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(isHead ? YishiPalette.focus : .secondary)
                             .padding(.horizontal, 6)
@@ -349,7 +358,7 @@ private extension QueueDetailSheet {
                     Text(item.title)
                         .font(.subheadline.weight(isHead ? .semibold : .regular))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(QueueFormatting.itemSpentLabel(for: item))
@@ -367,7 +376,7 @@ private extension QueueDetailSheet {
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
-                .accessibilityLabel("开始专注 \(item.title)")
+                .accessibilityLabel(String(localized: "Start focusing on \(item.title)", bundle: .module))
             }
         }
         .padding(.vertical, 2)
@@ -387,27 +396,27 @@ private extension QueueDetailSheet {
             Button {
                 engine.moveOpenQueueItem(in: queue.id, itemID: item.id, by: -1)
             } label: {
-                Label("上移一位", systemImage: "arrow.up")
+                Label(String(localized: "Move Up", bundle: .module), systemImage: "arrow.up")
             }
         }
         if index < totalCount - 1 {
             Button {
                 engine.moveOpenQueueItem(in: queue.id, itemID: item.id, by: 1)
             } label: {
-                Label("下移一位", systemImage: "arrow.down")
+                Label(String(localized: "Move Down", bundle: .module), systemImage: "arrow.down")
             }
         }
         Button {
             _ = engine.completeQueueItem(item.id, in: queue.id)
         } label: {
-            Label("标记完成", systemImage: "checkmark.circle")
+            Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
         }
         if engine.activeSession?.queueItemID != item.id {
             Divider()
             Button(role: .destructive) {
                 engine.deleteQueueItem(item.id, in: queue.id)
             } label: {
-                Label("删除", systemImage: "trash")
+                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }
         }
     }
@@ -430,7 +439,7 @@ private extension QueueDetailSheet {
                                 .foregroundStyle(YishiPalette.quadrantQ2Accent)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("恢复 \(item.title)")
+                        .accessibilityLabel(String(localized: "Restore \(item.title)", bundle: .module))
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title)
@@ -447,7 +456,7 @@ private extension QueueDetailSheet {
                     .padding(.vertical, 2)
                 }
             } label: {
-                Text("已完成 · \(completedItems.count) 项")
+                Text("Completed · \(completedItems.count)", bundle: .module)
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.secondary)
             }

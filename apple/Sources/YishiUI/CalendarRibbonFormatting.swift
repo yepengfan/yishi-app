@@ -23,12 +23,8 @@ struct DiagonalHatchShape: Shape {
 
 /// Deterministic tabular formatters and tick generators for the calendar-aware focus ribbon and Braun dial.
 enum CalendarRibbonFormatter {
-    static func formatHHmm(_ date: Date, calendar: Calendar = .current) -> String {
-        let hour = calendar.component(.hour, from: date)
-        let minute = calendar.component(.minute, from: date)
-        let hourText = hour < 10 ? "0\(hour)" : "\(hour)"
-        let minuteText = minute < 10 ? "0\(minute)" : "\(minute)"
-        return "\(hourText):\(minuteText)"
+    static func formatTime(_ date: Date, calendar: Calendar = .current) -> String {
+        FocusText.time(date, calendar: calendar)
     }
 
     static func formatTimeRange(
@@ -37,7 +33,7 @@ enum CalendarRibbonFormatter {
         calendar: Calendar = .current
     ) -> String {
         let end = start.addingTimeInterval(max(60, durationSeconds))
-        return "\(formatHHmm(start, calendar: calendar))-\(formatHHmm(end, calendar: calendar))"
+        return FocusText.timeRange(start, end, calendar: calendar)
     }
 
     /// Formats concise single-line readout text with key numbers FIRST so overlap and buffer
@@ -51,27 +47,27 @@ enum CalendarRibbonFormatter {
         let range = formatTimeRange(start: start, durationSeconds: durationSeconds, calendar: calendar)
         switch evaluation {
         case .conflict(let eventTitle, _, let overlapMinutes):
-            return "\(range) · 撞会 \(overlapMinutes)m · \(eventTitle)"
+            return String(localized: "\(range) · \(FocusText.compactMinutes(overlapMinutes)) overlap · \(eventTitle)", bundle: .module)
         case .free(let bufferMinutesAfter, let nextEventStart):
             if let buffer = bufferMinutesAfter {
                 if buffer > 0 {
-                    return "\(range) · 可专注 · 余 \(buffer)m 缓冲"
+                    return String(localized: "\(range) · Free · \(FocusText.compactMinutes(buffer)) buffer", bundle: .module)
                 }
                 if let nextEventStart {
-                    return "\(range) · 贴合 \(formatHHmm(nextEventStart, calendar: calendar)) 日程"
+                    return String(localized: "\(range) · Ends at your \(formatTime(nextEventStart, calendar: calendar)) event", bundle: .module)
                 }
-                return "\(range) · 可专注 · 刚好衔接日程"
+                return String(localized: "\(range) · Free until the next event", bundle: .module)
             }
-            return "\(range) · 可专注 · 之后无日程"
+            return String(localized: "\(range) · Free · No later events", bundle: .module)
         case .past(let matchedSession, let matchedEventTitle):
             if let session = matchedSession {
                 let mins = max(1, session.roundedActualMinutes)
-                return "\(range) · 实测 \(mins)m · \(session.taskTitle)"
+                return String(localized: "\(range) · \(FocusText.compactMinutes(mins)) focused · \(session.taskTitle)", bundle: .module)
             }
             if let matchedEventTitle {
-                return "\(range) · 日程 · \(matchedEventTitle)"
+                return String(localized: "\(range) · Event · \(matchedEventTitle)", bundle: .module)
             }
-            return "\(range) · 过去时段 · 无专注记录"
+            return String(localized: "\(range) · No focus recorded", bundle: .module)
         }
     }
 

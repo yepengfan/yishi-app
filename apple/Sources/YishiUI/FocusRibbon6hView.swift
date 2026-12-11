@@ -23,19 +23,19 @@ public struct FocusRibbon6hView: View {
         Chart {
             ForEach(segments) { segment in
                 RectangleMark(
-                    xStart: .value("Start", segment.clippedStart),
-                    xEnd: .value("End", segment.clippedEnd),
-                    yStart: .value("Bottom", 0.16),
-                    yEnd: .value("Top", 0.84)
+                    xStart: .value(String(localized: "Start", bundle: .module), segment.clippedStart),
+                    xEnd: .value(String(localized: "End", bundle: .module), segment.clippedEnd),
+                    yStart: .value(String(localized: "Bottom", bundle: .module), 0.16),
+                    yEnd: .value(String(localized: "Top", bundle: .module), 0.84)
                 )
                 .foregroundStyle(color(for: segment))
                 .cornerRadius(4)
             }
 
             RuleMark(
-                x: .value("Now", now),
-                yStart: .value("Bottom", 0.16),
-                yEnd: .value("Top", 0.84)
+                x: .value(String(localized: "Now", bundle: .module), now),
+                yStart: .value(String(localized: "Bottom", bundle: .module), 0.16),
+                yEnd: .value(String(localized: "Top", bundle: .module), 0.84)
             )
             .foregroundStyle(YishiPalette.focus)
             .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
@@ -98,8 +98,8 @@ public struct FocusRibbon6hView: View {
             SegmentDetailPopover(segment: segment)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Last 6 hours focus timeline")
-        .accessibilityValue("\(segments.count) focus sessions")
+        .accessibilityLabel(String(localized: "Last 6 hours focus timeline", bundle: .module))
+        .accessibilityValue(String(localized: "\(segments.count) focus sessions", bundle: .module))
     }
 
     private func color(for segment: FocusRibbonSegment) -> Color {
@@ -145,7 +145,7 @@ private struct SegmentDetailPopover: View {
                 Text(timeRangeText)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Text("\(segment.roundedActualMinutes)m")
+                Text(FocusText.compactMinutes(segment.roundedActualMinutes))
                     .font(.subheadline.weight(.medium).monospacedDigit())
                     .foregroundStyle(.primary)
             }
@@ -157,10 +157,9 @@ private struct SegmentDetailPopover: View {
     private var timeRangeText: String {
         let start = segment.originalStart.formatted(date: .omitted, time: .shortened)
         if segment.isLive {
-            return "\(start) - Now"
+            return String(localized: "\(start) - Now", bundle: .module)
         }
-        let end = segment.originalEnd.formatted(date: .omitted, time: .shortened)
-        return "\(start) - \(end)"
+        return FocusText.timeRange(segment.originalStart, segment.originalEnd)
     }
 
     private var statusSymbol: String {

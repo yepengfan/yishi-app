@@ -1,0 +1,1061 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ / %@": {
+      "comment": "Focus-budget progress: time spent, then target duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        }
+      }
+    },
+    "%@ in %@": {
+      "comment": "Focus timer caption. Placeholders in English order: title, minutes(minutes)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@后 %1$@"
+          }
+        }
+      }
+    },
+    "%@ in progress": {
+      "comment": "Focus timer caption. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 进行中"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "comment": "VoiceOver dial value with duration followed by calendar information",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%@"
+          }
+        }
+      }
+    },
+    "%@, meeting conflict at minute %lld: %@": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: duration, minute, title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, meeting conflict at minute %lld: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，第 %lld 分钟撞会 %@"
+          }
+        }
+      }
+    },
+    "%lld minutes": {
+      "comment": "A spoken focus duration in whole minutes. Placeholders in English order: minutes",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 分钟"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1:1 Sync": {
+      "comment": "Calendar or queue item title in the demo workspace",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1:1 Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一对一沟通"
+          }
+        }
+      }
+    },
+    "Acquired: NVIDIA Deep Dive, Part 1": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquired: NVIDIA Deep Dive, Part 1"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquired NVIDIA 深度专题（上）"
+          }
+        }
+      }
+    },
+    "Architecture Sprint Week": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Architecture Sprint Week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "架构迭代周"
+          }
+        }
+      }
+    },
+    "Audio Podcasts": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Podcasts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播客精听"
+          }
+        }
+      }
+    },
+    "Chinese Holidays": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinese Holidays"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国节假日"
+          }
+        }
+      }
+    },
+    "Chopin Nocturne Op. 9 No. 2, left-hand legato": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chopin Nocturne Op. 9 No. 2, left-hand legato"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "肖邦夜曲 Op.9 No.2 左手连奏"
+          }
+        }
+      }
+    },
+    "Coursework": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coursework"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "课程学习"
+          }
+        }
+      }
+    },
+    "Design Critique": {
+      "comment": "Calendar or queue item title in the demo workspace",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design Critique"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设计评审"
+          }
+        }
+      }
+    },
+    "Designing Data-Intensive Applications, Chapter 7": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Designing Data-Intensive Applications, Chapter 7"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《数据密集型应用系统设计》第 7 章"
+          }
+        }
+      }
+    },
+    "Document the design system and SwiftLint checks": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Document the design system and SwiftLint checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沉淀 Next 设计系统与 SwiftLint 门禁"
+          }
+        }
+      }
+    },
+    "Draft an article on offline evaluation": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft an article on offline evaluation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《离线评测闭环实践》草稿"
+          }
+        }
+      }
+    },
+    "Dynamo: Highly Available Key-Value Store": {
+      "comment": "Calendar or queue item title in the demo workspace",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamo: Highly Available Key-Value Store"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamo：高可用键值存储"
+          }
+        }
+      }
+    },
+    "DynamoDB single-table transactions and secondary indexes": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DynamoDB single-table transactions and secondary indexes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DynamoDB 单表事务与二级索引"
+          }
+        }
+      }
+    },
+    "English Listening": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English Listening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英语精听"
+          }
+        }
+      }
+    },
+    "Finalize DynamoDB single-table design": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finalize DynamoDB single-table design"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DynamoDB 单表建模定稿"
+          }
+        }
+      }
+    },
+    "Fitness": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fitness"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健身训练"
+          }
+        }
+      }
+    },
+    "Holiday Schedule Review": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday Schedule Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "节假日排班核对"
+          }
+        }
+      }
+    },
+    "Huberman Lab: Sleep and Circadian Rhythms": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huberman Lab: Sleep and Circadian Rhythms"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huberman Lab 睡眠节律与昼夜节律"
+          }
+        }
+      }
+    },
+    "Journal Reading": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal Reading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "论文精读"
+          }
+        }
+      }
+    },
+    "List CDK deployment permissions": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List CDK deployment permissions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理下一版 CDK 部署权限清单"
+          }
+        }
+      }
+    },
+    "Lower-body strength and hip stretches": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower-body strength and hip stretches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下肢力量与髋关节拉伸"
+          }
+        }
+      }
+    },
+    "MIT 6.824 Raft Consensus Lab 2B": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIT 6.824 Raft Consensus Lab 2B"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIT 6.824 Raft 共识实验 Lab 2B"
+          }
+        }
+      }
+    },
+    "Meeting conflict · %@": {
+      "comment": "Calendar timeline inspection. Placeholders in English order: meeting title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting conflict · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撞会 · %@"
+          }
+        }
+      }
+    },
+    "Morning Standup": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning Standup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晨会 Standup"
+          }
+        }
+      }
+    },
+    "Notes on Lex Fridman #442": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes on Lex Fridman #442"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lex Fridman #442 精听笔记"
+          }
+        }
+      }
+    },
+    "Organize Desktop and Downloads": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize Desktop and Downloads"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理桌面与下载目录归档"
+          }
+        }
+      }
+    },
+    "Overrun": {
+      "comment": "Focus timer caption",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overrun"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出"
+          }
+        }
+      }
+    },
+    "Personal Calendar": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个人日程"
+          }
+        }
+      }
+    },
+    "Piano Practice": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piano Practice"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钢琴练习"
+          }
+        }
+      }
+    },
+    "Practice Hanon No. 12 slowly and evenly": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice Hanon No. 12 slowly and evenly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哈农指法 No.12 均匀度慢练"
+          }
+        }
+      }
+    },
+    "Practice pedal transitions in Joe Hisaishi’s Summer": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice pedal transitions in Joe Hisaishi’s Summer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "久石让 Summer 副歌踏板衔接"
+          }
+        }
+      }
+    },
+    "Product Architecture Review": {
+      "comment": "Demo calendar or event title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Product Architecture Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产品架构评审会"
+          }
+        }
+      }
+    },
+    "Read DDIA chapter 7 on isolation": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read DDIA chapter 7 on isolation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精读 DDIA 第七章事务隔离"
+          }
+        }
+      }
+    },
+    "Reading": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读书"
+          }
+        }
+      }
+    },
+    "Renew domain and check SSL renewal": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renew domain and check SSL renewal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "续费域名与检查 SSL 自动续期"
+          }
+        }
+      }
+    },
+    "Research Lambda SnapStart cold starts": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research Lambda SnapStart cold starts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调研 Lambda SnapStart 冷启动数据"
+          }
+        }
+      }
+    },
+    "Review Apple’s native Liquid Glass details": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Apple’s native Liquid Glass details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 原生 Liquid Glass 细节复盘"
+          }
+        }
+      }
+    },
+    "Review Attention Is All You Need": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Attention Is All You Need"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attention Is All You Need 精读复盘"
+          }
+        }
+      }
+    },
+    "Review Digital Minimalism": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Digital Minimalism"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《极简主义数字生活》全书复盘"
+          }
+        }
+      }
+    },
+    "Review and submit expense receipts": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and submit expense receipts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认报销发票并提交审批"
+          }
+        }
+      }
+    },
+    "Review iOS 27 Liquid Glass animations": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review iOS 27 Liquid Glass animations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查 iOS 27 Liquid Glass 动效细节"
+          }
+        }
+      }
+    },
+    "Shadow BBC 6 Minute English": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow BBC 6 Minute English"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BBC 6 Minute English 影子跟读"
+          }
+        }
+      }
+    },
+    "Shadow this week’s Economist technology feature": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow this week’s Economist technology feature"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Economist 本周科技专题跟读"
+          }
+        }
+      }
+    },
+    "Spanner: Globally-Distributed Database": {
+      "comment": "Calendar or queue item title in the demo workspace",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spanner: Globally-Distributed Database"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spanner：全球分布式数据库"
+          }
+        }
+      }
+    },
+    "Staff Engineer career path examples": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staff Engineer career path examples"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《Staff Engineer》技术路线案例"
+          }
+        }
+      }
+    },
+    "Summarize a tech podcast from listening": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize a tech podcast from listening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技术播客无字幕盲听复述"
+          }
+        }
+      }
+    },
+    "Test the iOS Dynamic Island Live Activity": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test the iOS Dynamic Island Live Activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成 iOS 灵动岛 Live Activity 验收"
+          }
+        }
+      }
+    },
+    "The Design of Everyday Things, Chapter 4": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Design of Everyday Things, Chapter 4"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《设计心理学》第四章：约束与反馈"
+          }
+        }
+      }
+    },
+    "Thinking, Fast and Slow, Part 2": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking, Fast and Slow, Part 2"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《思考，快与慢》第二部分"
+          }
+        }
+      }
+    },
+    "Upper-body push, pull, and core circuit A": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper-body push, pull, and core circuit A"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上肢推拉核心循环 A"
+          }
+        }
+      }
+    },
+    "WWDC SwiftUI 26 Liquid Glass session": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WWDC SwiftUI 26 Liquid Glass session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SwiftUI 26 Liquid Glass WWDC 精讲"
+          }
+        }
+      }
+    },
+    "Work": {
+      "comment": "Calendar or queue item title in the demo workspace",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作"
+          }
+        }
+      }
+    },
+    "Write offline tests for AI estimates": {
+      "comment": "Demo task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write offline tests for AI estimates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编写 AI 估时离线评测脚本"
+          }
+        }
+      }
+    },
+    "Writing": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写作沉淀"
+          }
+        }
+      }
+    },
+    "Zone 2 aerobic jog": {
+      "comment": "Demo queue or queue item title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone 2 aerobic jog"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone 2 有氧慢跑 40 分钟"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -14,7 +14,7 @@ struct CalendarRibbonAccessibility: View {
         }
 
         VStack {
-            Text("日历与专注时间轴")
+            Text("Calendar and focus timeline", bundle: .module)
                 .accessibilityValue(
                     CalendarRibbonFormatter.readoutText(
                         start: inspection.start,
@@ -22,12 +22,19 @@ struct CalendarRibbonAccessibility: View {
                         evaluation: evaluation
                     )
                 )
-                .accessibilityHint("左右滑动查看全天日程，轻点定位时间，双击回到现在")
+                .accessibilityHint(timelineHint)
 
             ForEach(freeEvents, id: \.occurrenceID) { event in
                 Text("Free event: \(event.title)", bundle: .module)
-                    .accessibilityValue(CalendarRibbonFormatter.formatHHmm(event.startDate))
+                    .accessibilityValue(CalendarRibbonFormatter.formatTime(event.startDate))
             }
         }
+    }
+
+    private var timelineHint: String {
+        String(
+            localized: "Swipe horizontally to explore the day. Tap to inspect a time. Double-tap to return to now.",
+            bundle: .module
+        )
     }
 }

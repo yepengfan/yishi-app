@@ -38,10 +38,18 @@ public struct PlanningScreenView: View {
             let now = overrideNow ?? context.date
             let plan = engine.rankedPlan(at: now)
             let completedTasks = engine.completedTasksSortedByRecency
+            #if os(macOS)
+            // Keep the radar and scrollable task list inside the split view's offered height.
+            GeometryReader { viewport in
+                planningContent(plan: plan, completedTasks: completedTasks, now: now)
+                    .frame(width: viewport.size.width, height: viewport.size.height)
+            }
+            #else
             planningContent(plan: plan, completedTasks: completedTasks, now: now)
+            #endif
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
-        .navigationTitle("规划")
+        .navigationTitle(String(localized: "Plan", bundle: .module))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -52,7 +60,7 @@ public struct PlanningScreenView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("新建任务")
+                .accessibilityLabel(String(localized: "New Task", bundle: .module))
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
@@ -112,12 +120,18 @@ public struct PlanningScreenView: View {
         HStack(alignment: .top, spacing: 16) {
             radarSection(plan: plan, now: now, isCompact: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                #if DEBUG
+                .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
+                #endif
 
             VStack(spacing: 10) {
                 listHeader(plan: plan)
                 taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if DEBUG
+            .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.list: $0] }
+            #endif
             .overlay(alignment: .bottom) {
                 undoToastOverlay
                     .padding(.horizontal, 4)
@@ -198,14 +212,14 @@ public struct PlanningScreenView: View {
         let showBackToNext = engine.inspectedTaskID != nil && engine.inspectedTaskID != nextID
 
         return HStack {
-            Text("防滑落顺位 · \(plan.count) 项")
+            Text("Priority order · \(plan.count)", bundle: .module)
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
 
             Spacer()
 
             if showBackToNext {
-                Button("回到 Next") {
+                Button(String(localized: "Back to Next", bundle: .module)) {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         engine.clearPlanningInspection()
                     }
@@ -317,11 +331,11 @@ public struct PlanningScreenView: View {
 
     private var emptyPlanView: some View {
         ContentUnavailableView {
-            Label("还没有待办事项", systemImage: "square.grid.2x2")
+            Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
         } description: {
-            Text("录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。")
+            Text("Add a task to see it on the radar based on its importance and time remaining.", bundle: .module)
         } actions: {
-            Button("新建任务") {
+            Button(String(localized: "New Task", bundle: .module)) {
                 showingNewTaskSheet = true
             }
             .buttonStyle(.borderedProminent)
@@ -383,13 +397,13 @@ public struct PlanningScreenView: View {
             engine.launchFocus(on: evaluation.id)
             onLaunchFocus()
         } label: {
-            Label("开始专注", systemImage: "play.fill")
+            Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
         }
 
         Button {
             editingTask = evaluation.task
         } label: {
-            Label("编辑任务", systemImage: "pencil")
+            Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
         }
 
         Button {
@@ -397,7 +411,7 @@ public struct PlanningScreenView: View {
                 _ = engine.completeTask(evaluation.id)
             }
         } label: {
-            Label("标记完成", systemImage: "checkmark.circle")
+            Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
         }
 
         if engine.activeSession?.taskID != evaluation.id {
@@ -405,7 +419,7 @@ public struct PlanningScreenView: View {
             Button(role: .destructive) {
                 engine.deleteTask(evaluation.id)
             } label: {
-                Label("删除", systemImage: "trash")
+                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }
         }
     }

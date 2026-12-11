@@ -60,9 +60,7 @@ From the repository root, replace `<registered-iPhone-UDID>` and `<scenario>`, t
 xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
   -configuration Debug -destination 'platform=iOS,id=<registered-iPhone-UDID>' \
   DEVELOPMENT_TEAM=926CZZBG77 CODE_SIGN_STYLE=Automatic \
-  'PRODUCT_BUNDLE_IDENTIFIER=com.yepengfan.yishi.dev$(YISHI_DEV_SUFFIX_$(TARGET_NAME))' \
-  YISHI_DEV_SUFFIX_YishiWidgetsExtension=.widgets YISHI_DEV_SUFFIX_YishiCloudSyncUITests=.uitests \
-  'INFOPLIST_KEY_CFBundleDisplayName=一事 Dev' ASSETCATALOG_COMPILER_APPICON_NAME=AppIconDev \
+  YISHI_FLAVOR=Dev \
   YISHI_CLOUDKIT_CONTAINER=iCloud.com.yepengfan.yishi.dev -parallel-testing-enabled NO \
   -only-testing:YishiCloudSyncUITests/YishiCloudSyncUITests/<scenario> test
 ```

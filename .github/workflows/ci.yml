@@ -67,6 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B scripts/check-architecture.py
+          python3 -B scripts/check_localization.py
           python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
 
   apple-checks:
@@ -98,7 +99,7 @@ jobs:
         run: swiftlint lint --strict
 
       - name: Run SwiftPM unit tests (warnings as errors)
-        run: swift test --package-path apple -Xswiftc -warnings-as-errors
+        run: swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
 
       - name: Build iOS target (warnings as errors)
         run: >-
@@ -106,6 +107,7 @@ jobs:
           -project apple/Yishi.xcodeproj
           -scheme Yishi
           -destination 'generic/platform=iOS'
+          -derivedDataPath '${{ runner.temp }}/yishi-ios'
           CODE_SIGNING_ALLOWED=NO
           SWIFT_SUPPRESS_WARNINGS=NO
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
@@ -118,11 +120,18 @@ jobs:
           -project apple/Yishi.xcodeproj
           -scheme Yishi
           -destination 'platform=macOS'
+          -derivedDataPath '${{ runner.temp }}/yishi-macos'
           CODE_SIGNING_ALLOWED=NO
           SWIFT_SUPPRESS_WARNINGS=NO
           SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
           -quiet
           build
+
+      - name: Check compiler extraction against String Catalogs
+        run: >-
+          python3 -B scripts/check_localization.py
+          --derived-data '${{ runner.temp }}/yishi-ios'
+          --derived-data '${{ runner.temp }}/yishi-macos'
 
   verify:
     runs-on: ubuntu-24.04

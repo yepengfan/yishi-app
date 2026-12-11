@@ -123,13 +123,13 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
         }
         switch calendar.source.sourceType {
         case .local:
-            return "本地日历"
+            return String(localized: "Local Calendar", bundle: .module)
         case .birthdays:
-            return "Apple"
+            return String(localized: "Apple", bundle: .module)
         case .subscribed:
-            return "订阅日历"
+            return String(localized: "Subscribed Calendar", bundle: .module)
         default:
-            return "系统日历"
+            return String(localized: "System Calendar", bundle: .module)
         }
     }
 
@@ -141,7 +141,7 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
         }
 
         let trimmedTitle = (event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = trimmedTitle.isEmpty ? "日程" : trimmedTitle
+        let title = trimmedTitle.isEmpty ? String(localized: "Event", bundle: .module) : trimmedTitle
         let fallbackID = "\(calendar.calendarIdentifier)-\(Int(startDate.timeIntervalSinceReferenceDate))"
         let eventID = event.eventIdentifier ?? fallbackID
         let accountName = resolvedAccountName(for: calendar)

@@ -181,7 +181,7 @@ public struct FocusScreenView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("完成队列项 \(item.title)")
+                    .accessibilityLabel(String(localized: "Complete queue item \(item.title)", bundle: .module))
 
                     Text(item.title)
                         .font(.title3.weight(.medium))
@@ -209,7 +209,7 @@ public struct FocusScreenView: View {
                         .font(.title3)
                         .foregroundStyle(.secondary)
                         .frame(width: 28, height: 28)
-                        .accessibilityLabel("已完成 \(selectedTask.title)")
+                        .accessibilityLabel(String(localized: "Completed \(selectedTask.title)", bundle: .module))
                 } else {
                     Button {
                         _ = engine.completeFocusedTask()
@@ -222,7 +222,7 @@ public struct FocusScreenView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("完成任务 \(selectedTask.title)")
+                    .accessibilityLabel(String(localized: "Complete task \(selectedTask.title)", bundle: .module))
                 }
 
                 Text(selectedTask.title)
@@ -237,14 +237,14 @@ public struct FocusScreenView: View {
             Button {
                 onReturnToPlanning?()
             } label: {
-                Text("去规划页添加任务")
+                Text("Add a task in Plan", bundle: .module)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .tint(nil as Color?)
-            .accessibilityLabel("去规划页添加任务")
+            .accessibilityLabel(String(localized: "Add a task in Plan", bundle: .module))
         }
     }
 
@@ -279,8 +279,8 @@ public struct FocusScreenView: View {
                 actualMinutes: engine.actualMinutes(for: task.id, includingActiveAt: now)
             )
         }
-        .accessibilityLabel("Task effort")
-        .accessibilityValue("\(engine.completedPomodoroCount(for: task.id)) completed")
+        .accessibilityLabel(String(localized: "Task effort", bundle: .module))
+        .accessibilityValue(String(localized: "\(engine.completedPomodoroCount(for: task.id)) completed", bundle: .module))
     }
 }
 
@@ -296,7 +296,7 @@ extension FocusScreenView {
                 case .ready:
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "开始专注",
+                        label: String(localized: "Start Focus", bundle: .module),
                         action: { engine.startFocus() }
                     )
                     .disabled(!canStartFocus)
@@ -305,7 +305,7 @@ extension FocusScreenView {
                 case .focusing:
                     prominentCircleButton(
                         systemImage: "pause.fill",
-                        label: "暂停专注",
+                        label: String(localized: "Pause Focus", bundle: .module),
                         action: { engine.pauseFocus() }
                     )
                     stopFocusButton(isQueueTarget: isQueueTarget)
@@ -313,7 +313,7 @@ extension FocusScreenView {
                 case .paused:
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "继续专注",
+                        label: String(localized: "Resume Focus", bundle: .module),
                         action: { engine.resumeFocus() }
                     )
                     stopFocusButton(isQueueTarget: isQueueTarget)
@@ -321,36 +321,28 @@ extension FocusScreenView {
                 case .overrun:
                     secondaryCircleButton(
                         systemImage: "cup.and.saucer",
-                        label: "记录并开始 5 分钟休息",
+                        label: String(
+                            localized: "Log and Start a \(FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))) Break",
+                            bundle: .module
+                        ),
                         action: { engine.logAndStartBreak() }
                     )
-                    prominentCircleButton(
-                        systemImage: "checkmark",
-                        label: isQueueTarget ? "记录并完成队列项" : "记录并完成任务",
-                        action: {
-                            _ = engine.logAndCompleteTask()
-                            if isQueueTarget {
-                                (onReturnToQueue ?? onReturnToPlanning)?()
-                            } else {
-                                onReturnToPlanning?()
-                            }
-                        }
-                    )
+                    completeFocusButton(isQueueTarget: isQueueTarget)
                     secondaryCircleButton(
                         systemImage: "play.fill",
-                        label: "记录并继续下一段专注",
+                        label: String(localized: "Log & Continue Focus", bundle: .module),
                         action: { engine.logAndContinueFocus() }
                     )
 
                 case .breakTime:
                     secondaryCircleButton(
                         systemImage: "forward.end",
-                        label: "跳过休息",
+                        label: String(localized: "Skip Break", bundle: .module),
                         action: { engine.skipBreak() }
                     )
                     prominentCircleButton(
                         systemImage: "play.fill",
-                        label: "开始下一段专注",
+                        label: String(localized: "Start Next Focus", bundle: .module),
                         action: { engine.startFocus() }
                     )
                     .disabled(!canStartFocus)
@@ -360,10 +352,27 @@ extension FocusScreenView {
         }
     }
 
+    private func completeFocusButton(isQueueTarget: Bool) -> some View {
+        prominentCircleButton(
+            systemImage: "checkmark",
+            label: isQueueTarget
+                ? String(localized: "Log and Complete Queue Item", bundle: .module)
+                : String(localized: "Log & Complete Task", bundle: .module),
+            action: {
+                _ = engine.logAndCompleteTask()
+                if isQueueTarget {
+                    (onReturnToQueue ?? onReturnToPlanning)?()
+                } else {
+                    onReturnToPlanning?()
+                }
+            }
+        )
+    }
+
     private func stopFocusButton(isQueueTarget: Bool) -> some View {
         secondaryCircleButton(
             systemImage: "stop.fill",
-            label: "结束本段番茄",
+            label: String(localized: "End Focus Session", bundle: .module),
             action: {
                 _ = engine.stopFocusSession()
                 if isQueueTarget {
@@ -442,29 +451,29 @@ private struct EffortSummaryPopover: View {
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Actual")
+                    Text("Actual", bundle: .module)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text("\(Int(actualMinutes.rounded()))m")
+                    Text(FocusText.compactMinutes(Int(actualMinutes.rounded())))
                         .font(.title3.weight(.medium).monospacedDigit())
                 }
 
                 if let estimatedMinutes = task.estimatedMinutes {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Estimate")
+                        Text("Estimate", bundle: .module)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("~\(estimatedMinutes)m")
+                        Text("About \(FocusText.compactMinutes(estimatedMinutes))", bundle: .module)
                             .font(.title3.weight(.medium).monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Sessions")
+                    Text("Sessions", bundle: .module)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text("\(completedCount)")
+                    Text(completedCount, format: .number)
                         .font(.title3.weight(.medium).monospacedDigit())
                 }
             }

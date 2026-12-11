@@ -88,14 +88,16 @@ public enum BudgetedQueueEngine {
         return "#"
     }
 
-    /// Computes sortable Pinyin/Latin key so Chinese and English queue names sort consistently within sections.
-    public static func sortKey(for name: String) -> String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let latin = trimmed
-            .applyingTransform(.toLatin, reverse: false)?
-            .applyingTransform(.stripDiacritics, reverse: false)?
-            .lowercased() ?? trimmed.lowercased()
-        return latin
+    public static func compareNames(
+        _ first: String,
+        _ second: String,
+        locale: Locale
+    ) -> ComparisonResult {
+        first.trimmingCharacters(in: .whitespacesAndNewlines).compare(
+            second.trimmingCharacters(in: .whitespacesAndNewlines),
+            options: [.caseInsensitive, .numeric],
+            locale: locale
+        )
     }
 
     /// Evaluates a single queue's current-cycle budget and weekly rollup at `now`.
@@ -181,7 +183,11 @@ public enum BudgetedQueueEngine {
     }
 
     /// Groups queue evaluations into deterministic Apple Contacts `A...Z, #` sections.
-    public static func sections(from evaluations: [BudgetedQueueEvaluation]) -> [BudgetedQueueSection] {
+    public static func sections(
+        from evaluations: [BudgetedQueueEvaluation],
+        locale: Locale? = nil
+    ) -> [BudgetedQueueSection] {
+        let collationLocale = locale ?? Locale(identifier: Bundle.module.preferredLocalizations.first ?? "en")
         let grouped = Dictionary(grouping: evaluations, by: \.indexLetter)
         let sortedLetters = grouped.keys.sorted { lhs, rhs in
             if lhs == "#" { return false }
@@ -191,13 +197,9 @@ public enum BudgetedQueueEngine {
 
         return sortedLetters.map { letter in
             let sortedRows = (grouped[letter] ?? []).sorted { lhs, rhs in
-                let lhsKey = sortKey(for: lhs.queue.name)
-                let rhsKey = sortKey(for: rhs.queue.name)
-                if lhsKey != rhsKey {
-                    return lhsKey < rhsKey
-                }
-                if lhs.queue.name != rhs.queue.name {
-                    return lhs.queue.name < rhs.queue.name
+                let order = compareNames(lhs.queue.name, rhs.queue.name, locale: collationLocale)
+                if order != .orderedSame {
+                    return order == .orderedAscending
                 }
                 if lhs.queue.createdAt != rhs.queue.createdAt {
                     return lhs.queue.createdAt < rhs.queue.createdAt
