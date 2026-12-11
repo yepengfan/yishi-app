@@ -91,7 +91,7 @@ struct YishiAppEntry: App {
 
     var body: some Scene {
         #if os(macOS)
-        WindowGroup("Next - 一事") {
+        WindowGroup("一事") {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
@@ -112,7 +112,7 @@ struct YishiAppEntry: App {
             YishiMenuBarTimerLabel(engine: launchState.engine)
         }
         #else
-        WindowGroup("Next - 一事") {
+        WindowGroup("一事") {
             #if os(iOS) && canImport(ActivityKit)
             YishiRootView(
                 engine: launchState.engine,

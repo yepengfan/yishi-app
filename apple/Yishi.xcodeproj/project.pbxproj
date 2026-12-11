@@ -20,6 +20,7 @@
 		A1000004000000000000000B /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000006 /* YishiLiveActivity */; };
 		A1000004000000000000000C /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000009 /* AppIcon.icon */; };
 		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
+		A1000004000000000000000E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000C /* InfoPlist.strings */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +58,7 @@
 		A10000030000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000030000000000000009 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		A1000003000000000000000A /* AppIconDev.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIconDev.icon; sourceTree = "<group>"; };
+		A1000003000000000000000B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +102,7 @@
 				A1000003000000000000000A /* AppIconDev.icon */,
 				A10000030000000000000003 /* Assets.xcassets */,
 				A10000030000000000000004 /* Info.plist */,
+				A1000003000000000000000C /* InfoPlist.strings */,
 			);
 			path = YishiAppHost;
 			sourceTree = "<group>";
@@ -220,6 +223,7 @@
 				A1000004000000000000000C /* AppIcon.icon in Resources */,
 				A1000004000000000000000D /* AppIconDev.icon in Resources */,
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
+				A1000004000000000000000E /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +266,17 @@
 			targetProxy = A100000B0000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		A1000003000000000000000C /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1000003000000000000000B /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		A100000A0000000000000001 /* Debug */ = {
@@ -317,7 +332,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -343,6 +358,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 			};
 			name = Debug;
 		};
@@ -359,7 +375,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "一事";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -385,6 +401,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				"WRAPPER_NAME[sdk=macosx*]" = "$(INFOPLIST_KEY_CFBundleDisplayName).app";
 			};
 			name = Release;
 		};
@@ -397,7 +414,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "一事";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -427,7 +444,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiWidgetsExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Next - 一事";
+				INFOPLIST_KEY_CFBundleDisplayName = "一事";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (

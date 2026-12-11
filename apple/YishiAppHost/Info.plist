@@ -16,7 +16,7 @@
 		</dict>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Next - 一事 读取你的系统日历（包括 Apple 日历及在系统「日历」中同步的 Google 等日历），用于在专注时间轴上预览空闲专注时段与会议冲突。</string>
+	<string>一事 读取你的系统日历（包括 Apple 日历及在系统「日历」中同步的 Google 等日历），用于在专注时间轴上预览空闲专注时段与会议冲突。</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 </dict>

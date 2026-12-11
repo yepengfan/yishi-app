@@ -1,6 +1,6 @@
 # Development Roadmap
 
-This roadmap sequences **Next - 一事** (`yepengfan/yishi-app`) into six delivery phases (Phase 0 through Phase 5). The guiding principle is to get a fast, daily-usable execution loop running early so real task-bound Pomodoro ground truth accumulates before training, prompting, or evaluating AI duration estimation.
+This roadmap sequences **一事** (`yepengfan/yishi-app`) into six delivery phases (Phase 0 through Phase 5). The guiding principle is to get a fast, daily-usable execution loop running early so real task-bound Pomodoro ground truth accumulates before training, prompting, or evaluating AI duration estimation.
 
 See [Architecture](architecture.md) for the locked system design and domain model.
 
@@ -92,7 +92,7 @@ See [Architecture](architecture.md) for the locked system design and domain mode
 
 ### Goals
 
-- Enable external AI agents and workflows to read and act on `Next - 一事` safely through Model Context Protocol tools.
+- Enable external AI agents and workflows to read and act on `一事` safely through Model Context Protocol tools.
 - Guarantee behavioral parity between native clients and MCP callers by routing through the same domain service layer.
 
 ### Key Deliverables
