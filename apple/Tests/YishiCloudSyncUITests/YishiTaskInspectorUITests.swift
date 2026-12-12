@@ -292,6 +292,7 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(complete, in: app)
         tap(complete)
 
+        expandLaterForSuccessor(titled: title, chinese: chinese, in: app)
         let successor = recurrenceDetails(titled: title, in: app)
         reachRecurrenceControl(successor, in: app)
         XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
@@ -335,6 +336,23 @@ private extension YishiTaskFirstUITests {
         tap(complete)
         XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
         tap(undo)
+    }
+
+    func expandLaterForSuccessor(titled title: String, chinese: Bool, in app: XCUIApplication) {
+        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "稍后 · " : "Later · ")
+        #if os(macOS)
+        let later = app.disclosureTriangles.matching(label).firstMatch
+        reachRecurrenceControl(later, in: app)
+        if (later.value as? Int) == 0 {
+            later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
+        }
+        #else
+        let later = app.buttons.matching(label).firstMatch
+        reachRecurrenceControl(later, in: app)
+        if !recurrenceDetails(titled: title, in: app).exists {
+            later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
+        }
+        #endif
     }
 
     func captureRecurrenceList(_ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication) {

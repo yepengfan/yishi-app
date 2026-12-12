@@ -118,15 +118,12 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     func testRadarUsesCivilDueDateWithoutTime() {
         continueAfterFailure = false
-        let now = Date()
-        let due = now.addingTimeInterval(13 * 3600)
-        let expected = Calendar.current.isDate(due, inSameDayAs: now) ? "Due today" : "Due tomorrow"
         let app = launch(language: "en", dark: false)
         tap(app.buttons["task-details-\(report)"])
         toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
         tap(app.buttons["task-detail-save"].firstMatch)
         respondToPermissionPrompt()
-        let suffix = "· \(expected)"
+        let suffix = "· Due today"
         let callout = app.staticTexts.matching(
             NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", suffix, suffix)
         ).firstMatch
@@ -404,7 +401,7 @@ extension YishiTaskFirstUITests {
     func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-task-first-today", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         app.launch()
@@ -417,9 +414,9 @@ extension YishiTaskFirstUITests {
     #if os(macOS)
     private func placeTestWindow(_ window: XCUIElement) {
         let frame = window.frame
-        guard frame.minX > frame.width else { return }
-        let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.02))
-        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: -frame.width, dy: 0)))
+        guard frame.minX > 250 || frame.minY > 250 else { return }
+        let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.03))
+        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 80 - frame.minX, dy: 80 - frame.minY)))
     }
     #endif
 

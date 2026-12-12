@@ -1,6 +1,31 @@
 import SwiftUI
 import YishiCore
 
+struct PlanningQueueCandidateSection: View {
+    let engine: PomodoroEngine
+    let calendarController: CalendarTimelineController?
+    let now: Date
+    let onInspectQueue: (UUID) -> Void
+    let onLaunchFocus: (TimerTarget) -> Void
+
+    var body: some View {
+        let freeMinutes: Int? = if let calendarController, calendarController.authorizationState == .fullAccess {
+            BudgetedQueueEngine.todayFreeMinutes(now: now, busyEvents: engine.visibleBusyEvents(from: calendarController.events))
+        } else {
+            nil
+        }
+        let candidates = engine.planningQueueCandidates(at: now, todayFreeMinutes: freeMinutes, maxCount: 2)
+        if !candidates.isEmpty {
+            PlanningQueueCandidatesSection(candidates: candidates, onInspectQueue: onInspectQueue) { queueID in
+                if let item = engine.queues.first(where: { $0.id == queueID })?.headItem {
+                    onLaunchFocus(.queueItem(queueID: queueID, itemID: item.id))
+                }
+            }
+            .id(PlanningScrollTarget.candidates)
+        }
+    }
+}
+
 /// Subtle Planning-tab section surfacing at most 1-2 unmet budgeted queue head items.
 /// Never plotted on the 2D Quadrant Radar; quietly disappears once all queue budgets are met.
 struct PlanningQueueCandidatesSection: View {

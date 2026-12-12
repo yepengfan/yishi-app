@@ -1,6 +1,32 @@
 import SwiftUI
 import YishiCore
 
+struct PlanningTaskRow: View {
+    let engine: PomodoroEngine
+    let evaluation: PlannedTaskEvaluation
+    let now: Date
+    let isNext: Bool
+    let showsCalendarDate: Bool
+    let onTap: () -> Void
+    let onComplete: () -> Void
+    let onLaunchFocus: () -> Void
+
+    var body: some View {
+        let isSelected = engine.inspectedTaskID == evaluation.id
+        if isNext {
+            PlanningNextHeroRow(
+                engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
+                isSelected: isSelected, now: now, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+            )
+        } else {
+            PlanningStandardTaskRow(
+                engine: engine, evaluation: evaluation, isSelected: isSelected, now: now, showsCalendarDate: showsCalendarDate,
+                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+            )
+        }
+    }
+}
+
 struct TaskCompletionCircle: View {
     let completed: Bool
 
@@ -56,6 +82,7 @@ struct PlanningNextHeroRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
@@ -89,6 +116,7 @@ struct PlanningStandardTaskRow: View {
     let evaluation: PlannedTaskEvaluation
     let isSelected: Bool
     let now: Date
+    let showsCalendarDate: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
@@ -119,7 +147,7 @@ struct PlanningStandardTaskRow: View {
                             .foregroundStyle(quadrantColor(evaluation.quadrant))
                         TaskDueSubtitle(
                             task: evaluation.task, now: now, urgent: evaluation.isUrgent,
-                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes
+                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, showsCalendarDate: showsCalendarDate
                         )
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -131,6 +159,7 @@ struct PlanningStandardTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
@@ -370,7 +399,7 @@ struct PlanningCompletedDisclosureSection: View {
 
             Color.clear
                 .frame(height: 1)
-                .id("completed-section-bottom")
+                .id(PlanningScrollTarget.completed)
         }
     }
 }

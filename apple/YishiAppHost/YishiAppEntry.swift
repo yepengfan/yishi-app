@@ -33,7 +33,7 @@ struct YishiAppEntry: App {
 
     private struct LaunchState {
         let engine: PomodoroEngine
-        let reminders: TaskReminderCoordinator
+        let reminders: TaskReminderCoordinator?
         let calendarController: CalendarTimelineController
         let cloudSync: CloudFocusSync?
         let initialTab: YishiTab
@@ -42,11 +42,17 @@ struct YishiAppEntry: App {
         let demoOpenCalendarSheet: Bool
         let demoOpenQueueDetail: Bool
         let demoScrollToCandidates: Bool
+        #if DEBUG
+        var laterTestClock: ManualFocusClock?
+        #endif
     }
 
     private static func makeLaunchState() -> LaunchState {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--demo-later") {
+            return makeLaterDemoLaunchState(from: args)
+        }
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
         if args.contains("--seed-demo") || mode == "YES" || mode == "RECURRING" || mode == "MENU" {
             return makeDemoLaunchState(
@@ -74,9 +80,52 @@ struct YishiAppEntry: App {
     }
 
     #if DEBUG
+    private static func makeLaterDemoLaunchState(from args: [String]) -> LaunchState {
+        let calendar = Calendar.current
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 12)) ?? Date()
+        let clock = ManualFocusClock(initialDate: now)
+        let seeded = FocusSeedData.makeInitialSnapshot(now: now).tasks
+        var repeating = seeded[0]
+        repeating.deadline = now.addingTimeInterval(3_600)
+        repeating.recurrence = repeating.deadline.map {
+            TaskRecurrenceSchedule(rule: TaskRepeatRule(.daily), anchor: $0, calendar: calendar)
+        }
+        repeating.recurrenceSeriesID = UUID()
+        var future = seeded[1]
+        future.deadline = calendar.date(byAdding: .day, value: 3, to: now)
+        future.importanceScore = TaskImportancePreset.normal.score
+        var tasks = [repeating, future, seeded[2]] + seeded.filter(\.isCompleted).prefix(1)
+        if args.contains("--demo-later-long-list") {
+            tasks += seeded[3...8].map { task in
+                var task = task
+                task.deadline = calendar.date(byAdding: .day, value: 1, to: now)
+                task.importanceScore = TaskImportancePreset.important.score
+                return task
+            }
+        }
+        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: repeating.id))
+        if args.contains("--demo-later-reset") { UserDefaults.standard.removeObject(forKey: "planning.laterExpanded") }
+        return LaunchState(
+            engine: PomodoroEngine(clock: clock, store: store),
+            reminders: nil,
+            calendarController: CalendarTimelineController(
+                providers: [DebugCalendarProvider(anchorNow: now)], isDemoMode: true
+            ),
+            cloudSync: nil,
+            initialTab: .tasks,
+            initialTimerPresented: false,
+            demoInspectOffsetMinutes: nil,
+            demoOpenCalendarSheet: false,
+            demoOpenQueueDetail: false,
+            demoScrollToCandidates: false,
+            laterTestClock: clock
+        )
+    }
+
     private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool, seedMenu: Bool) -> LaunchState {
         let now = Date()
         var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
+        if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
         if args.contains("--demo-recurring") {
             snapshot.tasks[0].reminder = .atTime
         }
@@ -141,6 +190,17 @@ struct YishiAppEntry: App {
         )
     }
 
+    private static func setTaskFirstDeadlines(in snapshot: inout FocusStoreSnapshot, now: Date) {
+        let calendar = Calendar.current
+        guard let end = calendar.dateInterval(of: .day, for: now)?.end else { return }
+        let firstDeadline = min(now.addingTimeInterval(3_600), end.addingTimeInterval(-120))
+        snapshot.tasks[0].deadline = firstDeadline
+        snapshot.tasks[1].deadline = end.addingTimeInterval(-1)
+        if let rule = snapshot.tasks[0].recurrence?.rule {
+            snapshot.tasks[0].recurrence = TaskRecurrenceSchedule(rule: rule, anchor: firstDeadline, calendar: calendar)
+        }
+    }
+
     private static func parseDemoTab(from args: [String]) -> YishiTab {
         guard let raw = args
             .first(where: { $0.hasPrefix("--demo-tab=") })?
@@ -184,7 +244,16 @@ struct YishiAppEntry: App {
         )
         .environment(launchState.reminders)
         .preferredColorScheme(demoAppearance)
+        #if DEBUG
+        .environment(\.planningTestClock, planningTestClock)
+        #endif
     }
+
+    #if DEBUG
+    private var planningTestClock: ManualFocusClock? {
+        ProcessInfo.processInfo.arguments.contains("--demo-later-clock-control") ? launchState.laterTestClock : nil
+    }
+    #endif
 
     var body: some Scene {
         #if os(macOS)
@@ -194,7 +263,7 @@ struct YishiAppEntry: App {
                 .task(id: scenePhase) {
                     if let sync = launchState.cloudSync { cloudNotifications.start(sync: sync) }
                     guard scenePhase == .active else { return }
-                    await launchState.reminders.refreshAuthorization()
+                    await launchState.reminders?.refreshAuthorization()
                     await launchState.cloudSync?.refresh()
                 }
         }
@@ -213,7 +282,7 @@ struct YishiAppEntry: App {
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
-                    await launchState.reminders.refreshAuthorization()
+                    await launchState.reminders?.refreshAuthorization()
                     await launchState.cloudSync?.refresh()
                 }
         }
