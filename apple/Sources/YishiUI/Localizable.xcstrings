@@ -481,41 +481,6 @@
         }
       }
     },
-    "%lld more…": {
-      "comment": "Menu bar overflow item. The count is the number of additional due tasks.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more…"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more…"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "另有 %lld 项…"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     ", ": {
       "comment": "List separator for abbreviated weekdays in a Simplified Chinese recurrence summary.",
       "localizations": {
@@ -1672,23 +1637,6 @@
         }
       }
     },
-    "Due Today": {
-      "comment": "Menu bar section title for overdue tasks and tasks due today.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due Today"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日到期"
-          }
-        }
-      }
-    },
     "Due in %lld days": {
       "comment": "Planning task metadata. Placeholders in English order: days",
       "localizations": {
@@ -1975,6 +1923,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "折合每周 %@"
+          }
+        }
+      }
+    },
+    "Est. %@": {
+      "comment": "Remaining effort estimate on the next task card. The placeholder is a localized duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Est. %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估 %@"
           }
         }
       }
@@ -2354,6 +2319,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始专注队头"
+          }
+        }
+      }
+    },
+    "Focusing": {
+      "comment": "Caption on the Mac menu bar card while a focus timer is running.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focusing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注中"
           }
         }
       }
@@ -2966,6 +2948,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "NEXT #1 · 顺位首选"
+          }
+        }
+      }
+    },
+    "Next task": {
+      "comment": "Caption for the highest ranked due task in the Mac menu bar panel.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一件"
           }
         }
       }
@@ -3820,19 +3819,19 @@
         }
       }
     },
-    "Quit": {
-      "comment": "Button in the Mac menu bar panel that quits Next.",
+    "Quit Next ⌘Q": {
+      "comment": "Help and accessibility label for the Mac menu bar Quit button, with its keyboard shortcut.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quit"
+            "value": "Quit Next ⌘Q"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出"
+            "value": "退出一事 ⌘Q"
           }
         }
       }
@@ -3884,6 +3883,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "松手设为：%@（%@ · X 轴锁死）"
+          }
+        }
+      }
+    },
+    "Remaining today": {
+      "comment": "Heading above the remaining due task rows in the Mac menu bar panel.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还有"
           }
         }
       }
@@ -4517,19 +4533,19 @@
         }
       }
     },
-    "Time left": {
-      "comment": "Timer state label next to a running countdown in the Mac menu bar.",
+    "Timer progress": {
+      "comment": "Accessibility label for the elapsed timer progress indicator in the Mac menu bar panel.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time left"
+            "value": "Timer progress"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "剩余"
+            "value": "计时进度"
           }
         }
       }

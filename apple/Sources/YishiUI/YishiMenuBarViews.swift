@@ -28,6 +28,7 @@ public struct YishiMenuBar: Scene {
 @Observable
 private final class MenuBarTimerReadout {
     var text: String?
+    var progress = 0.0
 }
 
 /// Compact live timer label shared by the macOS MenuBarExtra host targets.
@@ -63,6 +64,7 @@ public struct YishiMenuBarTimerLabel: View {
                 let now = engine.currentDate
                 engine.tick(at: now)
                 readout.text = engine.menuBarCompactTimeText(at: now)
+                readout.progress = engine.phase == .overrun ? 1 : 1 - engine.ringProgress(at: now)
                 guard engine.phase != .ready else { return }
                 do {
                     try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
@@ -84,10 +86,13 @@ private struct YishiMenuBarPanel: View {
     let navigation: YishiMacWindowNavigation
     let readout: MenuBarTimerReadout
 
+    @State private var hoveredTask: UUID?
     @State private var completing: [CompletingRow] = []
     @State private var switchTaskID: UUID?
     @State private var confirmingSwitch = false
     @FocusState private var focusedButton: TaskButton?
+
+    private let supportingText = Color.primary.opacity(0.62)
 
     private struct CompletingRow {
         let entry: MenuBarDueTask
@@ -97,25 +102,33 @@ private struct YishiMenuBarPanel: View {
     private enum TaskButton: Hashable {
         case complete(UUID)
         case start(UUID)
+
+        var taskID: UUID {
+            switch self {
+            case .complete(let id), .start(let id): id
+            }
+        }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            let phase = engine.phase
-            if phase != .ready {
-                timerSection(phase)
-                Divider()
-            }
-
+        VStack(spacing: 0) {
             TimelineView(.everyMinute) { _ in
                 let calendar = Calendar.current
-                dueSection(engine.menuBarDueTasks(calendar: calendar), calendar: calendar)
+                let selection = engine.menuBarTaskSelection(calendar: calendar)
+                VStack(spacing: 0) {
+                    if engine.phase != .ready {
+                        timerCard(engine.phase)
+                    } else {
+                        nextCard(selection.next, calendar: calendar)
+                    }
+                    Divider().padding(.horizontal, 12)
+                    remainingSection(selection.remaining, calendar: calendar)
+                }
             }
             Divider()
             footer
         }
-        .padding(14)
-        .frame(width: 338)
+        .frame(width: 320)
         .confirmationDialog(
             Text("Switch timers?", bundle: .module),
             isPresented: $confirmingSwitch,
@@ -131,135 +144,271 @@ private struct YishiMenuBarPanel: View {
         }
     }
 
-    private func dueSection(_ due: [MenuBarDueTask], calendar: Calendar) -> some View {
-        let entries = visibleEntries(due)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Due Today", bundle: .module)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text("\(due.count) due tasks", bundle: .module)
-                    .monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
-
-            if entries.isEmpty {
-                Text("Nothing due today", bundle: .module)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+    private func nextCard(_ entry: MenuBarDueTask?, calendar: Calendar) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            caption(String(localized: "Next task", bundle: .module))
+            if let entry {
+                Text(entry.task.title)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .accessibilityIdentifier("menu-next-title")
+                HStack(spacing: 6) {
+                    if entry.isOverdue {
+                        Text(dueLabel(entry, calendar: calendar))
+                            .foregroundStyle(YishiPalette.overdue)
+                        Text(verbatim: "·").accessibilityHidden(true)
+                    }
+                    let minutes = max(1, Int(engine.estimate(for: entry.task).remainingMinutes.rounded(.up)))
+                    Text("Est. \(FocusText.minutes(minutes))", bundle: .module)
+                    Spacer(minLength: 2)
+                    iconButton("checkmark", label: completionLabel(entry.task)) {
+                        complete(entry, position: nil)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("menu-next-complete")
+                    iconButton("play.fill", label: startLabel(entry.task)) {
+                        startTimer(for: entry.task.id)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(YishiPalette.focus)
+                    .accessibilityIdentifier("menu-next-start")
+                }
+                .font(.caption)
+                .foregroundStyle(supportingText)
+                .monospacedDigit()
+                .padding(.top, 3)
             } else {
-                ForEach(entries, id: \.task.id) { entry in
-                    taskRow(entry, calendar: calendar, entries: entries)
-                }
-                if due.count > 8 {
-                    Button(String(localized: "\(due.count - 8) more…", bundle: .module), action: showTasks)
-                        .controlSize(.small)
-                }
+                Text("Nothing due today", bundle: .module)
+                    .font(.headline)
+                    .padding(.bottom, 3)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
         .focusSection()
     }
 
-    private func visibleEntries(_ due: [MenuBarDueTask]) -> [MenuBarDueTask] {
-        var entries = Array(due.prefix(8))
+    private func timerCard(_ phase: PomodoroPhase) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            caption(timerState(phase))
+            if phase != .breakTime, let target = engine.currentFocusTarget {
+                Text(target.title)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .accessibilityIdentifier("menu-current-title")
+            }
+            HStack(spacing: 7) {
+                Text(readout.text ?? engine.displayTimeText())
+                    .font(.system(size: 28, weight: .light))
+                    .monospacedDigit()
+                    .foregroundStyle(phase == .paused ? .secondary : .primary)
+                    .accessibilityIdentifier("menu-timer-readout")
+                Spacer()
+                timerActions(phase)
+                    .buttonStyle(.bordered)
+            }
+            .padding(.top, 3)
+            ProgressView(value: readout.progress)
+                .progressViewStyle(.linear)
+                .controlSize(.mini)
+                .scaleEffect(x: 1, y: 0.6)
+                .tint(YishiPalette.focus)
+                .accessibilityLabel(Text("Timer progress", bundle: .module))
+                .padding(.top, 3)
+        }
+        .padding(12)
+        .focusSection()
+    }
+
+    private func timerState(_ phase: PomodoroPhase) -> String {
+        switch phase {
+        case .ready, .focusing: String(localized: "Focusing", bundle: .module)
+        case .paused: String(localized: "Paused", bundle: .module)
+        case .overrun: String(localized: "Overtime", bundle: .module)
+        case .breakTime: String(localized: "Break", bundle: .module)
+        }
+    }
+
+    @ViewBuilder
+    private func timerActions(_ phase: PomodoroPhase) -> some View {
+        if phase == .overrun {
+            let duration = FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))
+            let breakLabel = String(localized: "Log and Start a \(duration) Break", bundle: .module)
+            iconButton("cup.and.saucer", label: breakLabel) { engine.logAndStartBreak() }
+            iconButton("checkmark", label: String(localized: "Log & Complete Task", bundle: .module)) {
+                engine.logAndCompleteTask()
+            }
+            iconButton("play.fill", label: String(localized: "Log & Continue Focus", bundle: .module)) {
+                engine.logAndContinueFocus()
+            }
+        } else if phase == .breakTime {
+            iconButton("play.fill", label: String(localized: "Start Next Focus", bundle: .module), action: engine.startFocus)
+            iconButton("forward.end.fill", label: String(localized: "Skip Break", bundle: .module), action: engine.skipBreak)
+        } else {
+            if phase == .paused {
+                iconButton("play.fill", label: String(localized: "Resume", bundle: .module), action: engine.resumeFocus)
+            } else {
+                iconButton("pause.fill", label: String(localized: "Pause", bundle: .module), action: engine.pauseFocus)
+            }
+            iconButton("checkmark", label: String(localized: "Complete Session", bundle: .module)) {
+                engine.finishSession(outcome: .completed)
+            }
+            iconButton("xmark", label: String(localized: "Log as Interrupted", bundle: .module)) {
+                engine.finishSession(outcome: .interrupted)
+            }
+        }
+    }
+
+    private func remainingSection(_ remaining: [MenuBarDueTask], calendar: Calendar) -> some View {
+        let entries = visibleEntries(remaining)
+        return VStack(spacing: 4) {
+            HStack {
+                caption(String(localized: "Remaining today", bundle: .module))
+                Spacer()
+                Text(remaining.count.formatted(.number.locale(locale)))
+                    .monospacedDigit()
+                    .accessibilityLabel(Text("\(remaining.count) due tasks", bundle: .module))
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(supportingText)
+            .padding(.horizontal, 12)
+            .padding(.top, 7)
+
+            if !entries.isEmpty {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(Array(entries.enumerated()), id: \.element.task.id) { index, entry in
+                            taskRow(entry, position: index, calendar: calendar, entries: entries)
+                        }
+                    }
+                    .padding(.horizontal, 5)
+                }
+                .frame(height: min(CGFloat(entries.count) * 28, 200))
+                .defaultScrollAnchor(.top)
+            }
+        }
+        .padding(.bottom, 6)
+        .focusSection()
+    }
+
+    private func visibleEntries(_ remaining: [MenuBarDueTask]) -> [MenuBarDueTask] {
+        var entries = remaining
         for row in completing.sorted(by: { $0.position < $1.position }) where !entries.contains(where: {
             $0.task.id == row.entry.task.id
         }) {
             entries.insert(row.entry, at: min(row.position, entries.count))
         }
-        return Array(entries.prefix(8))
+        return entries
     }
 
-    private func taskRow(_ entry: MenuBarDueTask, calendar: Calendar, entries: [MenuBarDueTask]) -> some View {
+    private func taskRow(
+        _ entry: MenuBarDueTask, position: Int, calendar: Calendar, entries: [MenuBarDueTask]
+    ) -> some View {
         let task = entry.task
         let isCompleting = completing.contains { $0.entry.task.id == task.id }
-        let isTiming = engine.activeTimerTarget == .task(task.id)
-        return HStack(spacing: 8) {
+        let isHighlighted = hoveredTask == task.id || focusedButton?.taskID == task.id
+
+        return HStack(spacing: 5) {
             Button {
-                complete(entry, position: entries.firstIndex { $0.task.id == task.id } ?? 0)
+                complete(entry, position: position)
             } label: {
                 TaskCompletionCircle(completed: isCompleting)
             }
             .buttonStyle(.plain)
             .disabled(isCompleting)
             .focusable(!isCompleting, interactions: .edit)
-            .accessibilityLabel(String(localized: "Mark \(task.title) complete", bundle: .module))
-            .accessibilityIdentifier("menu-task-complete-\(task.id)")
             .focused($focusedButton, equals: .complete(task.id))
+            .help(completionLabel(task))
+            .accessibilityLabel(completionLabel(task))
+            .accessibilityIdentifier("menu-task-complete-\(task.id)")
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .lineLimit(1)
-                    .strikethrough(isCompleting)
-                    .foregroundStyle(isCompleting ? .secondary : .primary)
-                subtitle(for: entry, calendar: calendar)
-                    .font(.caption)
-                    .monospacedDigit()
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if isTiming {
-                let time = readout.text ?? engine.displayTimeText()
-                Text(time)
-                    .monospacedDigit()
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(YishiPalette.focus)
-                    .accessibilityLabel(String(localized: "Focus Timer", bundle: .module))
-                    .accessibilityValue(time)
-                    .accessibilityIdentifier("menu-task-timer-\(task.id)")
-            } else if !isCompleting {
-                Button {
-                    startTimer(for: task.id)
-                } label: {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.semibold))
-                        .frame(width: 16, height: 14)
+            Text(task.title)
+                .font(.subheadline)
+                .lineLimit(1)
+                .strikethrough(isCompleting)
+                .foregroundStyle(isCompleting ? .secondary : .primary)
+            Spacer(minLength: 2)
+            if isHighlighted && !isCompleting {
+                iconButton("play.fill", label: startLabel(task)) { startTimer(for: task.id) }
+                    .buttonStyle(.plain)
+                    .focused($focusedButton, equals: .start(task.id))
+                    .accessibilityIdentifier("menu-task-start-\(task.id)")
+            } else {
+                HStack(spacing: 4) {
+                    Text(dueLabel(entry, calendar: calendar))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                    if let recurrence = task.recurrence {
+                        Image(systemName: "repeat")
+                            .foregroundStyle(supportingText)
+                            .accessibilityLabel(TaskRepeatFormatting.label(for: recurrence, calendar: calendar, locale: locale))
+                    }
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .focusable(interactions: .edit)
-                .accessibilityLabel(String(localized: "Start timer for \(task.title)", bundle: .module))
-                .accessibilityIdentifier("menu-task-start-\(task.id)")
-                .focused($focusedButton, equals: .start(task.id))
+                .font(.caption)
             }
         }
-        .frame(minHeight: 39)
+        .padding(.horizontal, 5)
+        .frame(height: 28)
+        .background(isHighlighted ? Color.primary.opacity(0.055) : .clear, in: .rect(cornerRadius: 5))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text(startLabel(task))) {
+            if !isCompleting { startTimer(for: task.id) }
+        }
+        .accessibilityIdentifier("menu-task-row-\(task.id)")
+        .onHover { hovering in
+            if hovering { hoveredTask = task.id } else if hoveredTask == task.id { hoveredTask = nil }
+        }
         .onMoveCommand { direction in moveFocus(direction, from: task.id, rows: entries) }
     }
 
-    @ViewBuilder
-    private func subtitle(for entry: MenuBarDueTask, calendar: Calendar) -> some View {
-        let date = entry.dueDate
-        let day = PlanningFormatting.taskDayLabel(date, relativeTo: engine.currentDate, calendar: calendar, locale: locale)
-        let time = PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale)
-        let due = entry.task.isDueAllDay ? String(localized: "All day", bundle: .module) : time
-        HStack(spacing: 4) {
-            if entry.isOverdue {
-                let overdue = entry.task.isDueAllDay
-                    ? String(localized: "Overdue · \(day)", bundle: .module)
-                    : String(localized: "Overdue · \(day) \(time)", bundle: .module)
-                Text(overdue)
-                    .foregroundStyle(YishiPalette.overdue)
-            } else {
-                Text(due)
-                    .foregroundStyle(.secondary)
-            }
-            if let recurrence = entry.task.recurrence {
-                Text("·").accessibilityHidden(true)
-                Text(TaskRepeatFormatting.label(for: recurrence, calendar: calendar, locale: locale))
-            }
-        }
-        .foregroundStyle(.secondary)
+    private func caption(_ label: String) -> some View {
+        Text(label)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(supportingText)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private func complete(_ entry: MenuBarDueTask, position: Int) {
+    private func iconButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 23, height: 23)
+                .contentShape(Rectangle())
+        }
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .help(label)
+        .accessibilityLabel(label)
+        .focusable(interactions: .edit)
+    }
+
+    private func completionLabel(_ task: TaskItem) -> String {
+        String(localized: "Mark \(task.title) complete", bundle: .module)
+    }
+
+    private func startLabel(_ task: TaskItem) -> String {
+        String(localized: "Start timer for \(task.title)", bundle: .module)
+    }
+
+    private func dueLabel(_ entry: MenuBarDueTask, calendar: Calendar) -> String {
+        let date = entry.dueDate
+        let time = PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale)
+        if entry.isOverdue {
+            let day = PlanningFormatting.taskDayLabel(date, relativeTo: engine.currentDate, calendar: calendar, locale: locale)
+            return entry.task.isDueAllDay ? String(localized: "Overdue · \(day)", bundle: .module)
+                : String(localized: "Overdue · \(day) \(time)", bundle: .module)
+        }
+        return entry.task.isDueAllDay ? String(localized: "All day", bundle: .module) : time
+    }
+
+    private func complete(_ entry: MenuBarDueTask, position: Int?) {
         guard engine.completeTask(entry.task.id) != nil else { return }
         if let notice = engine.pendingUndoCompletion, notice.taskID == entry.task.id {
             engine.dismissPendingUndoCompletion(id: notice.id)
         }
+        guard let position else { return }
         completing.append(CompletingRow(entry: entry, position: position))
         Task {
             do {
@@ -283,16 +432,13 @@ private struct YishiMenuBarPanel: View {
         guard let position = rows.firstIndex(where: { $0.task.id == id }) else { return }
         switch direction {
         case .left: focusedButton = .complete(id)
-        case .right:
-            if engine.activeTimerTarget != .task(id) { focusedButton = .start(id) }
+        case .right: focusedButton = .start(id)
         case .up, .down:
-            let next = direction == .up ? rows[..<position].reversed().map(\.task.id)
+            let candidates = direction == .up ? rows[..<position].reversed().map(\.task.id)
                 : rows.dropFirst(position + 1).map(\.task.id)
-            guard let target = next.first(where: { candidate in
-                !completing.contains { $0.entry.task.id == candidate }
-            }) else { return }
-            focusedButton = focusedButton == .start(id) && engine.activeTimerTarget != .task(target)
-                ? .start(target) : .complete(target)
+            if let target = candidates.first(where: { candidate in !completing.contains { $0.entry.task.id == candidate } }) {
+                focusedButton = .complete(target)
+            }
         default: break
         }
     }
@@ -300,28 +446,30 @@ private struct YishiMenuBarPanel: View {
     private var footer: some View {
         HStack {
             Button(action: showTasks) {
-                footerLabel(String(localized: "Open Next", bundle: .module), shortcut: "⌘O")
+                HStack(spacing: 5) {
+                    Image(nsImage: NSApplication.shared.applicationIconImage)
+                        .resizable()
+                        .frame(width: 15, height: 15)
+                        .accessibilityHidden(true)
+                    Text("Open Next", bundle: .module)
+                    Text(verbatim: "⌘O")
+                        .font(.caption)
+                        .foregroundStyle(supportingText)
+                        .accessibilityHidden(true)
+                }
+                .padding(.vertical, 4)
             }
             .keyboardShortcut("o")
             Spacer()
-            Button {
+            iconButton("power", label: String(localized: "Quit Next ⌘Q", bundle: .module)) {
                 NSApplication.shared.terminate(nil)
-            } label: {
-                footerLabel(String(localized: "Quit", bundle: .module), shortcut: "⌘Q")
             }
             .keyboardShortcut("q")
         }
-        .controlSize(.small)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
         .focusSection()
-    }
-
-    private func footerLabel(_ title: String, shortcut: String) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-            Text(verbatim: shortcut)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
     }
 
     private func showTasks() {
@@ -329,79 +477,6 @@ private struct YishiMenuBarPanel: View {
         dismiss()
         openWindow(id: YishiMacWindowNavigation.windowID)
         NSApplication.shared.activate()
-    }
-
-    private func timerSection(_ phase: PomodoroPhase) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let target = engine.currentFocusTarget {
-                Text(target.title)
-                    .font(.headline)
-                    .lineLimit(1)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(readout.text ?? engine.displayTimeText())
-                    .font(.system(size: 30, weight: .light))
-                    .foregroundStyle(phase == .overrun ? YishiPalette.overrun : .primary)
-                    .monospacedDigit()
-                    .accessibilityIdentifier("menu-timer-readout")
-                Text(timerState(phase))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) { timerActions(phase) }
-                VStack(alignment: .leading, spacing: 4) { timerActions(phase) }
-            }
-            .controlSize(.small)
-        }
-        .focusSection()
-    }
-
-    private func timerState(_ phase: PomodoroPhase) -> String {
-        switch phase {
-        case .ready: ""
-        case .focusing: String(localized: "Time left", bundle: .module)
-        case .paused: String(localized: "Paused", bundle: .module)
-        case .overrun: String(localized: "Overtime", bundle: .module)
-        case .breakTime: String(localized: "Break", bundle: .module)
-        }
-    }
-
-    @ViewBuilder
-    private func timerActions(_ phase: PomodoroPhase) -> some View {
-        switch phase {
-        case .ready:
-            EmptyView()
-        case .focusing, .paused:
-            if phase == .paused {
-                Button(String(localized: "Resume", bundle: .module), action: engine.resumeFocus)
-            } else {
-                Button(String(localized: "Pause", bundle: .module), action: engine.pauseFocus)
-            }
-            Button(String(localized: "Complete Session", bundle: .module)) {
-                engine.finishSession(outcome: .completed)
-            }
-            Button(String(localized: "Log as Interrupted", bundle: .module)) {
-                engine.finishSession(outcome: .interrupted)
-            }
-        case .overrun:
-            Button(String(localized: "Log and Start a \(FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))) Break", bundle: .module)) {
-                engine.logAndStartBreak()
-            }
-            Button(String(localized: "Log & Complete Task", bundle: .module)) {
-                engine.logAndCompleteTask()
-            }
-            Button(String(localized: "Log & Continue Focus", bundle: .module)) {
-                engine.logAndContinueFocus()
-            }
-        case .breakTime:
-            Button(String(localized: "Start Next Focus", bundle: .module)) {
-                engine.startFocus()
-            }
-            Button(String(localized: "Skip Break", bundle: .module)) {
-                engine.skipBreak()
-            }
-        }
     }
 }
 #endif

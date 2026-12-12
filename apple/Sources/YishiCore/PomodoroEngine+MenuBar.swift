@@ -6,7 +6,26 @@ public struct MenuBarDueTask: Sendable {
     public let isOverdue: Bool
 }
 
+public struct MenuBarTaskSelection: Sendable {
+    public let next: MenuBarDueTask?
+    public let remaining: [MenuBarDueTask]
+}
+
 extension PomodoroEngine {
+    public func menuBarTaskSelection(calendar: Calendar) -> MenuBarTaskSelection {
+        let due = menuBarDueTasks(calendar: calendar)
+        guard !due.isEmpty else { return MenuBarTaskSelection(next: nil, remaining: []) }
+        guard phase == .ready else {
+            return MenuBarTaskSelection(next: nil, remaining: due.filter { activeTimerTarget != .task($0.task.id) })
+        }
+        let dueIDs = Set(due.map(\.task.id))
+        let nextID = rankedPlan().first { dueIDs.contains($0.id) }?.id
+        return MenuBarTaskSelection(
+            next: due.first { $0.task.id == nextID },
+            remaining: due.filter { $0.task.id != nextID }
+        )
+    }
+
     public func menuBarDueTasks(calendar: Calendar) -> [MenuBarDueTask] {
         let today = calendar.startOfDay(for: currentDate)
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return [] }
