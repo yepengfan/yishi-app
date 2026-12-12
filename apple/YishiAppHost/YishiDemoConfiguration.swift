@@ -4,6 +4,22 @@ import YishiCore
 import YishiUI
 
 extension YishiAppEntry {
+    static func makeDemoClock(fixedTime: Bool, args: [String]) -> (Date, any FocusClock) {
+        let launchDate = Date()
+        if fixedTime {
+            // Queue suggestions require enough free time before the end of the day.
+            let morning = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: launchDate) ?? launchDate
+            return (morning, ManualFocusClock(initialDate: morning))
+        }
+        #if os(iOS)
+        return (launchDate, demoPhoneClock(start: launchDate, args: args))
+        #else
+        let clock: any FocusClock = args.contains("--demo-settings")
+            ? AcceleratedFocusClock(start: launchDate, rate: 8) : SystemFocusClock()
+        return (launchDate, clock)
+        #endif
+    }
+
     static func makeDemoSnapshot(
         now: Date, args: [String], includeRecurringTask: Bool, seedMenu: Bool
     ) -> FocusStoreSnapshot {

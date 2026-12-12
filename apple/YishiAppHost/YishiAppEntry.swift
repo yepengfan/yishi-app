@@ -232,13 +232,13 @@ struct YishiAppEntry: App {
     }
 
     private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool, seedMenu: Bool) -> LaunchState {
-        let now = Date()
+        let scrollToCandidates = args.contains("--demo-scroll-candidates")
+        let (now, clock) = makeDemoClock(fixedTime: scrollToCandidates, args: args)
         let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
         let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
         #if os(macOS)
-        let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
+        let engine = makeMacDemoEngine(store: demoStore, clock: clock, now: now, args: args)
         #else
-        let clock = Self.demoPhoneClock(start: now, args: args)
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
         Self.applyDemoSettings(to: engine, args: args)
@@ -258,7 +258,6 @@ struct YishiAppEntry: App {
             }
         let openSheet = args.contains("--demo-calendar-sheet")
         let openQueueDetail = args.contains("--demo-open-queue-detail")
-        let scrollToCandidates = args.contains("--demo-scroll-candidates")
         let initialTab = Self.parseDemoTab(from: args)
         let showTimer = args.contains("--demo-focus-queue") || args.contains("--demo-tab=focus")
             || openSheet || inspectOffset != nil
@@ -283,12 +282,13 @@ struct YishiAppEntry: App {
     }
 
     #if os(macOS)
-    private static func makeMacDemoEngine(store: InMemoryFocusStore, now: Date, args: [String]) -> PomodoroEngine {
+    private static func makeMacDemoEngine(
+        store: InMemoryFocusStore, clock: any FocusClock, now: Date, args: [String]
+    ) -> PomodoroEngine {
         let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
-        let accelerated = args.contains("--demo-settings") ? AcceleratedFocusClock(start: now, rate: 8) : nil
-        let clock = overrunClock.map { $0 as any FocusClock } ?? accelerated.map { $0 as any FocusClock } ?? SystemFocusClock()
+        let effectiveClock = overrunClock.map { $0 as any FocusClock } ?? clock
         let settings = FocusSettings(endBehavior: overrunClock == nil ? .automaticBreak : .keepCounting)
-        let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
+        let engine = PomodoroEngine(clock: effectiveClock, store: store, settings: settings)
         if args.contains("--demo-menu-start") || overrunClock != nil, let id = engine.selectedTaskID {
             engine.startMenuBarTimer(for: id)
             if let overrunClock, let session = engine.activeSession {
