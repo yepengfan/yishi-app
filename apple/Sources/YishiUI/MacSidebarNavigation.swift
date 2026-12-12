@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import SwiftUI
 import YishiCore
 
@@ -117,6 +118,11 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 )
         } detail: {
             page()
+                .background {
+                    SidebarCollapseBehavior()
+                        .id(sidebar.usesRail)
+                        .allowsHitTesting(false)
+                }
                 .environment(\.taskInspectorMaxWidth, inspectorMaxWidth)
                 .navigationSplitViewColumnWidth(
                     min: MacWindowLayout.planningMinimumWidth, ideal: 620
@@ -253,6 +259,41 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .accessibilityLabel(tab.title)
         .accessibilityValue(sidebar.usesRail ? "" : badge)
         .help(tab.title)
+    }
+}
+
+private struct SidebarCollapseBehavior: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { ConfigurationView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class ConfigurationView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            configureSidebar()
+        }
+
+        override func layout() {
+            super.layout()
+            // The native split view can finish attaching its items after this view enters the window.
+            configureSidebar()
+        }
+
+        private func configureSidebar() {
+            guard window != nil else { return }
+            var ancestor = superview
+            while let view = ancestor {
+                if let splitView = view as? NSSplitView,
+                   let controller = splitView.delegate as? NSSplitViewController,
+                   let sidebar = controller.splitViewItems.first(where: { $0.behavior == .sidebar }) {
+                    // The default collapse behavior can grow a narrow window to preserve the detail width.
+                    if sidebar.collapseBehavior != .useConstraints {
+                        sidebar.collapseBehavior = .useConstraints
+                    }
+                    return
+                }
+                ancestor = view.superview
+            }
+        }
     }
 }
 #endif
