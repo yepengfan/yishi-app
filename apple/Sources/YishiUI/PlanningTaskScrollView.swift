@@ -39,6 +39,13 @@ enum PlanningScrollTarget: Hashable {
     case task(UUID)
     case laterTask(UUID)
 
+    var isTaskReveal: Bool {
+        switch self {
+        case .task, .laterTask: true
+        default: false
+        }
+    }
+
     var anchor: UnitPoint {
         switch self {
         case .top, .later: .top
@@ -70,6 +77,7 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
     }
 
     @Binding var target: PlanningScrollTarget?
+    let onUserInteraction: () -> Void
     @ViewBuilder let header: () -> Header
     @ViewBuilder let rows: () -> Rows
     @ViewBuilder let footer: () -> Footer
@@ -95,6 +103,7 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
                         LazyVStack(spacing: 8, content: rows)
                         footer()
                     }
+                    .simultaneousGesture(TapGesture().onEnded(onUserInteraction))
                     #if os(iOS)
                     .padding(.horizontal, 16)
                     .padding(.top, 2)
@@ -112,6 +121,11 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
                 of: { ScrollExtent(viewportHeight: $0.containerSize.height, contentHeight: $0.contentSize.height) },
                 action: { _, extent in self.extent = extent }
             )
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting || phase == .decelerating {
+                    onUserInteraction()
+                }
+            }
             .onPreferenceChange(PlanningLaterRowPosition.self) { laterRowCenter = $0 }
             .task(id: laterScrollRequest) {
                 guard let request = laterScrollRequest else { return }
@@ -158,10 +172,51 @@ struct PlanningLaterDisclosure<Rows: View>: View {
                     : nil
             )
         }
-        .tint(.secondary)
+        .planningDisclosureStyle()
         .id(PlanningScrollTarget.later)
     }
 }
+
+extension View {
+    func planningDisclosureStyle() -> some View {
+        #if os(iOS)
+        disclosureGroupStyle(PlanningDisclosureStyle())
+        #else
+        tint(.secondary)
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct PlanningDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    configuration.label
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.trailing, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded
+                ? Text("Expanded", bundle: .module)
+                : Text("Collapsed", bundle: .module))
+
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
+    }
+}
+#endif
 
 struct PlanningDisclosureLabel: View {
     let title: Text

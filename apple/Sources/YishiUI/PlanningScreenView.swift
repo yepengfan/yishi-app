@@ -66,6 +66,11 @@ public struct PlanningScreenView: View {
             planningContent(plan: plan, main: main, later: later, now: now)
             #endif
         }
+        .contentShape(Rectangle())
+        .onTapGesture { dismissRadarInspection() }
+        #if os(macOS)
+        .background { PlanningRadarDismissShortcut(enabled: engine.inspectedTaskID != nil) { dismissRadarInspection() } }
+        #endif
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(YishiTab.tasks.title)
         .confirmRepeatingTaskDeletion(isPresented: $confirmingTaskDeletion) {
@@ -80,6 +85,7 @@ public struct PlanningScreenView: View {
             #endif
             ToolbarItem(placement: .primaryAction) {
                 Button {
+                    dismissRadarInspection()
                     showingNewTaskSheet = true
                 } label: {
                     Image(systemName: "plus")
@@ -255,12 +261,9 @@ public struct PlanningScreenView: View {
             now: now,
             isCompact: isCompact,
             onSelectTask: selectRadarTask,
-            onClearSelection: {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    engine.clearPlanningInspection()
-                }
-                scrollTarget = .top
-            },
+            onActivateCallout: revealTask,
+            onDismissCallout: { dismissRadarInspection() },
+            onClearSelection: { dismissRadarInspection(scrollTo: .top) },
             onCommitImportance: { taskID, newScore in
                 withAnimation(.easeInOut(duration: 0.22)) {
                     engine.updateImportance(for: taskID, importanceScore: newScore)
@@ -282,10 +285,7 @@ public struct PlanningScreenView: View {
             .overlay(alignment: .trailing) {
                 if showBackToNext {
                     Button(String(localized: "Back to Next", bundle: .module)) {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            engine.clearPlanningInspection()
-                        }
-                        scrollTarget = .top
+                        dismissRadarInspection(scrollTo: .top)
                     }
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -304,7 +304,8 @@ public struct PlanningScreenView: View {
         now: Date
     ) -> some View {
         let completed = engine.completedTasksSortedByRecency
-        return PlanningTaskScrollView(target: $scrollTarget) {
+        let onUserInteraction = { dismissRadarInspection() }
+        return PlanningTaskScrollView(target: $scrollTarget, onUserInteraction: onUserInteraction) {
             #if os(iOS)
             if dynamicTypeSize.isAccessibilitySize {
                 compactPlanningHeader(plan: plan, main: main, now: now)
@@ -429,11 +430,7 @@ private extension PlanningScreenView {
 
     func selectRadarTask(_ id: UUID) {
         withAnimation(.easeInOut(duration: 0.18)) {
-            if isTaskInLater(id) {
-                engine.inspectPlanningTask(id)
-            } else {
-                engine.toggleRadarTaskInspection(id)
-            }
+            engine.toggleRadarTaskInspection(id)
         }
         if let inspected = engine.inspectedTaskID {
             revealTask(inspected)
@@ -442,13 +439,20 @@ private extension PlanningScreenView {
         }
     }
 
-    func revealTask(_ id: UUID) {
-        if isTaskInLater(id) {
-            isLaterExpanded = true
-            scrollTarget = .laterTask(id)
-        } else {
-            scrollTarget = .task(id)
+    func dismissRadarInspection(scrollTo destination: PlanningScrollTarget? = nil) {
+        guard engine.inspectedTaskID != nil || destination != nil else { return }
+        withAnimation(.easeInOut(duration: 0.18)) {
+            engine.clearPlanningInspection()
         }
+        if destination != nil || scrollTarget?.isTaskReveal == true { scrollTarget = destination }
+    }
+
+    func revealTask(_ id: UUID) {
+        let isLater = isTaskInLater(id)
+        if isLater {
+            isLaterExpanded = true
+        }
+        scrollTarget = isLater ? .laterTask(id) : .task(id)
     }
 
     func taskSaved(_ id: UUID) {
@@ -498,7 +502,7 @@ private extension PlanningScreenView {
     }
 
     func openTaskDetails(_ task: TaskItem) {
-        engine.inspectPlanningTask(task.id)
+        dismissRadarInspection()
         taskToEdit.wrappedValue = task
     }
 

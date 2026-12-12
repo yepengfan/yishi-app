@@ -50,6 +50,11 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
     When I tap empty space on the radar
     Then no planning task should be inspected
     And task "Ship planning radar" should be ranked Next #1
+    When I select radar dot for "Renew domain SSL"
+    And I select radar dot for "Ship planning radar"
+    Then the inspected planning task should be "Ship planning radar"
+    When I select radar dot for "Ship planning radar"
+    Then no planning task should be inspected
 
   Scenario: Completing a task removes it from active radar while preserving ground truth for baseline_v0
     Given an empty planning workspace at reference time

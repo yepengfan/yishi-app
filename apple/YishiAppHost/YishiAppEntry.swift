@@ -96,10 +96,41 @@ struct YishiAppEntry: App {
             TaskRecurrenceSchedule(rule: TaskRepeatRule(.daily), anchor: $0, calendar: calendar)
         }
         repeating.recurrenceSeriesID = UUID()
+        if args.contains("--demo-radar-large-text") {
+            repeating.deadline = now.addingTimeInterval(7 * 3_600)
+            repeating.recurrence = nil
+            repeating.recurrenceSeriesID = nil
+            repeating.userOverrideMinutes = 10
+            repeating.importanceScore = 0.5
+        }
         var future = seeded[1]
         future.deadline = calendar.date(byAdding: .day, value: 3, to: now)
         future.importanceScore = TaskImportancePreset.normal.score
+        let testsCalloutFallback = args.contains("--demo-radar-crowded")
+        let testsCalloutPlacement = args.contains("--demo-radar-overlap") || testsCalloutFallback
+        if testsCalloutPlacement {
+            repeating.importanceScore = 0.60
+            future.deadline = repeating.deadline
+            #if os(macOS)
+            future.importanceScore = 0.53
+            #else
+            future.importanceScore = 0.36
+            #endif
+        }
         var tasks = [repeating, future, seeded[2]] + seeded.filter(\.isCompleted).prefix(1)
+        if testsCalloutPlacement {
+            tasks.removeAll { $0.id == seeded[2].id }
+        }
+        if testsCalloutFallback {
+            var above = seeded[2]
+            above.deadline = repeating.deadline
+            above.userOverrideMinutes = repeating.userOverrideMinutes
+            above.importanceScore = 2 * repeating.importanceScore - future.importanceScore
+            var beside = seeded[3]
+            beside.deadline = nil
+            beside.importanceScore = repeating.importanceScore
+            tasks += [above, beside]
+        }
         if args.contains("--demo-later-long-list") {
             tasks += seeded[3...8].map { task in
                 var task = task

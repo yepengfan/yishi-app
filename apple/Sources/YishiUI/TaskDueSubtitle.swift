@@ -10,6 +10,7 @@ struct TaskDueSubtitle: View {
 
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -19,15 +20,7 @@ struct TaskDueSubtitle: View {
                     repeatingLine(date, label: label, showsLabel: true)
                     repeatingLine(date, label: label, showsLabel: false)
                     repeatingLine(date, label: label, showsLabel: false, compactEstimate: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        flexibleDueDate(date)
-                        HStack(spacing: 4) {
-                            separator
-                            repeatLabel(label, showsLabel: false)
-                            separator
-                            Text(duration)
-                        }
-                    }
+                    repeatingFallback(date, label: label)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else if let date = task.displayDeadline(calendar: calendar) {
@@ -61,16 +54,48 @@ struct TaskDueSubtitle: View {
     }
 
     private func repeatingLine(_ date: Date, label: String, showsLabel: Bool, compactEstimate: Bool = false) -> some View {
-        HStack(spacing: showsLabel ? 4 : 2) {
+        repeatingMetadata(date, label: label, showsLabel: showsLabel, compactEstimate: compactEstimate)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func repeatingMetadata(
+        _ date: Date, label: String, showsLabel: Bool, compactEstimate: Bool, showsSeparators: Bool = true
+    ) -> some View {
+        HStack(spacing: showsLabel || !showsSeparators ? 4 : 2) {
             dueDate(date)
-            separator
+            if showsSeparators { separator }
             repeatLabel(label, showsLabel: showsLabel)
-            separator
+            if showsSeparators { separator }
             Text(compactEstimate ? FocusText.compactMinutes(max(1, estimatedMinutes), locale: locale) : duration)
                 .accessibilityLabel(duration)
         }
         .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var usesCompactRepeatFallback: Bool {
+        #if os(macOS)
+        !dynamicTypeSize.isAccessibilitySize
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private func repeatingFallback(_ date: Date, label: String) -> some View {
+        if usesCompactRepeatFallback {
+            repeatingMetadata(date, label: label, showsLabel: false, compactEstimate: true, showsSeparators: false)
+                .minimumScaleFactor(0.8)
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                flexibleDueDate(date)
+                HStack(spacing: 4) {
+                    separator
+                    repeatLabel(label, showsLabel: false)
+                    separator
+                    Text(duration)
+                }
+            }
+        }
     }
 
     private func repeatLabel(_ label: String, showsLabel: Bool) -> some View {

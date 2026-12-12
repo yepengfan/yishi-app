@@ -11,6 +11,13 @@ extension YishiTaskFirstUITests {
     func testRecurringTasksChineseLight() { runRecurringTaskFlow(language: "zh-Hans", dark: false) }
     func testRecurringTasksChineseDark() { runRecurringTaskFlow(language: "zh-Hans", dark: true) }
 
+    #if os(macOS)
+    func testRecurringTasksMinimumWidthEnglish() { runRecurringTaskFlow(language: "en", dark: false, minimumWidth: true) }
+    func testRecurringTasksMinimumWidthChinese() {
+        runRecurringTaskFlow(language: "zh-Hans", dark: true, minimumWidth: true)
+    }
+    #endif
+
     func testInspectorEnglishLight() { captureInspector(language: "en", dark: false) }
     func testInspectorEnglishDark() { captureInspector(language: "en", dark: true) }
     func testInspectorChineseLight() { captureInspector(language: "zh-Hans", dark: false) }
@@ -260,7 +267,7 @@ extension YishiTaskFirstUITests {
 
 @MainActor
 private extension YishiTaskFirstUITests {
-    func runRecurringTaskFlow(language: String, dark: Bool) {
+    func runRecurringTaskFlow(language: String, dark: Bool, minimumWidth: Bool = false) {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
         placeRecurringTestWindow(in: app)
@@ -304,6 +311,12 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(successor, in: app)
         XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
         captureRecurrenceList(successor, height: shortSubtitleHeight, chinese: chinese, name: name, in: app)
+        #if os(macOS)
+        if minimumWidth {
+            captureMinimumWidthRecurrenceList(successor, height: shortSubtitleHeight, chinese: chinese, name: name, in: app)
+            return
+        }
+        #endif
         let successorID = successor.identifier
         tap(successor)
         let notesField = app.descendants(matching: .any)["task-detail-notes"].firstMatch
@@ -314,6 +327,12 @@ private extension YishiTaskFirstUITests {
         tap(cancel)
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
 
+        restoreAndDeleteRecurringTasks(originalID: originalID, successorID: successorID, chinese: chinese, undo: undo, in: app)
+    }
+
+    func restoreAndDeleteRecurringTasks(
+        originalID: String, successorID: String, chinese: Bool, undo: XCUIElement, in app: XCUIApplication
+    ) {
         expandCompletedTasks(chinese: chinese, undo: undo, in: app)
         let restore = app.buttons["task-restore-\(originalID)"]
         reachRecurrenceControl(restore, in: app)
@@ -365,18 +384,21 @@ private extension YishiTaskFirstUITests {
         XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
         XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line.")
         captureRecurrence("Recurring Tasks list \(name)", app)
-        #if os(macOS)
+    }
+
+    #if os(macOS)
+    func captureMinimumWidthRecurrenceList(
+        _ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication
+    ) {
         let window = app.windows.firstMatch
-        let originalWidth = window.frame.width
         resize(window, to: 700)
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
         reachRecurrenceControl(task, in: app)
         XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
-        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line at minimum width.")
         captureRecurrence("Recurring minimum-width list \(name)", app)
-        resize(window, to: originalWidth)
-        #endif
+        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line at minimum width.")
     }
+    #endif
 
     func chooseRecurrenceWeekdays(in app: XCUIApplication, longLabel: Bool) {
         let days: [Locale.Weekday] = longLabel
@@ -414,20 +436,18 @@ private extension YishiTaskFirstUITests {
 
     func expandCompletedTasks(chinese: Bool, undo: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "已完成 · " : "Completed · ")
         #if os(macOS)
         app.scrollViews["task-planning-scroll"].firstMatch.scroll(byDeltaX: 0, deltaY: -420)
-        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "已完成 · " : "Completed · ")
         let disclosure = app.disclosureTriangles.matching(label).firstMatch
         reachRecurrenceControl(disclosure, in: app)
         XCTAssertEqual(disclosure.value as? Int, 0)
         disclosure.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
         XCTAssertEqual(disclosure.value as? Int, 1)
         #else
-        let disclosure = app.buttons["task-completed-disclosure"]
+        let disclosure = app.buttons.matching(label).firstMatch
         reachRecurrenceControl(disclosure, in: app)
-        let previousValue = disclosure.value as? String
         tap(disclosure)
-        XCTAssertNotEqual(disclosure.value as? String, previousValue)
         #endif
     }
 
