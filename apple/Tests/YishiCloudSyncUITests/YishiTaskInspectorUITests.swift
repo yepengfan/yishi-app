@@ -307,8 +307,7 @@ private extension YishiTaskFirstUITests {
         tap(cancel)
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
 
-        let disclosure = app.buttons["task-completed-disclosure"]
-        expandCompletedTasks(disclosure, undo: undo, in: app)
+        expandCompletedTasks(chinese: chinese, undo: undo, in: app)
         let restore = app.buttons["task-restore-\(originalID)"]
         reachRecurrenceControl(restore, in: app)
         tap(restore)
@@ -406,15 +405,23 @@ private extension YishiTaskFirstUITests {
         #endif
     }
 
-    func expandCompletedTasks(_ disclosure: XCUIElement, undo: XCUIElement, in app: XCUIApplication) {
+    func expandCompletedTasks(chinese: Bool, undo: XCUIElement, in app: XCUIApplication) {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
         #if os(macOS)
         app.scrollViews["task-planning-scroll"].firstMatch.scroll(byDeltaX: 0, deltaY: -420)
-        #endif
+        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "已完成 · " : "Completed · ")
+        let disclosure = app.disclosureTriangles.matching(label).firstMatch
+        reachRecurrenceControl(disclosure, in: app)
+        XCTAssertEqual(disclosure.value as? Int, 0)
+        disclosure.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
+        XCTAssertEqual(disclosure.value as? Int, 1)
+        #else
+        let disclosure = app.buttons["task-completed-disclosure"]
         reachRecurrenceControl(disclosure, in: app)
         let previousValue = disclosure.value as? String
         tap(disclosure)
         XCTAssertNotEqual(disclosure.value as? String, previousValue)
+        #endif
     }
 
     func recurrenceDetails(titled title: String, in app: XCUIApplication) -> XCUIElement {

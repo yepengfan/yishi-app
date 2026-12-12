@@ -347,6 +347,17 @@ struct PlanningCompletedDisclosureSection: View {
     let onDelete: (UUID) -> Void
 
     var body: some View {
+        #if os(macOS)
+        DisclosureGroup(isExpanded: Binding(get: { isExpanded }, set: { expanded in
+            if expanded != isExpanded { onToggleExpanded() }
+        })) {
+            VStack(spacing: 8) { rows }
+                .padding(.top, 4)
+        } label: {
+            PlanningDisclosureLabel(title: Text("Completed · \(completedTasks.count)", bundle: .module))
+        }
+        .tint(.secondary)
+        #else
         Button(action: onToggleExpanded) {
             HStack(spacing: 6) {
                 Text("Completed · \(completedTasks.count)", bundle: .module)
@@ -370,36 +381,40 @@ struct PlanningCompletedDisclosureSection: View {
             ? String(localized: "Expanded", bundle: .module)
             : String(localized: "Collapsed", bundle: .module))
 
-        if isExpanded {
-            ForEach(completedTasks) { task in
-                PlanningCompletedTaskRow(
-                    task: task,
-                    actualMinutes: actualMinutes(task.id),
-                    now: now,
-                    onRestore: { onRestore(task.id) },
-                    onInspect: { onInspect(task) }
-                )
-                .contextMenu {
-                    Button {
-                        onRestore(task.id)
-                    } label: {
-                        Label(String(localized: "Restore to active", bundle: .module), systemImage: "arrow.uturn.backward.circle")
-                    }
+        if isExpanded { rows }
+        #endif
+    }
 
-                    if canDelete(task.id) {
-                        Divider()
-                        Button(role: .destructive) {
-                            onDelete(task.id)
-                        } label: {
-                            Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
-                        }
+    @ViewBuilder
+    private var rows: some View {
+        ForEach(completedTasks) { task in
+            PlanningCompletedTaskRow(
+                task: task,
+                actualMinutes: actualMinutes(task.id),
+                now: now,
+                onRestore: { onRestore(task.id) },
+                onInspect: { onInspect(task) }
+            )
+            .contextMenu {
+                Button {
+                    onRestore(task.id)
+                } label: {
+                    Label(String(localized: "Restore to active", bundle: .module), systemImage: "arrow.uturn.backward.circle")
+                }
+
+                if canDelete(task.id) {
+                    Divider()
+                    Button(role: .destructive) {
+                        onDelete(task.id)
+                    } label: {
+                        Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
                     }
                 }
             }
-
-            Color.clear
-                .frame(height: 1)
-                .id(PlanningScrollTarget.completed)
         }
+
+        Color.clear
+            .frame(height: 1)
+            .id(PlanningScrollTarget.completed)
     }
 }

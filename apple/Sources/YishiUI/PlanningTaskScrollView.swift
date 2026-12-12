@@ -151,18 +151,30 @@ struct PlanningLaterDisclosure<Rows: View>: View {
             VStack(spacing: 8, content: rows)
                 .padding(.top, 4)
         } label: {
-            Text("Later · \(count)", bundle: .module)
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(isHighlighted ? YishiPalette.focus : .secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 7)
-                .background(isHighlighted ? YishiPalette.focus.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
-                .accessibilityLabel(isHighlighted
+            PlanningDisclosureLabel(
+                title: Text("Later · \(count)", bundle: .module),
+                highlightLabel: isHighlighted
                     ? Text("Later · \(count), recently updated", bundle: .module)
-                    : Text("Later · \(count)", bundle: .module))
+                    : nil
+            )
         }
         .tint(.secondary)
         .id(PlanningScrollTarget.later)
+    }
+}
+
+struct PlanningDisclosureLabel: View {
+    let title: Text
+    var highlightLabel: Text?
+
+    var body: some View {
+        title
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(highlightLabel == nil ? .secondary : YishiPalette.focus)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 7)
+            .background(highlightLabel == nil ? .clear : YishiPalette.focus.opacity(0.15), in: .rect(cornerRadius: 8))
+            .accessibilityLabel(highlightLabel ?? title)
     }
 }

@@ -87,6 +87,12 @@ final class YishiLaterUITests: XCTestCase {
         let label = language == "en" ? "Later · 1" : "稍后 · 1 项"
         makeVisible(header, in: app)
         XCTAssertEqual(header.label, label)
+        #if os(macOS)
+        let completedLabel = language == "en" ? "Completed · 1" : "已完成 · 1 项"
+        let completed = app.disclosureTriangles.matching(NSPredicate(format: "label == %@", completedLabel)).firstMatch
+        XCTAssertTrue(completed.exists, "Completed and Later should use the same native disclosure control.")
+        XCTAssertEqual(completed.frame.minX, header.frame.minX, accuracy: 1)
+        #endif
         XCTAssertFalse(futureRow.exists)
         attachScreenshot("\(language)-\(dark ? "dark" : "light")-folded", app: app)
         toggleDisclosure(header)
