@@ -114,6 +114,9 @@ final class YishiMindfulBreakUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 48), springboard.debugDescription)
         XCTAssertTrue(banner.label.contains(language == "en" ? "5 mindful minutes" : "正念 5 分钟"), banner.label)
+        // SpringBoard exposes the banner to accessibility before its entrance animation finishes.
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertTrue(banner.exists)
         capture("\(appearance(language, dark))-break-over-banner", XCUIScreen.main.screenshot())
     }
 
