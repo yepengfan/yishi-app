@@ -29,6 +29,8 @@
 	</array>
 	<key>YishiCloudKitContainer</key>
 	<string>$(YISHI_CLOUDKIT_CONTAINER)</string>
+	<key>YishiCloudKitEnvironment</key>
+	<string>$(YISHI_CLOUDKIT_ENVIRONMENT)</string>
 	<key>YishiSeedDemo</key>
 	<string>$(YISHI_SEED_DEMO)</string>
 </dict>

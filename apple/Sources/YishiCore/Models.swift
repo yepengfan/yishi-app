@@ -221,6 +221,7 @@ public enum PomodoroPhase: Equatable, Sendable {
     case paused
     case overrun
     case breakTime
+    case breakOver
 }
 
 /// In-flight state for an active or paused focus session.
@@ -260,6 +261,10 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         self.lastResumedAt = lastResumedAt
     }
 
+    public var countdownEnd: Date? {
+        lastResumedAt?.addingTimeInterval(plannedSeconds - accumulatedActiveSeconds)
+    }
+
     /// Total active focus seconds accumulated up to `now`, excluding paused spans.
     public func elapsedActiveSeconds(at now: Date) -> TimeInterval {
         guard let lastResumedAt else {
@@ -271,14 +276,20 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
 
 /// In-flight state for a short break between focus blocks.
 public struct BreakContext: Equatable, Sendable {
-    public static let defaultDurationSeconds: TimeInterval = 5 * 60
-
     public let startedAt: Date
     public let durationSeconds: TimeInterval
 
-    public init(startedAt: Date, durationSeconds: TimeInterval = defaultDurationSeconds) {
+    public let target: TimerTarget?
+    public let sessionID: UUID
+    public let taskTitle: String
+    public var endsAt: Date { startedAt.addingTimeInterval(durationSeconds) }
+
+    init(startedAt: Date, durationSeconds: TimeInterval, target: TimerTarget?, sessionID: UUID, taskTitle: String) {
         self.startedAt = startedAt
         self.durationSeconds = max(1, durationSeconds)
+        self.target = target
+        self.sessionID = sessionID
+        self.taskTitle = taskTitle
     }
 
     public func remainingSeconds(at now: Date) -> TimeInterval {

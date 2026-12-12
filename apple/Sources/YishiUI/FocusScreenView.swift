@@ -44,18 +44,18 @@ public struct FocusScreenView: View {
         switch engine.phase {
         case .focusing, .overrun, .breakTime:
             return 1
-        case .ready, .paused:
+        case .ready, .paused, .breakOver:
             return 30
         }
     }
 
     public var body: some View {
         TimelineView(.periodic(from: Self.tickAnchor, by: tickInterval)) { context in
-            let now = overrideNow ?? context.date
+            let now = overrideNow ?? engine.currentDate
             focusContent(at: now)
                 .onChange(of: context.date) { _, newDate in
                     guard overrideNow == nil else { return }
-                    engine.tick(at: newDate)
+                    engine.tick()
                     Task {
                         await calendarController.refreshIfNeeded(for: newDate)
                     }
@@ -327,7 +327,7 @@ extension FocusScreenView {
                     secondaryCircleButton(
                         systemImage: "cup.and.saucer",
                         label: String(
-                            localized: "Log and Start a \(FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))) Break",
+                            localized: "Log and Start a \(FocusText.minutes(engine.settings.breakMinutes)) Break",
                             bundle: .module
                         ),
                         action: { engine.logAndStartBreak() }
@@ -345,16 +345,23 @@ extension FocusScreenView {
                         label: String(localized: "Skip Break", bundle: .module),
                         action: { engine.skipBreak() }
                     )
-                    prominentCircleButton(
-                        systemImage: "play.fill",
-                        label: String(localized: "Start Next Focus", bundle: .module),
-                        action: { engine.startFocus() }
-                    )
-                    .disabled(!canStartFocus)
-                    .opacity(canStartFocus ? 1.0 : 0.4)
+                    nextBlockButton(enabled: canStartFocus)
+
+                case .breakOver:
+                    nextBlockButton(enabled: canStartFocus)
                 }
             }
         }
+    }
+
+    private func nextBlockButton(enabled: Bool) -> some View {
+        prominentCircleButton(
+            systemImage: "play.fill",
+            label: String(localized: "Start Next Focus", bundle: .module),
+            action: engine.startFocus
+        )
+        .disabled(!enabled)
+        .opacity(enabled ? 1.0 : 0.4)
     }
 
     private func completeFocusButton(isQueueTarget: Bool) -> some View {

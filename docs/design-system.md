@@ -34,8 +34,9 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Rotating Focus dial | `Canvas` + `.rotationEffect` + `TimelineView(.animation)` + `DragGesture` + `.accessibilityAdjustableAction` | `FocusDialView`, `FocusDialArtwork` |
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
 | Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
-| Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks and Queue tabs | `YishiRootView` |
-| Primary navigation (macOS) | Native `NavigationSplitView` with Tasks and Queue in a sidebar `List` and `SidebarCommands` | `MacSidebarNavigation` |
+| Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks, Queue, and Settings tabs | `YishiRootView` |
+| Primary navigation (macOS) | Native `NavigationSplitView` with one native sidebar list, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
+| Focus settings | `NavigationStack` and `NavigationLink`, in a grouped `Form`, then a `Form` with a `Stepper` and `Picker`. macOS adds a numeric `TextField` and radio-group picker | `SettingsRootView` |
 | Menu bar quick actions (macOS) | Window-style `MenuBarExtra` with system panel material, native `Button` controls and SF Symbols | `YishiMenuBarViews` |
 | Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
 | Collapsed timer | iOS `.tabViewBottomAccessory`, macOS `ToolbarItem` with a glass capsule | `MiniTimerBar` |
@@ -54,7 +55,7 @@ Hard constraints:
 The Focus screen is a quiet execution surface, not a dashboard.
 
 - **Single user-text budget on the Focus screen**: keep ONLY the active task title (preceded by a clean `○` completion check circle, with no redundant `⌄⌃` task-picker menu) as user text on the primary Focus view, alongside the dial numerals, one info line, and ribbon hour ticks and meeting titles.
-- **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through dial geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`.
+- **No redundant status words**: never render state banners or text labels such as `READY`, `FOCUSING`, `PAUSED`, `OVERRUN`, or `BREAK` on the Focus canvas. Phase is communicated visually through dial geometry, color tokens, and SF Symbol controls, and exposed to VoiceOver via `.accessibilityLabel` and `.accessibilityValue`. When the break ends, the dial caption says Break over.
 - **No text-heavy action buttons & seamless Focus-to-Planning return loop**: primary Focus controls are pure SF Symbol circular glass buttons (`play.fill`, `pause.fill`, `stop.fill`, `checkmark`, `cup.and.saucer`, `forward.end`).
   - Tapping the check circle (`○`) left of the task title completes the current task directly (finishing any active session first), advances `Next #1`, and switches back to the Planning tab.
   - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
@@ -84,12 +85,13 @@ The Focus screen integrates offline Apple Calendar (`EventKit`, reading Apple iC
 
 ## 3. Flow Overrun Visual Contract
 
-When a planned Pomodoro completes, focus continues uninterrupted into flow overrun rather than cutting off deep work:
+At zero, the default timer logs the planned focus duration and starts the configured break.
+When the user chooses Keep counting, focus continues uninterrupted into flow overrun.
 
 - **Focus dial**. Keep turning past zero. Draw a slate annular band from the fixed pointer clockwise to zero, up to one full circle. Negative tick values show their absolute values in slate. Display elapsed overrun as slate `MM:SS` and show `已超出` below it.
 - **Live Activity**. The Lock Screen and Dynamic Island continue to use their single ring with system-driven countdown updates.
 - **Overrun actions** (pure SF Symbols inside `GlassEffectContainer`):
-  - `cup.and.saucer` (`.glass`): log session as completed and start 5-minute break.
+  - `cup.and.saucer` (`.glass`): log session as completed and start a break of the configured length.
   - `checkmark` (`.glassProminent`, tinted `YishiPalette.focus`): log session as completed and finish the task.
   - `play.fill` (`.glass`): log session as completed and immediately begin the next focus block.
 

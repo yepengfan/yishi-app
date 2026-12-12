@@ -123,8 +123,14 @@ The `Yishi` custom zone holds four record types. Stable, type-prefixed UUIDs ide
 across upgrades and retries. A `Task` has planning and completion fields. A `Queue` stores
 its configuration. Each `QueueItem` stores its queue ID, order, title, notes, completion,
 and any carried-over time. A `FocusSession` stores the immutable settled interval, actual
-duration, and task or queue item IDs. Active sessions, selection, focus duration presets,
+duration, and task or queue item IDs. Active sessions, selection, dial adjustments,
 calendar filters, and the in-memory `--seed-demo` store stay on the current device.
+
+The focus length, break length, and end-of-focus behavior sync through
+`NSUbiquitousKeyValueStore`, with each field cached in local `UserDefaults`.
+The bundle identifier and CloudKit environment namespace keep Dev and production
+preferences isolated. An active focus block captures its end behavior and automatic
+break length when it starts.
 
 Task deadlines share the existing `deadline` field. Timed deadlines are absolute instants.
 All-day deadlines use a UTC civil-day anchor and count as the end of that day in the device

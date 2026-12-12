@@ -14,7 +14,8 @@ struct PomodoroEngineTests {
         let backingStore = store ?? InMemoryFocusStore()
         let engine = PomodoroEngine(
             clock: clock,
-            store: backingStore
+            store: backingStore,
+            settings: FocusSettings(endBehavior: .keepCounting)
         )
         return (engine, clock)
     }
@@ -137,8 +138,8 @@ struct PomodoroEngineTests {
 
         clock.advance(by: 3 * 60)
         engine.tick()
-        #expect(engine.phase == .ready)
-        #expect(engine.breakContext == nil)
+        #expect(engine.phase == .breakOver)
+        #expect(engine.breakContext != nil)
     }
 
     @Test("Overrun logAndCompleteTask marks task done and advances selection")

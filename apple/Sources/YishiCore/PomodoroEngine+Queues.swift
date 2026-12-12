@@ -25,6 +25,8 @@ extension PomodoroEngine {
             return nil
         }
 
+        if let target = breakContext?.target { return resolveTimerTarget(target) }
+
         if let qID = selectedQueueID,
            let queue = queues.first(where: { $0.id == qID }) {
             if let itemID = selectedQueueItemID,
@@ -170,6 +172,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.queueID == queueID {
             pendingQueueItemUndo = nil
         }
+        discardUnavailableBreak()
         persist()
     }
 
@@ -248,6 +251,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.itemID == itemID {
             pendingQueueItemUndo = nil
         }
+        discardUnavailableBreak()
         persist()
     }
 
@@ -301,6 +305,7 @@ extension PomodoroEngine {
             }
         }
 
+        discardUnavailableBreak()
         persist()
         return completed
     }
@@ -408,6 +413,7 @@ extension PomodoroEngine {
             _ = finishSession(outcome: outcome, markTaskCompleted: false, startBreak: false)
         }
 
+        if breakContext != nil { discardBreak() }
         selectedQueueID = queue.id
         selectedQueueItemID = head.id
         startFocus()

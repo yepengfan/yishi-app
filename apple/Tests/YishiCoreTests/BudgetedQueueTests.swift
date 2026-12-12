@@ -135,7 +135,9 @@ struct BudgetedQueueTests {
         let (start, _) = Self.makeUTCDate(year: 2026, month: 12, day: 9, hour: 10, minute: 0)
         let clock = ManualFocusClock(initialDate: start)
         let store = InMemoryFocusStore()
-        let engine = PomodoroEngine(clock: clock, store: store)
+        let engine = PomodoroEngine(
+            clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting)
+        )
 
         let queue = engine.addQueue(
             name: "读书",

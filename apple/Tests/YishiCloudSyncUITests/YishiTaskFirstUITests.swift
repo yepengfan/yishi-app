@@ -206,7 +206,7 @@ extension YishiTaskFirstUITests {
         let idleLayout = timerRowHeights(row, button: first)
         XCTAssertFalse(collapse.exists)
         #if os(iOS)
-        XCTAssertEqual(app.tabBars.buttons.count, 2)
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
         #endif
         capture("01 Tasks", app)
         try assertTimerAccent(first, within: 0.4...1)
@@ -215,7 +215,7 @@ extension YishiTaskFirstUITests {
         activate(first)
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
         let preset = String(describing: dial.value)
-        XCTAssertTrue(preset.contains("60"), preset)
+        XCTAssertTrue(preset.contains("25"), preset)
         capture("02 Timer preset", app)
         turnDial(dial, in: app)
         XCTAssertNotEqual(String(describing: dial.value), preset)
@@ -366,7 +366,7 @@ extension YishiTaskFirstUITests {
         activate(details)
         let hasDueDate = app.descendants(matching: .any).matching(identifier: "task-due-toggle").firstMatch
         XCTAssertTrue(hasDueDate.waitForExistence(timeout: 5))
-        // The demo task starts with a timed due date. Re-enable it and verify the reminder default and all-day choices.
+        // Removing the timed due date clears its time. A new due date starts as all-day.
         toggle(hasDueDate)
         let datePicker = app.descendants(matching: .any).matching(identifier: "task-due-date").firstMatch
         XCTAssertTrue(datePicker.waitForNonExistence(timeout: 3))
@@ -374,7 +374,6 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(datePicker.waitForExistence(timeout: 3))
         let hasTime = app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch
         let timePicker = app.descendants(matching: .any).matching(identifier: "task-due-time").firstMatch
-        toggle(hasTime)
         XCTAssertTrue(timePicker.waitForNonExistence(timeout: 3), hasTime.debugDescription)
         capture("10 All-day details", app)
         toggle(hasTime)
@@ -490,7 +489,12 @@ extension YishiTaskFirstUITests {
     private func toggle(_ element: XCUIElement) {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         #if os(iOS)
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let control = element.switches.firstMatch
+        if control.exists {
+            control.tap()
+        } else {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
+        }
         #else
         activate(element)
         #endif

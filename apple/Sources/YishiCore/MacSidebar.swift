@@ -42,6 +42,7 @@ public enum MacSidebarState: String, Sendable {
 public enum MacSidebarDestination: Hashable, Sendable {
     case planning
     case queueOverview
+    case settings
     case queue(UUID)
 
     public var queueID: UUID? {

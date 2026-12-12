@@ -16,7 +16,7 @@ extension PomodoroEngine {
         let due = menuBarDueTasks(calendar: calendar)
         guard !due.isEmpty else { return MenuBarTaskSelection(next: nil, remaining: []) }
         guard phase == .ready else {
-            return MenuBarTaskSelection(next: nil, remaining: due.filter { activeTimerTarget != .task($0.task.id) })
+            return MenuBarTaskSelection(next: nil, remaining: due.filter { presentedTimerTarget != .task($0.task.id) })
         }
         let dueIDs = Set(due.map(\.task.id))
         let nextID = rankedPlan().first { dueIDs.contains($0.id) }?.id

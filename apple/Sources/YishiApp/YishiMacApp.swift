@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import YishiCore
+import YishiSync
 import YishiUI
 
 @main
@@ -12,6 +13,7 @@ struct YishiMacApp: App {
 
     private struct LaunchState {
         let engine: PomodoroEngine
+        var settingsSync: FocusSettingsSync?
         let calendarController: CalendarTimelineController
         let initialTab: YishiTab
         let initialTimerPresented: Bool
@@ -68,8 +70,12 @@ struct YishiMacApp: App {
         }
         #endif
 
+        let engine = PomodoroEngine()
+        let settingsSync = FocusSettingsSync()
+        settingsSync.attach(to: engine)
         return LaunchState(
-            engine: PomodoroEngine(),
+            engine: engine,
+            settingsSync: settingsSync,
             calendarController: CalendarTimelineController(),
             initialTab: .tasks,
             initialTimerPresented: false,
@@ -111,7 +117,10 @@ struct YishiMacApp: App {
         }
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.presented)
-        .commands { SidebarCommands() }
+        .commands {
+            SidebarCommands()
+            YishiSettingsCommands(navigation: macNavigation)
+        }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)
 

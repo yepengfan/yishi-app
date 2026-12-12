@@ -22,6 +22,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
     @State private var windowWidth: CGFloat = 0
     @State private var visibleSidebarWidth: CGFloat = 0
     @State private var inspectorCollapsedSidebar = false
+    @State private var settingsBottomWithoutSpacing: CGFloat?
     @Binding var destination: MacSidebarDestination
 
     let engine: PomodoroEngine
@@ -90,11 +91,9 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var selection: Binding<MacSidebarDestination?> {
         Binding {
-            destination.queueID == nil ? destination : .queueOverview
+            return destination.queueID == nil ? destination : .queueOverview
         } set: { selection in
-            if let selection {
-                destination = selection
-            }
+            if let selection { destination = selection }
         }
     }
 
@@ -140,7 +139,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             }
                         }
                     }
-                    if !isTimerPresented && engine.activeSession != nil {
+                    if !isTimerPresented && engine.presentedTimerTarget != nil {
                         ToolbarItem(placement: .automatic) {
                             MiniTimerBar(engine: engine, onOpen: onReturnToTimer)
                                 .glassEffect(.regular, in: Capsule())
@@ -204,60 +203,97 @@ struct MacSidebarNavigation<PageContent: View>: View {
         return TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)
             let summary = BudgetedQueueEngine.weeklySummary(from: queues)
-            List(selection: selection) {
-                ForEach(YishiTab.allCases) { tab in
-                    pageRow(tab, summary: summary)
-                        .tag(tab.sidebarDestination)
+            GeometryReader { space in
+                let viewport = space.frame(in: .global)
+                let viewportHeight = viewport.height
+                let spacing = max(0, viewportHeight - (settingsBottomWithoutSpacing ?? viewportHeight) - 16)
+                List(selection: selection) {
+                    ForEach([YishiTab.tasks, .queue]) { tab in
+                        sidebarRow(tab, summary: summary)
+                            .tag(tab.sidebarDestination)
+                    }
+
+                    // Leave the remaining sidebar height before Settings without adding a destination.
+                    Color.clear
+                        .frame(height: spacing)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .selectionDisabled()
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+
+                    sidebarRow(.settings, summary: nil)
+                        .onGeometryChange(for: CGFloat.self) { geometry in
+                            geometry.frame(in: .global).maxY
+                        } action: { bottom in
+                            // The measured position includes native row heights and List insets.
+                            let measuredBottom = bottom - viewport.minY - spacing
+                            if abs(measuredBottom - (settingsBottomWithoutSpacing ?? 0)) > 0.5 {
+                                settingsBottomWithoutSpacing = measuredBottom
+                            }
+                        }
+                        .tag(MacSidebarDestination.settings)
                 }
+                .listStyle(.sidebar)
             }
-            .listStyle(.sidebar)
+            .onChange(of: rail) { _, _ in settingsBottomWithoutSpacing = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button {
-                withAnimation {
-                    setSidebar(sidebar.togglingRail())
-                }
-            } label: {
-                Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
-                    .frame(width: 32, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .tint(.secondary)
-            .help(rail
-                ? String(localized: "Expand Sidebar", bundle: .module)
-                : String(localized: "Minimize Sidebar", bundle: .module))
-            .accessibilityLabel(rail
-                ? String(localized: "Expand Sidebar", bundle: .module)
-                : String(localized: "Minimize Sidebar", bundle: .module))
-            .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
+            railToggle(rail: rail)
         }
     }
 
-    private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary) -> some View {
-        let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary.sidebarBudgetText
+    private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
+        pageRow(tab, summary: summary)
+            .accessibilityIdentifier("sidebar-\(tab.rawValue)")
+    }
+
+    private func railToggle(rail: Bool) -> some View {
+        Button {
+            withAnimation { setSidebar(sidebar.togglingRail()) }
+        } label: {
+            Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
+                .frame(width: 32, height: 28)
+        }
+        .buttonStyle(.borderless)
+        .tint(.secondary)
+        .help(rail
+            ? String(localized: "Expand Sidebar", bundle: .module)
+            : String(localized: "Minimize Sidebar", bundle: .module))
+        .accessibilityLabel(rail
+            ? String(localized: "Expand Sidebar", bundle: .module)
+            : String(localized: "Minimize Sidebar", bundle: .module))
+        .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
+        let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary?.sidebarBudgetText
+        let symbol = tab == .settings ? "gearshape" : tab.systemImage
         return Group {
             if sidebar.usesRail {
-                Label(tab.title, systemImage: tab.systemImage)
+                Label(tab.title, systemImage: symbol)
                     .labelStyle(.iconOnly)
                     .font(.system(size: 16))
                     .frame(maxWidth: .infinity, minHeight: 24)
             } else {
                 HStack {
-                    Label(tab.title, systemImage: tab.systemImage)
+                    Label(tab.title, systemImage: symbol)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
-                    Text(badge)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
+                    if let badge {
+                        Text(badge)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
                 }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tab.title)
-        .accessibilityValue(sidebar.usesRail ? "" : badge)
+        .accessibilityValue(sidebar.usesRail ? "" : badge ?? "")
         .help(tab.title)
     }
 }

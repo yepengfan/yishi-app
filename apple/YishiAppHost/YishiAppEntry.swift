@@ -24,7 +24,7 @@ struct YishiAppEntry: App {
     init() {
         launchState = Self.makeLaunchState()
         #if DEBUG && os(macOS)
-        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--demo-menu=") }),
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--demo-menu=") || $0 == "--demo-settings" }),
            let appearance = demoAppearance {
             NSApplication.shared.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
         }
@@ -36,6 +36,7 @@ struct YishiAppEntry: App {
         let reminders: TaskReminderCoordinator?
         let calendarController: CalendarTimelineController
         let cloudSync: CloudFocusSync?
+        var settingsSync: FocusSettingsSync?
         let initialTab: YishiTab
         let initialTimerPresented: Bool
         let demoInspectOffsetMinutes: Double?
@@ -54,7 +55,8 @@ struct YishiAppEntry: App {
             return makeLaterDemoLaunchState(from: args)
         }
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
-        if args.contains("--seed-demo") || mode == "YES" || mode == "RECURRING" || mode == "MENU" {
+        let requestsDemo = args.contains("--seed-demo") || args.contains("--demo-settings")
+        if requestsDemo || mode == "YES" || mode == "RECURRING" || mode == "MENU" {
             return makeDemoLaunchState(
                 from: args,
                 includeRecurringTask: mode == "RECURRING" || args.contains("--demo-recurring"),
@@ -65,11 +67,14 @@ struct YishiAppEntry: App {
 
         let sync = CloudFocusSync.connect()
         let engine = sync?.focus ?? PomodoroEngine(store: CloudFocusSync.localStore())
+        let settingsSync = FocusSettingsSync()
+        settingsSync.attach(to: engine)
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
             calendarController: CalendarTimelineController(),
             cloudSync: sync,
+            settingsSync: settingsSync,
             initialTab: .tasks,
             initialTimerPresented: false,
             demoInspectOffsetMinutes: nil,
@@ -148,8 +153,14 @@ struct YishiAppEntry: App {
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
         #else
-        let engine = PomodoroEngine(store: demoStore)
+        let clock: any FocusClock = args.contains("--demo-settings")
+            ? AcceleratedFocusClock(start: now, rate: 8) : SystemFocusClock()
+        let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
+        if args.contains("--demo-settings-short") {
+            engine.settings = FocusSettings(focusMinutes: 2, breakMinutes: 2)
+        }
+        let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
             engine.launchFocus(onQueueID: reading.id)
@@ -177,7 +188,7 @@ struct YishiAppEntry: App {
         }
         return LaunchState(
             engine: engine,
-            reminders: TaskReminderCoordinator(engine: engine),
+            reminders: useReminders ? TaskReminderCoordinator(engine: engine) : nil,
             calendarController: calendarController,
             cloudSync: nil,
             initialTab: initialTab,
@@ -217,8 +228,10 @@ struct YishiAppEntry: App {
     #if os(macOS)
     private static func makeMacDemoEngine(store: InMemoryFocusStore, now: Date, args: [String]) -> PomodoroEngine {
         let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
-        let clock = overrunClock.map { $0 as any FocusClock } ?? SystemFocusClock()
-        let engine = PomodoroEngine(clock: clock, store: store)
+        let accelerated = args.contains("--demo-settings") ? AcceleratedFocusClock(start: now, rate: 8) : nil
+        let clock = overrunClock.map { $0 as any FocusClock } ?? accelerated.map { $0 as any FocusClock } ?? SystemFocusClock()
+        let settings = FocusSettings(endBehavior: overrunClock == nil ? .automaticBreak : .keepCounting)
+        let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
         if args.contains("--demo-menu-start") || overrunClock != nil, let id = engine.selectedTaskID {
             engine.startMenuBarTimer(for: id)
             if let overrunClock, let session = engine.activeSession {
@@ -238,7 +251,7 @@ struct YishiAppEntry: App {
     private var demoAppearance: ColorScheme? {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("--seed-demo") {
+        if args.contains("--seed-demo") || args.contains("--demo-settings") {
             if args.contains("--demo-dark") { return .dark }
             if args.contains("--demo-light") { return .light }
         }
@@ -284,7 +297,10 @@ struct YishiAppEntry: App {
         }
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.presented)
-        .commands { SidebarCommands() }
+        .commands {
+            SidebarCommands()
+            YishiSettingsCommands(navigation: macNavigation)
+        }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)
 
