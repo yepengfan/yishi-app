@@ -3837,23 +3837,6 @@
         }
       }
     },
-    "Quit %@": {
-      "comment": "Mac menu bar controls. Placeholders in English order: object(for info dictionary key: \"cfbundle display name\") as? string ?? \"next\"",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出%@"
-          }
-        }
-      }
-    },
     "Radar placement: %@": {
       "comment": "Task editor form. Placeholders in English order: quadrant)",
       "localizations": {
