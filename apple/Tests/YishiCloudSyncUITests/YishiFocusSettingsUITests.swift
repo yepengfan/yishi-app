@@ -159,6 +159,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             allowLiveActivities(in: springboard)
             captureScreen("en Lock Screen automatic \(phase)")
         }
+        finishLiveActivity(in: app, springboard: springboard)
     }
 
     private func verifyLiveActivity(language: String, dark: Bool, title: String, phases: [String]) {
@@ -207,6 +208,18 @@ final class YishiFocusSettingsUITests: XCTestCase {
             expanded.tap()
             assertTimer(title: title, in: app)
         }
+        finishLiveActivity(in: app, springboard: springboard)
+    }
+
+    private func finishLiveActivity(in app: XCUIApplication, springboard: XCUIApplication) {
+        app.activate()
+        activate(app.buttons["focus-control-play.fill"])
+        activate(app.buttons["focus-control-stop.fill"])
+        XCUIDevice.shared.press(.home)
+        showLockScreen(in: springboard)
+        let card = springboard.descendants(matching: .any)["focus-activity-lock-screen"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 8))
+        app.activate()
     }
 
     private func showLockScreen(in springboard: XCUIApplication) {
@@ -255,7 +268,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
         #if os(macOS)
         app.launchMacUITest()
         #else
+        if !arguments.contains("--demo-live-activity") {
+            app.launchArguments.append("--demo-no-live-activity")
+        }
         app.launch()
+        let readyID = arguments.contains("--demo-tab=focus") ? "collapse-timer" : seededTimerID
+        XCTAssertTrue(app.buttons[readyID].waitForExistence(timeout: 8), app.debugDescription)
         #endif
         return app
     }

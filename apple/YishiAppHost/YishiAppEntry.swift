@@ -22,11 +22,14 @@ struct YishiAppEntry: App {
     private let macUITestDefaults: UserDefaults?
     #endif
     #if os(iOS) && canImport(ActivityKit)
-    private let liveActivityCoordinator = ActivityKitFocusCoordinator()
+    private let liveActivityCoordinator: any FocusLiveActivityCoordinating
     #endif
 
     init() {
         launchState = Self.makeLaunchState()
+        #if os(iOS) && canImport(ActivityKit)
+        liveActivityCoordinator = Self.makeLiveActivityCoordinator()
+        #endif
         #if os(iOS)
         if AppleHealthMindfulBreakWriter.isSupported {
             launchState.engine.attachMindfulBreakRecorder(MindfulBreakRecorder(writer: AppleHealthMindfulBreakWriter()))
@@ -79,6 +82,17 @@ struct YishiAppEntry: App {
         let bounds = CGRect(origin: origin, size: size)
         window.setFrame(bounds, display: true)
         #endif
+    }
+    #endif
+
+    #if os(iOS) && canImport(ActivityKit)
+    private static func makeLiveActivityCoordinator() -> any FocusLiveActivityCoordinating {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--demo-no-live-activity") {
+            return NoOpFocusLiveActivityCoordinator()
+        }
+        #endif
+        return ActivityKitFocusCoordinator()
     }
     #endif
 

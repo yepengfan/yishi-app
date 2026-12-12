@@ -148,15 +148,11 @@ final class YishiMindfulBreakUITests: XCTestCase {
     private func launch(language: String = "en", dark: Bool = false, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--demo-settings", "--demo-health", "--demo-task-first-today", dark ? "--demo-dark" : "--demo-light",
+            "--demo-settings", "--demo-health", "--demo-task-first-today", "--demo-no-live-activity",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         app.launch()
-        // Relaunch if the simulator dropped the demo arguments during startup.
-        if !app.buttons[seededTimerID].waitForExistence(timeout: 5) {
-            app.terminate()
-            app.launch()
-        }
         XCTAssertTrue(app.buttons[seededTimerID].waitForExistence(timeout: 8), app.debugDescription)
         return app
     }
