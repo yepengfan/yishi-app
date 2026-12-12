@@ -342,6 +342,12 @@ struct YishiAppEntry: App {
                 MacReminderDeliveryProbe()
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if ProcessInfo.processInfo.arguments.contains("--demo-merged-reminders-probe") {
+                TaskReminderDeliveryProbe()
+                    .environment(launchState.reminders)
+            }
+        }
         #endif
         #endif
     }
@@ -383,7 +389,7 @@ struct YishiAppEntry: App {
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)
 
-        YishiMenuBar(engine: launchState.engine, navigation: macNavigation)
+        YishiMenuBar(engine: launchState.engine, navigation: macNavigation, reminders: launchState.reminders)
         #else
         WindowGroup(appName) {
             mainView

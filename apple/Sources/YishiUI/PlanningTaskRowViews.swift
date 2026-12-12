@@ -7,12 +7,13 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let showsCalendarDate: Bool
+    var isReminderHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let isSelected = engine.inspectedTaskID == evaluation.id
+        let isSelected = engine.inspectedTaskID == evaluation.id || isReminderHighlighted
         if isNext {
             PlanningNextHeroRow(
                 engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),

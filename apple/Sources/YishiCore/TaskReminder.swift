@@ -69,27 +69,83 @@ extension TaskItem {
 }
 
 public struct TaskReminderRequest: Equatable, Sendable {
-    public static let identifierPrefix = "task-reminder."
-    public let taskID: UUID
-    public let title: String
-    public let fireDate: Date
+    public struct Member: Equatable, Codable, Sendable {
+        public let taskID: UUID
+        public let title: String
+        public let fireDate: Date
 
-    public var id: String { Self.identifierPrefix + taskID.uuidString }
-
-    public init(taskID: UUID, title: String, fireDate: Date) {
-        self.taskID = taskID
-        self.title = title
-        self.fireDate = fireDate
+        fileprivate var minute: Int64 {
+            Int64((fireDate.timeIntervalSinceReferenceDate / 60).rounded(.down))
+        }
     }
 
-    public static func desired(for tasks: [TaskItem], after now: Date, calendar: Calendar = .current) -> [Self] {
-        tasks.compactMap { task in
-            guard let date = task.reminderFireDate(calendar: calendar) else { return nil }
-            let fireDate = Date(timeIntervalSinceReferenceDate: date.timeIntervalSinceReferenceDate.rounded(.down))
-            guard fireDate > now else { return nil }
-            return Self(taskID: task.id, title: task.title, fireDate: fireDate)
+    private static let identifierPrefix = "task-reminder."
+    public let id: String
+    public let members: [Member]
+    public let fireDate: Date
+
+    public var taskID: UUID? { members.count == 1 ? members.first?.taskID : nil }
+
+    public init(taskID: UUID, title: String, fireDate: Date, deliveryDate: Date? = nil) {
+        id = Self.identifierPrefix + taskID.uuidString
+        members = [Member(taskID: taskID, title: title, fireDate: fireDate)]
+        self.fireDate = deliveryDate ?? fireDate
+    }
+
+    public init?(mergedMembers: [Member], deliveryDate: Date? = nil) {
+        guard mergedMembers.count > 1, let last = mergedMembers.max(by: { $0.fireDate < $1.fireDate }),
+              mergedMembers.allSatisfy({ $0.minute == last.minute }) else { return nil }
+        id = Self.identifierPrefix + "minute.\(last.minute)"
+        members = mergedMembers
+        // Deliver at the last member's time so a later member cannot be scheduled again after delivery.
+        fireDate = deliveryDate ?? last.fireDate
+    }
+
+    public static func owns(identifier: String) -> Bool {
+        identifier.hasPrefix(identifierPrefix)
+    }
+
+    public static func desired(
+        for tasks: [TaskItem], sessions: [FocusSession] = [], after now: Date,
+        calendar: Calendar = .current, pending: [Self] = []
+    ) -> [Self] {
+        // Earlier members of a pending group are still waiting for delivery.
+        let waiting = Dictionary(
+            pending.filter { $0.fireDate > now }.flatMap { request in
+                request.members.map { ($0.taskID, (fireDate: $0.fireDate, deliveryDate: request.fireDate)) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let ranked = PlanningEngine.evaluate(tasks: tasks, sessions: sessions, now: now).map(\.task)
+        let groups = PlanningTaskGroups(tasks: ranked, now: now, calendar: calendar, timeZone: calendar.timeZone)
+        let reminders = (groups.main + groups.later).compactMap { task -> Member? in
+            guard let fireDate = fireDate(for: task, calendar: calendar),
+                  fireDate > now || waiting[task.id]?.fireDate == fireDate else { return nil }
+            return Member(taskID: task.id, title: task.title, fireDate: fireDate)
         }
-        .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+        return Dictionary(grouping: reminders, by: \.minute).values.compactMap { members -> Self? in
+            guard let first = members.first, let latest = members.map(\.fireDate).max() else { return nil }
+            // If the last member was removed mid-minute, keep a delivery time for the members still waiting.
+            let delivery = latest > now ? latest : waiting[first.taskID]?.deliveryDate
+            guard let delivery else { return nil }
+            return Self(mergedMembers: members, deliveryDate: delivery) ?? Self(
+                taskID: first.taskID, title: first.title, fireDate: first.fireDate, deliveryDate: delivery
+            )
+        }
+        .sorted { $0.fireDate < $1.fireDate }
+    }
+
+    public func hasCurrentMember(in tasks: [UUID: TaskItem], calendar: Calendar = .current) -> Bool {
+        members.contains { member in
+            guard let task = tasks[member.taskID], task.title == member.title else { return false }
+            return Self.fireDate(for: task, calendar: calendar) == member.fireDate
+        }
+    }
+
+    private static func fireDate(for task: TaskItem, calendar: Calendar) -> Date? {
+        task.reminderFireDate(calendar: calendar).map {
+            Date(timeIntervalSinceReferenceDate: $0.timeIntervalSinceReferenceDate.rounded(.down))
+        }
     }
 }
 
@@ -97,10 +153,17 @@ public struct TaskReminderChanges: Sendable {
     public let schedule: [TaskReminderRequest]
     public let cancel: [String]
 
-    public init(desired: [TaskReminderRequest], pending: [TaskReminderRequest]) {
-        let desiredIDs = Set(desired.map(\.id))
+    public init(
+        desired: [TaskReminderRequest], pending: [TaskReminderRequest], otherPendingIDs: [String] = [],
+        hasPendingBreak: Bool = false
+    ) {
+        let unreadableReminders = otherPendingIDs.filter(TaskReminderRequest.owns(identifier:))
+        let occupied = otherPendingIDs.count - unreadableReminders.count
+        let available = max(0, 64 - occupied - (hasPendingBreak ? 0 : 1))
+        let nearest = desired.sorted { $0.fireDate < $1.fireDate }.prefix(available)
+        let desiredIDs = Set(nearest.map(\.id))
         let pendingByID = Dictionary(pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        schedule = desired.filter { pendingByID[$0.id] != $0 }
-        cancel = pending.map(\.id).filter { !desiredIDs.contains($0) }
+        schedule = nearest.filter { pendingByID[$0.id] != $0 }
+        cancel = (pending.map(\.id) + unreadableReminders).filter { !desiredIDs.contains($0) }
     }
 }

@@ -9,6 +9,7 @@ public struct PlanningScreenView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.taskReminderReveal) private var reminderReveal
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -316,7 +317,7 @@ public struct PlanningScreenView: View {
             ForEach(main) { evaluation in
                 taskRow(for: evaluation, now: now, isNext: evaluation.id == main.first?.id)
             }
-            if plan.isEmpty { emptyPlanView }
+            if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true } }
         } footer: {
             PlanningQueueCandidateSection(
                 engine: engine, calendarController: calendarController, now: now,
@@ -356,6 +357,10 @@ public struct PlanningScreenView: View {
             guard scrollTarget == nil, let target else { return }
             revealTask(target)
         }
+        .onChange(of: reminderReveal, initial: true) { _, reveal in
+            guard let reveal else { return }
+            showReminderTasks(reveal, main: main, later: later)
+        }
     }
 
     private func completedSection(completedTasks: [TaskItem], now: Date) -> some View {
@@ -383,26 +388,12 @@ public struct PlanningScreenView: View {
         )
     }
 
-    private var emptyPlanView: some View {
-        ContentUnavailableView {
-            Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
-        } description: {
-            Text("Add a task to see it on the radar based on its importance and time remaining.", bundle: .module)
-        } actions: {
-            Button(String(localized: "New Task", bundle: .module)) {
-                showingNewTaskSheet = true
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(YishiPalette.focus)
-        }
-        .padding(.top, 20)
-    }
-
     private func taskRow(
         for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, showsCalendarDate: Bool = false
     ) -> some View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
+            isReminderHighlighted: reminderReveal?.taskIDs.contains(evaluation.id) == true,
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
             onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
@@ -414,6 +405,15 @@ public struct PlanningScreenView: View {
 
 private extension PlanningScreenView {
     var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
+
+    func showReminderTasks(_ reveal: TaskReminderReveal, main: [PlannedTaskEvaluation], later: [PlannedTaskEvaluation]) {
+        showingNewTaskSheet = false
+        inspectingQueueID = nil
+        let visible = Set((main + later).map(\.id))
+        let highlighted = Set(reveal.taskIDs)
+        if later.contains(where: { highlighted.contains($0.id) }) { isLaterExpanded = true }
+        if let first = reveal.taskIDs.first(where: visible.contains) { revealTask(first) }
+    }
 
     func refreshGroupingDate() {
         groupingDate = engine.currentDate

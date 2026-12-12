@@ -7,19 +7,25 @@ import YishiCore
 public struct YishiMenuBar: Scene {
     private let engine: PomodoroEngine
     private let navigation: YishiMacWindowNavigation
+    private let reminders: TaskReminderCoordinator?
     @State private var readout = MenuBarTimerReadout()
 
-    public init(engine: PomodoroEngine, navigation: YishiMacWindowNavigation) {
+    public init(
+        engine: PomodoroEngine, navigation: YishiMacWindowNavigation, reminders: TaskReminderCoordinator? = nil
+    ) {
         self.engine = engine
         self.navigation = navigation
+        self.reminders = reminders
     }
 
     public var body: some Scene {
         MenuBarExtra {
             YishiMenuBarPanel(engine: engine, navigation: navigation, readout: readout)
         } label: {
-            YishiMenuBarTimerLabel(engine: engine, readout: readout)
-                .modifier(PresentMainWindowOnFirstActivation())
+            MenuBarReminderWindow(reminders: reminders) {
+                YishiMenuBarTimerLabel(engine: engine, readout: readout)
+                    .modifier(PresentMainWindowOnFirstActivation())
+            }
         }
         .menuBarExtraStyle(.window)
     }
@@ -44,6 +50,21 @@ private struct PresentMainWindowOnFirstActivation: ViewModifier {
         // The menu bar scene can start on its own. Preserve a main window SwiftUI already restored.
         guard !NSApplication.shared.windows.contains(where: { $0.identifier?.rawValue == id }) else { return }
         openWindow(id: id)
+    }
+}
+
+private struct MenuBarReminderWindow<Label: View>: View {
+    @Environment(\.openWindow) private var openWindow
+    let reminders: TaskReminderCoordinator?
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        label()
+            .onChange(of: reminders?.requestToReveal, initial: true) { _, reveal in
+                guard reveal != nil else { return }
+                openWindow(id: YishiMacWindowNavigation.windowID)
+                NSApplication.shared.activate()
+            }
     }
 }
 

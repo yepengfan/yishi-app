@@ -32,10 +32,13 @@ extension YishiAppEntry {
             snapshot.tasks[0].reminder = .atTime
         }
         if args.contains("--demo-reminders") {
-            for (index, seconds) in [20, 50].enumerated() {
+            for (index, seconds) in [20, 80].enumerated() {
                 snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
                 snapshot.tasks[index].reminder = .atTime
             }
+        }
+        if args.contains("--demo-merged-reminders") {
+            snapshot.tasks = FocusSeedData.makeReminderProofTasks(now: now)
         }
         if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
            let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {

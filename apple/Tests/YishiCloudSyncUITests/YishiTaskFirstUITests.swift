@@ -186,7 +186,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let banner = system.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", title)
         ).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 38), system.windows.debugDescription)
+        XCTAssertTrue(banner.waitForExistence(timeout: 75), system.windows.debugDescription)
         banner.press(forDuration: 1)
     }
     #endif

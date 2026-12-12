@@ -1,0 +1,164 @@
+#if (os(iOS) && targetEnvironment(simulator)) || (DEBUG && os(macOS))
+import XCTest
+
+private let reminderTitles = [
+    "File the quarterly expense report with supporting receipts",
+    "Review the database chapter on transaction isolation",
+    "Prepare the offline test cases for duration estimates"
+]
+#endif
+
+#if os(iOS) && targetEnvironment(simulator)
+@MainActor
+final class YishiMergedReminderUITests: XCTestCase {
+
+    func testEnglishLight() { verifyMerged(language: "en", dark: false) }
+    func testEnglishDark() { verifyMerged(language: "en", dark: true) }
+    func testChineseLight() { verifyMerged(language: "zh-Hans", dark: false) }
+    func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true) }
+    func testCompletingOneUpdatesDelivery() { verifyMerged(language: "en", dark: false, completing: 1) }
+
+    func testCompletingTwoRestoresSingleReminderActions() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        complete(reminderTitles.prefix(2), in: app)
+        let alert = deliveredNotification(containing: reminderTitles[2])
+        alert.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).press(forDuration: 1)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(element(containing: "Task Reminder", in: springboard).exists)
+        XCTAssertTrue(springboard.buttons["Start Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(springboard.buttons["Mark Complete"].exists)
+        capture("single-expanded")
+    }
+
+    private func verifyMerged(language: String, dark: Bool, completing: Int = 0) {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: dark)
+        let titles = language == "en" ? reminderTitles : [
+            "整理本季度差旅报销单并附上所有对应的电子发票",
+            "复习数据库事务隔离级别并核对章节中的并发示例",
+            "准备估时功能的离线测试用例并记录预期的评估结果"
+        ]
+        complete(titles.prefix(completing), in: app)
+        let queue = app.tabBars.buttons[language == "en" ? "Queue" : "队列"]
+        queue.tap()
+        XCTAssertTrue(queue.isSelected)
+        let title = language == "en" ? "\(3 - completing) tasks due" : "\(3 - completing) 件事到时间了"
+        let alert = deliveredNotification(containing: title)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banners = springboard.descendants(matching: .any).matching(identifier: alert.identifier)
+        let reminder = NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
+                                   title, titles[0], titles[1], titles[2])
+        XCTAssertEqual(banners.matching(reminder).count, 1)
+        // The system exposes the banner in accessibility before its entrance animation finishes.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        capture("merged-collapsed")
+        alert.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).press(forDuration: 1)
+        let expectedList = Array(titles.dropFirst(completing)).formatted(
+            .list(type: .and, width: .standard).locale(Locale(identifier: language))
+        )
+        XCTAssertTrue(element(containing: expectedList, in: springboard).waitForExistence(timeout: 3))
+        XCTAssertFalse(springboard.buttons["Start Timer"].exists)
+        XCTAssertFalse(springboard.buttons["Mark Complete"].exists)
+        XCTAssertFalse(springboard.buttons["开始计时"].exists)
+        XCTAssertFalse(springboard.buttons["标记完成"].exists)
+        capture("merged-expanded")
+        let open = springboard.buttons["Open"].firstMatch
+        if open.exists {
+            open.tap()
+        } else {
+            element(containing: title, in: springboard).tap()
+            if open.waitForExistence(timeout: 3) { open.tap() }
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+        for task in titles.dropFirst(completing) {
+            let row = app.buttons.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", task
+            )).firstMatch
+            let selected = NSPredicate { _, _ in row.exists && row.isSelected }
+            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
+            XCTAssertEqual(result, .completed, "Missing highlighted task \(task)")
+        }
+        capture("merged-tasks")
+    }
+
+    private func launch(language: String, dark: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-merged-reminders", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "zh_CN"
+        ]
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 12) { allow.tap() }
+        XCTAssertTrue(app.buttons["task-new"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func complete(_ tasks: ArraySlice<String>, in app: XCUIApplication) {
+        for task in tasks {
+            let button = app.buttons["Mark \(task) complete"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+    }
+
+    private func deliveredNotification(containing title: String) -> XCUIElement {
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = element(containing: title, in: springboard)
+        XCTAssertTrue(alert.waitForExistence(timeout: 60), springboard.debugDescription)
+        return alert
+    }
+
+    private func element(containing text: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+#endif
+
+#if DEBUG && os(macOS)
+@MainActor
+final class YishiMacMergedReminderUITests: XCTestCase {
+    func testDeliveredReminderOpensTasksAndHighlightsItsMembers() throws {
+        let bundleIdentifier = "com.yepengfan.yishi.merged-reminder-proof"
+        try XCTSkipUnless(
+            Bundle(for: Self.self).bundleIdentifier == "\(bundleIdentifier).uitests",
+            "Run with the isolated notification proof bundle identifier."
+        )
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
+        app.launchArguments = [
+            "--seed-demo", "--demo-merged-reminders", "--demo-merged-reminders-probe",
+            "--demo-tab=queue", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ]
+        app.launch()
+        let open = app.buttons["open-delivered-reminder"]
+        XCTAssertTrue(open.waitForExistence(timeout: 65))
+        XCTAssertEqual(app.staticTexts["delivered-reminder-count"].label, "1")
+        XCTAssertEqual(app.staticTexts["delivered-reminder-title"].label, "3 tasks due")
+        XCTAssertEqual(
+            app.staticTexts["delivered-reminder-body"].label,
+            reminderTitles.formatted(.list(type: .and, width: .standard).locale(Locale(identifier: "en")))
+        )
+
+        open.click()
+        for title in reminderTitles {
+            let row = app.buttons.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", title
+            )).firstMatch
+            let selected = NSPredicate { _, _ in row.exists && row.isSelected }
+            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
+            XCTAssertEqual(result, .completed, "Missing highlighted task \(title)")
+        }
+    }
+}
+#endif

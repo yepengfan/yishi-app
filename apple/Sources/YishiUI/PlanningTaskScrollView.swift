@@ -3,6 +3,27 @@ import SwiftUI
 import YishiCore
 #endif
 
+extension EnvironmentValues {
+    @Entry var taskReminderReveal: TaskReminderReveal?
+}
+
+struct PlanningEmptyTasks: View {
+    let onAdd: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
+        } description: {
+            Text("Add a task to see it on the radar based on its importance and time remaining.", bundle: .module)
+        } actions: {
+            Button(String(localized: "New Task", bundle: .module), action: onAdd)
+                .buttonStyle(.borderedProminent)
+                .tint(YishiPalette.focus)
+        }
+        .padding(.top, 20)
+    }
+}
+
 #if DEBUG
 public extension EnvironmentValues {
     @Entry var planningTestClock: ManualFocusClock?
