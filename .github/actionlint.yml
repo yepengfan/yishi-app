@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      # actionlint 1.7.12 predates this hosted label and GitHub's concurrency queue setting.
+      - '^label "xcode-27" is unknown\.'
+      - '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$'
