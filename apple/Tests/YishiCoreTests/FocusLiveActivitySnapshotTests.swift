@@ -7,17 +7,18 @@ import Testing
 struct FocusLiveActivitySnapshotTests {
     private let baseDate = Date(timeIntervalSince1970: 1_765_171_200) // 2025-12-08 05:20:00 UTC
 
-    private func makeEngine() -> (engine: PomodoroEngine, clock: ManualFocusClock) {
+    private func makeEngine(endBehavior: FocusEndBehavior = .keepCounting) -> (engine: PomodoroEngine, clock: ManualFocusClock) {
         let clock = ManualFocusClock(initialDate: baseDate)
         let engine = PomodoroEngine(
             clock: clock,
-            store: InMemoryFocusStore()
+            store: InMemoryFocusStore(),
+            settings: FocusSettings(endBehavior: endBehavior)
         )
         return (engine, clock)
     }
 
-    @Test("Ready and break phases produce nil snapshot")
-    func readyAndBreakProduceNil() {
+    @Test("Live Activity follows manual break and break over")
+    func manualBreakSnapshot() {
         let (engine, clock) = makeEngine()
         _ = engine.addTask(title: "Ship Live Activity", estimatedPomodoros: 3)
 
@@ -30,11 +31,34 @@ struct FocusLiveActivitySnapshotTests {
 
         _ = engine.logAndStartBreak()
         #expect(engine.phase == .breakTime)
-        #expect(engine.liveActivitySnapshot() == nil)
+        #expect(engine.liveActivitySnapshot()?.mode == .breakTime)
 
         engine.skipBreak()
-        #expect(engine.phase == .ready)
-        #expect(engine.liveActivitySnapshot() == nil)
+        #expect(engine.phase == .breakOver)
+        #expect(engine.liveActivitySnapshot()?.mode == .breakOver)
+    }
+
+    @Test("Stale automatic focus has both deadlines, even without a new app snapshot")
+    func staleAutomaticFocusProjectsBreak() throws {
+        let (engine, clock) = makeEngine(endBehavior: .automaticBreak)
+        _ = engine.addTask(title: "Automatic break", estimatedPomodoros: 2)
+        engine.startFocus()
+        let initial = try #require(engine.liveActivitySnapshot())
+        #expect(initial.automaticBreakEndAt == baseDate.addingTimeInterval(30 * 60))
+
+        clock.advance(by: 25 * 60)
+        #expect(initial.effectiveMode(isStale: true, at: clock.now()) == .breakTime)
+        #expect(engine.liveActivitySnapshot()?.mode == .breakTime)
+        engine.tick()
+        let rest = try #require(engine.liveActivitySnapshot())
+        #expect(rest.mode == .breakTime)
+        #expect(rest.autoTransitionDate == initial.automaticBreakEndAt)
+        #expect(rest.completedPomodoros == 1)
+
+        clock.advance(by: 5 * 60)
+        #expect(initial.effectiveMode(isStale: true, at: clock.now()) == .breakOver)
+        #expect(rest.effectiveMode(isStale: true, at: clock.now()) == .breakOver)
+        #expect(engine.liveActivitySnapshot()?.mode == .breakOver)
     }
 
     @Test("Focusing snapshot exposes stable countdown interval across wall-clock ticks")

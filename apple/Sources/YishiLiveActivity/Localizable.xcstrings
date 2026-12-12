@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@, Break": {
+      "comment": "Live Activity accessibility description during a break. The placeholder is the task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，休息中"
+          }
+        }
+      }
+    },
+    "%@, Break over": {
+      "comment": "Live Activity accessibility description after a break. The placeholder is the task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Break over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，休息结束"
+          }
+        }
+      }
+    },
     "%@, Flow overrun": {
       "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title",
       "localizations": {
@@ -65,6 +99,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@，已暂停，%@"
+          }
+        }
+      }
+    },
+    "Break": {
+      "comment": "Live Activity label during a break.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息中"
+          }
+        }
+      }
+    },
+    "Break over": {
+      "comment": "A completed break is waiting for the user to start the next focus block.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息结束"
           }
         }
       }

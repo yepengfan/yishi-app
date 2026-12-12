@@ -3,7 +3,44 @@ import Foundation
 /// Abstraction over wall-clock time for deterministic testing and previews.
 public protocol FocusClock: Sendable {
     func now() -> Date
+    func delay(until date: Date) -> TimeInterval
+    func systemDate(for date: Date) -> Date
 }
+
+public extension FocusClock {
+    func systemDate(for date: Date) -> Date { date }
+
+    func delay(until date: Date) -> TimeInterval {
+        max(0, date.timeIntervalSince(now()))
+    }
+}
+
+#if DEBUG
+public struct AcceleratedFocusClock: FocusClock {
+    private let start: Date
+    private let origin = ContinuousClock.now
+    private let rate: Double
+
+    public init(start: Date, rate: Double) {
+        self.start = start
+        self.rate = max(1, rate)
+    }
+
+    public func now() -> Date {
+        let elapsed = origin.duration(to: .now).components
+        let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+        return start.addingTimeInterval(seconds * rate)
+    }
+
+    public func delay(until date: Date) -> TimeInterval {
+        max(0, date.timeIntervalSince(now()) / rate)
+    }
+
+    public func systemDate(for date: Date) -> Date {
+        start.addingTimeInterval(date.timeIntervalSince(start) / rate)
+    }
+}
+#endif
 
 /// Production clock backed by the system wall clock.
 public struct SystemFocusClock: FocusClock, Sendable {

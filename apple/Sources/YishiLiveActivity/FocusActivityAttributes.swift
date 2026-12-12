@@ -10,6 +10,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
         public var mode: FocusLiveActivitySnapshot.Mode
         public var startedAt: Date
         public var plannedEndAt: Date
+        public var automaticBreakEndAt: Date?
         public var pausedRemainingSeconds: TimeInterval?
         public var pausedOverrunSeconds: TimeInterval?
         public var completedPomodoros: Int
@@ -20,6 +21,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             mode: FocusLiveActivitySnapshot.Mode,
             startedAt: Date,
             plannedEndAt: Date,
+            automaticBreakEndAt: Date? = nil,
             pausedRemainingSeconds: TimeInterval? = nil,
             pausedOverrunSeconds: TimeInterval? = nil,
             completedPomodoros: Int,
@@ -29,6 +31,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             self.mode = mode
             self.startedAt = startedAt
             self.plannedEndAt = plannedEndAt
+            self.automaticBreakEndAt = automaticBreakEndAt
             self.pausedRemainingSeconds = pausedRemainingSeconds
             self.pausedOverrunSeconds = pausedOverrunSeconds
             self.completedPomodoros = completedPomodoros
@@ -40,6 +43,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             self.mode = snapshot.mode
             self.startedAt = snapshot.startedAt
             self.plannedEndAt = snapshot.plannedEndAt
+            self.automaticBreakEndAt = snapshot.automaticBreakEndAt
             self.pausedRemainingSeconds = snapshot.pausedRemainingSeconds
             self.pausedOverrunSeconds = snapshot.pausedOverrunSeconds
             self.completedPomodoros = snapshot.completedPomodoros
@@ -60,6 +64,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             mode: state.mode,
             startedAt: state.startedAt,
             plannedEndAt: state.plannedEndAt,
+            automaticBreakEndAt: state.automaticBreakEndAt,
             pausedRemainingSeconds: state.pausedRemainingSeconds,
             pausedOverrunSeconds: state.pausedOverrunSeconds,
             completedPomodoros: state.completedPomodoros,

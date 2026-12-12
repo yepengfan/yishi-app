@@ -9,50 +9,72 @@ struct FocusLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FocusActivityAttributes.self) { context in
             let snapshot = context.attributes.makeSnapshot(state: context.state)
-            FocusLiveActivityLockScreenView(snapshot: snapshot, isStale: context.isStale)
-                .widgetURL(FocusLiveActivitySnapshot.deepLinkURL)
-                .activityBackgroundTint(.clear)
+            phaseView(snapshot, isStale: context.isStale) { displayed in
+                FocusLiveActivityLockScreenView(snapshot: displayed)
+            }
+            .widgetURL(FocusLiveActivitySnapshot.deepLinkURL)
+            .activityBackgroundTint(.clear)
         } dynamicIsland: { context in
             let snapshot = context.attributes.makeSnapshot(state: context.state)
             let isStale = context.isStale
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FocusLiveProgressRing(snapshot: snapshot, isStale: isStale, size: 34)
-                        .padding(.leading, 4)
+                    phaseView(snapshot, isStale: isStale) { displayed in
+                        FocusLiveProgressRing(snapshot: displayed, size: 34)
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    FocusLiveTimerText(
-                        snapshot: snapshot,
-                        isStale: isStale,
-                        font: .system(size: 26, weight: .light),
-                        isCompact: false
-                    )
+                    phaseView(snapshot, isStale: isStale) { displayed in
+                        FocusLiveTimerText(
+                            snapshot: displayed, font: .system(size: 26, weight: .light), isCompact: false
+                        )
+                    }
                     .frame(maxWidth: 92, alignment: .trailing)
                     .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    FocusDynamicIslandExpandedHeaderView(snapshot: snapshot, isStale: isStale)
-                        .padding(.horizontal, 4)
-                        .padding(.top, 4)
+                    phaseView(snapshot, isStale: isStale) { displayed in
+                        FocusDynamicIslandExpandedHeaderView(snapshot: displayed)
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
                 }
             } compactLeading: {
-                FocusDynamicIslandIconView(snapshot: snapshot, isStale: isStale)
-                    .padding(.leading, 2)
+                phaseView(snapshot, isStale: isStale) { displayed in
+                    FocusDynamicIslandIconView(snapshot: displayed)
+                }
+                .padding(.leading, 2)
             } compactTrailing: {
-                FocusLiveTimerText(
-                    snapshot: snapshot,
-                    isStale: isStale,
-                    font: .caption.weight(.semibold),
-                    isCompact: true
-                )
+                phaseView(snapshot, isStale: isStale) { displayed in
+                    FocusLiveTimerText(snapshot: displayed)
+                }
                 .frame(maxWidth: 52, alignment: .trailing)
                 .padding(.trailing, 2)
             } minimal: {
-                FocusDynamicIslandIconView(snapshot: snapshot, isStale: isStale)
+                phaseView(snapshot, isStale: isStale) { displayed in
+                    FocusDynamicIslandIconView(snapshot: displayed)
+                }
             }
             .widgetURL(FocusLiveActivitySnapshot.deepLinkURL)
             .keylineTint(snapshot.isOverrunStyle(isStale: isStale) ? YishiPalette.overrun : YishiPalette.focus)
+        }
+    }
+
+    @ViewBuilder
+    private func phaseView<Content: View>(
+        _ snapshot: FocusLiveActivitySnapshot,
+        isStale: Bool,
+        @ViewBuilder content: @escaping (FocusLiveActivitySnapshot) -> Content
+    ) -> some View {
+        if isStale, let breakEnd = snapshot.automaticBreakEndAt, breakEnd > .now {
+            // The app can be suspended throughout both transitions.
+            TimelineView(.explicit([.now, breakEnd])) { context in
+                content(snapshot.rendered(isStale: true, at: context.date))
+            }
+        } else {
+            content(snapshot.rendered(isStale: isStale, at: .now))
         }
     }
 }

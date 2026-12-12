@@ -15,6 +15,9 @@ enum TaskFirstBDDSteps {
         try registry.register(historyStep) { world, captures in
             let task = try #require(world.engine.addTask(title: captures[0], userOverrideMinutes: Int(captures[1])))
             let minutes = try #require(Double(captures[2]))
+            let settings = world.engine.settings
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+            defer { world.engine.settings = settings }
             world.engine.launchFocus(on: task.id)
             world.clock.advance(by: minutes * 60)
             world.engine.stopFocusSession()

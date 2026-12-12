@@ -253,6 +253,7 @@ extension PomodoroEngine {
             _ = finishSession(outcome: outcome, markTaskCompleted: false, startBreak: false)
         }
 
+        if breakContext != nil { discardBreak() }
         selectTask(target.id)
         startFocus()
     }
@@ -282,14 +283,11 @@ extension PomodoroEngine {
     /// `Next #1`, and clears planning inspection so Planning opens cleanly at the top.
     @discardableResult
     public func completeFocusedTask() -> TaskItem? {
-        if let draft = timerDraft {
+        tick()
+        if let target = timerDraft?.target ?? breakContext?.target {
             discardUnstartedTimer()
-            switch draft.target {
-            case .task(let id): return completeTask(id)
-            case .queueItem(let queueID, let itemID):
-                _ = completeQueueItem(itemID, in: queueID)
-                return nil
-            }
+            if breakContext != nil { discardBreak() }
+            return completeTimerTarget(target)
         }
         if let active = activeSession {
             if active.queueID != nil {
@@ -320,5 +318,15 @@ extension PomodoroEngine {
         completeTask(target.id)
         clearPlanningInspection()
         return tasks.first(where: { $0.id == targetID })
+    }
+
+    private func completeTimerTarget(_ target: TimerTarget) -> TaskItem? {
+        switch target {
+        case .task(let id):
+            return completeTask(id)
+        case .queueItem(let queueID, let itemID):
+            _ = completeQueueItem(itemID, in: queueID)
+            return nil
+        }
     }
 }

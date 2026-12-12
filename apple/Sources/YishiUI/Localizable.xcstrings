@@ -154,6 +154,23 @@
         }
       }
     },
+    "%@ · Break %@": {
+      "comment": "Focus settings summary. The placeholders are the localized focus duration and break duration, in that order.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Break %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 休息 %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ focused · %@": {
       "comment": "Calendar timeline inspection. Placeholders in English order: range, compact minutes(mins), task title",
       "localizations": {
@@ -600,13 +617,6 @@
         }
       }
     },
-    "Advance Test Day": {
-      "comment": "Debug UI test clock control.",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Advance Test Day" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "推进测试日期" } }
-      }
-    },
     "Active: %lld · Met: %lld": {
       "comment": "Queue card. Placeholders in English order: active queue count, met queue count",
       "localizations": {
@@ -722,6 +732,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入雷达"
+          }
+        }
+      }
+    },
+    "Advance Test Day": {
+      "comment": "Debug UI test clock control.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advance Test Day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推进测试日期"
           }
         }
       }
@@ -943,6 +970,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息"
+          }
+        }
+      }
+    },
+    "Break Length": {
+      "comment": "Settings label for the length of a break.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break Length"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息时长"
+          }
+        }
+      }
+    },
+    "Break over": {
+      "comment": "A completed break is waiting for the user to start the next focus block.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息结束"
           }
         }
       }
@@ -2279,6 +2340,23 @@
         }
       }
     },
+    "Focus": {
+      "comment": "Focus category of app settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注"
+          }
+        }
+      }
+    },
     "Focus Duration": {
       "comment": "Focus timer dial accessibility description",
       "localizations": {
@@ -2286,6 +2364,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Focus Duration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时长"
+          }
+        }
+      }
+    },
+    "Focus Length": {
+      "comment": "Settings label for the default length of a focus block.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus Length"
           }
         },
         "zh-Hans": {
@@ -2547,6 +2642,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "刚刚"
+          }
+        }
+      }
+    },
+    "Keep counting (flow overtime)": {
+      "comment": "Settings option to count up after the focus countdown ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep counting (flow overtime)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续计时（心流超时）"
           }
         }
       }
@@ -4185,6 +4297,40 @@
         }
       }
     },
+    "Settings": {
+      "comment": "Settings tab, sidebar row, and title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "comment": "Standard macOS application menu item. Opens the Settings sidebar destination.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
+          }
+        }
+      }
+    },
     "Show Sidebar": {
       "comment": "Mac sidebar",
       "localizations": {
@@ -4300,6 +4446,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开计时器"
+          }
+        }
+      }
+    },
+    "Start a break automatically": {
+      "comment": "Settings option to start a break when the focus countdown ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a break automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动开始休息"
           }
         }
       }
@@ -5001,6 +5164,23 @@
         }
       }
     },
+    "When Time Is Up": {
+      "comment": "Settings label for what happens when the focus countdown ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When Time Is Up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间到了"
+          }
+        }
+      }
+    },
     "Yearly": {
       "comment": "Repeat preset or custom frequency for years.",
       "localizations": {
@@ -5048,6 +5228,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前事项的计时将被记录。"
+          }
+        }
+      }
+    },
+    "minutes": {
+      "comment": "Unit label beside an editable duration field. No number is part of this label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minutes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分钟"
           }
         }
       }

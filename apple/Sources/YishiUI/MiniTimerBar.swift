@@ -7,41 +7,47 @@ struct MiniTimerBar: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            if let session = engine.activeSession {
+            if let title = engine.activeSession?.taskTitle ?? engine.breakContext?.taskTitle {
                 let now = engine.currentDate
-                let paused = engine.phase == .paused
-                let overrun = engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
-                let color = overrun ? YishiPalette.overrun : YishiPalette.focus
+                let phase = engine.effectivePhase(at: now)
+                let paused = phase == .paused
+                let overrun = phase == .overrun || (paused && engine.overrunSeconds(at: now) > 0)
+                let isBreak = phase == .breakTime || phase == .breakOver
+                let color = overrun || isBreak ? YishiPalette.overrun : YishiPalette.focus
+                let time = phase == .breakOver
+                    ? String(localized: "Break over", bundle: .module) : engine.displayTimeText(at: now)
                 HStack(spacing: 4) {
                     Button(action: onOpen) {
                         HStack(spacing: 9) {
-                            progressRing(at: now, overrun: overrun)
-                            Text(session.taskTitle)
+                            progressRing(at: now, overrun: overrun, isBreak: isBreak)
+                            Text(title)
                                 .lineLimit(1)
                             Spacer(minLength: 4)
-                            Text(engine.displayTimeText(at: now))
+                            Text(time)
                                 .monospacedDigit()
                                 .foregroundStyle(color)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Open timer for \(session.taskTitle)", bundle: .module))
-                    .accessibilityValue(engine.displayTimeText(at: now))
+                    .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
+                    .accessibilityValue(time)
                     .accessibilityIdentifier("mini-timer-open")
 
-                    Button {
-                        if paused { engine.resumeFocus() } else { engine.pauseFocus() }
-                    } label: {
-                        Image(systemName: paused ? "play.fill" : "pause.fill")
-                            .frame(width: 30, height: 30)
-                            .contentShape(Rectangle())
+                    if !isBreak {
+                        Button {
+                            if paused { engine.resumeFocus() } else { engine.pauseFocus() }
+                        } label: {
+                            Image(systemName: paused ? "play.fill" : "pause.fill")
+                                .frame(width: 30, height: 30)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(paused
+                            ? String(localized: "Resume", bundle: .module)
+                            : String(localized: "Pause", bundle: .module))
+                        .accessibilityIdentifier("mini-timer-toggle")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(paused
-                        ? String(localized: "Resume", bundle: .module)
-                        : String(localized: "Pause", bundle: .module))
-                    .accessibilityIdentifier("mini-timer-toggle")
                 }
                 .font(.subheadline)
                 .padding(.leading, 10)
@@ -53,11 +59,11 @@ struct MiniTimerBar: View {
         }
     }
 
-    private func progressRing(at now: Date, overrun: Bool) -> some View {
+    private func progressRing(at now: Date, overrun: Bool, isBreak: Bool) -> some View {
         ZStack {
             Circle().stroke(YishiPalette.focusTrack, lineWidth: 2)
             Circle().trim(from: 0, to: overrun ? 1 : engine.ringProgress(at: now))
-                .stroke(YishiPalette.focus, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(isBreak ? YishiPalette.overrun : YishiPalette.focus, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             if overrun {
                 Circle().trim(from: 0, to: engine.overrunProgress(at: now))
                     .stroke(YishiPalette.overrun, style: StrokeStyle(lineWidth: 2, lineCap: .round))

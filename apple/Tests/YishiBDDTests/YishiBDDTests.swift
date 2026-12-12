@@ -171,6 +171,9 @@ struct YishiBDDTests {
                 .compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
             #expect(cleaned.count == expectedCount)
 
+            let previousSettings = world.engine.settings
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+            defer { world.engine.settings = previousSettings }
             for (idx, minutes) in cleaned.enumerated() {
                 guard let task = world.engine.addTask(
                     title: "Historical task \(idx + 1)",
@@ -295,6 +298,17 @@ struct YishiBDDTests {
             #expect(session != nil)
         }
 
+        let settingsStep = #"the focus settings are ([0-9]+) minutes of focus and ([0-9]+) minutes of break"#
+        try registry.register(settingsStep) { world, values in
+            world.engine.settings = FocusSettings(
+                focusMinutes: try #require(Int(values[0])),
+                breakMinutes: try #require(Int(values[1]))
+            )
+        }
+        try registry.register("focus is set to keep counting") { world, _ in
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+        }
+        try registry.register("I start the next focus block") { world, _ in world.engine.startFocus() }
         try registry.register("I log and start a break") { world, _ in
             let session = world.engine.logAndStartBreak()
             #expect(session != nil)
@@ -422,6 +436,7 @@ struct YishiBDDTests {
             case "paused": expected = .paused
             case "overrun": expected = .overrun
             case "breakTime": expected = .breakTime
+            case "breakOver": expected = .breakOver
             default:
                 throw GherkinStepError.assertionFailed("Unknown phase '\(captures[0])'")
             }

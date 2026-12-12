@@ -134,7 +134,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             }
                         }
                     }
-                    if !isTimerPresented && engine.activeSession != nil {
+                    if !isTimerPresented && engine.presentedTimerTarget != nil {
                         ToolbarItem(placement: .automatic) {
                             MiniTimerBar(engine: engine, onOpen: onReturnToTimer)
                                 .glassEffect(.regular, in: Capsule())
@@ -199,38 +199,51 @@ struct MacSidebarNavigation<PageContent: View>: View {
             let queues = engine.queueEvaluations(at: context.date)
             let summary = BudgetedQueueEngine.weeklySummary(from: queues)
             List(selection: selection) {
-                ForEach(YishiTab.allCases) { tab in
+                ForEach([YishiTab.tasks, .queue]) { tab in
                     pageRow(tab, summary: summary)
+                        .accessibilityIdentifier("sidebar-\(tab.rawValue)")
                         .tag(tab.sidebarDestination)
                 }
             }
             .listStyle(.sidebar)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button {
-                withAnimation {
-                    setSidebar(sidebar.togglingRail())
+            VStack(spacing: 0) {
+                List(selection: selection) {
+                    pageRow(.settings, summary: nil)
+                        .tag(MacSidebarDestination.settings)
+                        .accessibilityIdentifier("sidebar-settings")
                 }
-            } label: {
-                Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
-                    .frame(width: 32, height: 28)
+                .listStyle(.sidebar)
+                .scrollDisabled(true)
+                .frame(height: 42)
+                railToggle(rail: rail)
             }
-            .buttonStyle(.borderless)
-            .tint(.secondary)
-            .help(rail
-                ? String(localized: "Expand Sidebar", bundle: .module)
-                : String(localized: "Minimize Sidebar", bundle: .module))
-            .accessibilityLabel(rail
-                ? String(localized: "Expand Sidebar", bundle: .module)
-                : String(localized: "Minimize Sidebar", bundle: .module))
-            .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
         }
     }
 
-    private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary) -> some View {
-        let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary.sidebarBudgetText
+    private func railToggle(rail: Bool) -> some View {
+        Button {
+            withAnimation { setSidebar(sidebar.togglingRail()) }
+        } label: {
+            Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
+                .frame(width: 32, height: 28)
+        }
+        .buttonStyle(.borderless)
+        .tint(.secondary)
+        .help(rail
+            ? String(localized: "Expand Sidebar", bundle: .module)
+            : String(localized: "Minimize Sidebar", bundle: .module))
+        .accessibilityLabel(rail
+            ? String(localized: "Expand Sidebar", bundle: .module)
+            : String(localized: "Minimize Sidebar", bundle: .module))
+        .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
+        let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary?.sidebarBudgetText
         return Group {
             if sidebar.usesRail {
                 Label(tab.title, systemImage: tab.systemImage)
@@ -242,16 +255,18 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     Label(tab.title, systemImage: tab.systemImage)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
-                    Text(badge)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
+                    if let badge {
+                        Text(badge)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
                 }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tab.title)
-        .accessibilityValue(sidebar.usesRail ? "" : badge)
+        .accessibilityValue(sidebar.usesRail ? "" : badge ?? "")
         .help(tab.title)
     }
 }

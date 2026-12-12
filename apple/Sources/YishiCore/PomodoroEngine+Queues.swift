@@ -25,6 +25,8 @@ extension PomodoroEngine {
             return nil
         }
 
+        if let target = breakContext?.target { return resolveTimerTarget(target) }
+
         if let qID = selectedQueueID,
            let queue = queues.first(where: { $0.id == qID }) {
             if let itemID = selectedQueueItemID,
@@ -408,6 +410,7 @@ extension PomodoroEngine {
             _ = finishSession(outcome: outcome, markTaskCompleted: false, startBreak: false)
         }
 
+        if breakContext != nil { discardBreak() }
         selectedQueueID = queue.id
         selectedQueueItemID = head.id
         startFocus()

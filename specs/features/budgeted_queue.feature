@@ -22,8 +22,7 @@ Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft plann
     And I append item "设计心理学第四章" to queue "读书"
     And I launch focus on queue "读书"
     And 25 minutes of focus elapse
-    And I stop the active focus session
-    Then the Pomodoro phase should be ready
+    Then the Pomodoro phase should be breakTime
     And queue "读书" should have cycle spent 25 minutes and remaining 155 minutes
     And queue "读书" head item should still be "精读 DDIA 第 7 章" with 25 spent minutes
     And queue "读书" should not be budget met
@@ -47,7 +46,6 @@ Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft plann
     Then soft planning candidates with 90 free minutes should be "英语精听, 播客精听"
     When I launch focus on queue "播客精听"
     And 25 minutes of focus elapse
-    And I stop the active focus session
     Then queue "播客精听" should be budget met
     And soft planning candidates with 90 free minutes should be "英语精听, 读书"
     And soft planning candidates with 10 free minutes should be empty

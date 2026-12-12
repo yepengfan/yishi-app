@@ -69,23 +69,25 @@ struct FocusDialView: View {
     }
 
     private func dial(at date: Date) -> some View {
-        let active = engine.activeSession
+        let currentPhase = engine.effectivePhase(at: date)
+        let isBreak = currentPhase == .breakTime || currentPhase == .breakOver
+        let active = isBreak ? nil : engine.activeSession
         let start = active?.startedAt ?? inspection.start
         let arcs = FocusDial.meetingArcs(start: start, now: active == nil ? start : date, busyEvents: busyEvents)
         let remaining = active.map { $0.plannedSeconds - $0.elapsedActiveSeconds(at: date) }
-            ?? (phase == .breakTime ? engine.remainingBreakSeconds(at: date) : engine.selectedDurationSeconds)
+            ?? (isBreak ? engine.remainingBreakSeconds(at: date) : engine.selectedDurationSeconds)
         let face = FocusDial.Face(remainingSeconds: remaining)
         let meetingRotation = active.map { FocusDial.meetingRotation(sessionStart: $0.startedAt, now: date) } ?? 0
         let info = active == nil
-            ? (isReady ? inspection.infoLine.text() : "")
+            ? idleInfo(for: currentPhase)
             : FocusDial.runningInfo(now: date, remainingSeconds: remaining, busyEvents: busyEvents)
-        let accent = phase == .breakTime ? Color.secondary : YishiPalette.focus
+        let accent = isBreak ? YishiPalette.overrun : YishiPalette.focus
 
         return ZStack {
             FocusDialArtwork(
                 face: face,
                 meetingRotation: meetingRotation,
-                arcs: phase == .breakTime ? [] : arcs,
+                arcs: isBreak ? [] : arcs,
                 accent: accent
             )
             .accessibilityHidden(true)
@@ -118,14 +120,24 @@ struct FocusDialView: View {
                 }
                 .accessibilityValue(inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes))
                 .accessibilityIdentifier("focus-dial")
+            } else if currentPhase == .breakOver {
+                Text("Break over", bundle: .module)
+                    .accessibilityIdentifier("focus-break-over")
             } else {
                 let value = info.isEmpty ? face.timeText : String(localized: "\(face.timeText), \(info)", bundle: .module)
                 Text(value)
-                    .accessibilityLabel(String(localized: "Focus Timer", bundle: .module))
+                    .accessibilityLabel(currentPhase == .breakTime
+                        ? String(localized: "Break", bundle: .module)
+                        : String(localized: "Focus Timer", bundle: .module))
                     .accessibilityValue(value)
                     .accessibilityIdentifier("focus-time")
             }
         }
+    }
+
+    private func idleInfo(for phase: PomodoroPhase) -> String {
+        if phase == .breakOver { return String(localized: "Break over", bundle: .module) }
+        return phase == .ready ? inspection.infoLine.text() : ""
     }
 
     private func infoColor(face: FocusDial.Face, hasActiveSession: Bool) -> Color {

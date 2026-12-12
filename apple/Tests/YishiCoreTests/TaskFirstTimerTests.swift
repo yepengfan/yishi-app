@@ -6,10 +6,10 @@ import Testing
 struct TaskFirstTimerTests {
     private let now = Date(timeIntervalSince1970: 1_765_171_200)
 
-    @Test func openingUsesRemainingEstimateAndDiscardLeavesNoSession() throws {
+    @Test func openingUsesDefaultLengthAndDiscardLeavesNoSession() throws {
         let clock = ManualFocusClock(initialDate: now)
         let store = InMemoryFocusStore()
-        let engine = PomodoroEngine(clock: clock, store: store)
+        let engine = PomodoroEngine(clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting))
         let task = try #require(engine.addTask(title: "Report", userOverrideMinutes: 80))
         engine.launchFocus(on: task.id)
         clock.advance(by: 28 * 60)
@@ -17,7 +17,7 @@ struct TaskFirstTimerTests {
         let stored = try store.load()
 
         #expect(engine.openTimer(for: .task(task.id)) == .opened)
-        #expect(engine.selectedDurationMinutes == 52)
+        #expect(engine.selectedDurationMinutes == 25)
         #expect(engine.activeSession == nil)
         engine.selectDuration(minutes: 18)
         engine.discardUnstartedTimer()
@@ -32,7 +32,7 @@ struct TaskFirstTimerTests {
         let first = try #require(engine.addTask(title: "First", userOverrideMinutes: 70))
         let second = try #require(engine.addTask(title: "Second"))
         #expect(engine.openTimer(for: .task(first.id)) == .opened)
-        #expect(engine.selectedDurationMinutes == 60)
+        #expect(engine.selectedDurationMinutes == 25)
         engine.startFocus()
         clock.advance(by: 15)
         engine.pauseFocus()

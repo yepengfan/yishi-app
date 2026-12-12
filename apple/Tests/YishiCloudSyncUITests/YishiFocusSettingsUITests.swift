@@ -1,0 +1,222 @@
+import XCTest
+
+@MainActor
+final class YishiFocusSettingsUITests: XCTestCase {
+    func testEnglishLight() { captureSettings(language: "en", dark: false) }
+    func testEnglishDark() { captureSettings(language: "en", dark: true) }
+    func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
+    func testChineseDark() { captureSettings(language: "zh-Hans", dark: true) }
+
+    func testAutomaticBreakAndKeepCounting() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, short: true)
+        openSettings(in: app, language: "en", withShortcut: true)
+        #if os(macOS)
+        enter(1, in: app.textFields["focus-length-field"])
+        enter(1, in: app.textFields["break-length-field"])
+        #else
+        activate(app.steppers["focus-length"].buttons["focus-length-Decrement"])
+        activate(app.steppers["break-length"].buttons["break-length-Decrement"])
+        #endif
+        openTasks(in: app)
+        openTaskTimer(in: app, expectedMinutes: 1)
+        let play = app.buttons["focus-control-play.fill"]
+        activate(play)
+        let skip = app.buttons["focus-control-forward.end"]
+        let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 13), app.debugDescription)
+        capture("Timer automatic break", in: app)
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 10))
+        capture("Timer break over", in: app)
+        activate(play)
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 4))
+        activate(app.buttons["focus-control-stop.fill"])
+
+        openSettings(in: app, language: "en")
+        #if os(iOS)
+        activate(app.buttons["focus-end-behavior"].firstMatch)
+        #endif
+        activate(app.descendants(matching: .any).matching(NSPredicate(
+            format: "label ENDSWITH %@", "Keep counting (flow overtime)"
+        )).firstMatch)
+        openTasks(in: app)
+        openTaskTimer(in: app, expectedMinutes: 1)
+        activate(play)
+        let manualBreak = app.buttons["focus-control-cup.and.saucer"]
+        XCTAssertTrue(manualBreak.waitForExistence(timeout: 13))
+        XCTAssertFalse(skip.exists)
+        capture("Timer flow overtime", in: app)
+        activate(manualBreak)
+        XCTAssertTrue(skip.waitForExistence(timeout: 4))
+        activate(skip)
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 4))
+    }
+
+    #if os(iOS)
+    func testBreakOverNotificationOpensTheSameTimer() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, short: true, arguments: ["--demo-settings-notifications"])
+        openTaskTimer(in: app, expectedMinutes: 2)
+        activate(app.buttons["focus-control-play.fill"])
+
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        XCUIDevice.shared.press(.home)
+        let breakOver = springboard.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Break over")
+        ).firstMatch
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 35), springboard.debugDescription)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "Break over background notification"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        breakOver.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["focus-break-over"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Finalize DynamoDB single-table design"].exists)
+    }
+
+    func testLiveActivityUpdatesOnTheLockScreen() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, short: true)
+        openTaskTimer(in: app, expectedMinutes: 2)
+        activate(app.buttons["focus-control-play.fill"])
+        XCUIDevice.shared.press(.home)
+
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.003))
+        let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.74))
+        top.press(forDuration: 0.05, thenDragTo: bottom)
+        assertActivity("Focusing", in: springboard, timeout: 9)
+        assertActivity("Break", in: springboard, timeout: 20)
+        assertActivity("Break over", in: springboard, timeout: 23)
+    }
+
+    private func assertActivity(_ phase: String, in springboard: XCUIApplication, timeout: TimeInterval) {
+        let activity = springboard.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "Finalize DynamoDB single-table design, \(phase)")
+        ).firstMatch
+        XCTAssertTrue(activity.waitForExistence(timeout: timeout), springboard.debugDescription)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "Lock Screen \(phase)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+    #endif
+
+    private func launch(language: String, dark: Bool, short: Bool = false, arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--demo-settings", "--demo-task-first-today", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+        ] + (short ? ["--demo-settings-short"] : []) + arguments
+        #if os(macOS)
+        app.launchArguments += ["-NSQuitAlwaysKeepsWindows", "NO", "-macSidebarState", "full"]
+        #endif
+        app.launch()
+        #if os(macOS)
+        app.activate()
+        let window = app.windows.firstMatch
+        if !window.exists { app.typeKey(",", modifierFlags: .command) }
+        XCTAssertTrue(window.waitForExistence(timeout: 5), app.debugDescription)
+        #endif
+        return app
+    }
+
+    private func captureSettings(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: dark)
+        let locale = "\(language)-\(dark ? "dark" : "light")"
+        #if os(macOS)
+        openTasks(in: app)
+        #endif
+        openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
+        capture("\(locale) focus settings", in: app)
+    }
+
+    private func openSettings(
+        in app: XCUIApplication, language: String, withShortcut: Bool = false, rootCapture: String? = nil
+    ) {
+        let title = language == "en" ? "Settings" : "设置"
+        let link = app.descendants(matching: .any)["focus-settings-link"].firstMatch
+        #if os(macOS)
+        if withShortcut {
+            app.typeKey(",", modifierFlags: .command)
+        } else {
+            activate(sidebarRow("sidebar-settings", in: app))
+        }
+        #else
+        activate(app.tabBars.buttons[title].firstMatch)
+        #endif
+        if !link.exists {
+            #if os(iOS)
+            let back = app.navigationBars.buttons[title].firstMatch
+            if back.exists { activate(back) }
+            #endif
+        }
+        XCTAssertTrue(link.waitForExistence(timeout: 6), app.debugDescription)
+        if let rootCapture { capture(rootCapture, in: app) }
+        activate(link)
+        #if os(macOS)
+        XCTAssertTrue(app.textFields["focus-length-field"].waitForExistence(timeout: 5))
+        #else
+        XCTAssertTrue(app.steppers["focus-length"].waitForExistence(timeout: 5))
+        #endif
+    }
+
+    private func openTasks(in app: XCUIApplication) {
+        #if os(macOS)
+        activate(sidebarRow("sidebar-tasks", in: app))
+        #else
+        activate(app.tabBars.buttons["Tasks"].firstMatch)
+        #endif
+    }
+
+    private func openTaskTimer(in app: XCUIApplication, expectedMinutes: Int) {
+        activate(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"])
+        let dial = app.descendants(matching: .any)["focus-dial"].firstMatch
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        #if os(macOS)
+        XCTAssertEqual((dial.value as? NSNumber)?.intValue, expectedMinutes, dial.debugDescription)
+        #else
+        XCTAssertTrue((dial.value as? String)?.contains("\(expectedMinutes) minute") == true, dial.debugDescription)
+        #endif
+    }
+
+    #if os(macOS)
+    private func sidebarRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any)[identifier].firstMatch
+        if !row.exists {
+            let back = app.toolbars.buttons["chevron.backward"].firstMatch
+            if back.exists { activate(back) }
+            let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "显示侧边栏"])).firstMatch
+            if !row.exists, show.exists { activate(show) }
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        return row
+    }
+
+    private func enter(_ value: Int, in field: XCUIElement) {
+        activate(field)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("\(value)\n")
+    }
+    #endif
+
+    private func activate(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
+        #if os(macOS)
+        XCUIApplication().activate()
+        element.click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

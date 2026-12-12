@@ -50,7 +50,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "YishiApp",
-            dependencies: ["YishiCore", "YishiUI"]
+            dependencies: ["YishiCore", "YishiUI", "YishiSync"]
         ),
         .testTarget(
             name: "YishiSyncTests",

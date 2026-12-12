@@ -1,37 +1,47 @@
 import Foundation
 
 extension PomodoroEngine {
-    /// Computes the live phase at `now` without mutating state (safe during view rendering).
+    /// Known ahead of time so system surfaces can transition while the app is suspended.
+    public var scheduledBreak: BreakContext? {
+        guard phase == .focusing, runningSettings.endBehavior == .automaticBreak,
+              let active = activeSession, let deadline = active.countdownEnd else { return nil }
+        return BreakContext(
+            startedAt: deadline, durationSeconds: TimeInterval(runningSettings.breakMinutes * 60),
+            target: activeTimerTarget, sessionID: active.sessionID, taskTitle: active.taskTitle
+        )
+    }
+
+    public var nextTransitionDate: Date? {
+        switch phase {
+        case .focusing: activeSession?.countdownEnd
+        case .breakTime: breakContext?.endsAt
+        case .ready, .paused, .overrun, .breakOver: nil
+        }
+    }
+
+    /// Computes the live phase without mutating state (safe during view rendering).
     public func effectivePhase(at now: Date) -> PomodoroPhase {
         switch phase {
         case .focusing:
-            if let active = activeSession,
-               active.elapsedActiveSeconds(at: now) >= active.plannedSeconds {
-                return .overrun
-            }
-            return .focusing
+            guard let deadline = activeSession?.countdownEnd, now >= deadline else { return .focusing }
+            guard let scheduledBreak else { return .overrun }
+            return now < scheduledBreak.endsAt ? .breakTime : .breakOver
         case .breakTime:
-            if let breakContext, breakContext.remainingSeconds(at: now) <= 0 {
-                return .ready
-            }
-            return .breakTime
-        case .ready, .paused, .overrun:
+            return remainingBreakSeconds(at: now) > 0 ? .breakTime : .breakOver
+        case .ready, .paused, .overrun, .breakOver:
             return phase
         }
     }
 
-    /// Synchronizes stored phase with wall-clock transitions (focus -> overrun, break -> ready).
+    /// Reconciles elapsed time at the original deadline, even after suspension.
     public func tick(at now: Date? = nil) {
         let reference = now ?? currentDate
         let computed = effectivePhase(at: reference)
         guard computed != phase else { return }
-
-        if computed == .overrun {
-            phase = .overrun
-        } else if computed == .ready && phase == .breakTime {
-            breakContext = nil
-            phase = .ready
+        if let scheduledBreak {
+            finishSession(at: scheduledBreak.startedAt, outcome: .completed, startBreak: true, scheduledBreak: scheduledBreak)
         }
+        phase = computed
     }
 
     public func elapsedFocusSeconds(at now: Date? = nil) -> TimeInterval {
@@ -58,8 +68,9 @@ extension PomodoroEngine {
     }
 
     public func remainingBreakSeconds(at now: Date? = nil) -> TimeInterval {
-        guard let breakContext else { return 0 }
-        return breakContext.remainingSeconds(at: now ?? currentDate)
+        let reference = now ?? currentDate
+        guard let rest = breakContext ?? scheduledBreak, reference >= rest.startedAt else { return 0 }
+        return rest.remainingSeconds(at: reference)
     }
 
     public func ringProgress(at now: Date? = nil) -> Double {
@@ -67,6 +78,8 @@ extension PomodoroEngine {
         switch effectivePhase(at: reference) {
         case .ready:
             return 1.0
+        case .breakOver:
+            return 0.0
         case .focusing, .paused:
             guard let activeSession, activeSession.plannedSeconds > 0 else { return 1.0 }
             let remaining = remainingFocusSeconds(at: reference)
@@ -74,7 +87,7 @@ extension PomodoroEngine {
         case .overrun:
             return 1.0
         case .breakTime:
-            guard let breakContext, breakContext.durationSeconds > 0 else { return 0.0 }
+            guard let breakContext = breakContext ?? scheduledBreak else { return 0.0 }
             let remaining = breakContext.remainingSeconds(at: reference)
             return max(0.0, min(1.0, remaining / breakContext.durationSeconds))
         }
@@ -93,7 +106,7 @@ extension PomodoroEngine {
             return TimerFormatter.formatCountdown(remainingSeconds: remainingFocusSeconds(at: reference))
         case .overrun:
             return TimerFormatter.formatOverrun(overrunSeconds: overrunSeconds(at: reference))
-        case .breakTime:
+        case .breakTime, .breakOver:
             return TimerFormatter.formatCountdown(remainingSeconds: remainingBreakSeconds(at: reference))
         }
     }
@@ -101,7 +114,7 @@ extension PomodoroEngine {
     public func menuBarCompactTimeText(at now: Date? = nil) -> String? {
         let reference = now ?? currentDate
         switch effectivePhase(at: reference) {
-        case .ready:
+        case .ready, .breakOver:
             return nil
         case .focusing, .paused, .overrun, .breakTime:
             return displayTimeText(at: reference)

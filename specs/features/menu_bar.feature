@@ -29,5 +29,5 @@ Feature: macOS menu bar tasks
     And the active focus session should be bound to "Overdue"
     When I confirm starting "Morning" in the menu
     Then the active focus session should be bound to "Morning"
-    And the displayed timer text should be "12:00"
+    And the displayed timer text should be "25:00"
     And task "Overdue" should have 1 recorded actual minutes

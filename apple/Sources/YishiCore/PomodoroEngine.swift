@@ -76,16 +76,27 @@ public final class PomodoroEngine {
 
     private let clock: any FocusClock
     private let store: any FocusStoreProtocol
-    private let breakDurationSeconds: TimeInterval
+    public var settings: FocusSettings {
+        didSet {
+            if settings != oldValue { settingsChanged?(settings) }
+        }
+    }
+    @ObservationIgnored private var settingsChanged: ((FocusSettings) -> Void)?
+
+    public func observeSettingsChanges(_ onChange: @escaping (FocusSettings) -> Void) {
+        settingsChanged = onChange
+    }
+    internal var runningSettings: FocusSettings
 
     public init(
         clock: any FocusClock = SystemFocusClock(),
         store: any FocusStoreProtocol = LocalFocusStore(),
-        breakDurationSeconds: TimeInterval = BreakContext.defaultDurationSeconds
+        settings: FocusSettings = FocusSettings()
     ) {
         self.clock = clock
         self.store = store
-        self.breakDurationSeconds = max(1, breakDurationSeconds)
+        self.settings = settings
+        self.runningSettings = settings
         self.phase = .ready
         self.activeSession = nil
         self.breakContext = nil
@@ -134,6 +145,10 @@ public final class PomodoroEngine {
         clock.now()
     }
 
+    public func delay(until date: Date) -> TimeInterval { clock.delay(until: date) }
+
+    func systemDate(for date: Date) -> Date { clock.systemDate(for: date) }
+
     public var selectedTask: TaskItem? {
         guard let selectedTaskID else { return nil }
         return tasks.first(where: { $0.id == selectedTaskID })
@@ -151,7 +166,7 @@ public final class PomodoroEngine {
         switch phase {
         case .focusing, .paused, .overrun:
             return true
-        case .ready, .breakTime:
+        case .ready, .breakTime, .breakOver:
             return false
         }
     }
@@ -207,7 +222,11 @@ public final class PomodoroEngine {
     public func startFocus() {
         let now = clock.now()
         tick(at: now)
-        guard phase == .ready || phase == .breakTime else { return }
+        if let rest = breakContext {
+            prepareNextBlock(after: rest)
+        }
+        guard phase == .ready else { return }
+        runningSettings = settings
         if let draft = timerDraft {
             discardUnstartedTimer()
             guard resolveTimerTarget(draft.target) != nil else { return }
@@ -254,6 +273,12 @@ public final class PomodoroEngine {
         persist()
     }
 
+    private func prepareNextBlock(after rest: BreakContext) {
+        guard let target = rest.target, resolveTimerTarget(target) != nil else { return }
+        timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
+        discardBreak()
+    }
+
     public func pauseFocus() {
         let now = clock.now()
         tick(at: now)
@@ -281,7 +306,30 @@ public final class PomodoroEngine {
         startNextFocus: Bool = false
     ) -> FocusSession? {
         let now = clock.now()
+        if let rest = scheduledBreak, rest.startedAt <= now {
+            if markTaskCompleted {
+                return finishSession(at: rest.startedAt, outcome: .completed, markTaskCompleted: true)
+            }
+            tick(at: now)
+            return sessions.last
+        }
+        return finishSession(
+            at: now, outcome: outcome, markTaskCompleted: markTaskCompleted,
+            startBreak: startBreak, startNextFocus: startNextFocus
+        )
+    }
+
+    @discardableResult
+    func finishSession(
+        at now: Date,
+        outcome: SessionOutcome,
+        markTaskCompleted: Bool = false,
+        startBreak: Bool = false,
+        startNextFocus: Bool = false,
+        scheduledBreak: BreakContext? = nil
+    ) -> FocusSession? {
         guard let active = activeSession else { return nil }
+        let target = activeTimerTarget
 
         let actualSeconds = active.elapsedActiveSeconds(at: now)
         let endedAt = max(now, active.startedAt.addingTimeInterval(1))
@@ -323,11 +371,17 @@ public final class PomodoroEngine {
         }
 
         if startNextFocus {
+            if let target, runningSettings.focusMinutes != settings.focusMinutes {
+                timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
+            }
             phase = .ready
             startFocus()
             if activeSession == nil { persist() }
         } else if startBreak {
-            breakContext = BreakContext(startedAt: now, durationSeconds: breakDurationSeconds)
+            breakContext = scheduledBreak ?? BreakContext(
+                startedAt: now, durationSeconds: TimeInterval(settings.breakMinutes * 60),
+                target: target, sessionID: active.sessionID, taskTitle: active.taskTitle
+            )
             phase = .breakTime
             persist()
         } else {
@@ -339,7 +393,7 @@ public final class PomodoroEngine {
         return recorded
     }
 
-    /// Logs the overrun session as completed and begins a 5-minute break.
+    /// Logs the overrun session as completed and begins a break.
     @discardableResult
     public func logAndStartBreak() -> FocusSession? {
         finishSession(outcome: .completed, markTaskCompleted: false, startBreak: true)
@@ -359,6 +413,10 @@ public final class PomodoroEngine {
 
     public func skipBreak() {
         guard phase == .breakTime else { return }
+        phase = .breakOver
+    }
+
+    func discardBreak() {
         breakContext = nil
         phase = .ready
     }

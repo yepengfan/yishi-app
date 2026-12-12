@@ -16,7 +16,6 @@ Feature: macOS sidebar navigation
     Then the Queue card for "Piano" shows "0m / 25m" and is unmet
     When I launch focus on queue "Piano"
     And 25 minutes of focus elapse
-    And I stop the active focus session
     Then the Queue card for "Piano" shows "25m / 25m" and is met
 
   Scenario: A Queue deep link opens the overview after visiting a specific queue

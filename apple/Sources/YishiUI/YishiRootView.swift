@@ -5,6 +5,7 @@ import YishiCore
 public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
     case tasks
     case queue
+    case settings
 
     public var id: String { rawValue }
 
@@ -12,6 +13,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .tasks: String(localized: "Tasks", bundle: .module)
         case .queue: String(localized: "Queue", bundle: .module)
+        case .settings: String(localized: "Settings", bundle: .module)
         }
     }
 
@@ -20,6 +22,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .tasks: .planning
         case .queue: .queueOverview
+        case .settings: .settings
         }
     }
     #endif
@@ -28,11 +31,13 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .tasks: "square.grid.2x2"
         case .queue: "line.3.horizontal.decrease"
+        case .settings: "gear"
         }
     }
 }
 
 public struct YishiRootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
@@ -80,13 +85,27 @@ public struct YishiRootView: View {
         timerSwitchDialog(on: navigator)
             .tint(YishiPalette.focus)
             .onOpenURL(perform: handleDeepLink)
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { engine.tick() }
+            }
+            .task(id: engine.nextTransitionDate) {
+                guard let deadline = engine.nextTransitionDate else { return }
+                try? await Task.sleep(for: .seconds(engine.delay(until: deadline)))
+                guard !Task.isCancelled else { return }
+                engine.tick(at: max(deadline, engine.currentDate))
+            }
             .onChange(of: reminders?.requestToOpen, initial: true) { _, id in
                 guard let id else { return }
                 reminders?.clearOpenRequest()
                 requestTimer(.task(id))
             }
-            .onChange(of: engine.activeTimerTarget) { old, new in
-                if old != nil, new == nil, isTimerPresented, engine.phase != .breakTime, engine.timerDraft == nil {
+            .onChange(of: reminders?.requestToOpenBreak, initial: true) { _, id in
+                guard id != nil else { return }
+                reminders?.clearBreakOpenRequest()
+                reopenTimer()
+            }
+            .onChange(of: engine.presentedTimerTarget) { old, new in
+                if old != nil, new == nil, isTimerPresented, engine.timerDraft == nil {
                     collapseTimer()
                 }
             }
@@ -126,8 +145,8 @@ public struct YishiRootView: View {
     private var navigator: some View {
         Group {
             if #available(iOS 26.1, *) {
-                tabs.tabViewBottomAccessory(isEnabled: engine.activeSession != nil) { miniTimer }
-            } else if engine.activeSession != nil {
+                tabs.tabViewBottomAccessory(isEnabled: engine.presentedTimerTarget != nil) { miniTimer }
+            } else if engine.presentedTimerTarget != nil {
                 tabs.tabViewBottomAccessory { miniTimer }
             } else {
                 tabs
@@ -151,6 +170,9 @@ public struct YishiRootView: View {
             Tab(YishiTab.queue.title, systemImage: YishiTab.queue.systemImage, value: YishiTab.queue) {
                 NavigationStack { queues }
             }
+            Tab(YishiTab.settings.title, systemImage: YishiTab.settings.systemImage, value: YishiTab.settings) {
+                SettingsRootView(engine: engine)
+            }
         }
     }
     #else
@@ -170,6 +192,8 @@ public struct YishiRootView: View {
                     planning
                 case .queueOverview:
                     queues
+                case .settings:
+                    SettingsRootView(engine: engine)
                 case .queue(let id):
                     QueueDetailSheet(
                         engine: engine, queueID: id, embedded: true, onLaunchFocus: requestTimer
@@ -181,6 +205,11 @@ public struct YishiRootView: View {
         .onChange(of: destination) { _, _ in editingTask = nil }
         .onChange(of: isTimerPresented) { _, presented in
             if presented { editingTask = nil }
+        }
+        .onChange(of: macNavigation?.requestedSettings, initial: true) { _, requested in
+            guard requested == true else { return }
+            macNavigation?.requestedSettings = false
+            returnFromTimer(to: .settings)
         }
         .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
             guard requested == true else { return }
@@ -237,7 +266,7 @@ public struct YishiRootView: View {
     }
 
     private func reopenTimer() {
-        if let active = engine.activeTimerTarget { requestTimer(active) }
+        if let target = engine.presentedTimerTarget { requestTimer(target) }
     }
 
     private func requestTimer(_ target: TimerTarget) {

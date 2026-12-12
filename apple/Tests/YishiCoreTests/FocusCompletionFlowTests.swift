@@ -174,7 +174,9 @@ struct FocusCompletionFlowTests {
     @Test("effortPips reflects DurationEstimator historical baseline P80 when no override is set")
     func effortPipsUsesHistoricalBaseline() {
         let clock = ManualFocusClock(initialDate: referenceDate)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let engine = PomodoroEngine(
+            clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(endBehavior: .keepCounting)
+        )
 
         for idx in 1...3 {
             guard let hist = engine.addTask(title: "Historical \(idx)") else {

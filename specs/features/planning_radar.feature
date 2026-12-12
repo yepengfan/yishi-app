@@ -54,6 +54,7 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
   Scenario: Completing a task removes it from active radar while preserving ground truth for baseline_v0
     Given an empty planning workspace at reference time
     And 2 completed historical tasks with recorded durations 40 and 50 minutes
+    And focus is set to keep counting
     When I add an important task "Benchmark SnapStart latency" due in 48 hours
     And I launch focus on "Benchmark SnapStart latency"
     And 60 minutes of focus elapse

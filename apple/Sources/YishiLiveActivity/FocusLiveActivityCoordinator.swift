@@ -115,7 +115,7 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
         }
 
         let contentState = FocusActivityAttributes.ContentState(snapshot: snapshot)
-        let staleDate: Date? = snapshot.mode == .focusing ? snapshot.plannedEndAt : nil
+        let staleDate = snapshot.autoTransitionDate
         let content = ActivityContent(state: contentState, staleDate: staleDate)
 
         let existing = Activity<FocusActivityAttributes>.activities
@@ -170,12 +170,12 @@ public struct FocusLiveActivitySyncModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        let snapshot = engine.liveActivitySnapshot(at: engine.currentDate)
+        let snapshot = engine.systemLiveActivitySnapshot()
 
         content
             .onAppear {
                 engine.tick()
-                coordinator.sync(engine.liveActivitySnapshot(at: engine.currentDate))
+                coordinator.sync(engine.systemLiveActivitySnapshot())
             }
             .onChange(of: snapshot) { _, newSnapshot in
                 coordinator.sync(newSnapshot)
@@ -183,18 +183,8 @@ public struct FocusLiveActivitySyncModifier: ViewModifier {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     engine.tick()
-                    coordinator.sync(engine.liveActivitySnapshot(at: engine.currentDate))
+                    coordinator.sync(engine.systemLiveActivitySnapshot())
                 }
-            }
-            .task(id: snapshot?.autoTransitionDate) {
-                guard let transitionDate = snapshot?.autoTransitionDate else { return }
-                let delay = transitionDate.timeIntervalSinceNow
-                if delay > 0 {
-                    try? await Task.sleep(for: .seconds(delay))
-                }
-                guard !Task.isCancelled else { return }
-                engine.tick()
-                coordinator.sync(engine.liveActivitySnapshot(at: engine.currentDate))
             }
     }
 }

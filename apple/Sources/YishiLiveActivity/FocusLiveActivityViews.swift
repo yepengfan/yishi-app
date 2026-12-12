@@ -31,11 +31,14 @@ public struct FocusLiveActivityLockScreenView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
 
-                FocusLiveEffortPipsRow(
-                    pips: snapshot.effortPips,
-                    isOverrunStyle: isOverrunStyle,
-                    maxVisible: 8
-                )
+                switch effectiveMode {
+                case .breakTime:
+                    Text("Break", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                case .breakOver:
+                    Text("Break over", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                default:
+                    FocusLiveEffortPipsRow(pips: snapshot.effortPips, isOverrunStyle: isOverrunStyle, maxVisible: 8)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -64,6 +67,10 @@ public struct FocusLiveActivityLockScreenView: View {
                 : String(localized: "\(snapshot.taskTitle), Paused, \(snapshot.formattedPausedTime)", bundle: .module)
         case .overrun:
             return String(localized: "\(snapshot.taskTitle), Flow overrun", bundle: .module)
+        case .breakTime:
+            return String(localized: "\(snapshot.taskTitle), Break", bundle: .module)
+        case .breakOver:
+            return String(localized: "\(snapshot.taskTitle), Break over", bundle: .module)
         }
     }
 }
@@ -95,9 +102,10 @@ public struct FocusLiveProgressRing: View {
     public var body: some View {
         ZStack {
             switch effectiveMode {
-            case .focusing:
+            case .focusing, .breakTime:
+                let isBreak = effectiveMode == .breakTime
                 ProgressView(
-                    timerInterval: snapshot.startedAt...snapshot.plannedEndAt,
+                    timerInterval: isBreak ? snapshot.breakInterval : snapshot.startedAt...snapshot.plannedEndAt,
                     countsDown: true
                 ) {
                     EmptyView()
@@ -106,7 +114,11 @@ public struct FocusLiveProgressRing: View {
                 }
                 .progressViewStyle(.circular)
                 .labelsHidden()
-                .tint(YishiPalette.focus)
+                .tint(isBreak ? YishiPalette.overrun : YishiPalette.focus)
+
+            case .breakOver:
+                Image(systemName: "cup.and.saucer")
+                    .foregroundStyle(YishiPalette.overrun)
 
             case .overrun:
                 Circle()
@@ -178,14 +190,18 @@ public struct FocusDynamicIslandIconView: View {
     }
 
     private var symbolName: String {
-        effectiveMode == .paused ? "pause.fill" : "timer"
+        switch effectiveMode {
+        case .paused: "pause.fill"
+        case .breakTime, .breakOver: "cup.and.saucer"
+        case .focusing, .overrun: "timer"
+        }
     }
 
     private var symbolColor: Color {
         switch effectiveMode {
         case .focusing:
             return YishiPalette.focus
-        case .overrun:
+        case .overrun, .breakTime, .breakOver:
             return YishiPalette.overrun
         case .paused:
             return snapshot.isPausedInOverrun ? YishiPalette.overrun.opacity(0.75) : .secondary
@@ -207,6 +223,10 @@ public struct FocusDynamicIslandIconView: View {
             return String(localized: "Paused", bundle: .module)
         case .overrun:
             return String(localized: "Flow overrun", bundle: .module)
+        case .breakTime:
+            return String(localized: "Break", bundle: .module)
+        case .breakOver:
+            return String(localized: "Break over", bundle: .module)
         }
     }
 }
@@ -279,6 +299,13 @@ public struct FocusLiveTimerText: View {
 
             case .paused:
                 pausedTimerContent
+            case .breakTime:
+                Text(timerInterval: snapshot.breakInterval, countsDown: true)
+                    .foregroundStyle(YishiPalette.overrun)
+            case .breakOver:
+                Image(systemName: "play.fill")
+                    .accessibilityLabel(Text("Break over", bundle: .module))
+                    .foregroundStyle(YishiPalette.overrun)
             }
         }
         .font(font)

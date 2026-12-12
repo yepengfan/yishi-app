@@ -2,6 +2,7 @@ Feature: Task-bound Pomodoro focus and flow overrun ground truth
 
   Scenario: Flow overrun continues uninterrupted without a plus sign prefix
     Given an empty planning workspace at reference time
+    And focus is set to keep counting
     When I add an important task "Deep architecture review" with no deadline
     And I launch focus on "Deep architecture review"
     And 30 minutes of focus elapse
@@ -11,6 +12,7 @@ Feature: Task-bound Pomodoro focus and flow overrun ground truth
 
   Scenario: Completing a focus session logs ground-truth actual minutes onto the bound task
     Given an empty planning workspace at reference time
+    And focus is set to keep counting
     When I add an important task "Implement slack math" with no deadline
     And I launch focus on "Implement slack math"
     And 28 minutes of focus elapse
@@ -53,3 +55,17 @@ Feature: Task-bound Pomodoro focus and flow overrun ground truth
     Then the Pomodoro phase should be focusing
     And the active focus session should be bound to "Task Beta"
     And task "Task Alpha" should have 10 recorded actual minutes
+
+  Scenario: The default countdown ends exactly at the planned time and starts a break
+    Given an empty planning workspace at reference time
+    When I add an important task "Write release notes" with no deadline
+    And I launch focus on "Write release notes"
+    And 27 minutes of focus elapse
+    Then the Pomodoro phase should be breakTime
+    And task "Write release notes" should have 25 recorded actual minutes
+    And the displayed timer text should be "03:00"
+    When 3 minutes of focus elapse
+    Then the Pomodoro phase should be breakOver
+    When I start the next focus block
+    Then the active focus session should be bound to "Write release notes"
+    And the displayed timer text should be "25:00"

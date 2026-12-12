@@ -52,7 +52,10 @@ public struct YishiMenuBarTimerLabel: View {
 
     public var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "timer")
+            Image(systemName: engine.breakContext == nil ? "timer" : "cup.and.saucer")
+                .accessibilityLabel(engine.phase == .breakOver
+                    ? String(localized: "Break over", bundle: .module)
+                    : String(localized: "Focus Timer", bundle: .module))
             if engine.phase != .ready, let text = readout.text {
                 Text(text)
                     .monospacedDigit()
@@ -65,7 +68,7 @@ public struct YishiMenuBarTimerLabel: View {
                 engine.tick(at: now)
                 readout.text = engine.menuBarCompactTimeText(at: now)
                 readout.progress = engine.phase == .overrun ? 1 : 1 - engine.ringProgress(at: now)
-                guard engine.phase != .ready else { return }
+                guard engine.phase != .ready && engine.phase != .breakOver else { return }
                 do {
                     try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
                 } catch {
@@ -191,7 +194,7 @@ private struct YishiMenuBarPanel: View {
     private func timerCard(_ phase: PomodoroPhase) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             caption(timerState(phase))
-            if phase != .breakTime, let target = engine.currentFocusTarget {
+            if let target = engine.currentFocusTarget {
                 Text(target.title)
                     .font(.headline)
                     .lineLimit(2)
@@ -226,13 +229,14 @@ private struct YishiMenuBarPanel: View {
         case .paused: String(localized: "Paused", bundle: .module)
         case .overrun: String(localized: "Overtime", bundle: .module)
         case .breakTime: String(localized: "Break", bundle: .module)
+        case .breakOver: String(localized: "Break over", bundle: .module)
         }
     }
 
     @ViewBuilder
     private func timerActions(_ phase: PomodoroPhase) -> some View {
         if phase == .overrun {
-            let duration = FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))
+            let duration = FocusText.minutes(engine.settings.breakMinutes)
             let breakLabel = String(localized: "Log and Start a \(duration) Break", bundle: .module)
             iconButton("cup.and.saucer", label: breakLabel) { engine.logAndStartBreak() }
             iconButton("checkmark", label: String(localized: "Log & Complete Task", bundle: .module)) {
@@ -241,9 +245,11 @@ private struct YishiMenuBarPanel: View {
             iconButton("play.fill", label: String(localized: "Log & Continue Focus", bundle: .module)) {
                 engine.logAndContinueFocus()
             }
-        } else if phase == .breakTime {
+        } else if phase == .breakTime || phase == .breakOver {
             iconButton("play.fill", label: String(localized: "Start Next Focus", bundle: .module), action: engine.startFocus)
-            iconButton("forward.end.fill", label: String(localized: "Skip Break", bundle: .module), action: engine.skipBreak)
+            if phase == .breakTime {
+                iconButton("forward.end.fill", label: String(localized: "Skip Break", bundle: .module), action: engine.skipBreak)
+            }
         } else {
             if phase == .paused {
                 iconButton("play.fill", label: String(localized: "Resume", bundle: .module), action: engine.resumeFocus)

@@ -8,6 +8,7 @@ import YishiCore
 @Observable
 public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDelegate {
     private nonisolated static let categoryID = "yishi.task-reminder"
+    private nonisolated static let breakCategoryID = "yishi.break-over"
     private nonisolated static let startID = "yishi.reminder.start"
     private nonisolated static let completeID = "yishi.reminder.complete"
     private nonisolated static let taskIDKey = "taskID"
@@ -15,12 +16,14 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private static let permissionRequestedKey = "taskReminderPermissionRequested"
 
     public private(set) var requestToOpen: UUID?
+    public private(set) var requestToOpenBreak: UUID?
     public private(set) var authorizationDenied = false
 
     private let engine: PomodoroEngine
     private let center: UNUserNotificationCenter
     private var needsReconciliation = false
     private var reconciling = false
+    private var pendingBreak: BreakContext?
 
     public init(engine: PomodoroEngine) {
         self.engine = engine
@@ -37,13 +40,19 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             title: String(localized: "Mark Complete", bundle: .module)
         )
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.categoryID, actions: [start, complete], intentIdentifiers: [])
+            UNNotificationCategory(identifier: Self.categoryID, actions: [start, complete], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.breakCategoryID, actions: [], intentIdentifiers: [])
         ])
         observeTasks()
+        observeBreak()
     }
 
     public func clearOpenRequest() {
         requestToOpen = nil
+    }
+
+    public func clearBreakOpenRequest() {
+        requestToOpenBreak = nil
     }
 
     public func refreshAuthorization() async {
@@ -58,6 +67,59 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             Task { @MainActor in self?.observeTasks() }
         }
         reconcile()
+    }
+
+    private func observeBreak() {
+        withObservationTracking {
+            _ = engine.phase
+            _ = engine.breakContext
+            _ = engine.scheduledBreak
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeBreak() }
+        }
+        reconcile()
+    }
+
+    private var desiredBreak: BreakContext? {
+        engine.scheduledBreak ?? (engine.phase == .breakTime ? engine.breakContext : nil)
+    }
+
+    private func reconcileBreak() async {
+        let next = desiredBreak
+        if let previous = pendingBreak, previous != next {
+            let id = Self.breakNotificationID(for: previous)
+            let finishedNaturally = engine.phase == .breakOver && engine.breakContext?.sessionID == previous.sessionID
+                && engine.currentDate >= previous.endsAt
+            if !finishedNaturally {
+                center.removePendingNotificationRequests(withIdentifiers: [id])
+                center.removeDeliveredNotifications(withIdentifiers: [id])
+                pendingBreak = nil
+            }
+        }
+        guard let next, next != pendingBreak else { return }
+        let delay = engine.delay(until: next.endsAt)
+        guard delay > 0 else { return }
+        let notification = UNMutableNotificationContent()
+        notification.title = String(localized: "Break over", bundle: .module)
+        notification.body = next.taskTitle
+        notification.sound = .default
+        notification.categoryIdentifier = Self.breakCategoryID
+        notification.userInfo = [Self.taskIDKey: next.sessionID.uuidString]
+        let request = UNNotificationRequest(
+            identifier: Self.breakNotificationID(for: next),
+            content: notification,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+        )
+        do {
+            try await center.add(request)
+            pendingBreak = next
+        } catch {
+            // Try again on the next authorization or timer change.
+        }
+    }
+
+    private static func breakNotificationID(for rest: BreakContext) -> String {
+        "\(breakCategoryID).\(rest.sessionID.uuidString)"
     }
 
     private func reconcile() {
@@ -76,7 +138,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private func reconcileOnce() async {
         var authorization = await center.notificationSettings().authorizationStatus
         if authorization == .notDetermined,
-           engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
+           desiredBreak != nil || engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
            !UserDefaults.standard.bool(forKey: Self.permissionRequestedKey) {
             do {
                 _ = try await center.requestAuthorization(options: [.alert, .sound])
@@ -89,6 +151,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         authorizationDenied = authorization == .denied
         let canSchedule = authorization == .authorized || authorization == .provisional
         guard canSchedule else { return }
+        await reconcileBreak()
 
         let pending = await center.pendingNotificationRequests().compactMap(Self.reminderRequest)
         let delivered = await center.deliveredNotifications().compactMap { Self.reminderRequest($0.request) }
@@ -149,9 +212,17 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     ) {
         let request = Self.reminderRequest(response.notification.request)
         let action = response.actionIdentifier
+        let content = response.notification.request.content
+        let breakID = content.categoryIdentifier == Self.breakCategoryID
+            ? (content.userInfo[Self.taskIDKey] as? String).flatMap(UUID.init(uuidString:)) : nil
         Task { @MainActor in
             // UIKit can update background snapshots when the notification callback finishes.
             defer { completionHandler() }
+            if let breakID {
+                engine.tick()
+                if engine.breakContext?.sessionID == breakID { requestToOpenBreak = breakID }
+                return
+            }
             guard let request else { return }
             switch action {
             case Self.startID, UNNotificationDefaultActionIdentifier:

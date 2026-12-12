@@ -2,7 +2,7 @@ Feature: Task-first timers and reminders
   Scenario: Opening and collapsing a timer records nothing until Play
     Given a task named "Report" with 80 estimated minutes and 28 minutes already recorded
     When I open the timer from the "Report" row
-    Then the dial shows 52 minutes and has not started
+    Then the dial shows 25 minutes and has not started
     When I collapse the unstarted timer
     Then there is no timer draft or active session and only the earlier session is recorded
 

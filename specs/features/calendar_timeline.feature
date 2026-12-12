@@ -129,6 +129,7 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
   Scenario: The running dial announces an imminent meeting, a meeting underway, and overrun
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Review" starting in 10 minutes for 45 minutes
+    And focus is set to keep counting
     When I add an important task "Architecture" with no deadline
     And I launch focus on "Architecture"
     Then the running dial info line should say "Review in 10 minutes"

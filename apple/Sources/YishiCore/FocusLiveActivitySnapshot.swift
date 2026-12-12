@@ -6,6 +6,8 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         case focusing
         case paused
         case overrun
+        case breakTime
+        case breakOver
     }
 
     public static let deepLinkURL: URL? = URL(string: "yishi://focus")
@@ -17,6 +19,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
     public let startedAt: Date
     /// Effective end of the planned focus interval (countdown end in `.focusing`, count-up anchor in `.overrun`).
     public let plannedEndAt: Date
+    public let automaticBreakEndAt: Date?
     /// Remaining countdown seconds when paused before planned end; `nil` otherwise.
     public let pausedRemainingSeconds: TimeInterval?
     /// Elapsed overrun seconds when paused during flow overrun; `nil` otherwise.
@@ -30,6 +33,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         mode: Mode,
         startedAt: Date,
         plannedEndAt: Date,
+        automaticBreakEndAt: Date? = nil,
         pausedRemainingSeconds: TimeInterval? = nil,
         pausedOverrunSeconds: TimeInterval? = nil,
         completedPomodoros: Int,
@@ -40,6 +44,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         self.mode = mode
         self.startedAt = startedAt
         self.plannedEndAt = plannedEndAt
+        self.automaticBreakEndAt = automaticBreakEndAt
         self.pausedRemainingSeconds = pausedRemainingSeconds.map { max(0, $0) }
         self.pausedOverrunSeconds = pausedOverrunSeconds.map { max(0, $0) }
         self.completedPomodoros = max(0, completedPomodoros)
@@ -62,11 +67,35 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
     }
 
     /// Effective mode accounting for ActivityKit staleness once `plannedEndAt` passes while backgrounded.
-    public func effectiveMode(isStale: Bool) -> Mode {
+    public func effectiveMode(isStale: Bool, at date: Date = .now) -> Mode {
         if mode == .focusing && isStale {
+            if let automaticBreakEndAt { return date < automaticBreakEndAt ? .breakTime : .breakOver }
             return .overrun
         }
+        if mode == .breakTime && (isStale || date >= plannedEndAt) { return .breakOver }
         return mode
+    }
+
+    /// Resolves a previously published deadline when the widget renders without an app update.
+    public func rendered(isStale: Bool, at date: Date) -> Self {
+        let projectedMode = effectiveMode(isStale: isStale, at: date)
+        guard projectedMode != mode else { return self }
+        let isBreak = projectedMode == .breakTime || projectedMode == .breakOver
+        let interval = isBreak ? breakInterval : startedAt...plannedEndAt
+        return Self(
+            sessionID: sessionID,
+            taskTitle: taskTitle,
+            mode: projectedMode,
+            startedAt: interval.lowerBound,
+            plannedEndAt: interval.upperBound,
+            completedPomodoros: completedPomodoros + (isBreak && mode == .focusing ? 1 : 0),
+            estimatedPomodoros: estimatedPomodoros
+        )
+    }
+
+    public var breakInterval: ClosedRange<Date> {
+        if let automaticBreakEndAt { return plannedEndAt...automaticBreakEndAt }
+        return startedAt...plannedEndAt
     }
 
     /// True when the Live Activity should use flow overrun visual styling (`YishiPalette.overrun`).
@@ -98,7 +127,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
 
     /// Non-nil timestamp when the app should automatically tick from `.focusing` to `.overrun`.
     public var autoTransitionDate: Date? {
-        mode == .focusing ? plannedEndAt : nil
+        mode == .focusing || mode == .breakTime ? plannedEndAt : nil
     }
 
     /// Ordered effort pips for the active task (`completed`, 1 `active`, then `remaining`).
@@ -111,11 +140,14 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
             nextID += 1
         }
 
-        pips.append(EffortPip(id: nextID, kind: .active))
-        nextID += 1
+        let hasActivePip = mode != .breakTime && mode != .breakOver
+        if hasActivePip {
+            pips.append(EffortPip(id: nextID, kind: .active))
+            nextID += 1
+        }
 
         let estimated = estimatedPomodoros ?? 0
-        let remaining = max(0, estimated - (completedPomodoros + 1))
+        let remaining = max(0, estimated - (completedPomodoros + (hasActivePip ? 1 : 0)))
         for _ in 0..<remaining {
             pips.append(EffortPip(id: nextID, kind: .remaining))
             nextID += 1
@@ -126,11 +158,42 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
 }
 
 public extension PomodoroEngine {
-    /// Deterministic projection of engine state into a Live Activity snapshot (`nil` in `.ready` or `.breakTime`).
+    func systemLiveActivitySnapshot() -> FocusLiveActivitySnapshot? {
+        guard let snapshot = liveActivitySnapshot() else { return nil }
+        return FocusLiveActivitySnapshot(
+            sessionID: snapshot.sessionID,
+            taskTitle: snapshot.taskTitle,
+            mode: snapshot.mode,
+            startedAt: systemDate(for: snapshot.startedAt),
+            plannedEndAt: systemDate(for: snapshot.plannedEndAt),
+            automaticBreakEndAt: snapshot.automaticBreakEndAt.map { systemDate(for: $0) },
+            pausedRemainingSeconds: snapshot.pausedRemainingSeconds,
+            pausedOverrunSeconds: snapshot.pausedOverrunSeconds,
+            completedPomodoros: snapshot.completedPomodoros,
+            estimatedPomodoros: snapshot.estimatedPomodoros
+        )
+    }
+
+    /// Deterministic projection of engine state into a Live Activity snapshot.
     func liveActivitySnapshot(at now: Date? = nil) -> FocusLiveActivitySnapshot? {
         let reference = now ?? currentDate
         let currentPhase = effectivePhase(at: reference)
 
+        if currentPhase == .breakTime || currentPhase == .breakOver,
+           let rest = breakContext ?? scheduledBreak {
+            let taskID = activeSession?.taskID ?? sessions.last(where: { $0.id == rest.sessionID })?.taskID
+            let task = tasks.first { $0.id == taskID }
+            let completedCount = taskID.map { completedPomodoroCount(for: $0) } ?? 0
+            return FocusLiveActivitySnapshot(
+                sessionID: rest.sessionID,
+                taskTitle: rest.taskTitle,
+                mode: currentPhase == .breakTime ? .breakTime : .breakOver,
+                startedAt: rest.startedAt,
+                plannedEndAt: rest.endsAt,
+                completedPomodoros: completedCount + (activeSession == nil ? 0 : 1),
+                estimatedPomodoros: task?.estimatedPomodoros
+            )
+        }
         guard let activeSession else { return nil }
 
         let task = tasks.first(where: { $0.id == activeSession.taskID })
@@ -138,7 +201,7 @@ public extension PomodoroEngine {
         let estimatedCount = task?.estimatedPomodoros
 
         switch currentPhase {
-        case .ready, .breakTime:
+        case .ready, .breakTime, .breakOver:
             return nil
 
         case .focusing, .overrun:
@@ -154,6 +217,7 @@ public extension PomodoroEngine {
                 mode: mode,
                 startedAt: effectiveStartAt,
                 plannedEndAt: plannedEndAt,
+                automaticBreakEndAt: scheduledBreak?.endsAt,
                 pausedRemainingSeconds: nil,
                 pausedOverrunSeconds: nil,
                 completedPomodoros: completedCount,

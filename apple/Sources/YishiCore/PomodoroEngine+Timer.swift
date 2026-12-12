@@ -26,26 +26,19 @@ extension PomodoroEngine {
         return .task(activeSession.taskID)
     }
 
+    public var presentedTimerTarget: TimerTarget? { activeTimerTarget ?? breakContext?.target }
+
     @discardableResult
     public func openTimer(for target: TimerTarget, replacingActive: Bool = false) -> TimerOpenResult {
-        if activeTimerTarget == target { return .opened }
-        guard let item = resolveTimerTarget(target) else { return .unavailable }
+        tick()
+        if presentedTimerTarget == target { return .opened }
+        guard resolveTimerTarget(target) != nil else { return .unavailable }
         if activeSession != nil {
             guard replacingActive else { return .requiresConfirmation }
             stopFocusSession()
         }
-        if phase == .breakTime { skipBreak() }
-        let duration: Int
-        switch item {
-        case .task(let task):
-            let estimate = estimate(for: task)
-            let remaining = task.estimatedMinutes == nil && estimate.source == .defaultPrior
-                ? Double(FocusPreset.classic.minutes) : estimate.remainingMinutes
-            duration = Int(min(Double(Self.maxFocusDurationMinutes), remaining).rounded(.up))
-        case .queueItem:
-            duration = FocusPreset.classic.minutes
-        }
-        timerDraft = TimerDraft(target: target, durationMinutes: Self.clampedFocusDurationMinutes(duration))
+        if breakContext != nil { discardBreak() }
+        timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
         return .opened
     }
 

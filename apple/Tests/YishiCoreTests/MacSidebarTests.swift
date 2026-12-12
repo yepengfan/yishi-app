@@ -83,7 +83,9 @@ struct MacSidebarTests {
     @Test
     func budgetBadgesUsePeriodAndWeeklyTotalsWithExactProgress() throws {
         let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let engine = PomodoroEngine(
+            clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(endBehavior: .keepCounting)
+        )
         let queue = try #require(engine.addQueue(name: "Reading", cadence: .weekly(targetMinutes: 180),
                                                    firstItemTitle: "Chapter 1"))
         let empty = try #require(engine.queueEvaluation(for: queue.id))
