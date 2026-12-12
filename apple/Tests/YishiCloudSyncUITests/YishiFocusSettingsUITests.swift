@@ -125,28 +125,122 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     func testLiveActivityUpdatesOnTheLockScreen() {
+        verifyLiveActivity(
+            language: "en", dark: false,
+            title: "Finalize DynamoDB single-table design and document the rollout and verification plan",
+            phases: ["Focusing", "Flow overrun", "Break", "Break over"]
+        )
+    }
+
+    func testChineseLiveActivityWithLongTitle() throws {
+        try XCTSkipUnless(
+            Locale.preferredLanguages.first?.hasPrefix("zh-Hans") == true,
+            "Select Simplified Chinese as the simulator language for the Live Activity extension."
+        )
+        verifyLiveActivity(
+            language: "zh-Hans", dark: true,
+            title: "完成 DynamoDB 单表建模设计并验证所有查询与索引的迁移方案",
+            phases: ["专注", "心流超时", "休息", "休息结束"]
+        )
+    }
+
+    func testLiveActivityShowsAutomaticBreakWhileBackgrounded() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false, short: true)
-        openTaskTimer(in: app, expectedMinutes: 2)
+        let app = launch(language: "en", dark: false, short: true, arguments: ["--demo-live-activity", "--demo-tab=focus"])
         activate(app.buttons["focus-control-play.fill"])
         XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        showLockScreen(in: springboard)
+        for phase in ["Focusing", "Break", "Break over"] {
+            let card = activityCard(
+                "focus-activity-lock-screen", phase: phase, title: "Finalize DynamoDB single-table design", in: springboard
+            )
+            XCTAssertTrue(card.waitForExistence(timeout: 70), springboard.debugDescription)
+            allowLiveActivities(in: springboard)
+            captureScreen("en Lock Screen automatic \(phase)")
+        }
+    }
+
+    private func verifyLiveActivity(language: String, dark: Bool, title: String, phases: [String]) {
+        continueAfterFailure = false
+        let app = launch(
+            language: language, dark: dark, short: true,
+            arguments: ["--demo-live-activity", "--demo-keep-counting", "--demo-tab=focus", "--demo-task-title=\(title)"]
+        )
+        assertTimer(title: title, in: app)
+        activate(app.buttons["focus-control-play.fill"])
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for (index, phase) in phases.enumerated() {
+            if index == 2 {
+                activate(app.buttons["focus-control-cup.and.saucer"])
+            }
+            activate(app.buttons["collapse-timer"])
+            XCUIDevice.shared.press(.home)
+            showLockScreen(in: springboard)
+            let lockCard = activityCard("focus-activity-lock-screen", phase: phase, title: title, in: springboard)
+            XCTAssertTrue(lockCard.waitForExistence(timeout: 70), springboard.debugDescription)
+            allowLiveActivities(in: springboard)
+            captureScreen("\(language) Lock Screen \(phase)")
+            lockCard.tap()
+            assertTimer(title: title, in: app)
+
+            activate(app.buttons["collapse-timer"])
+            XCUIDevice.shared.press(.home)
+            let island = springboard.descendants(matching: .any).matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND identifier CONTAINS %@",
+                "jindo-container-view:", "client-identifier:com.apple.chrono.WidgetRenderer-Activities"
+            )).firstMatch
+            XCTAssertTrue(island.waitForExistence(timeout: 12), springboard.debugDescription)
+            captureScreen("\(language) Compact Island \(phase)")
+            if index == 0 {
+                island.tap()
+                assertTimer(title: title, in: app)
+                activate(app.buttons["collapse-timer"])
+                XCUIDevice.shared.press(.home)
+                XCTAssertTrue(island.waitForExistence(timeout: 6), springboard.debugDescription)
+            }
+            island.press(forDuration: 0.8)
+            let expanded = activityCard("focus-activity-expanded", phase: phase, title: title, in: springboard)
+            XCTAssertTrue(expanded.waitForExistence(timeout: 6), springboard.debugDescription)
+            captureScreen("\(language) Expanded Island \(phase)")
+            expanded.tap()
+            assertTimer(title: title, in: app)
+        }
+    }
+
+    private func showLockScreen(in springboard: XCUIApplication) {
         let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.003))
         let bottom = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.74))
         top.press(forDuration: 0.05, thenDragTo: bottom)
-        assertActivity("Focusing", in: springboard, timeout: 9)
-        assertActivity("Break", in: springboard, timeout: 20)
-        assertActivity("Break over", in: springboard, timeout: 23)
     }
 
-    private func assertActivity(_ phase: String, in springboard: XCUIApplication, timeout: TimeInterval) {
-        let activity = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@", "Finalize DynamoDB single-table design, \(phase)")
-        ).firstMatch
-        XCTAssertTrue(activity.waitForExistence(timeout: timeout), springboard.debugDescription)
+    private func allowLiveActivities(in springboard: XCUIApplication) {
+        let labels = ["Allow", "Always Allow", "允许", "始终允许"]
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        if allow.waitForExistence(timeout: 2) {
+            allow.tap()
+            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        }
+    }
+
+    private func activityCard(
+        _ identifier: String, phase: String, title: String, in springboard: XCUIApplication
+    ) -> XCUIElement {
+        springboard.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS[c] %@ AND label CONTAINS %@",
+            identifier, phase, title
+        )).firstMatch
+    }
+
+    private func assertTimer(title: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts[title].exists)
+    }
+
+    private func captureScreen(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = "Lock Screen \(phase)"
+        attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }

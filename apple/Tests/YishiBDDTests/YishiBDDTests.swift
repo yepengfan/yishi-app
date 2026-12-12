@@ -152,6 +152,7 @@ struct YishiBDDTests {
         try RecurringTaskBDDSteps.register(on: registry)
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
+        try FocusLiveActivityBDDSteps.register(on: registry)
 
         return registry
     }

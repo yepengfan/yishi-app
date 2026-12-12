@@ -1,9 +1,34 @@
 import Foundation
 
 /// The exact item requested by a row, notification, or existing timer.
-public enum TimerTarget: Hashable, Sendable {
+public enum TimerTarget: Codable, Hashable, Sendable {
     case task(UUID)
     case queueItem(queueID: UUID, itemID: UUID)
+
+    var deepLinkURL: URL? {
+        switch self {
+        case .task(let id):
+            URL(string: "yishi://task-timer/\(id.uuidString)")
+        case .queueItem(let queueID, let itemID):
+            URL(string: "yishi://queue-item-timer/\(queueID.uuidString)/\(itemID.uuidString)")
+        }
+    }
+
+    public init?(deepLinkURL url: URL) {
+        guard url.scheme == "yishi" else { return nil }
+        let components = url.pathComponents.dropFirst()
+        switch url.host {
+        case "task-timer":
+            guard components.count == 1, let id = UUID(uuidString: url.lastPathComponent) else { return nil }
+            self = .task(id)
+        case "queue-item-timer":
+            guard components.count == 2, let queue = components.first, let queueID = UUID(uuidString: queue),
+                  let itemID = UUID(uuidString: url.lastPathComponent) else { return nil }
+            self = .queueItem(queueID: queueID, itemID: itemID)
+        default:
+            return nil
+        }
+    }
 }
 
 public enum TimerOpenResult: Equatable, Sendable {

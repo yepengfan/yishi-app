@@ -7,6 +7,49 @@ import Testing
 struct FocusLiveActivitySnapshotTests {
     private let baseDate = Date(timeIntervalSince1970: 1_765_171_200) // 2025-12-08 05:20:00 UTC
 
+    @Test("All Live Activity phases use stable timer anchors, the expected tint and the same task link")
+    func presentationAcrossPhases() throws {
+        let (engine, clock) = makeEngine()
+        let task = try #require(engine.addTask(title: "Activity presentation", estimatedPomodoros: 4))
+        engine.startFocus()
+        let focus = try #require(engine.liveActivitySnapshot())
+        let end = baseDate.addingTimeInterval(25 * 60)
+        let taskLink = "yishi://task-timer/\(task.id.uuidString)"
+        #expect(focus.timer == .countdown(baseDate...end))
+        #expect(focus.ring == .countdown(baseDate...end))
+        #expect(focus.tint == .terracotta)
+        #expect(focus.deepLinkURL?.absoluteString == taskLink)
+
+        clock.advance(by: 60)
+        engine.pauseFocus()
+        let paused = try #require(engine.liveActivitySnapshot())
+        #expect(paused.timer == .fixed("24:00"))
+        #expect(paused.ring == .fixed(0.96))
+        #expect(paused.tint == .terracotta)
+        #expect(paused.deepLinkURL?.absoluteString == taskLink)
+        engine.resumeFocus()
+
+        clock.advance(by: 25 * 60)
+        let overrun = focus.rendered(isStale: true, at: clock.now())
+        #expect(overrun.timer == .elapsed(since: end))
+        #expect(overrun.ring == .fixed(1))
+        #expect(overrun.tint == .slate)
+        #expect(overrun.deepLinkURL?.absoluteString == taskLink)
+
+        _ = engine.logAndStartBreak()
+        let rest = try #require(engine.liveActivitySnapshot())
+        #expect(rest.timer == .countdown(rest.startedAt...rest.plannedEndAt))
+        #expect(rest.ring == .countdown(rest.startedAt...rest.plannedEndAt))
+        #expect(rest.tint == .slate)
+        #expect(rest.deepLinkURL?.absoluteString == taskLink)
+
+        let breakOver = rest.rendered(isStale: true, at: rest.plannedEndAt)
+        #expect(breakOver.timer == .fixed("0:00"))
+        #expect(breakOver.ring == .fixed(1))
+        #expect(breakOver.tint == .slate)
+        #expect(breakOver.deepLinkURL?.absoluteString == taskLink)
+    }
+
     private func makeEngine(endBehavior: FocusEndBehavior = .keepCounting) -> (engine: PomodoroEngine, clock: ManualFocusClock) {
         let clock = ManualFocusClock(initialDate: baseDate)
         let engine = PomodoroEngine(
@@ -48,6 +91,10 @@ struct FocusLiveActivitySnapshotTests {
 
         clock.advance(by: 25 * 60)
         #expect(initial.effectiveMode(isStale: true, at: clock.now()) == .breakTime)
+        let projectedBreak = initial.rendered(isStale: true, at: clock.now())
+        #expect(projectedBreak.target == initial.target)
+        #expect(projectedBreak.tint == .slate)
+        #expect(projectedBreak.timer == .countdown(initial.plannedEndAt...baseDate.addingTimeInterval(30 * 60)))
         #expect(engine.liveActivitySnapshot()?.mode == .breakTime)
         engine.tick()
         let rest = try #require(engine.liveActivitySnapshot())
@@ -57,6 +104,7 @@ struct FocusLiveActivitySnapshotTests {
 
         clock.advance(by: 5 * 60)
         #expect(initial.effectiveMode(isStale: true, at: clock.now()) == .breakOver)
+        #expect(initial.rendered(isStale: true, at: clock.now()).timer == .fixed("0:00"))
         #expect(rest.effectiveMode(isStale: true, at: clock.now()) == .breakOver)
         #expect(engine.liveActivitySnapshot()?.mode == .breakOver)
     }
@@ -127,10 +175,9 @@ struct FocusLiveActivitySnapshotTests {
 
         let overrun = engine.liveActivitySnapshot()
         #expect(overrun?.mode == .overrun)
-        #expect(overrun?.isOverrunStyle() == true)
+        #expect(overrun?.tint == .slate)
         #expect(overrun?.plannedEndAt == baseDate.addingTimeInterval(25 * 60))
         #expect(overrun?.startedAt == baseDate)
-        #expect(overrun?.overrunLapEndAt == baseDate.addingTimeInterval(50 * 60))
         #expect(overrun?.autoTransitionDate == nil)
 
         // Pause during overrun -> formats elapsed overrun with NO '+' prefix
@@ -138,7 +185,8 @@ struct FocusLiveActivitySnapshotTests {
         let pausedOverrun = engine.liveActivitySnapshot()
         #expect(pausedOverrun?.mode == .paused)
         #expect(pausedOverrun?.isPausedInOverrun == true)
-        #expect(pausedOverrun?.isOverrunStyle() == true)
+        #expect(pausedOverrun?.tint == .slate)
+        #expect(pausedOverrun?.ring == .fixed(1))
         #expect(pausedOverrun?.pausedRemainingSeconds == nil)
         #expect(pausedOverrun?.pausedOverrunSeconds == TimeInterval(5 * 60))
         #expect(pausedOverrun?.formattedPausedTime == "05:00")
@@ -154,8 +202,8 @@ struct FocusLiveActivitySnapshotTests {
         let focusing = engine.liveActivitySnapshot()
         #expect(focusing?.effectiveMode(isStale: false) == .focusing)
         #expect(focusing?.effectiveMode(isStale: true) == .overrun)
-        #expect(focusing?.isOverrunStyle(isStale: false) == false)
-        #expect(focusing?.isOverrunStyle(isStale: true) == true)
+        #expect(focusing?.rendered(isStale: false, at: baseDate).tint == .terracotta)
+        #expect(focusing?.rendered(isStale: true, at: baseDate).tint == .slate)
     }
 
     @Test("Completing or interrupting returns nil and continuing focus updates sessionID and pips")

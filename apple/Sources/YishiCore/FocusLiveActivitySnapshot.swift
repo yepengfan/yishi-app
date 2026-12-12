@@ -10,9 +10,24 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         case breakOver
     }
 
-    public static let deepLinkURL: URL? = URL(string: "yishi://focus")
+    public enum Tint: Equatable, Sendable {
+        case terracotta
+        case slate
+    }
+
+    public enum Timer: Equatable, Sendable {
+        case countdown(ClosedRange<Date>)
+        case elapsed(since: Date)
+        case fixed(String)
+    }
+
+    public enum Ring: Equatable, Sendable {
+        case countdown(ClosedRange<Date>)
+        case fixed(Double)
+    }
 
     public let sessionID: UUID
+    public let target: TimerTarget?
     public let taskTitle: String
     public let mode: Mode
     /// Effective start of the planned focus interval (adjusted for pauses).
@@ -29,6 +44,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
 
     public init(
         sessionID: UUID,
+        target: TimerTarget? = nil,
         taskTitle: String,
         mode: Mode,
         startedAt: Date,
@@ -40,6 +56,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         estimatedPomodoros: Int?
     ) {
         self.sessionID = sessionID
+        self.target = target
         self.taskTitle = taskTitle
         self.mode = mode
         self.startedAt = startedAt
@@ -51,14 +68,36 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         self.estimatedPomodoros = estimatedPomodoros.flatMap { $0 > 0 ? $0 : nil }
     }
 
+    public var deepLinkURL: URL? { target?.deepLinkURL ?? URL(string: "yishi://focus") }
+
+    public var tint: Tint {
+        switch mode {
+        case .focusing: .terracotta
+        case .paused: isPausedInOverrun ? .slate : .terracotta
+        case .overrun, .breakTime, .breakOver: .slate
+        }
+    }
+
+    public var timer: Timer {
+        switch mode {
+        case .focusing, .breakTime: .countdown(startedAt...plannedEndAt)
+        case .overrun: .elapsed(since: plannedEndAt)
+        case .paused: .fixed(formattedPausedTime)
+        case .breakOver: .fixed("0:00")
+        }
+    }
+
+    public var ring: Ring {
+        switch timer {
+        case .countdown(let interval): .countdown(interval)
+        case .elapsed: .fixed(1)
+        case .fixed: .fixed(mode == .breakOver || isPausedInOverrun ? 1 : pausedProgress)
+        }
+    }
+
     /// Planned focus block duration in seconds.
     public var plannedDuration: TimeInterval {
         max(1, plannedEndAt.timeIntervalSince(startedAt))
-    }
-
-    /// End timestamp of the first overrun lap (matching one planned Pomodoro duration).
-    public var overrunLapEndAt: Date {
-        plannedEndAt.addingTimeInterval(plannedDuration)
     }
 
     /// True when paused after the planned focus duration has already completed.
@@ -84,6 +123,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         let interval = isBreak ? breakInterval : startedAt...plannedEndAt
         return Self(
             sessionID: sessionID,
+            target: target,
             taskTitle: taskTitle,
             mode: projectedMode,
             startedAt: interval.lowerBound,
@@ -93,14 +133,9 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         )
     }
 
-    public var breakInterval: ClosedRange<Date> {
+    private var breakInterval: ClosedRange<Date> {
         if let automaticBreakEndAt { return plannedEndAt...automaticBreakEndAt }
         return startedAt...plannedEndAt
-    }
-
-    /// True when the Live Activity should use flow overrun visual styling (`YishiPalette.overrun`).
-    public func isOverrunStyle(isStale: Bool = false) -> Bool {
-        effectiveMode(isStale: isStale) == .overrun || isPausedInOverrun
     }
 
     /// Formatted static time string used while paused (never includes a `+` prefix).
@@ -114,15 +149,9 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         return TimerFormatter.formatCountdown(remainingSeconds: 0)
     }
 
-    /// Progress fraction (`0.0...1.0`) for static paused ring/bar rendering.
-    public var pausedProgress: Double {
-        if let pausedOverrunSeconds {
-            return min(1.0, max(0.0, pausedOverrunSeconds / plannedDuration))
-        }
-        if let pausedRemainingSeconds {
-            return min(1.0, max(0.0, pausedRemainingSeconds / plannedDuration))
-        }
-        return 0.0
+    /// Remaining fraction of a paused focus countdown.
+    private var pausedProgress: Double {
+        min(1, (pausedRemainingSeconds ?? 0) / plannedDuration)
     }
 
     /// Non-nil timestamp when the app should automatically tick from `.focusing` to `.overrun`.
@@ -162,6 +191,7 @@ public extension PomodoroEngine {
         guard let snapshot = liveActivitySnapshot() else { return nil }
         return FocusLiveActivitySnapshot(
             sessionID: snapshot.sessionID,
+            target: snapshot.target,
             taskTitle: snapshot.taskTitle,
             mode: snapshot.mode,
             startedAt: systemDate(for: snapshot.startedAt),
@@ -186,6 +216,7 @@ public extension PomodoroEngine {
             let completedCount = taskID.map { completedPomodoroCount(for: $0) } ?? 0
             return FocusLiveActivitySnapshot(
                 sessionID: rest.sessionID,
+                target: rest.target ?? taskID.map(TimerTarget.task),
                 taskTitle: rest.taskTitle,
                 mode: currentPhase == .breakTime ? .breakTime : .breakOver,
                 startedAt: rest.startedAt,
@@ -213,6 +244,7 @@ public extension PomodoroEngine {
 
             return FocusLiveActivitySnapshot(
                 sessionID: activeSession.sessionID,
+                target: activeTimerTarget,
                 taskTitle: activeSession.taskTitle,
                 mode: mode,
                 startedAt: effectiveStartAt,
@@ -233,6 +265,7 @@ public extension PomodoroEngine {
 
             return FocusLiveActivitySnapshot(
                 sessionID: activeSession.sessionID,
+                target: activeTimerTarget,
                 taskTitle: activeSession.taskTitle,
                 mode: .paused,
                 startedAt: activeSession.startedAt,

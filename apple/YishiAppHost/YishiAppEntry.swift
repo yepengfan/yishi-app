@@ -160,36 +160,22 @@ struct YishiAppEntry: App {
 
     private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool, seedMenu: Bool) -> LaunchState {
         let now = Date()
-        var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
-        if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
-        if args.contains("--demo-recurring") {
-            snapshot.tasks[0].reminder = .atTime
-        }
-        if args.contains("--demo-reminders") {
-            for (index, seconds) in [20, 50].enumerated() {
-                snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
-                snapshot.tasks[index].reminder = .atTime
-            }
-        }
-        if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
-           let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
-            snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
-        }
-        #if os(macOS)
-        if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
-            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
-        }
-        #endif
+        let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
         let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
         #else
+        let clockRate: Double = args.contains("--demo-live-activity") ? 2 : 8
         let clock: any FocusClock = args.contains("--demo-settings")
-            ? AcceleratedFocusClock(start: now, rate: 8) : SystemFocusClock()
+            ? AcceleratedFocusClock(start: now, rate: clockRate) : SystemFocusClock()
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
         if args.contains("--demo-settings-short") {
-            engine.settings = FocusSettings(focusMinutes: 2, breakMinutes: 2)
+            engine.settings = FocusSettings(
+                focusMinutes: 2,
+                breakMinutes: 2,
+                endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
+            )
         }
         let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
         if args.contains("--demo-focus-queue"),
@@ -229,6 +215,35 @@ struct YishiAppEntry: App {
             demoOpenQueueDetail: openQueueDetail,
             demoScrollToCandidates: scrollToCandidates
         )
+    }
+
+    private static func makeDemoSnapshot(
+        now: Date, args: [String], includeRecurringTask: Bool, seedMenu: Bool
+    ) -> FocusStoreSnapshot {
+        var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
+        if let titleArgument = args.first(where: { $0.hasPrefix("--demo-task-title=") }) {
+            snapshot.tasks[0].title = String(titleArgument.dropFirst("--demo-task-title=".count))
+        }
+        if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
+        if args.contains("--demo-recurring") {
+            snapshot.tasks[0].reminder = .atTime
+        }
+        if args.contains("--demo-reminders") {
+            for (index, seconds) in [20, 50].enumerated() {
+                snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
+                snapshot.tasks[index].reminder = .atTime
+            }
+        }
+        if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
+           let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
+            snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
+        }
+        #if os(macOS)
+        if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
+            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
+        }
+        #endif
+        return snapshot
     }
 
     private static func setTaskFirstDeadlines(in snapshot: inout FocusStoreSnapshot, now: Date) {
