@@ -22,7 +22,7 @@ final class YishiMergedReminderUITests: XCTestCase {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
         complete(reminderTitles.prefix(2), in: app)
-        let alert = deliveredNotification(containing: reminderTitles[2])
+        let alert = deliveredNotification(containing: reminderTitles[2], inBackground: false)
         alert.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).press(forDuration: 1)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(element(containing: "Task Reminder", in: springboard).exists)
@@ -104,8 +104,8 @@ final class YishiMergedReminderUITests: XCTestCase {
         }
     }
 
-    private func deliveredNotification(containing title: String) -> XCUIElement {
-        XCUIDevice.shared.press(.home)
+    private func deliveredNotification(containing title: String, inBackground: Bool = true) -> XCUIElement {
+        if inBackground { XCUIDevice.shared.press(.home) }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let alert = element(containing: title, in: springboard)
         XCTAssertTrue(alert.waitForExistence(timeout: 60), springboard.debugDescription)
