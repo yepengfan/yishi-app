@@ -7,6 +7,9 @@ import UserNotifications
 #endif
 import Foundation
 import SwiftUI
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+import UIKit
+#endif
 import YishiCore
 import YishiLiveActivity
 import YishiSync
@@ -26,6 +29,9 @@ struct YishiAppEntry: App {
     #endif
 
     init() {
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        if Self.disablesDemoAnimations { UIView.setAnimationsEnabled(false) }
+        #endif
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
         liveActivityCoordinator = Self.makeLiveActivityCoordinator()
@@ -405,6 +411,11 @@ struct YishiAppEntry: App {
         )
         .environment(launchState.reminders)
         .preferredColorScheme(demoAppearance)
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        .transaction {
+            if Self.disablesDemoAnimations { $0.disablesAnimations = true }
+        }
+        #endif
         #if DEBUG
         .environment(\.planningTestClock, planningTestClock)
         #if os(macOS)
@@ -416,6 +427,12 @@ struct YishiAppEntry: App {
         #endif
         #endif
     }
+
+    #if DEBUG && os(iOS) && targetEnvironment(simulator)
+    private static var disablesDemoAnimations: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo-no-animations")
+    }
+    #endif
 
     #if DEBUG
     private var planningTestClock: ManualFocusClock? {

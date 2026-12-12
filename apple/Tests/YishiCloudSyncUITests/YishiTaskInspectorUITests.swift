@@ -278,7 +278,11 @@ extension YishiTaskFirstUITests {
 private extension YishiTaskFirstUITests {
     func runRecurringTaskFlow(language: String, dark: Bool, minimumWidth: Bool = false) {
         continueAfterFailure = false
+        #if os(iOS)
+        let app = launch(language: language, dark: dark, arguments: ["--demo-no-animations"])
+        #else
         let app = launch(language: language, dark: dark)
+        #endif
         expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
         let title = "Recurring test report"
