@@ -6,6 +6,9 @@ public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -22,9 +25,10 @@ public struct PlanningScreenView: View {
     @State private var confirmingTaskDeletion = false
     @State private var inspectingQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
-    @State private var scrollRequestID: UUID?
-    @State private var scrollToTopToken: Int = 0
-    @State private var scrollToCompletedToken: Int = 0
+    @AppStorage("planning.laterExpanded") private var isLaterExpanded = false
+    @State private var groupingDate: Date
+    @State private var scrollTarget: PlanningScrollTarget?
+    @State private var laterHighlight: UUID?
     @State private var isCompletedExpanded: Bool = false
 
     public init(
@@ -41,21 +45,25 @@ public struct PlanningScreenView: View {
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
         self.externalEditingTask = editingTask
         self.onLaunchFocus = onLaunchFocus
+        _groupingDate = State(initialValue: engine.currentDate)
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { context in
-            let now = overrideNow ?? context.date
+        TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { _ in
+            let now = overrideNow ?? engine.currentDate
             let plan = engine.rankedPlan(at: now)
-            let completedTasks = engine.completedTasksSortedByRecency
+            let evaluationsByID = Dictionary(uniqueKeysWithValues: plan.map { ($0.id, $0) })
+            let groups = taskGroups(for: plan.map(\.task))
+            let main = groups.main.compactMap { evaluationsByID[$0.id] }
+            let later = groups.later.compactMap { evaluationsByID[$0.id] }
             #if os(macOS)
             // Keep the radar and scrollable task list inside the split view's offered height.
             GeometryReader { viewport in
-                planningContent(plan: plan, completedTasks: completedTasks, now: now, width: viewport.size.width)
+                planningContent(plan: plan, main: main, later: later, now: now, width: viewport.size.width)
                     .frame(width: viewport.size.width, height: viewport.size.height)
             }
             #else
-            planningContent(plan: plan, completedTasks: completedTasks, now: now)
+            planningContent(plan: plan, main: main, later: later, now: now)
             #endif
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
@@ -67,6 +75,9 @@ public struct PlanningScreenView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            #if DEBUG
+            PlanningTestClockToolbar()
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showingNewTaskSheet = true
@@ -78,10 +89,7 @@ public struct PlanningScreenView: View {
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet(engine: engine, onSaved: { createdID in
-                engine.inspectPlanningTask(createdID)
-                scrollRequestID = createdID
-            })
+            NewTaskSheet(engine: engine, onSaved: taskSaved)
         }
         #if os(macOS)
         .inspector(isPresented: editingTaskPresented) {
@@ -109,7 +117,23 @@ public struct PlanningScreenView: View {
             )
         }
         .onAppear {
+            refreshGroupingDate()
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshGroupingDate() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            refreshGroupingDate()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            refreshGroupingDate()
+        }
+        .task(id: laterHighlight) {
+            guard laterHighlight != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { laterHighlight = nil }
         }
         .task {
             if let calendarController {
@@ -138,7 +162,8 @@ public struct PlanningScreenView: View {
     @ViewBuilder
     private func planningContent(
         plan: [PlannedTaskEvaluation],
-        completedTasks: [TaskItem],
+        main: [PlannedTaskEvaluation],
+        later: [PlannedTaskEvaluation],
         now: Date,
         width: CGFloat = 0
     ) -> some View {
@@ -147,7 +172,7 @@ public struct PlanningScreenView: View {
         let spacing: CGFloat = 16
         let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
         HStack(alignment: .top, spacing: spacing) {
-            radarSection(plan: plan, now: now, isCompact: false)
+            radarSection(plan: plan, nextID: main.first?.id, now: now, isCompact: false)
                 .frame(width: radarWidth)
                 .frame(maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
@@ -157,8 +182,8 @@ public struct PlanningScreenView: View {
                 #endif
 
             VStack(spacing: 10) {
-                listHeader(plan: plan)
-                taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
+                listHeader(plan: main)
+                taskScrollList(plan: plan, main: main, later: later, now: now)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)
@@ -176,10 +201,10 @@ public struct PlanningScreenView: View {
         #else
         VStack(spacing: 10) {
             if !dynamicTypeSize.isAccessibilitySize {
-                compactPlanningHeader(plan: plan, now: now)
+                compactPlanningHeader(plan: plan, main: main, now: now)
             }
 
-            taskScrollList(plan: plan, completedTasks: completedTasks, now: now)
+            taskScrollList(plan: plan, main: main, later: later, now: now)
         }
         .overlay(alignment: .bottom) {
             undoToastOverlay
@@ -190,13 +215,15 @@ public struct PlanningScreenView: View {
     }
 
     #if os(iOS)
-    private func compactPlanningHeader(plan: [PlannedTaskEvaluation], now: Date) -> some View {
+    private func compactPlanningHeader(
+        plan: [PlannedTaskEvaluation], main: [PlannedTaskEvaluation], now: Date
+    ) -> some View {
         VStack(spacing: 10) {
-            radarSection(plan: plan, now: now, isCompact: true)
+            radarSection(plan: plan, nextID: main.first?.id, now: now, isCompact: true)
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
 
-            listHeader(plan: plan)
+            listHeader(plan: main)
                 .padding(.horizontal, 20)
         }
     }
@@ -217,36 +244,29 @@ public struct PlanningScreenView: View {
 
     private func radarSection(
         plan: [PlannedTaskEvaluation],
+        nextID: UUID?,
         now: Date,
         isCompact: Bool
     ) -> some View {
         PlanningRadarView(
             evaluations: plan,
+            nextTaskID: nextID,
             selectedTaskID: engine.inspectedTaskID,
             now: now,
             isCompact: isCompact,
-            onSelectTask: { taskID in
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    engine.toggleRadarTaskInspection(taskID)
-                }
-                if let inspected = engine.inspectedTaskID {
-                    scrollRequestID = inspected
-                } else {
-                    scrollToTopToken += 1
-                }
-            },
+            onSelectTask: selectRadarTask,
             onClearSelection: {
                 withAnimation(.easeInOut(duration: 0.18)) {
                     engine.clearPlanningInspection()
                 }
-                scrollToTopToken += 1
+                scrollTarget = .top
             },
             onCommitImportance: { taskID, newScore in
                 withAnimation(.easeInOut(duration: 0.22)) {
                     engine.updateImportance(for: taskID, importanceScore: newScore)
                     engine.inspectPlanningTask(taskID)
                 }
-                scrollRequestID = taskID
+                revealTask(taskID)
             }
         )
     }
@@ -255,104 +275,85 @@ public struct PlanningScreenView: View {
         let nextID = plan.first?.id
         let showBackToNext = engine.inspectedTaskID != nil && engine.inspectedTaskID != nextID
 
-        return HStack {
-            Text("Priority order · \(plan.count)", bundle: .module)
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.secondary)
-
-            Spacer()
-
-            if showBackToNext {
-                Button(String(localized: "Back to Next", bundle: .module)) {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        engine.clearPlanningInspection()
+        return Text("Priority order · \(plan.count)", bundle: .module)
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .trailing) {
+                if showBackToNext {
+                    Button(String(localized: "Back to Next", bundle: .module)) {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            engine.clearPlanningInspection()
+                        }
+                        scrollTarget = .top
                     }
-                    scrollToTopToken += 1
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(YishiPalette.subtleFill, in: Capsule())
+                    .buttonStyle(.plain)
                 }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(YishiPalette.subtleFill, in: Capsule())
-                .buttonStyle(.plain)
             }
-        }
     }
 
     private func taskScrollList(
         plan: [PlannedTaskEvaluation],
-        completedTasks: [TaskItem],
+        main: [PlannedTaskEvaluation],
+        later: [PlannedTaskEvaluation],
         now: Date
     ) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                #if os(iOS)
-                if dynamicTypeSize.isAccessibilitySize {
-                    compactPlanningHeader(plan: plan, now: now)
-                        .padding(.bottom, 10)
-                }
-                #endif
-                LazyVStack(spacing: 8) {
-                    if !plan.isEmpty {
-                        ForEach(plan) { evaluation in
-                            taskRow(for: evaluation, now: now)
-                                .id(evaluation.id)
-                                .contextMenu {
-                                    rowContextMenu(for: evaluation)
+        let completed = engine.completedTasksSortedByRecency
+        return PlanningTaskScrollView(target: $scrollTarget) {
+            #if os(iOS)
+            if dynamicTypeSize.isAccessibilitySize {
+                compactPlanningHeader(plan: plan, main: main, now: now)
+                    .padding(.bottom, 10)
+            }
+            #endif
+        } rows: {
+            ForEach(main) { evaluation in
+                taskRow(for: evaluation, now: now, isNext: evaluation.id == main.first?.id)
+            }
+            if plan.isEmpty { emptyPlanView }
+        } footer: {
+            PlanningQueueCandidateSection(
+                engine: engine, calendarController: calendarController, now: now,
+                onInspectQueue: { inspectingQueueID = $0 }, onLaunchFocus: onLaunchFocus
+            )
+            if !later.isEmpty {
+                PlanningLaterDisclosure(
+                    count: later.count, isExpanded: $isLaterExpanded, isHighlighted: laterHighlight != nil
+                ) {
+                    ForEach(later) { evaluation in
+                        taskRow(for: evaluation, now: now, showsCalendarDate: true)
+                            .background {
+                                if scrollTarget == .laterTask(evaluation.id) {
+                                    GeometryReader { geometry in
+                                        Color.clear.preference(
+                                            key: PlanningLaterRowPosition.self,
+                                            value: geometry.frame(in: .named(PlanningLaterRowPosition.coordinateSpace)).midY
+                                        )
+                                    }
                                 }
-                        }
-                    } else {
-                        emptyPlanView
-                    }
-
-                    queueCandidatesSection(at: now)
-
-                    if !completedTasks.isEmpty {
-                        completedSection(completedTasks: completedTasks, now: now)
+                            }
                     }
                 }
-                #if os(iOS)
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 96)
-                #else
-                .padding(.trailing, 4)
-                .padding(.bottom, 64)
-                #endif
             }
-            .accessibilityIdentifier("task-planning-scroll")
-            .onAppear {
-                if initialDemoScrollToCandidates {
-                    proxy.scrollTo("planning-queue-candidates", anchor: .center)
-                    return
-                }
-                guard let targetID = engine.inspectedTaskID else { return }
-                proxy.scrollTo(targetID, anchor: .center)
+            if !completed.isEmpty {
+                completedSection(completedTasks: completed, now: now)
             }
-            .onChange(of: engine.inspectedTaskID) { _, targetID in
-                guard let targetID else { return }
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(targetID, anchor: .center)
-                }
+        }
+        .onAppear {
+            if initialDemoScrollToCandidates {
+                scrollTarget = .candidates
+            } else if let id = engine.inspectedTaskID {
+                revealTask(id)
             }
-            .onChange(of: scrollRequestID) { _, targetID in
-                guard let targetID else { return }
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(targetID, anchor: .center)
-                }
-                scrollRequestID = nil
-            }
-            .onChange(of: scrollToTopToken) { _, _ in
-                guard let firstID = plan.first?.id else { return }
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(firstID, anchor: .top)
-                }
-            }
-            .onChange(of: scrollToCompletedToken) { _, _ in
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo("completed-section-bottom", anchor: .bottom)
-                }
-            }
+        }
+        .onChange(of: engine.inspectedTaskID) { _, target in
+            guard scrollTarget == nil, let target else { return }
+            revealTask(target)
         }
     }
 
@@ -368,7 +369,7 @@ public struct PlanningScreenView: View {
                     isCompletedExpanded.toggle()
                 }
                 if isCompletedExpanded {
-                    scrollToCompletedToken += 1
+                    scrollTarget = .completed
                 }
             },
             onRestore: { taskID in
@@ -396,36 +397,70 @@ public struct PlanningScreenView: View {
         .padding(.top, 20)
     }
 
-    @ViewBuilder
-    private func taskRow(for evaluation: PlannedTaskEvaluation, now: Date) -> some View {
-        let isSelected = engine.inspectedTaskID == evaluation.id
-        if evaluation.rank == 1 {
-            PlanningNextHeroRow(
-                engine: engine,
-                evaluation: evaluation,
-                pips: engine.effortPips(for: evaluation.task, at: now),
-                isSelected: isSelected,
-                now: now,
-                onTap: { openTaskDetails(evaluation.task) },
-                onComplete: { completeTask(evaluation.id) },
-                onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
-            )
-        } else {
-            PlanningStandardTaskRow(
-                engine: engine,
-                evaluation: evaluation,
-                isSelected: isSelected,
-                now: now,
-                onTap: { openTaskDetails(evaluation.task) },
-                onComplete: { completeTask(evaluation.id) },
-                onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
-            )
-        }
+    private func taskRow(
+        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, showsCalendarDate: Bool = false
+    ) -> some View {
+        PlanningTaskRow(
+            engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
+            onTap: { openTaskDetails(evaluation.task) },
+            onComplete: { completeTask(evaluation.id) },
+            onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
+        )
+        .id(evaluation.id)
+        .contextMenu { rowContextMenu(for: evaluation) }
     }
 }
 
 private extension PlanningScreenView {
     var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
+
+    func refreshGroupingDate() {
+        groupingDate = engine.currentDate
+    }
+
+    func taskGroups(for tasks: [TaskItem]) -> PlanningTaskGroups {
+        PlanningTaskGroups(tasks: tasks, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone)
+    }
+
+    func isTaskInLater(_ id: UUID) -> Bool {
+        let tasks = engine.tasks.filter { $0.id == id }
+        return !taskGroups(for: tasks).later.isEmpty
+    }
+
+    func selectRadarTask(_ id: UUID) {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            if isTaskInLater(id) {
+                engine.inspectPlanningTask(id)
+            } else {
+                engine.toggleRadarTaskInspection(id)
+            }
+        }
+        if let inspected = engine.inspectedTaskID {
+            revealTask(inspected)
+        } else {
+            scrollTarget = .top
+        }
+    }
+
+    func revealTask(_ id: UUID) {
+        if isTaskInLater(id) {
+            isLaterExpanded = true
+            scrollTarget = .laterTask(id)
+        } else {
+            scrollTarget = .task(id)
+        }
+    }
+
+    func taskSaved(_ id: UUID) {
+        if isTaskInLater(id) {
+            engine.clearPlanningInspection()
+            laterHighlight = UUID()
+            scrollTarget = .later
+        } else {
+            engine.inspectPlanningTask(id)
+            scrollTarget = .task(id)
+        }
+    }
 
     @ViewBuilder
     func rowContextMenu(for evaluation: PlannedTaskEvaluation) -> some View {
@@ -480,10 +515,7 @@ private extension PlanningScreenView {
     func taskEditor(_ task: TaskItem, embedded: Bool) -> some View {
         NewTaskSheet(
             engine: engine, editingTask: task, embedded: embedded, onClose: { taskToEdit.wrappedValue = nil },
-            onSaved: { updatedID in
-                engine.inspectPlanningTask(updatedID)
-                scrollRequestID = updatedID
-            }
+            onSaved: taskSaved
         )
     }
 
@@ -497,41 +529,6 @@ private extension PlanningScreenView {
         Binding(
             get: { inspectingQueueID.map(QueueSheetIdentifier.init) },
             set: { inspectingQueueID = $0?.id }
-        )
-    }
-
-    @ViewBuilder
-    func queueCandidatesSection(at now: Date) -> some View {
-        let candidates = resolvedQueueCandidates(at: now)
-        if !candidates.isEmpty {
-            PlanningQueueCandidatesSection(
-                candidates: candidates,
-                onInspectQueue: { queueID in
-                    inspectingQueueID = queueID
-                },
-                onLaunchQueueFocus: { queueID in
-                    if let item = engine.queues.first(where: { $0.id == queueID })?.headItem {
-                        onLaunchFocus(.queueItem(queueID: queueID, itemID: item.id))
-                    }
-                }
-            )
-            .id("planning-queue-candidates")
-        }
-    }
-
-    func resolvedQueueCandidates(at now: Date) -> [QueuePlanningCandidate] {
-        let freeMinutes: Int?
-        if let calendarController,
-           calendarController.authorizationState == .fullAccess {
-            let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
-            freeMinutes = BudgetedQueueEngine.todayFreeMinutes(now: now, busyEvents: busyEvents)
-        } else {
-            freeMinutes = nil
-        }
-        return engine.planningQueueCandidates(
-            at: now,
-            todayFreeMinutes: freeMinutes,
-            maxCount: 2
         )
     }
 }

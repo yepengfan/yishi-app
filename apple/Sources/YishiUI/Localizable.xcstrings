@@ -600,6 +600,13 @@
         }
       }
     },
+    "Advance Test Day": {
+      "comment": "Debug UI test clock control.",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Advance Test Day" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "推进测试日期" } }
+      }
+    },
     "Active: %lld · Met: %lld": {
       "comment": "Queue card. Placeholders in English order: active queue count, met queue count",
       "localizations": {
@@ -2574,6 +2581,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "过去六小时的专注时间轴"
+          }
+        }
+      }
+    },
+    "Later · %lld": {
+      "comment": "The disclosure for future tasks in the Tasks list.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Later · %lld"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Later · %lld"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "稍后 · %lld 项"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Later · %lld, recently updated": {
+      "comment": "Accessibility label for the highlighted Later disclosure after saving a future task.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Later · %lld, recently updated"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Later · %lld, recently updated"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "稍后 · %lld 项，刚刚更新"
+                }
+              }
+            }
           }
         }
       }

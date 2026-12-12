@@ -5,6 +5,7 @@ import YishiCore
 public struct PlanningRadarView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let evaluations: [PlannedTaskEvaluation]
+    private let nextTaskID: UUID?
     private let selectedTaskID: UUID?
     private let now: Date
     private let isCompact: Bool
@@ -17,6 +18,7 @@ public struct PlanningRadarView: View {
 
     public init(
         evaluations: [PlannedTaskEvaluation],
+        nextTaskID: UUID?,
         selectedTaskID: UUID?,
         now: Date,
         isCompact: Bool = true,
@@ -25,16 +27,13 @@ public struct PlanningRadarView: View {
         onCommitImportance: @escaping (UUID, Double) -> Void
     ) {
         self.evaluations = evaluations
+        self.nextTaskID = nextTaskID
         self.selectedTaskID = selectedTaskID
         self.now = now
         self.isCompact = isCompact
         self.onSelectTask = onSelectTask
         self.onClearSelection = onClearSelection
         self.onCommitImportance = onCommitImportance
-    }
-
-    private var nextTaskID: UUID? {
-        evaluations.first?.id
     }
 
     private var usesImportanceMenu: Bool {
@@ -287,6 +286,7 @@ public struct PlanningRadarView: View {
             )
         )
         .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("radar-task-\(evaluation.id)")
         .accessibilityAction(.default) {
             onSelectTask(evaluation.id)
         }

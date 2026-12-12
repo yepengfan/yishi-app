@@ -6,6 +6,7 @@ struct TaskDueSubtitle: View {
     let now: Date
     let urgent: Bool
     let estimatedMinutes: Int
+    var showsCalendarDate = false
 
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -95,7 +96,7 @@ struct TaskDueSubtitle: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 3))
         return layout {
-            Text(PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale))
+            Text(dayLabel(date))
             if !task.isDueAllDay {
                 Text(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))
                     .fixedSize(horizontal: true, vertical: false)
@@ -106,5 +107,14 @@ struct TaskDueSubtitle: View {
             }
         }
         .foregroundStyle(urgent ? YishiPalette.focus : .secondary)
+    }
+
+    private func dayLabel(_ date: Date) -> String {
+        if showsCalendarDate {
+            let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                .month(.abbreviated).day()
+            return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
+        }
+        return PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
     }
 }

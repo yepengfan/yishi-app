@@ -1,0 +1,180 @@
+import SwiftUI
+#if DEBUG
+import YishiCore
+#endif
+
+#if DEBUG
+public extension EnvironmentValues {
+    @Entry var planningTestClock: ManualFocusClock?
+}
+
+struct PlanningTestClockToolbar: ToolbarContent {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.planningTestClock) private var clock
+
+    var body: some ToolbarContent {
+        if let clock {
+            ToolbarItem {
+                Button {
+                    if let midnight = calendar.dateInterval(of: .day, for: clock.now())?.end {
+                        clock.set(midnight)
+                        NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+                    }
+                } label: {
+                    Image(systemName: "calendar.badge.clock")
+                }
+                .accessibilityLabel(Text("Advance Test Day", bundle: .module))
+                .accessibilityIdentifier("task-test-advance-day")
+            }
+        }
+    }
+}
+#endif
+
+enum PlanningScrollTarget: Hashable {
+    case top
+    case candidates
+    case later
+    case completed
+    case task(UUID)
+    case laterTask(UUID)
+
+    var anchor: UnitPoint {
+        switch self {
+        case .top, .later: .top
+        case .completed: .bottom
+        case .candidates, .task, .laterTask: .center
+        }
+    }
+}
+
+struct PlanningLaterRowPosition: PreferenceKey {
+    static let coordinateSpace = "planning-task-list-content"
+    static let defaultValue: CGFloat? = nil
+
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
+        value = nextValue() ?? value
+    }
+}
+
+struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
+    private struct ScrollExtent: Equatable {
+        var viewportHeight: CGFloat = 0
+        var contentHeight: CGFloat = 0
+    }
+
+    private struct LaterScrollRequest: Equatable {
+        let id: UUID
+        let offset: CGFloat
+        let extent: ScrollExtent
+    }
+
+    @Binding var target: PlanningScrollTarget?
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let rows: () -> Rows
+    @ViewBuilder let footer: () -> Footer
+
+    @State private var position = ScrollPosition()
+    @State private var extent = ScrollExtent()
+    @State private var laterRowCenter: CGFloat?
+
+    private var laterScrollRequest: LaterScrollRequest? {
+        guard case .laterTask(let id) = target, let laterRowCenter,
+              extent.viewportHeight > 0, extent.contentHeight >= laterRowCenter else { return nil }
+        let offset = max(0, laterRowCenter - extent.viewportHeight / 2)
+        return LaterScrollRequest(id: id, offset: offset, extent: extent)
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    header()
+                    Color.clear.frame(height: 0).id(PlanningScrollTarget.top).accessibilityHidden(true)
+                    VStack(spacing: 8) {
+                        LazyVStack(spacing: 8, content: rows)
+                        footer()
+                    }
+                    #if os(iOS)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 2)
+                    .padding(.bottom, 96)
+                    #else
+                    .padding(.trailing, 4)
+                    .padding(.bottom, 64)
+                    #endif
+                }
+                .coordinateSpace(name: PlanningLaterRowPosition.coordinateSpace)
+            }
+            .scrollPosition($position)
+            .onScrollGeometryChange(
+                for: ScrollExtent.self,
+                of: { ScrollExtent(viewportHeight: $0.containerSize.height, contentHeight: $0.contentSize.height) },
+                action: { _, extent in self.extent = extent }
+            )
+            .onPreferenceChange(PlanningLaterRowPosition.self) { laterRowCenter = $0 }
+            .task(id: laterScrollRequest) {
+                guard let request = laterScrollRequest else { return }
+                // The disclosure reports its child frames before the native scroll view settles its content size.
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled, target == .laterTask(request.id) else { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    position.scrollTo(y: request.offset)
+                }
+                target = nil
+            }
+            .accessibilityIdentifier("task-planning-scroll")
+            .onChange(of: target, initial: true) { _, target in
+                guard let target else { return }
+                if case .laterTask = target { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    if case .task(let id) = target {
+                        proxy.scrollTo(id, anchor: .center)
+                    } else {
+                        proxy.scrollTo(target, anchor: target.anchor)
+                    }
+                }
+                self.target = nil
+            }
+        }
+    }
+}
+
+struct PlanningLaterDisclosure<Rows: View>: View {
+    let count: Int
+    @Binding var isExpanded: Bool
+    let isHighlighted: Bool
+    @ViewBuilder let rows: () -> Rows
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(spacing: 8, content: rows)
+                .padding(.top, 4)
+        } label: {
+            PlanningDisclosureLabel(
+                title: Text("Later · \(count)", bundle: .module),
+                highlightLabel: isHighlighted
+                    ? Text("Later · \(count), recently updated", bundle: .module)
+                    : nil
+            )
+        }
+        .tint(.secondary)
+        .id(PlanningScrollTarget.later)
+    }
+}
+
+struct PlanningDisclosureLabel: View {
+    let title: Text
+    var highlightLabel: Text?
+
+    var body: some View {
+        title
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(highlightLabel == nil ? .secondary : YishiPalette.focus)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 7)
+            .background(highlightLabel == nil ? .clear : YishiPalette.focus.opacity(0.15), in: .rect(cornerRadius: 8))
+            .accessibilityLabel(highlightLabel ?? title)
+    }
+}
