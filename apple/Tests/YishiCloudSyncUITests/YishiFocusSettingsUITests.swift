@@ -151,12 +151,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         showLockScreen(in: springboard)
-        for (index, phase) in ["Focusing", "Break", "Break over"].enumerated() {
+        for phase in ["Focusing", "Break", "Break over"] {
             let card = activityCard(
                 "focus-activity-lock-screen", phase: phase, title: "Finalize DynamoDB single-table design", in: springboard
             )
             XCTAssertTrue(card.waitForExistence(timeout: 70), springboard.debugDescription)
-            if index == 0 { allowLiveActivities(in: springboard) }
+            allowLiveActivities(in: springboard)
             captureScreen("en Lock Screen automatic \(phase)")
         }
     }
@@ -180,7 +180,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             showLockScreen(in: springboard)
             let lockCard = activityCard("focus-activity-lock-screen", phase: phase, title: title, in: springboard)
             XCTAssertTrue(lockCard.waitForExistence(timeout: 70), springboard.debugDescription)
-            if index == 0 { allowLiveActivities(in: springboard) }
+            allowLiveActivities(in: springboard)
             captureScreen("\(language) Lock Screen \(phase)")
             lockCard.tap()
             assertTimer(title: title, in: app)
