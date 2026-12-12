@@ -96,11 +96,10 @@ struct YishiAppEntry: App {
         }
         #endif
         let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
-        let engine = PomodoroEngine(store: demoStore)
         #if os(macOS)
-        if args.contains("--demo-menu-start"), let id = engine.selectedTaskID {
-            engine.startMenuBarTimer(for: id)
-        }
+        let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
+        #else
+        let engine = PomodoroEngine(store: demoStore)
         #endif
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
@@ -154,6 +153,22 @@ struct YishiAppEntry: App {
         default: return .tasks
         }
     }
+
+    #if os(macOS)
+    private static func makeMacDemoEngine(store: InMemoryFocusStore, now: Date, args: [String]) -> PomodoroEngine {
+        let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
+        let clock = overrunClock.map { $0 as any FocusClock } ?? SystemFocusClock()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        if args.contains("--demo-menu-start") || overrunClock != nil, let id = engine.selectedTaskID {
+            engine.startMenuBarTimer(for: id)
+            if let overrunClock, let session = engine.activeSession {
+                overrunClock.advance(by: session.plannedSeconds + 30)
+                engine.tick()
+            }
+        }
+        return engine
+    }
+    #endif
     #endif
 
     private var appName: String {

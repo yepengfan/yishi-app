@@ -38,27 +38,33 @@ private struct MenuBarSmokeTest {
         let mouse = CGEvent(source: nil)?.location
         defer { if let mouse { CGWarpMouseCursorPosition(mouse) } }
 
-        for (language, dark, many, timing) in [
-            ("en", false, true, true), ("en", false, false, false),
-            ("en", true, true, false), ("en", true, false, true),
-            ("zh-Hans", false, true, false), ("zh-Hans", false, false, true),
-            ("zh-Hans", true, true, true), ("zh-Hans", true, false, false)
+        for (language, dark, many, timing, overtime) in [
+            ("en", false, true, true, false), ("en", false, false, false, false),
+            ("en", true, true, false, false), ("en", true, false, true, false),
+            ("zh-Hans", false, true, false, false), ("zh-Hans", false, false, true, false),
+            ("zh-Hans", true, true, true, false), ("zh-Hans", true, false, false, false),
+            ("en", false, true, true, true)
         ] {
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.createsNewApplicationInstance = true
             configuration.arguments = [
                 "--seed-demo", dark ? "--demo-dark" : "--demo-light", many ? "--demo-menu=many" : "--demo-menu=none",
                 "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
-            ] + (timing ? ["--demo-menu-start"] : [])
+            ] + (timing ? ["--demo-menu-start"] : []) + (overtime ? ["--demo-menu-overrun"] : [])
             let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
             defer { running.terminate() }
             let app = AXUIElementCreateApplication(running.processIdentifier)
             try await openPanel(app, reason: "launch")
             let name = [
-                language, dark ? "dark" : "light", timing ? "timing" : "idle", many ? "many" : "none"
+                language, dark ? "dark" : "light", overtime ? "overtime" : (timing ? "timing" : "idle"), many ? "many" : "none"
             ].joined(separator: "-")
-            try await checkPanel(app, name: name, many: many, timing: timing, chinese: language != "en")
-            try await screenshot(app: running, dark: dark, output: output.appending(path: "\(name).png"))
+            let image = output.appending(path: "\(name).png")
+            if overtime {
+                try await checkOvertime(app, running: running, image: image)
+            } else {
+                try await checkPanel(app, name: name, many: many, timing: timing, chinese: language != "en")
+                try await screenshot(app: running, dark: dark, output: image)
+            }
             if language == "en" && dark && many && !timing {
                 try await exerciseActions(app, running: running, screenshots: output)
             }
@@ -66,6 +72,26 @@ private struct MenuBarSmokeTest {
             running.terminate()
             _ = try await wait("seeded app exits") { running.isTerminated ? true : nil }
         }
+    }
+
+    private static func checkOvertime(_ app: AXUIElement, running: NSRunningApplication, image: URL) async throws {
+        let panel = try await wait("overtime panel") { panelWindow(app) }
+        try require(find("Overtime", in: panel) != nil, "Expected the overtime caption")
+        let titles = descendants(panel).map(title)
+        try require(titles.contains { $0.hasPrefix("Log and Start a ") && $0.hasSuffix(" Break") }, "Missing break action")
+        try require(titles.contains("Log & Continue Focus"), "Missing continue action")
+        let complete = try element("Log & Complete Task", in: panel)
+        try await screenshot(app: running, dark: false, output: image)
+        try press(complete)
+        _ = try await wait("overtime action logs the session and completes the task") {
+            guard let nextPanel = panelWindow(app), timerText(in: nextPanel) == nil,
+                  find("menu-task-complete-\(first)", in: nextPanel) == nil,
+                  find("menu-next-title", in: nextPanel).map(title) != "Finalize DynamoDB single-table design" else {
+                return nil as Bool?
+            }
+            return true
+        }
+        print("Overtime retains its break, complete task, and continue actions")
     }
 
     private static func checkPanel(_ app: AXUIElement, name: String, many: Bool, timing: Bool, chinese: Bool) async throws {

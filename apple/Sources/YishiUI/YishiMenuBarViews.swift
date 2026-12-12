@@ -231,7 +231,17 @@ private struct YishiMenuBarPanel: View {
 
     @ViewBuilder
     private func timerActions(_ phase: PomodoroPhase) -> some View {
-        if phase == .breakTime {
+        if phase == .overrun {
+            let duration = FocusText.minutes(Int(BreakContext.defaultDurationSeconds / 60))
+            let breakLabel = String(localized: "Log and Start a \(duration) Break", bundle: .module)
+            iconButton("cup.and.saucer", label: breakLabel) { engine.logAndStartBreak() }
+            iconButton("checkmark", label: String(localized: "Log & Complete Task", bundle: .module)) {
+                engine.logAndCompleteTask()
+            }
+            iconButton("play.fill", label: String(localized: "Log & Continue Focus", bundle: .module)) {
+                engine.logAndContinueFocus()
+            }
+        } else if phase == .breakTime {
             iconButton("play.fill", label: String(localized: "Start Next Focus", bundle: .module), action: engine.startFocus)
             iconButton("forward.end.fill", label: String(localized: "Skip Break", bundle: .module), action: engine.skipBreak)
         } else {
