@@ -56,6 +56,34 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     #if os(macOS)
+    func testSettingsStaysPinnedWithLargeSidebarRows() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: ["-NSTableViewDefaultSizeMode", "3"])
+        openTasks(in: app)
+        let tasks = app.outlineRows.containing(.any, identifier: "sidebar-tasks").firstMatch
+        let settings = app.outlineRows.containing(.any, identifier: "sidebar-settings").firstMatch
+        let railToggle = app.buttons["Minimize Sidebar"]
+        XCTAssertGreaterThan(tasks.frame.height, 32)
+        assertSettingsRowVisible(settings, above: railToggle)
+        capture("Large sidebar rows", in: app)
+        activate(settings.descendants(matching: .any)["sidebar-settings"].firstMatch)
+        XCTAssertTrue(app.descendants(matching: .any)["focus-settings-link"].firstMatch.waitForExistence(timeout: 5))
+        activate(railToggle)
+        assertSettingsRowVisible(settings, above: app.buttons["Expand Sidebar"])
+        capture("Large sidebar rows in the rail", in: app)
+    }
+
+    private func assertSettingsRowVisible(_ settings: XCUIElement, above railToggle: XCUIElement) {
+        XCTAssertTrue(railToggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let pinned = NSPredicate { _, _ in
+            let gap = railToggle.frame.minY - settings.frame.maxY
+            return (0...34).contains(gap) && settings.descendants(matching: .any)["sidebar-settings"].firstMatch.isHittable
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: pinned, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, settings.debugDescription)
+    }
+
     func testCommandCommaKeepsTasksReachableFromFocusSettings() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)

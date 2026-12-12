@@ -22,6 +22,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
     @State private var windowWidth: CGFloat = 0
     @State private var visibleSidebarWidth: CGFloat = 0
     @State private var inspectorCollapsedSidebar = false
+    @State private var settingsBottomWithoutSpacing: CGFloat?
     @Binding var destination: MacSidebarDestination
 
     let engine: PomodoroEngine
@@ -198,21 +199,23 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var sidebarContent: some View {
         let rail = sidebar.usesRail
-        let rowHeight: CGFloat = 32
-        let bottomPadding: CGFloat = 10
 
         return TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)
             let summary = BudgetedQueueEngine.weeklySummary(from: queues)
             GeometryReader { space in
+                let viewport = space.frame(in: .global)
+                let viewportHeight = viewport.height
+                let spacing = max(0, viewportHeight - (settingsBottomWithoutSpacing ?? viewportHeight) - 16)
                 List(selection: selection) {
                     ForEach([YishiTab.tasks, .queue]) { tab in
                         sidebarRow(tab, summary: summary)
+                            .tag(tab.sidebarDestination)
                     }
 
                     // Leave the remaining sidebar height before Settings without adding a destination.
                     Color.clear
-                        .frame(height: max(0, space.size.height - 3 * rowHeight - bottomPadding))
+                        .frame(height: spacing)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .selectionDisabled()
@@ -220,9 +223,20 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         .allowsHitTesting(false)
 
                     sidebarRow(.settings, summary: nil)
+                        .onGeometryChange(for: CGFloat.self) { geometry in
+                            geometry.frame(in: .global).maxY
+                        } action: { bottom in
+                            // The measured position includes native row heights and List insets.
+                            let measuredBottom = bottom - viewport.minY - spacing
+                            if abs(measuredBottom - (settingsBottomWithoutSpacing ?? 0)) > 0.5 {
+                                settingsBottomWithoutSpacing = measuredBottom
+                            }
+                        }
+                        .tag(MacSidebarDestination.settings)
                 }
                 .listStyle(.sidebar)
             }
+            .onChange(of: rail) { _, _ in settingsBottomWithoutSpacing = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             railToggle(rail: rail)
@@ -232,7 +246,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
     private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
         pageRow(tab, summary: summary)
             .accessibilityIdentifier("sidebar-\(tab.rawValue)")
-            .tag(tab.sidebarDestination)
     }
 
     private func railToggle(rail: Bool) -> some View {
