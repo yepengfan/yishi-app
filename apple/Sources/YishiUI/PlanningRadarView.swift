@@ -298,10 +298,9 @@ public struct PlanningRadarView: View {
     private func dotDragGesture(
         for evaluation: PlannedTaskEvaluation,
         size: CGSize,
-        padY: CGFloat,
-        onTap: @escaping () -> Void
+        padY: CGFloat
     ) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named("yishiRadarPlot"))
+        DragGesture(minimumDistance: 6, coordinateSpace: .named("yishiRadarPlot"))
             .onChanged { value in
                 let dx = abs(value.translation.width)
                 let dy = abs(value.translation.height)
@@ -314,15 +313,10 @@ public struct PlanningRadarView: View {
                 draggingImportance = TaskItem.clampedImportance(1.0 - normalizedY)
             }
             .onEnded { _ in
-                if draggingTaskID == evaluation.id, let updated = draggingImportance {
-                    draggingTaskID = nil
-                    draggingImportance = nil
-                    onCommitImportance(evaluation.id, updated)
-                } else {
-                    draggingTaskID = nil
-                    draggingImportance = nil
-                    onTap()
-                }
+                guard draggingTaskID == evaluation.id, let updated = draggingImportance else { return }
+                draggingTaskID = nil
+                draggingImportance = nil
+                onCommitImportance(evaluation.id, updated)
             }
     }
 }
@@ -481,7 +475,10 @@ private extension PlanningRadarView {
                     importancePicker(for: evaluation)
                 }
         } else {
-            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY, onTap: onTap))
+            dot.gesture(
+                dotDragGesture(for: evaluation, size: size, padY: padY)
+                    .exclusively(before: TapGesture().onEnded { onTap() })
+            )
         }
     }
 
