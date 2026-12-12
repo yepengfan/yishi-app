@@ -3,6 +3,8 @@ import XCTest
 
 @MainActor
 final class YishiMindfulBreakUITests: XCTestCase {
+    private let seededTimerID = "task-timer-11111111-1111-1111-1111-111111111111"
+
     func testAuthorizationDenied() {
         continueAfterFailure = false
         let app = launch()
@@ -150,6 +152,12 @@ final class YishiMindfulBreakUITests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         app.launch()
+        // Relaunch if the simulator dropped the demo arguments during startup.
+        if !app.buttons[seededTimerID].waitForExistence(timeout: 5) {
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(app.buttons[seededTimerID].waitForExistence(timeout: 8), app.debugDescription)
         return app
     }
 
@@ -180,7 +188,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
 
     private func startFocus(in app: XCUIApplication, language: String = "en") {
         app.tabBars.buttons[language == "en" ? "Tasks" : "任务"].firstMatch.tap()
-        let timer = app.buttons["task-timer-11111111-1111-1111-1111-111111111111"]
+        let timer = app.buttons[seededTimerID]
         XCTAssertTrue(timer.waitForExistence(timeout: 8), app.debugDescription)
         timer.tap()
         app.buttons["focus-control-play.fill"].tap()
