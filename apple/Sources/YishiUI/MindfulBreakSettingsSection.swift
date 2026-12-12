@@ -45,7 +45,8 @@ struct MindfulBreakSettingsSection: View {
         }
         .onAppear { recorder.refreshAuthorization() }
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("--demo-health-probe") {
+        if ProcessInfo.processInfo.arguments.contains("--demo-health-probe"),
+           recorder.authorization == .authorized {
             Text(verbatim: sampleReport ?? "Loading")
                 .lineLimit(1)
                 .accessibilityIdentifier("mindful-break-samples")
