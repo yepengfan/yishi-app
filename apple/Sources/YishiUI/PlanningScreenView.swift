@@ -18,6 +18,8 @@ public struct PlanningScreenView: View {
     @State private var showingNewTaskSheet: Bool = false
     private let externalEditingTask: Binding<TaskItem?>?
     @State private var localEditingTask: TaskItem?
+    @State private var repeatingTaskToDelete: UUID?
+    @State private var confirmingTaskDeletion = false
     @State private var inspectingQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
     @State private var scrollRequestID: UUID?
@@ -58,6 +60,9 @@ public struct PlanningScreenView: View {
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(YishiTab.tasks.title)
+        .confirmRepeatingTaskDeletion(isPresented: $confirmingTaskDeletion) {
+            if let id = repeatingTaskToDelete { engine.deleteTask(id) }
+        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -69,6 +74,7 @@ public struct PlanningScreenView: View {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(String(localized: "New Task", bundle: .module))
+                .accessibilityIdentifier("task-new")
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
@@ -200,9 +206,9 @@ public struct PlanningScreenView: View {
     private var undoToastOverlay: some View {
         let referenceNow = overrideNow ?? engine.currentDate
         if let notice = engine.activeUndoCompletion(at: referenceNow) {
-            PlanningUndoToastPill(notice: notice) {
+            PlanningUndoToastPill(notice: notice, now: referenceNow) {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.restoreTask(notice.taskID)
+                    _ = engine.undoTaskCompletion()
                 }
             }
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -314,6 +320,7 @@ public struct PlanningScreenView: View {
                 .padding(.bottom, 64)
                 #endif
             }
+            .accessibilityIdentifier("task-planning-scroll")
             .onAppear {
                 if initialDemoScrollToCandidates {
                     proxy.scrollTo("planning-queue-candidates", anchor: .center)
@@ -369,6 +376,7 @@ public struct PlanningScreenView: View {
                     _ = engine.restoreTask(taskID)
                 }
             },
+            onInspect: openTaskDetails,
             onDelete: { engine.deleteTask($0) }
         )
     }
@@ -434,9 +442,7 @@ private extension PlanningScreenView {
         }
 
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                _ = engine.completeTask(evaluation.id)
-            }
+            completeTask(evaluation.id)
         } label: {
             Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
         }
@@ -444,7 +450,12 @@ private extension PlanningScreenView {
         if engine.activeSession?.taskID != evaluation.id {
             Divider()
             Button(role: .destructive) {
-                engine.deleteTask(evaluation.id)
+                if evaluation.task.recurrence != nil {
+                    repeatingTaskToDelete = evaluation.id
+                    confirmingTaskDeletion = true
+                } else {
+                    engine.deleteTask(evaluation.id)
+                }
             } label: {
                 Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }

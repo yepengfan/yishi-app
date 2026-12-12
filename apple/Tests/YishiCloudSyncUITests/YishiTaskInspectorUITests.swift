@@ -6,6 +6,11 @@ import UIKit
 
 @MainActor
 extension YishiTaskFirstUITests {
+    func testRecurringTasksEnglishLight() { runRecurringTaskFlow(language: "en", dark: false) }
+    func testRecurringTasksEnglishDark() { runRecurringTaskFlow(language: "en", dark: true) }
+    func testRecurringTasksChineseLight() { runRecurringTaskFlow(language: "zh-Hans", dark: false) }
+    func testRecurringTasksChineseDark() { runRecurringTaskFlow(language: "zh-Hans", dark: true) }
+
     func testInspectorEnglishLight() { captureInspector(language: "en", dark: false) }
     func testInspectorEnglishDark() { captureInspector(language: "en", dark: true) }
     func testInspectorChineseLight() { captureInspector(language: "zh-Hans", dark: false) }
@@ -38,6 +43,43 @@ extension YishiTaskFirstUITests {
     }
 
     #if os(iOS)
+    func testRecurringSubtitleFitsLargestTextSize() throws {
+        try assertRecurringEstimateVisible(
+            size: "UICTContentSizeCategoryAccessibilityXXXL", screenshotName: "Recurring accessible subtitle"
+        )
+    }
+
+    func testRecurringSubtitleFitsLargestStandardTextSize() throws {
+        try assertRecurringEstimateVisible(
+            size: "UICTContentSizeCategoryXXXL", screenshotName: "Recurring large-text subtitle"
+        )
+    }
+
+    private func assertRecurringEstimateVisible(size: String, screenshotName: String) throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false, arguments: [
+            "--demo-recurring",
+            "-UIPreferredContentSizeCategoryName", size,
+        ])
+        let recurring = app.buttons["task-details-\(report)"]
+        show(recurring, in: app)
+        if recurring.frame.maxY > app.frame.maxY - 120 {
+            let list = app.scrollViews["task-planning-scroll"].firstMatch
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -115)))
+        }
+        XCTAssertTrue(recurring.label.contains("Weekly"))
+        XCTAssertTrue(recurring.label.contains("Reminder"))
+        capture(screenshotName, app)
+        let screenshot = recurring.screenshot()
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        let image = try XCTUnwrap(UIImage(data: screenshot.pngRepresentation)?.cgImage)
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        let visible = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
+        XCTAssertTrue(visible.contains("2h 45m"), "The estimate should fit in the recurring row. Visible text: \(visible)")
+    }
+
     func testInspectorTitleReturnSavesEdit() throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
@@ -207,4 +249,208 @@ extension YishiTaskFirstUITests {
         handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: frame.width - width, dy: 0)))
     }
     #endif
+}
+
+@MainActor
+private extension YishiTaskFirstUITests {
+    func runRecurringTaskFlow(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: dark)
+        placeRecurringTestWindow(in: app)
+        let chinese = language == "zh-Hans"
+        let title = "Recurring test report"
+        let notes = "Bring the agenda\nAttach the notes"
+        let name = "\(language) \(dark ? "dark" : "light")"
+        let save = app.buttons["task-detail-save"].firstMatch
+        tap(app.buttons["task-new"].firstMatch)
+        typeRecurrenceText(title, into: "task-detail-title", in: app)
+        typeRecurrenceText(notes, into: "task-detail-notes", in: app)
+        selectRepeatOption(chinese ? "每天" : "Daily", from: "task-repeat-picker", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
+        tap(save)
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        let original = recurrenceDetails(titled: title, in: app)
+        reachRecurrenceControl(original, in: app)
+        let originalID = String(original.identifier.dropFirst("task-details-".count))
+        let shortSubtitleHeight = original.frame.height
+        let complete = app.buttons["task-complete-\(originalID)"]
+        let undo = app.buttons["task-completion-undo"]
+        verifyDailyUndoBanner(complete: complete, undo: undo, chinese: chinese, in: app)
+        reachRecurrenceControl(original, in: app)
+        tap(original)
+        selectRepeatOption(chinese ? "自定义" : "Custom", from: "task-repeat-picker", in: app)
+        selectRepeatOption(chinese ? "每周" : "Weekly", from: "task-repeat-frequency", in: app)
+        chooseRecurrenceWeekdays(in: app, longLabel: chinese)
+        captureRecurrence("Recurring controls \(name)", app)
+        tap(save)
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        reachRecurrenceControl(complete, in: app)
+        tap(complete)
+        tap(undo)
+        reachRecurrenceControl(complete, in: app)
+        tap(complete)
+
+        let successor = recurrenceDetails(titled: title, in: app)
+        reachRecurrenceControl(successor, in: app)
+        XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
+        captureRecurrenceList(successor, height: shortSubtitleHeight, chinese: chinese, name: name, in: app)
+        let successorID = successor.identifier
+        tap(successor)
+        let notesField = app.descendants(matching: .any)["task-detail-notes"].firstMatch
+        XCTAssertTrue(notesField.waitForExistence(timeout: 5))
+        XCTAssertEqual(notesField.value as? String, notes)
+        captureRecurrence("Recurring successor and notes \(name)", app)
+        let cancel = app.buttons["task-detail-cancel"].firstMatch
+        tap(cancel)
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+
+        let disclosure = app.buttons["task-completed-disclosure"]
+        expandCompletedTasks(disclosure, undo: undo, in: app)
+        let restore = app.buttons["task-restore-\(originalID)"]
+        reachRecurrenceControl(restore, in: app)
+        tap(restore)
+        let restored = app.buttons["task-details-\(originalID)"]
+        reachRecurrenceControl(restored, in: app, towardTop: true)
+
+        let repeating = app.buttons[successorID]
+        reachRecurrenceControl(repeating, in: app)
+        tap(repeating)
+        let delete = app.buttons["task-detail-delete"].firstMatch
+        reachRecurrenceControl(delete, in: app, editor: true)
+        tap(delete)
+        let confirm = app.buttons["task-confirm-delete"].firstMatch
+        if confirm.exists {
+            tap(confirm)
+        } else {
+            tap(app.buttons[chinese ? "删除" : "Delete"].firstMatch)
+        }
+        XCTAssertTrue(repeating.waitForNonExistence(timeout: 5))
+        reachRecurrenceControl(restored, in: app, towardTop: true)
+    }
+
+    func verifyDailyUndoBanner(complete: XCUIElement, undo: XCUIElement, chinese: Bool, in app: XCUIApplication) {
+        reachRecurrenceControl(complete, in: app)
+        tap(complete)
+        XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
+        tap(undo)
+    }
+
+    func captureRecurrenceList(_ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication) {
+        XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
+        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line.")
+        captureRecurrence("Recurring Tasks list \(name)", app)
+        #if os(macOS)
+        let window = app.windows.firstMatch
+        let originalWidth = window.frame.width
+        resize(window, to: 700)
+        XCTAssertEqual(window.frame.width, 780, accuracy: 2)
+        reachRecurrenceControl(task, in: app)
+        XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
+        XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line at minimum width.")
+        captureRecurrence("Recurring minimum-width list \(name)", app)
+        resize(window, to: originalWidth)
+        #endif
+    }
+
+    func chooseRecurrenceWeekdays(in app: XCUIApplication, longLabel: Bool) {
+        let days: [Locale.Weekday] = longLabel
+            ? [.monday, .tuesday, .wednesday, .thursday, .friday, .sunday]
+            : [.monday]
+        for day in days {
+            let toggle = app.descendants(matching: .any)["task-repeat-weekday-\(day.rawValue)"].firstMatch
+            reachRecurrenceControl(toggle, in: app, editor: true)
+            tap(toggle)
+        }
+    }
+
+    func placeRecurringTestWindow(in app: XCUIApplication) {
+        #if os(macOS)
+        let window = app.windows.firstMatch
+        var frame = window.frame
+        if frame.minX < 0 || frame.minY > 500 {
+            let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+            handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 100 - frame.minX, dy: 80 - frame.minY)))
+            frame = window.frame
+        }
+        if frame.height < 900 {
+            let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 0.998, dy: 0.998))
+            corner.click(forDuration: 0.1, thenDragTo: corner.withOffset(CGVector(dx: 0, dy: 900 - frame.height)))
+        }
+        #endif
+    }
+
+    func captureRecurrence(_ name: String, _ app: XCUIApplication) {
+        capture(name, app)
+        #if os(macOS)
+        app.activate()
+        #endif
+    }
+
+    func expandCompletedTasks(_ disclosure: XCUIElement, undo: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        #if os(macOS)
+        app.scrollViews["task-planning-scroll"].firstMatch.scroll(byDeltaX: 0, deltaY: -420)
+        #endif
+        reachRecurrenceControl(disclosure, in: app)
+        let previousValue = disclosure.value as? String
+        tap(disclosure)
+        XCTAssertNotEqual(disclosure.value as? String, previousValue)
+    }
+
+    func recurrenceDetails(titled title: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", title
+        )).firstMatch
+    }
+
+    func typeRecurrenceText(_ text: String, into identifier: String, in app: XCUIApplication) {
+        let field = app.descendants(matching: .any)[identifier].firstMatch
+        tap(field)
+        field.typeText(text)
+    }
+
+    func selectRepeatOption(_ name: String, from identifier: String, in app: XCUIApplication) {
+        let picker = app.descendants(matching: .any)[identifier].firstMatch
+        reachRecurrenceControl(picker, in: app, editor: true)
+        tap(picker)
+        #if os(macOS)
+        tap(app.menuItems[name].firstMatch)
+        #else
+        tap(app.buttons[name].firstMatch)
+        #endif
+    }
+
+    func reachRecurrenceControl(
+        _ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, editor: Bool = false
+    ) {
+        #if os(macOS)
+        for _ in 0..<5 {
+            if element.exists && element.isHittable { return }
+            let otherScrollViews = app.scrollViews.matching(NSPredicate(format: "identifier != %@", "task-planning-scroll"))
+            let form = otherScrollViews.allElementsBoundByIndex.last
+            let target = editor ? form ?? app : app.scrollViews["task-planning-scroll"].firstMatch
+            target.scroll(byDeltaX: 0, deltaY: towardTop ? 220 : -220)
+        }
+        #else
+        for _ in 0..<6 {
+            if element.exists && element.isHittable { return }
+            if editor {
+                let form = app.collectionViews["task-detail-form"].firstMatch
+                let target = form.exists ? form : app
+                let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.54))
+                let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.22))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else {
+                let list = app.scrollViews["task-planning-scroll"].firstMatch
+                let target = list.exists ? list : app
+                if towardTop { target.swipeDown() } else { target.swipeUp() }
+            }
+        }
+        #endif
+        if !element.exists || !element.isHittable {
+            XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
+        }
+    }
 }

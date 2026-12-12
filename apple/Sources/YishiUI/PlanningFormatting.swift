@@ -3,6 +3,29 @@ import YishiCore
 
 /// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
 enum PlanningFormatting {
+    static func taskDayLabel(_ date: Date, relativeTo now: Date, calendar: Calendar, locale: Locale) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date))
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        switch days.day ?? -1 {
+        case 0:
+            return String(localized: LocalizedStringResource("Today", locale: locale, bundle: bundle))
+        case 1:
+            return String(localized: LocalizedStringResource("Tomorrow", locale: locale, bundle: bundle))
+        case 2...6:
+            return date.formatted(style.weekday(.abbreviated))
+        default:
+            let monthDay = style.month(.abbreviated).day()
+            return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? monthDay : monthDay.year())
+        }
+    }
+
+    static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+        var calendar = calendar
+        calendar.locale = locale
+        return FocusText.time(date, calendar: calendar)
+    }
+
     static func deadlineLabel(for task: TaskItem, relativeTo now: Date) -> String {
         let calendar = Calendar.current
         guard let deadline = task.effectiveDeadline(calendar: calendar),

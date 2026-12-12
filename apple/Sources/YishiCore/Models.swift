@@ -52,6 +52,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
     public var deadline: Date?
     public var isDueAllDay: Bool
     public var reminder: TaskReminder?
+    public var notes: String?
+    public var recurrence: TaskRecurrenceSchedule?
+    public var recurrenceSeriesID: UUID?
+    public var recurrencePredecessorID: UUID?
     public var userOverrideMinutes: Int?
     public var isCompleted: Bool
     public let createdAt: Date
@@ -68,7 +72,11 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         userOverrideMinutes: Int? = nil,
         isCompleted: Bool = false,
         createdAt: Date = Date(),
-        completedAt: Date? = nil
+        completedAt: Date? = nil,
+        notes: String? = nil,
+        recurrence: TaskRecurrenceSchedule? = nil,
+        recurrenceSeriesID: UUID? = nil,
+        recurrencePredecessorID: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -81,6 +89,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.isCompleted = isCompleted || completedAt != nil
         self.createdAt = createdAt
         self.completedAt = completedAt
+        self.notes = notes
+        self.recurrence = recurrence
+        self.recurrenceSeriesID = recurrenceSeriesID
+        self.recurrencePredecessorID = recurrencePredecessorID
     }
 
     public var isImportant: Bool {
@@ -121,6 +133,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         case isCompleted
         case createdAt
         case completedAt
+        case notes
+        case recurrence
+        case recurrenceSeriesID
+        case recurrencePredecessorID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -141,6 +157,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         let decodedCompleted = try container.decodeIfPresent(Bool.self, forKey: .isCompleted) ?? false
         self.isCompleted = decodedCompleted || self.completedAt != nil
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        self.recurrence = try container.decodeIfPresent(TaskRecurrenceSchedule.self, forKey: .recurrence)
+        self.recurrenceSeriesID = try container.decodeIfPresent(UUID.self, forKey: .recurrenceSeriesID)
+        self.recurrencePredecessorID = try container.decodeIfPresent(UUID.self, forKey: .recurrencePredecessorID)
     }
 }
 

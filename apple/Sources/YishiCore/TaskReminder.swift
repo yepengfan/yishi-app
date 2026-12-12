@@ -47,6 +47,10 @@ extension TaskItem {
 
     public func displayDeadline(calendar: Calendar = .current) -> Date? {
         guard let deadline, isDueAllDay else { return deadline }
+        return Self.localDate(forEncodedAllDay: deadline, calendar: calendar)
+    }
+
+    public static func localDate(forEncodedAllDay deadline: Date, calendar: Calendar = .current) -> Date {
         var utc = calendar
         utc.timeZone = .gmt
         return calendar.date(from: utc.dateComponents([.era, .year, .month, .day], from: deadline)) ?? deadline

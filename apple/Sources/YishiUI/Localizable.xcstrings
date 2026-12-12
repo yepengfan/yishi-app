@@ -446,6 +446,23 @@
         }
       }
     },
+    ", ": {
+      "comment": "List separator for abbreviated weekdays in a Simplified Chinese recurrence summary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "、"
+          }
+        }
+      }
+    },
     "1 Day Before": {
       "comment": "Reminder choice for the same local clock time on the preceding calendar day.",
       "localizations": {
@@ -718,6 +735,23 @@
         }
       }
     },
+    "Are you sure you want to delete this task? This is a repeating task.": {
+      "comment": "Confirmation title when deleting the open task in a series.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Are you sure you want to delete this task? This is a repeating task."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确定要删除此任务吗？这是重复任务。"
+          }
+        }
+      }
+    },
     "At Time of Event": {
       "comment": "Reminder choice for the exact due time.",
       "localizations": {
@@ -799,6 +833,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "后排 · %lld 项"
+          }
+        }
+      }
+    },
+    "Biweekly": {
+      "comment": "Repeat every two weeks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biweekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每两周"
           }
         }
       }
@@ -1126,6 +1177,23 @@
         }
       }
     },
+    "Completed · Next %@": {
+      "comment": "Undo banner with the next occurrence date, formatted by the system.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed · Next %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 · 下次 %@"
+          }
+        }
+      }
+    },
     "Completed “%@”": {
       "comment": "Planning task row. Placeholders in English order: task title. Queue card. Placeholders in English order: item title",
       "localizations": {
@@ -1313,6 +1381,57 @@
         }
       }
     },
+    "Day %lld": {
+      "comment": "Monthly recurrence subtitle, where the number is the explicit day of the month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 日"
+          }
+        }
+      }
+    },
+    "Day of the Week": {
+      "comment": "Picker for the weekday in a monthly recurrence.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day of the Week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "星期几"
+          }
+        }
+      }
+    },
+    "Days of the Week": {
+      "comment": "Weekday multi-selection label for a custom weekly repeat.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days of the Week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "星期"
+          }
+        }
+      }
+    },
     "Delete": {
       "comment": "Planning task list. Planning task row. Queue detail",
       "localizations": {
@@ -1343,6 +1462,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除队列"
+          }
+        }
+      }
+    },
+    "Delete Task": {
+      "comment": "Destructive action to delete the displayed task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除任务"
           }
         }
       }
@@ -1535,6 +1671,23 @@
         }
       }
     },
+    "Each %lld": {
+      "comment": "Monthly pattern using the anchor day of the month, from 1 to 31.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次的 %lld 日"
+          }
+        }
+      }
+    },
     "Edit Task": {
       "comment": "Task editor form. Planning task list",
       "localizations": {
@@ -1569,6 +1722,23 @@
         }
       }
     },
+    "End Date": {
+      "comment": "Date picker label for the final day of a series.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束日期"
+          }
+        }
+      }
+    },
     "End Focus Session": {
       "comment": "Focus screen accessibility description",
       "localizations": {
@@ -1582,6 +1752,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "结束本段番茄"
+          }
+        }
+      }
+    },
+    "End Repeat": {
+      "comment": "Menu for ending a repeating task series.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Repeat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束重复"
           }
         }
       }
@@ -1718,6 +1905,232 @@
           "stringUnit": {
             "state": "translated",
             "value": "日程"
+          }
+        }
+      }
+    },
+    "Every": {
+      "comment": "Label for the numeric interval control in the custom repeat editor.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每"
+          }
+        }
+      }
+    },
+    "Every %lld days": {
+      "comment": "Custom interval stepper and task subtitle. The number is the interval in days.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Daily"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "每 %lld 天"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every %lld months": {
+      "comment": "Custom interval stepper and task subtitle. The number is the interval in months.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Monthly"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld months"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "每 %lld 个月"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every %lld weeks": {
+      "comment": "Custom interval stepper and task subtitle. The number is the interval in weeks.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weekly"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld weeks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "每 %lld 周"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every %lld weeks on %@": {
+      "comment": "Custom weekly subtitle. The number is the interval; the second placeholder is the localized weekday list.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weekly on %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld weeks on %@"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "每 %1$lld 周的周%2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every %lld years": {
+      "comment": "Custom interval stepper and task subtitle. The number is the interval in years.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Yearly"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Every %lld years"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "每 %lld 年"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Every 3 Months": {
+      "comment": "Repeat every third month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every 3 Months"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每 3 个月"
+          }
+        }
+      }
+    },
+    "Every 6 Months": {
+      "comment": "Repeat every sixth month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every 6 Months"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每 6 个月"
           }
         }
       }
@@ -1875,6 +2288,23 @@
         }
       }
     },
+    "Frequency": {
+      "comment": "Frequency picker for a custom repeating task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequency"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "频率"
+          }
+        }
+      }
+    },
     "Full Queue": {
       "comment": "Planning queue suggestions",
       "localizations": {
@@ -2007,6 +2437,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "刚刚"
+          }
+        }
+      }
+    },
+    "Last": {
+      "comment": "Last instance of a weekday within a month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后一"
           }
         }
       }
@@ -2198,6 +2645,40 @@
         }
       }
     },
+    "Monthly": {
+      "comment": "Repeat preset or custom frequency for months.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月"
+          }
+        }
+      }
+    },
+    "Monthly Pattern": {
+      "comment": "Picker for the day or weekday of a custom monthly recurrence.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly Pattern"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        }
+      }
+    },
     "Move Down": {
       "comment": "Queue detail",
       "localizations": {
@@ -2228,6 +2709,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "上移一位"
+          }
+        }
+      }
+    },
+    "Never": {
+      "comment": "Menu choice for a task that never repeats or a series with no end date.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不"
           }
         }
       }
@@ -2555,6 +3053,40 @@
         }
       }
     },
+    "On Date": {
+      "comment": "End the series on a chosen date.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "于日期"
+          }
+        }
+      }
+    },
+    "On the %@ %@": {
+      "comment": "Monthly recurrence subtitle. First placeholder is the ordinal such as 2nd. Second is the weekday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "于%@个%@"
+          }
+        }
+      }
+    },
     "On the Day at %@": {
       "comment": "All-day reminder choice. Placeholder is 9 a.m. formatted with system locale preferences.",
       "localizations": {
@@ -2568,6 +3100,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "当天 %@"
+          }
+        }
+      }
+    },
+    "On the last day": {
+      "comment": "Monthly pattern that uses the last day of the calendar month.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the last day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后一天"
+          }
+        }
+      }
+    },
+    "On the…": {
+      "comment": "Monthly pattern that uses a selected weekday and its ordinal position.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "于…"
           }
         }
       }
@@ -2738,6 +3304,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "待推进 · %lld 项"
+          }
+        }
+      }
+    },
+    "Previous Occurrences": {
+      "comment": "Actual minutes of previous completed tasks in the series.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Occurrences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前几期"
           }
         }
       }
@@ -3095,6 +3678,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "提醒"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "comment": "Repeat picker label in task details.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复"
           }
         }
       }
@@ -3706,7 +4306,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "今天截"
+            "value": "今天"
           }
         }
       }
@@ -3757,7 +4357,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "明天截"
+            "value": "明天"
           }
         }
       }
@@ -3881,6 +4481,57 @@
         }
       }
     },
+    "Week of the Month": {
+      "comment": "Picker for the weekday position in a monthly recurrence.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week of the Month"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第几周"
+          }
+        }
+      }
+    },
+    "Weekdays": {
+      "comment": "Repeat on Monday through Friday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekdays"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作日"
+          }
+        }
+      }
+    },
+    "Weekends": {
+      "comment": "Repeat on Saturday and Sunday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekends"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周末"
+          }
+        }
+      }
+    },
     "Weekly": {
       "comment": "Queue creation form. Queue settings",
       "localizations": {
@@ -3911,6 +4562,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "本周预算进度"
+          }
+        }
+      }
+    },
+    "Weekly on %@": {
+      "comment": "Custom weekly summary for an interval of one. The placeholder is the compact list of selected weekdays.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly on %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周%@"
           }
         }
       }
@@ -3983,6 +4651,23 @@
         }
       }
     },
+    "Yearly": {
+      "comment": "Repeat preset or custom frequency for years.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每年"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "comment": "Planning task metadata",
       "localizations": {
@@ -4013,6 +4698,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前事项的计时将被记录。"
+          }
+        }
+      }
+    },
+    "task-repeat.daily": {
+      "comment": "Repeat preset and custom task frequency.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天"
+          }
+        }
+      }
+    },
+    "task-repeat.weekly": {
+      "comment": "Repeat preset and custom task frequency.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周"
           }
         }
       }

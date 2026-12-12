@@ -96,7 +96,7 @@ struct SyncReplicaTests {
         server["schemaVersion"] = 3
         let payload = try #require(server["payload"] as? Data)
         var fields = try #require(JSONSerialization.jsonObject(with: payload) as? [String: Any])
-        fields["recurrence"] = ["interval": 3]
+        fields["futureTaskField"] = ["interval": 3]
         server["payload"] = try JSONSerialization.data(withJSONObject: fields)
         var edited = old
         edited.tasks[0].title = "Edited"
@@ -107,7 +107,7 @@ struct SyncReplicaTests {
         let mergedFields = try #require(JSONSerialization.jsonObject(with: merged) as? [String: Any])
         #expect(result["future"] as? String == "preserve")
         #expect(result["schemaVersion"] as? Int == 3)
-        #expect(mergedFields["recurrence"] as? [String: Int] == ["interval": 3])
+        #expect(mergedFields["futureTaskField"] as? [String: Int] == ["interval": 3])
         #expect(mergedFields["deadline"] == nil)
         #expect(mergedFields["title"] as? String == "Edited")
     }
