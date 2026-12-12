@@ -32,6 +32,16 @@ enum MenuBarBDDSteps {
         try registry.register("the menu has nothing due today") { world, _ in
             #expect(world.engine.menuBarDueTasks(calendar: calendar).isEmpty)
         }
+        try registry.register("the next card shows \"([^\"]+)\"") { world, captures in
+            #expect(world.engine.menuBarTaskSelection(calendar: calendar).next?.task.title == captures[0])
+        }
+        try registry.register("the next card shows no recommendation") { world, _ in
+            #expect(world.engine.menuBarTaskSelection(calendar: calendar).next == nil)
+        }
+        try registry.register("the remaining menu rows are \"([^\"]*)\"") { world, captures in
+            let titles = world.engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.title)
+            #expect(titles.joined(separator: ", ") == captures[0])
+        }
         try registry.register("starting \"([^\"]+)\" in the menu requires confirmation") { world, captures in
             let task = try world.task(titled: captures[0])
             #expect(world.engine.startMenuBarTimer(for: task.id) == .requiresConfirmation)

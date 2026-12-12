@@ -3,11 +3,21 @@ Feature: macOS menu bar tasks
     Given a menu with overdue, timed, all-day and later tasks
     Then the menu lists "Overdue, Morning, Afternoon, All day" in order
 
+  Scenario: A single ranked task leads the idle card and does not repeat in the list
+    Given a menu with overdue, timed, all-day and later tasks
+    Then the next card shows "Overdue"
+    And the remaining menu rows are "Morning, Afternoon, All day"
+    When I launch focus on "Morning"
+    Then the next card shows no recommendation
+    And the remaining menu rows are "Overdue, Afternoon, All day"
+
   Scenario: Completing a recurring task removes the old occurrence and schedules the next one
     Given a daily task with notes "Send the report"
     Then the menu lists "Report" in order
     When I mark "Report" complete in the menu
     Then the menu has nothing due today
+    And the next card shows no recommendation
+    And the remaining menu rows are ""
     And the completed instance has no repeat rule and one successor is open
     And the successor is due tomorrow
 

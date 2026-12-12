@@ -58,9 +58,9 @@ private struct MenuBarSmokeTest {
                 language, dark ? "dark" : "light", timing ? "timing" : "idle", many ? "many" : "none"
             ].joined(separator: "-")
             try await checkPanel(app, name: name, many: many, timing: timing, chinese: language != "en")
-            try await screenshot(app: running, output: output.appending(path: "\(name).png"))
+            try await screenshot(app: running, dark: dark, output: output.appending(path: "\(name).png"))
             if language == "en" && dark && many && !timing {
-                try await exerciseActions(app)
+                try await exerciseActions(app, running: running, screenshots: output)
             }
             print("Passed \(name)")
             running.terminate()
@@ -69,16 +69,20 @@ private struct MenuBarSmokeTest {
     }
 
     private static func checkPanel(_ app: AXUIElement, name: String, many: Bool, timing: Bool, chinese: Bool) async throws {
-        let panel = try await wait("Due Today heading for \(name)") { panelWindow(app) }
-        let elements = descendants(panel)
-        try require(elements.contains { title($0) == (chinese ? "今日到期" : "Due Today") }, "Missing localized Due Today")
+        let panel = try await wait("Remaining today heading for \(name)") { panelWindow(app) }
+        let remaining = chinese ? "今天还有" : "Remaining today"
+        try require(find(remaining, in: panel) != nil, "Missing localized remaining-tasks heading")
+        let leading = timing ? "menu-current-title" : "menu-next-title"
         if many {
-            let rows = elements.filter { identifier($0).hasPrefix("menu-task-complete-") }
-            try require(rows.count == 8 && identifier(rows[0]) == "menu-task-complete-\(first)", "Expected eight due rows")
-            try require(elements.contains { title($0) == (chinese ? "另有 1 项…" : "1 more…") }, "Missing localized overflow")
+            let rows = descendants(panel).filter { identifier($0).hasPrefix("menu-task-complete-") }
+            try require(rows.count == 8, "Expected eight remaining seeded tasks")
+            try require(find("menu-task-complete-\(first)", in: panel) == nil, "The lead task repeats in the list")
+            try require(find(leading, in: panel) != nil, "Missing task in the lead card")
+        } else if timing {
+            try require(find(leading, in: panel) != nil, "Non-due timing task is absent")
         } else {
             let expected = chinese ? "今天没有到期任务" : "Nothing due today"
-            try require(elements.contains { title($0) == expected }, "Missing localized empty state")
+            try require(find(expected, in: panel) != nil, "Missing localized empty state")
         }
 
         let current = timerText(in: panel)
@@ -93,23 +97,33 @@ private struct MenuBarSmokeTest {
         }
     }
 
-    private static func exerciseActions(_ app: AXUIElement) async throws {
+    private static func exerciseActions(_ app: AXUIElement, running: NSRunningApplication, screenshots: URL) async throws {
         let panel = try await wait("panel for completion") { panelWindow(app) }
-        let firstComplete = "menu-task-complete-\(first)"
-        let firstStart = "menu-task-start-\(first)"
-        let focused = AXUIElementSetAttributeValue(
-            try element(firstComplete, in: panel), kAXFocusedAttribute as CFString, kCFBooleanTrue
-        )
-        try require(focused == .success, "Completion button does not accept keyboard focus: \(focused.rawValue)")
-        try await waitForFocus(firstComplete, in: app)
-        key(48)
-        try await waitForFocus(firstStart, in: app)
-        key(123)
-        try await waitForFocus(firstComplete, in: app)
-        print("Tab moved to Start Timer and the left arrow returned to Mark Complete")
-
         let completeID = "menu-task-complete-\(recurring)"
+        let startID = "menu-task-start-\(recurring)"
+        try await checkScrolling(panel, firstRow: completeID)
+        try movePointer(to: element("Remaining today", in: panel))
+        try require(find(startID, in: panel) == nil, "Start Timer should be hidden before hover or focus")
+        try movePointer(to: element(completeID, in: panel))
+        _ = try await wait("hover reveals Start Timer") { panelWindow(app).flatMap { find(startID, in: $0) } }
+        try await screenshot(app: running, dark: true, output: screenshots.appending(path: "en-dark-idle-hover.png"))
+        try movePointer(to: element("Remaining today", in: panel))
+        _ = try await wait("Start Timer hides after hover ends") {
+            guard let panel = panelWindow(app), find(startID, in: panel) == nil else { return nil as Bool? }
+            return true
+        }
+
         let complete = try element(completeID, in: panel)
+        let focused = AXUIElementSetAttributeValue(complete, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        try require(focused == .success, "Completion button does not accept keyboard focus: \(focused.rawValue)")
+        try await waitForFocus(completeID, in: app)
+        _ = try await wait("focus reveals Start Timer") { panelWindow(app).flatMap { find(startID, in: $0) } }
+        key(48)
+        try await waitForFocus(startID, in: app)
+        key(123)
+        try await waitForFocus(completeID, in: app)
+        print("Hover and keyboard focus reveal Start Timer; Tab and left arrow move between task buttons")
+
         try require(!title(complete).isEmpty, "Missing completion accessibility label")
         try press(complete)
         _ = try await wait("completion checkmark row") {
@@ -121,28 +135,40 @@ private struct MenuBarSmokeTest {
             guard let panel = panelWindow(app), find(completeID, in: panel) == nil else { return nil as AXUIElement? }
             return panel
         }
-        // Close the main window so a timer action has to work with the panel alone.
         if let main = mainWindow(app) {
             try press(try checkedElement(attribute(main, kAXCloseButtonAttribute), "main close button"))
             _ = try await wait("close main window") { mainWindow(app) == nil ? true : nil }
         }
         if panelWindow(app) == nil { try await openPanel(app, reason: "after closing Tasks") }
         let startPanel = try await wait("panel for Start Timer") { panelWindow(app) }
-        let start = try element("menu-task-start-\(reading)", in: startPanel)
-        try require(!title(start).isEmpty, "Missing start accessibility label")
-        try press(start)
-        let runningPanel = try await wait("direct timer start") {
-            guard let panel = panelWindow(app), find("menu-task-timer-\(reading)", in: panel) != nil else { return nil as AXUIElement? }
+        let nextTitle = title(try element("menu-next-title", in: startPanel))
+        try press(try element("menu-next-start", in: startPanel))
+        let runningPanel = try await wait("next card starts timer") {
+            guard let panel = panelWindow(app), let current = find("menu-current-title", in: panel),
+                  title(current) == nextTitle else { return nil as AXUIElement? }
             return panel
         }
         try require(mainWindow(app) == nil, "Start Timer opened the main window")
-        try press(try element(firstStart, in: runningPanel))
+        try press(try element("Pause", in: runningPanel))
+        let paused = try await wait("paused timer card") {
+            guard let panel = panelWindow(app), find("Paused", in: panel) != nil else { return nil as AXUIElement? }
+            return panel
+        }
+        try await screenshot(app: running, dark: true, output: screenshots.appending(path: "en-dark-paused-many.png"))
+        try press(try element("Resume", in: paused))
+
+        try movePointer(to: element("menu-task-complete-\(reading)", in: runningPanel))
+        let start = try await wait("start the other task") {
+            panelWindow(app).flatMap { find("menu-task-start-\(reading)", in: $0) }
+        }
+        try press(start)
         let confirm = try await wait("switch-timer confirmation") {
             windows(app).compactMap { find("End Session and Switch", in: $0) }.first
         }
         try click(confirm)
         let switched = try await wait("timer starts for the confirmed task") {
-            guard let panel = panelWindow(app), find("menu-task-timer-\(first)", in: panel) != nil else {
+            guard let panel = panelWindow(app), find("menu-task-complete-\(reading)", in: panel) == nil,
+                  find("menu-current-title", in: panel).map(title) != nextTitle else {
                 return nil as AXUIElement?
             }
             return panel
@@ -161,6 +187,29 @@ private struct MenuBarSmokeTest {
         _ = try await wait("outside click dismisses the panel") { panelWindow(app) == nil ? true : nil }
         print("Completed a repeating task, started a timer with the main window closed, and opened one Tasks window")
         print("Confirmed a timer switch, opened the existing Tasks window with Command-O, and dismissed by clicking outside")
+    }
+
+    private static func checkScrolling(_ panel: AXUIElement, firstRow: String) async throws {
+        let anchor = try element(firstRow, in: panel)
+        let initialY = try center(of: anchor).y
+        try movePointer(to: anchor)
+        wheel(-200)
+        _ = try await wait("the due list scrolls without moving the panel") {
+            guard let currentY = try? center(of: anchor).y, currentY < initialY - 5 else { return nil as Bool? }
+            return true
+        }
+        wheel(200)
+        _ = try await wait("the due list returns to its start") {
+            guard let currentY = try? center(of: anchor).y, abs(currentY - initialY) <= 1 else { return nil as Bool? }
+            return true
+        }
+        print("The compact due list scrolls independently of the card and footer")
+    }
+
+    private static func wheel(_ pixels: Int32) {
+        CGEvent(
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pixels, wheel2: 0, wheel3: 0
+        )?.post(tap: .cghidEventTap)
     }
 
     private static func waitForFocus(_ identifier: String, in app: AXUIElement) async throws {
@@ -218,17 +267,35 @@ private struct MenuBarSmokeTest {
         event?.post(tap: .cghidEventTap)
     }
 
-    private static func screenshot(app: NSRunningApplication, output: URL) async throws {
-        let windowNumber = try await wait("onscreen panel window number") {
+    private static func movePointer(to element: AXUIElement) throws {
+        let point = try center(of: element)
+        CGWarpMouseCursorPosition(point)
+        event(.mouseMoved, at: point)
+    }
+
+    private static func screenshot(app: NSRunningApplication, dark: Bool, output: URL) async throws {
+        let panel = try await wait("onscreen panel bounds") {
             let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-            return windows.first {
+            let bounds = windows.first {
                 $0[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier &&
                     ($0[kCGWindowLayer as String] as? Int ?? 0) > 0
-            }?[kCGWindowNumber as String] as? Int
+            }?[kCGWindowBounds as String] as? NSDictionary
+            return bounds.flatMap { CGRect(dictionaryRepresentation: $0) }
         }
+        let screen = CGDisplayBounds(CGMainDisplayID())
+        let crop = panel.insetBy(dx: -18, dy: -6).intersection(screen).integral
+        let backdropFrame = CGRect(x: crop.minX, y: screen.maxY - crop.maxY, width: crop.width, height: crop.height)
+        let backdrop = NSWindow(contentRect: backdropFrame, styleMask: .borderless, backing: .buffered, defer: false)
+        backdrop.level = .floating
+        backdrop.backgroundColor = NSColor(white: dark ? 0.11 : 0.96, alpha: 1)
+        backdrop.ignoresMouseEvents = true
+        backdrop.orderFrontRegardless()
+        defer { backdrop.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(140))
         let process = Process()
         process.executableURL = URL(filePath: "/usr/sbin/screencapture")
-        process.arguments = ["-x", "-o", "-l", String(windowNumber), output.path]
+        let rectangle = [crop.minX, crop.minY, crop.width, crop.height].map { String(Int($0)) }.joined(separator: ",")
+        process.arguments = ["-x", "-R", rectangle, output.path]
         try process.run()
         process.waitUntilExit()
         try require(process.terminationStatus == 0 && FileManager.default.fileExists(atPath: output.path), "Screenshot failed")
@@ -251,7 +318,7 @@ private struct MenuBarSmokeTest {
 
     private static func panelWindow(_ app: AXUIElement) -> AXUIElement? {
         windows(app).first { window in
-            descendants(window).contains { title($0) == "Due Today" || title($0) == "今日到期" }
+            descendants(window).contains { title($0) == "Remaining today" || title($0) == "今天还有" }
         }
     }
 

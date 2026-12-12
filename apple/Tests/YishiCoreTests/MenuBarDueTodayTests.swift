@@ -5,6 +5,50 @@ import Testing
 @MainActor
 struct MenuBarDueTodayTests {
     @Test
+    func nextUsesPlanningRankAmongDueTasksIncludingOverdue() throws {
+        let calendar = try Self.calendar("Australia/Brisbane")
+        let now = try Self.date(12, 12, 12, in: calendar)
+        let older = TaskItem(title: "Older", importanceScore: 0.1, deadline: try Self.date(12, 9, 18, in: calendar))
+        let rankedFirst = TaskItem(
+            title: "First by rank", importanceScore: 0.9, deadline: try Self.date(12, 11, 10, in: calendar)
+        )
+        let today = TaskItem(title: "Today", deadline: try Self.date(12, 12, 20, in: calendar))
+        let later = TaskItem(title: "Later", importanceScore: 0.99, deadline: try Self.date(12, 13, 0, in: calendar))
+        let engine = Self.engine([older, later, today, rankedFirst], clock: ManualFocusClock(initialDate: now))
+
+        let selection = engine.menuBarTaskSelection(calendar: calendar)
+        #expect(selection.next?.task.id == rankedFirst.id)
+        #expect(selection.next?.isOverdue == true)
+        #expect(selection.remaining.map(\.task.id) == [older.id, today.id])
+    }
+
+    @Test
+    func activeTaskStaysOutOfRemainingRowsAndAnUndatedTimerDoesNotHideDueTasks() throws {
+        let calendar = try Self.calendar("Australia/Brisbane")
+        let now = try Self.date(12, 12, 12, in: calendar)
+        let due = TaskItem(title: "Due", deadline: now)
+        let undated = TaskItem(title: "Undated")
+        let engine = Self.engine([due, undated], clock: ManualFocusClock(initialDate: now))
+
+        engine.startMenuBarTimer(for: due.id)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).next == nil)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.isEmpty)
+        engine.startMenuBarTimer(for: undated.id, replacingActive: true)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).next == nil)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.id) == [due.id])
+    }
+
+    @Test
+    func emptySelectionWithOnlyUndatedTasks() throws {
+        let calendar = try Self.calendar("Australia/Brisbane")
+        let now = try Self.date(12, 12, 12, in: calendar)
+        let engine = Self.engine([TaskItem(title: "Undated")], clock: ManualFocusClock(initialDate: now))
+        let selection = engine.menuBarTaskSelection(calendar: calendar)
+        #expect(selection.next == nil)
+        #expect(selection.remaining.isEmpty)
+    }
+
+    @Test
     func ordersOverdueThenTodayTimedThenTodayAllDayAndExcludesOtherTasks() throws {
         let calendar = try Self.calendar("Australia/Brisbane")
         let now = try Self.date(12, 12, 12, in: calendar)

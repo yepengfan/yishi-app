@@ -55,6 +55,7 @@ public enum FocusSeedData {
             snapshot.tasks[index].deadline = deadline
             snapshot.tasks[index].isDueAllDay = allDay
             if index == 1 {
+                snapshot.tasks[index].userOverrideMinutes = 45
                 snapshot.tasks[index].recurrenceSeriesID = UUID()
                 snapshot.tasks[index].recurrence = TaskRecurrenceSchedule(
                     rule: TaskRepeatRule(.daily), anchor: deadline, calendar: calendar
