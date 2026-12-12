@@ -32,6 +32,22 @@ struct PlanningRadarCalloutPlacementTests {
         #expect(!placement.isFallback)
     }
 
+    @Test func tallerMeasuredCalloutClearsTheDotAtThePlotMidpoint() {
+        let dotRadius: CGFloat = 17
+        let calloutSize = CGSize(width: 224, height: 160)
+        let height = PlanningRadarCalloutPlacement.minimumPlotHeight(
+            estimatedCalloutHeight: 152, measuredCalloutHeight: calloutSize.height, dotRadius: dotRadius
+        )
+        let bounds = CGRect(x: 0, y: 0, width: 360, height: height)
+        let dot = CGPoint(x: bounds.midX, y: bounds.midY)
+        let placement = PlanningRadarCalloutPlacement.resolve(
+            calloutSize: calloutSize, in: bounds, selected: dot, otherDots: [], dotRadius: dotRadius
+        )
+        #expect(bounds.contains(placement.frame))
+        #expect(!placement.isFallback)
+        #expect(!PlanningRadarCalloutPlacement.intersects(placement.frame, dotAt: dot, radius: dotRadius))
+    }
+
     private func placement(avoiding otherDots: [CGPoint]) -> PlanningRadarCalloutPlacement {
         PlanningRadarCalloutPlacement.resolve(
             calloutSize: calloutSize, in: bounds, selected: selected, otherDots: otherDots, dotRadius: 17

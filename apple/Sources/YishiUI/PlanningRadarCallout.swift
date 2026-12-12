@@ -2,13 +2,21 @@ import SwiftUI
 import YishiCore
 
 struct PlanningRadarCalloutPlacement {
+    private static let dotClearance: CGFloat = 1
+
     let frame: CGRect
     let isFallback: Bool
+
+    static func minimumPlotHeight(
+        estimatedCalloutHeight: CGFloat, measuredCalloutHeight: CGFloat, dotRadius: CGFloat
+    ) -> CGFloat {
+        2 * (max(estimatedCalloutHeight, measuredCalloutHeight) + dotRadius + dotClearance)
+    }
 
     static func resolve(
         calloutSize: CGSize, in bounds: CGRect, selected: CGPoint, otherDots: [CGPoint], dotRadius: CGFloat
     ) -> Self {
-        let gap = dotRadius + 1
+        let gap = dotRadius + dotClearance
         let width = calloutSize.width
         let height = calloutSize.height
         let origins = [

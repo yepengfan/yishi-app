@@ -9,6 +9,7 @@ public struct PlanningRadarView: View {
     }
 
     private static let dotHitDiameter: CGFloat = 34
+    private static let plotInset: CGFloat = 2
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let evaluations: [PlannedTaskEvaluation]
@@ -58,9 +59,13 @@ public struct PlanningRadarView: View {
     private var minimumPlotHeight: CGFloat {
         let standardHeight = CGFloat(isCompact ? 168 : 260)
         guard dynamicTypeSize.isAccessibilitySize else { return standardHeight }
-        // Leave one vertical placement clear of the selected dot even at the plot midpoint.
-        let clearSpace = accessibleCalloutHeight + Self.dotHitDiameter / 2 + 1
-        return max(standardHeight, 2 * clearSpace + 4)
+        // The active label can be taller than the probe when its text uses a different font.
+        let clearPlotHeight = PlanningRadarCalloutPlacement.minimumPlotHeight(
+            estimatedCalloutHeight: accessibleCalloutHeight,
+            measuredCalloutHeight: calloutMeasurement?.size.height ?? 0,
+            dotRadius: Self.dotHitDiameter / 2
+        )
+        return max(standardHeight, clearPlotHeight + 2 * Self.plotInset)
     }
 
     private var activeCalloutEvaluation: PlannedTaskEvaluation? {
@@ -326,7 +331,7 @@ private extension PlanningRadarView {
     @ViewBuilder
     func plotInteractions(in size: CGSize, padX: CGFloat, padY: CGFloat) -> some View {
         let radius = Self.dotHitDiameter / 2
-        let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)
+        let bounds = CGRect(origin: .zero, size: size).insetBy(dx: Self.plotInset, dy: Self.plotInset)
         let width = min(224, max(1, bounds.width))
         let selected = activeCalloutEvaluation
         let positions = Dictionary(uniqueKeysWithValues: evaluations.map { evaluation in
@@ -373,6 +378,9 @@ private extension PlanningRadarView {
     ) -> PlanningRadarCalloutPlacement? {
         guard let selected, let center = positions[selected.id], let calloutMeasurement,
               calloutMeasurement.taskID == selected.id, abs(calloutMeasurement.size.width - width) < 1 else { return nil }
+        if dynamicTypeSize.isAccessibilitySize, bounds.height + 2 * Self.plotInset + 0.5 < minimumPlotHeight {
+            return nil
+        }
         let otherDots = positions.compactMap { $0.key == selected.id ? nil : $0.value }
         return PlanningRadarCalloutPlacement.resolve(
             calloutSize: calloutMeasurement.size, in: bounds, selected: center,

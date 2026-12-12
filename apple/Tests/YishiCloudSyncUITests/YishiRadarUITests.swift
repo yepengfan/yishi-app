@@ -151,15 +151,23 @@ final class YishiRadarUITests: XCTestCase {
 
     #if os(iOS)
     func testTallCalloutKeepsSelectedDotVisible() {
-        let app = launch(radarFixture: "--demo-radar-large-text", extraArguments: [
+        assertTallCalloutKeepsSelectedDotVisible(language: "en")
+    }
+
+    func testTallChineseCalloutKeepsSelectedDotVisible() {
+        assertTallCalloutKeepsSelectedDotVisible(language: "zh-Hans")
+    }
+
+    private func assertTallCalloutKeepsSelectedDotVisible(language: String) {
+        let app = launch(language: language, radarFixture: "--demo-radar-large-text", extraArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let selectedDot = dot(first, in: app)
         let quadrant = app.staticTexts["Q4"].firstMatch
         let positionInPlot = selectedDot.frame.midY - quadrant.frame.midY
-        attachScreenshot("accessibility-before", app: app)
+        attachScreenshot("accessibility-\(language)-before", app: app)
         let callout = inspectFirstDot(in: app)
-        attachScreenshot("accessibility-callout", app: app)
+        attachScreenshot("accessibility-\(language)-callout", app: app)
         XCTAssertTrue(selectedDot.exists)
         XCTAssertFalse(callout.frame.intersects(selectedDot.frame))
         XCTAssertEqual(selectedDot.frame.midY - quadrant.frame.midY, positionInPlot, accuracy: 1)
