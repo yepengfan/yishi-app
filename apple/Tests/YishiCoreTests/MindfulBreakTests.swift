@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 @Suite struct MindfulBreakTests {
+    @Test func disabledRecorderDefersHealthAuthorizationUntilSettingsAreOpened() async throws {
+        let fixture = try MindfulBreakFixture()
+        fixture.writer.authorization = .denied
+        await fixture.engine.refreshMindfulBreaks()
+        fixture.startFocus()
+        fixture.clock.advance(by: 400)
+        fixture.engine.tick()
+
+        #expect(fixture.writer.authorizationReads == 0)
+        #expect(fixture.writer.samples.isEmpty)
+        fixture.recorder.refreshAuthorization()
+        #expect(fixture.recorder.authorization == .denied)
+        #expect(fixture.writer.authorizationReads == 1)
+    }
+
     @Test func lateTickUsesScheduledEndpointsAndWritesOnce() async throws {
         let fixture = try MindfulBreakFixture()
         await fixture.enable()
@@ -129,14 +144,23 @@ private struct MindfulBreakFixture {
 
 @MainActor
 private final class TestMindfulBreakWriter: MindfulBreakWriting {
-    var authorization: MindfulBreakAuthorization
+    private var currentAuthorization: MindfulBreakAuthorization
+    var authorization: MindfulBreakAuthorization {
+        get {
+            authorizationReads += 1
+            return currentAuthorization
+        }
+        set { currentAuthorization = newValue }
+    }
+
+    private(set) var authorizationReads = 0
     var permissionOnRequest: MindfulBreakAuthorization = .authorized
     var samples: [MindfulBreakSample] = []
     var requests = 0
     var fail = false
 
     init(authorization: MindfulBreakAuthorization = .notDetermined) {
-        self.authorization = authorization
+        currentAuthorization = authorization
     }
 
     func requestAuthorization() async throws {

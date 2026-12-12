@@ -8,6 +8,7 @@ enum MindfulBreakBDDSteps {
         try registry.register("a timer on an iPhone opted in to Apple Health") { world, _ in
             let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
             let recorder = MindfulBreakRecorder(writer: BDDMindfulWriter(), defaults: defaults)
+            recorder.refreshAuthorization()
             recorder.enableIfAuthorized()
             world.mindfulBreakRecorder = recorder
             world.engine.attachMindfulBreakRecorder(recorder)

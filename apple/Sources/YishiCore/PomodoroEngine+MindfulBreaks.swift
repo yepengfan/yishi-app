@@ -14,7 +14,7 @@ extension PomodoroEngine {
 
     public func refreshMindfulBreaks() async {
         guard let recorder = mindfulBreakRecorder else { return }
-        recorder.refreshAuthorization()
+        recorder.refreshAuthorizationIfEnabled()
         tick()
         if phase == .ready {
             recorder.recover(at: currentDate)

@@ -106,7 +106,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         capture("\(appearance(language, dark))-health-on", app.windows.firstMatch.screenshot())
 
         startFocus(in: app, language: language)
-        allowNotifications(language: language)
+        allowNotifications()
         let skipBreak = skip(in: app)
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -202,9 +202,11 @@ final class YishiMindfulBreakUITests: XCTestCase {
         app.descendants(matching: .any)["focus-break-over"].firstMatch
     }
 
-    private func allowNotifications(language: String = "en") {
+    private func allowNotifications() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.alerts.buttons[language == "en" ? "Allow" : "允许"]
+        let allow = springboard.alerts.buttons.matching(
+            NSPredicate(format: "label IN %@", ["Allow", "允许"])
+        ).firstMatch
         if allow.waitForExistence(timeout: 4) { allow.tap() }
     }
 

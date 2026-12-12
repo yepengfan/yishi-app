@@ -6,7 +6,7 @@ import YishiCore
 
 @MainActor
 public final class AppleHealthMindfulBreakWriter: MindfulBreakWriting {
-    private let store = HKHealthStore()
+    private lazy var store = HKHealthStore()
     private let type = HKCategoryType(.mindfulSession)
 
     public static var isSupported: Bool {

@@ -39,7 +39,7 @@ public final class MindfulBreakRecorder {
     private var journal: Journal
     @ObservationIgnored private var flushTask: Task<Void, Never>?
 
-    public private(set) var authorization: MindfulBreakAuthorization
+    public private(set) var authorization: MindfulBreakAuthorization = .notDetermined
     public private(set) var requestingAuthorization = false
     public private(set) var lastRecorded: MindfulBreakSample?
     public var isEnabled: Bool { journal.enabled && authorization == .authorized }
@@ -51,8 +51,7 @@ public final class MindfulBreakRecorder {
         self.defaults = defaults
         let data = defaults.data(forKey: Self.journalKey)
         self.journal = data.flatMap { try? JSONDecoder().decode(Journal.self, from: $0) } ?? Journal()
-        self.authorization = writer.authorization
-        refreshAuthorization()
+        refreshAuthorizationIfEnabled()
     }
 
     public func refreshAuthorization() {
@@ -64,6 +63,11 @@ public final class MindfulBreakRecorder {
                 $0.pending.removeAll()
             }
         }
+    }
+
+    func refreshAuthorizationIfEnabled() {
+        guard journal.enabled else { return }
+        refreshAuthorization()
     }
 
     public func setEnabled(_ enabled: Bool) async {
@@ -92,12 +96,14 @@ public final class MindfulBreakRecorder {
     }
 
     func finish(_ rest: BreakContext, at date: Date) {
+        guard journal.enabled else { return }
         refreshAuthorization()
         let sample = Self.sample(for: rest, endingAt: min(date, rest.endsAt))
         enqueue(sample)
     }
 
     func recover(at date: Date) {
+        guard journal.scheduled != nil else { return }
         refreshAuthorization()
         guard let sample = journal.scheduled else { return }
         if date >= sample.endedAt {
