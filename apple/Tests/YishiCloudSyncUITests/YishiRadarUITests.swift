@@ -149,6 +149,23 @@ final class YishiRadarUITests: XCTestCase {
     }
     #endif
 
+    #if os(iOS)
+    func testTallCalloutKeepsSelectedDotVisible() {
+        let app = launch(radarFixture: "--demo-radar-large-text", extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let selectedDot = dot(first, in: app)
+        let quadrant = app.staticTexts["Q4"].firstMatch
+        let positionInPlot = selectedDot.frame.midY - quadrant.frame.midY
+        attachScreenshot("accessibility-before", app: app)
+        let callout = inspectFirstDot(in: app)
+        attachScreenshot("accessibility-callout", app: app)
+        XCTAssertTrue(selectedDot.exists)
+        XCTAssertFalse(callout.frame.intersects(selectedDot.frame))
+        XCTAssertEqual(selectedDot.frame.midY - quadrant.frame.midY, positionInPlot, accuracy: 1)
+    }
+    #endif
+
     func testEnglishLight() { capture(language: "en", dark: false) }
     func testEnglishDark() { capture(language: "en", dark: true) }
     func testChineseLight() { capture(language: "zh-Hans", dark: false) }
@@ -195,7 +212,8 @@ final class YishiRadarUITests: XCTestCase {
     }
 
     private func launch(
-        language: String = "en", dark: Bool = false, longList: Bool = false, radarFixture: String? = nil
+        language: String = "en", dark: Bool = false, longList: Bool = false, radarFixture: String? = nil,
+        extraArguments: [String] = []
     ) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -205,6 +223,7 @@ final class YishiRadarUITests: XCTestCase {
         ]
         if longList { app.launchArguments.append("--demo-later-long-list") }
         if let radarFixture { app.launchArguments.append(radarFixture) }
+        app.launchArguments += extraArguments
         app.launch()
         #if os(macOS)
         let window = app.windows.firstMatch

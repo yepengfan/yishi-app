@@ -91,6 +91,13 @@ struct YishiAppEntry: App {
             TaskRecurrenceSchedule(rule: TaskRepeatRule(.daily), anchor: $0, calendar: calendar)
         }
         repeating.recurrenceSeriesID = UUID()
+        if args.contains("--demo-radar-large-text") {
+            repeating.deadline = now.addingTimeInterval(7 * 3_600)
+            repeating.recurrence = nil
+            repeating.recurrenceSeriesID = nil
+            repeating.userOverrideMinutes = 10
+            repeating.importanceScore = 0.5
+        }
         var future = seeded[1]
         future.deadline = calendar.date(byAdding: .day, value: 3, to: now)
         future.importanceScore = TaskImportancePreset.normal.score

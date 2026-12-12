@@ -75,22 +75,35 @@ struct PlanningRadarCallout: View {
         let duration = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(evaluation.task.title)
+        return Self.lines(
+            title: Text(evaluation.task.title),
+            metadata: Text("\(quadrant.rawValue) · \(duration) · \(deadline)", bundle: .module)
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial, in: shape)
+        .overlay(shape.stroke(YishiPalette.hairline, lineWidth: 1))
+        .shadow(color: Color.primary.opacity(0.08), radius: 8, y: 4)
+        .contentShape(shape)
+    }
+
+    static var heightProbe: some View {
+        lines(title: Text(verbatim: "A"), metadata: Text(verbatim: "A\nA"))
+            .fixedSize()
+            .hidden()
+    }
+
+    private static func lines(title: Text, metadata: Text) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Text("\(quadrant.rawValue) · \(duration) · \(deadline)", bundle: .module)
+            metadata
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: shape)
-        .overlay(shape.stroke(YishiPalette.hairline, lineWidth: 1))
-        .shadow(color: Color.primary.opacity(0.08), radius: 8, y: 4)
-        .contentShape(shape)
     }
 }

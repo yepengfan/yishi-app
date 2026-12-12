@@ -25,6 +25,7 @@ public struct PlanningRadarView: View {
     @State private var draggingTaskID: UUID?
     @State private var draggingImportance: Double?
     @State private var calloutMeasurement: CalloutMeasurement?
+    @State private var accessibleCalloutHeight: CGFloat = 0
 
     public init(
         evaluations: [PlannedTaskEvaluation],
@@ -54,6 +55,14 @@ public struct PlanningRadarView: View {
         isCompact && dynamicTypeSize.isAccessibilitySize
     }
 
+    private var minimumPlotHeight: CGFloat {
+        let standardHeight = CGFloat(isCompact ? 168 : 260)
+        guard dynamicTypeSize.isAccessibilitySize else { return standardHeight }
+        // Leave one vertical placement clear of the selected dot even at the plot midpoint.
+        let clearSpace = accessibleCalloutHeight + Self.dotHitDiameter / 2 + 1
+        return max(standardHeight, 2 * clearSpace + 4)
+    }
+
     private var activeCalloutEvaluation: PlannedTaskEvaluation? {
         let targetID = draggingTaskID ?? selectedTaskID
         guard let targetID else { return nil }
@@ -69,7 +78,15 @@ public struct PlanningRadarView: View {
             GeometryReader { proxy in
                 radarPlot(in: proxy.size)
             }
-            .frame(minHeight: isCompact ? 168 : 260, maxHeight: isCompact ? 176 : .infinity)
+            .frame(minHeight: minimumPlotHeight, maxHeight: isCompact ? minimumPlotHeight + 8 : .infinity)
+            .background {
+                if dynamicTypeSize.isAccessibilitySize {
+                    PlanningRadarCallout.heightProbe
+                        .onGeometryChange(
+                            for: CGFloat.self, of: { $0.size.height }, action: { accessibleCalloutHeight = $0 }
+                        )
+                }
+            }
 
             radarFooter
         }
@@ -392,7 +409,7 @@ private extension PlanningRadarView {
             .multilineTextAlignment(.center)
 
         return Group {
-            if isCompact {
+            if isCompact && !dynamicTypeSize.isAccessibilitySize {
                 HStack(spacing: 6) {
                     left
                     Spacer(minLength: 4)
