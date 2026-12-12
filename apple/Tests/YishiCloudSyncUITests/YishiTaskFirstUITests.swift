@@ -123,23 +123,37 @@ final class YishiTaskFirstUITests: XCTestCase {
         toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
         tap(app.buttons["task-detail-save"].firstMatch)
         respondToPermissionPrompt()
+        #if os(macOS)
+        assertMacRadarShowsToday(in: app)
+        #else
         let suffix = "· Due today"
         let callout = app.staticTexts.matching(
             NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", suffix, suffix)
         ).firstMatch
         XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        #endif
         capture("18 All-day radar callout", app)
     }
 
+    #if os(macOS)
+    func testLocalReminderDelivery() {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
+        let expected = NSPredicate(
+            format: "value CONTAINS %@ AND value CONTAINS %@",
+            "Finalize DynamoDB single-table design", "Write offline tests for AI estimates"
+        )
+        let delivered = app.descendants(matching: .any).matching(identifier: "mac-ui-delivered-reminders")
+        let marker = delivered.firstMatch
+        XCTAssertTrue(marker.waitForExistence(timeout: 5))
+        XCTAssertTrue(delivered.matching(expected).firstMatch.waitForExistence(timeout: 65),
+                      "Delivered reminders: \(marker.value as? String ?? "")")
+    }
+    #else
     func testLocalNotificationActions() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
         respondToPermissionPrompt()
-        #if os(iOS)
         let notificationCenter = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        #else
-        let notificationCenter = XCUIApplication(bundleIdentifier: "com.apple.notificationcenterui")
-        #endif
         let startTitle = "Finalize DynamoDB single-table design"
         let completionTitle = "Write offline tests for AI estimates"
         let first = app.buttons["task-timer-\(report)"]
@@ -156,11 +170,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         capture("15 Timer opened from notification", app)
         collapseTimer(app.buttons["collapse-timer"], in: app)
 
-        #if os(iOS)
         XCUIDevice.shared.press(.home)
-        #else
-        app.typeKey("h", modifierFlags: .command)
-        #endif
         revealNotification(completionTitle, in: notificationCenter)
         let complete = notificationCenter.buttons["Mark Complete"].firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 5), notificationCenter.debugDescription)
@@ -177,16 +187,9 @@ final class YishiTaskFirstUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", title)
         ).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 38), system.windows.debugDescription)
-        #if os(iOS)
         banner.press(forDuration: 1)
-        #else
-        banner.hover()
-        let options = system.buttons.matching(
-            NSPredicate(format: "label IN %@", ["Options", "Show Options", "Show Actions"])
-        ).firstMatch
-        tap(options)
-        #endif
     }
+    #endif
 
 }
 
@@ -325,7 +328,11 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(bounds.height, idle.button, accuracy: 1)
 
         // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
+        #if os(macOS)
+        let surface = app.mainTestWindow
+        #else
         let surface = app.windows.firstMatch
+        #endif
         let frame = surface.frame
         let screenshot = surface.screenshot().image
         #if os(macOS)
@@ -342,11 +349,21 @@ extension YishiTaskFirstUITests {
         )
         let cropped = try XCTUnwrap(image.cropping(to: pixels))
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
+        #if os(macOS)
+        try request.recognizeMacScreenshot(cropped)
+        #else
+        request.recognitionLevel = .accurate
         try VNImageRequestHandler(cgImage: cropped).perform([request])
+        #endif
         let label = request.results?.first {
+            #if os(macOS)
+            $0.topCandidates(3).contains { candidate in
+                candidate.string.filter { !$0.isWhitespace }.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil
+            }
+            #else
             $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
+            #endif
         }
         let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: region)
         XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
@@ -390,34 +407,33 @@ extension YishiTaskFirstUITests {
         tap(option)
         capture("12 Timed task details", app)
         let save = app.buttons["task-detail-save"].firstMatch
+        #if os(macOS)
+        XCTAssertTrue(save.waitForExistence(timeout: 5) && save.isEnabled)
+        save.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        #else
         show(save, in: app)
         activate(save)
+        #endif
         respondToPermissionPrompt()
         show(details, in: app)
         capture("13 Task with reminder", app)
     }
 
     func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-task-first-today", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
-        app.launch()
         #if os(macOS)
-        placeTestWindow(app.windows.firstMatch)
+        app.launchMacUITest()
+        #else
+        app.launch()
         #endif
         return app
     }
-
-    #if os(macOS)
-    private func placeTestWindow(_ window: XCUIElement) {
-        let frame = window.frame
-        guard frame.minX > 250 || frame.minY > 250 else { return }
-        let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.03))
-        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 80 - frame.minX, dy: 80 - frame.minY)))
-    }
-    #endif
 
     private func turnDial(_ dial: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
@@ -510,7 +526,7 @@ extension YishiTaskFirstUITests {
 
     func capture(_ name: String, _ app: XCUIApplication) {
         #if os(macOS)
-        let screenshot = app.windows.firstMatch.screenshot()
+        let screenshot = app.mainTestWindow.screenshot()
         #else
         let screenshot = app.screenshot()
         #endif

@@ -1,6 +1,9 @@
 #if os(macOS)
 import AppKit
 import os
+#if DEBUG
+import UserNotifications
+#endif
 #endif
 import Foundation
 import SwiftUI
@@ -16,6 +19,7 @@ struct YishiAppEntry: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MacCloudNotifications.self) private var cloudNotifications
     @State private var macNavigation = YishiMacWindowNavigation()
+    private let macUITestDefaults: UserDefaults?
     #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
@@ -23,13 +27,55 @@ struct YishiAppEntry: App {
 
     init() {
         launchState = Self.makeLaunchState()
-        #if DEBUG && os(macOS)
+        #if os(macOS)
+        macUITestDefaults = Self.makeMacUITestDefaults()
+        #if DEBUG
         if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--demo-menu=") || $0 == "--demo-settings" }),
            let appearance = demoAppearance {
             NSApplication.shared.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
         }
         #endif
+        #endif
     }
+
+    #if os(macOS)
+    private static func makeMacUITestDefaults() -> UserDefaults? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("--mac-ui-test"),
+              let bundleID = Bundle.main.bundleIdentifier else { return nil }
+        let suite = "\(bundleID).ui-test"
+        guard let defaults = UserDefaults(suiteName: suite) else { return nil }
+        if args.contains("--mac-ui-test-reset") {
+            defaults.removePersistentDomain(forName: suite)
+            if args.contains("--mac-ui-test-sidebar-hidden") {
+                defaults.set(MacSidebarState.hiddenFull.rawValue, forKey: MacSidebarState.devicePreferenceKey)
+            }
+        }
+        return defaults
+        #else
+        return nil
+        #endif
+    }
+
+    private func placeMacUITestWindow() {
+        #if DEBUG
+        guard macUITestDefaults != nil,
+              let window = NSApplication.shared.windows.first(where: {
+                  $0.identifier?.rawValue == YishiMacWindowNavigation.windowID
+              }),
+              let screen = window.screen ?? NSScreen.main else { return }
+        let width = ProcessInfo.processInfo.arguments
+            .first { $0.hasPrefix("--mac-ui-test-window-width=") }
+            .flatMap { Double($0.dropFirst("--mac-ui-test-window-width=".count)) } ?? 840
+        let display = screen.visibleFrame
+        let size = CGSize(width: width, height: 640)
+        let origin = CGPoint(x: display.minX + 80, y: display.maxY - size.height - 50)
+        let bounds = CGRect(origin: origin, size: size)
+        window.setFrame(bounds, display: true)
+        #endif
+    }
+    #endif
 
     private struct LaunchState {
         let engine: PomodoroEngine
@@ -52,6 +98,9 @@ struct YishiAppEntry: App {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("--demo-later") {
+            if args.contains("--demo-later-reset"), !args.contains("--mac-ui-test") {
+                UserDefaults.standard.removeObject(forKey: "planning.laterExpanded")
+            }
             return makeLaterDemoLaunchState(from: args)
         }
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
@@ -140,7 +189,6 @@ struct YishiAppEntry: App {
             }
         }
         let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: repeating.id))
-        if args.contains("--demo-later-reset") { UserDefaults.standard.removeObject(forKey: "planning.laterExpanded") }
         return LaunchState(
             engine: PomodoroEngine(clock: clock, store: store),
             reminders: nil,
@@ -320,6 +368,13 @@ struct YishiAppEntry: App {
         .preferredColorScheme(demoAppearance)
         #if DEBUG
         .environment(\.planningTestClock, planningTestClock)
+        #if os(macOS)
+        .overlay(alignment: .topLeading) {
+            if macUITestDefaults != nil, ProcessInfo.processInfo.arguments.contains("--demo-reminders") {
+                MacReminderDeliveryProbe()
+            }
+        }
+        #endif
         #endif
     }
 
@@ -333,7 +388,10 @@ struct YishiAppEntry: App {
         #if os(macOS)
         Window(appName, id: YishiMacWindowNavigation.windowID) {
             mainView
+                .defaultAppStorage(macUITestDefaults ?? .standard)
+                .environment(\.restoresMacSidebarScene, macUITestDefaults == nil)
                 .environment(macNavigation)
+                .task { placeMacUITestWindow() }
                 .task(id: scenePhase) {
                     if let sync = launchState.cloudSync { cloudNotifications.start(sync: sync) }
                     guard scenePhase == .active else { return }
@@ -343,6 +401,7 @@ struct YishiAppEntry: App {
         }
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.presented)
+        .restorationBehavior(macUITestDefaults == nil ? .automatic : .disabled)
         .commands {
             SidebarCommands()
             YishiSettingsCommands(navigation: macNavigation)
@@ -368,6 +427,36 @@ struct YishiAppEntry: App {
 }
 
 #if os(macOS)
+#if DEBUG
+private struct MacReminderDeliveryProbe: View {
+    @State private var startedAt = Date()
+    @State private var titles: [String] = []
+
+    var body: some View {
+        Text(verbatim: "Delivered task reminders\n" + titles.joined(separator: "\n"))
+            .foregroundStyle(.clear)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("mac-ui-delivered-reminders")
+            .task {
+                let center = UNUserNotificationCenter.current()
+                while !Task.isCancelled {
+                    let delivered = await center.deliveredNotifications().filter { notification in
+                        notification.date >= startedAt
+                            && notification.request.identifier.hasPrefix(TaskReminderRequest.identifierPrefix)
+                    }.map { $0.request.content.title }
+                    if titles != delivered { titles = delivered }
+                    if titles.count >= 2 { return }
+                    do {
+                        try await Task.sleep(for: .milliseconds(250))
+                    } catch {
+                        return
+                    }
+                }
+            }
+    }
+}
+#endif
+
 @MainActor
 private final class MacCloudNotifications: NSObject, NSApplicationDelegate {
     private let logger = Logger(subsystem: "com.yepengfan.yishi", category: "CloudSync")

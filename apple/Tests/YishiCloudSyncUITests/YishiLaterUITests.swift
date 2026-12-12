@@ -100,8 +100,11 @@ final class YishiLaterUITests: XCTestCase {
 
         app.terminate()
         app.launchArguments.removeAll { $0 == "--demo-later-reset" }
+        #if os(macOS)
+        app.relaunchMacUITest()
+        #else
         app.launch()
-        placeWindow(in: app)
+        #endif
         makeVisible(futureRow, in: app)
         attachScreenshot("\(language)-\(dark ? "dark" : "light")-expanded", app: app)
     }
@@ -116,21 +119,12 @@ final class YishiLaterUITests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         if clockControl { app.launchArguments.append("--demo-later-clock-control") }
-        app.launch()
-        placeWindow(in: app)
-        return app
-    }
-
-    private func placeWindow(in app: XCUIApplication) {
         #if os(macOS)
-        let window = app.windows.firstMatch
-        let frame = window.frame
-        if frame.minX > 250 || frame.minY > 250 {
-            let titleBar = window.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.03))
-            let destination = titleBar.withOffset(CGVector(dx: 80 - frame.minX, dy: 80 - frame.minY))
-            titleBar.click(forDuration: 0.1, thenDragTo: destination)
-        }
+        app.launchMacUITest()
+        #else
+        app.launch()
         #endif
+        return app
     }
 
     private func createTaskDueTomorrow(_ title: String, in app: XCUIApplication) {
@@ -202,7 +196,7 @@ final class YishiLaterUITests: XCTestCase {
 
     private func attachScreenshot(_ name: String, app: XCUIApplication) {
         #if os(macOS)
-        let screenshot = app.windows.firstMatch.screenshot()
+        let screenshot = app.mainTestWindow.screenshot()
         #else
         let screenshot = app.screenshot()
         #endif
