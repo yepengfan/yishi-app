@@ -41,8 +41,8 @@ rule still attached. Use updated builds for other changes to repeating tasks.
 4. In the left sidebar select **Deploy Schema Changes**, review the four record types and their fields,
    then click **Deploy**. Switch to **Production** and verify that the same four record types are listed.
    CloudKit deploys schema without copying records. [Apple's schema deployment steps](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema)
-5. Build and upload TestFlight with the production bundle identifier and container. TestFlight uses the
-   Production environment.
+5. Follow the [TestFlight release workflow](release.md). It builds with the production bundle identifier
+   and CloudKit container and uses the Production environment.
 
 ## Dev builds
 

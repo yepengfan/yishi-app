@@ -3,6 +3,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
+const { GITHUB_ACTIONS, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_WORKFLOW_REF } = process.env;
+if (GITHUB_ACTIONS !== 'true' || GITHUB_EVENT_NAME !== 'push' ||
+    !/^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/.test(GITHUB_REF) ||
+    GITHUB_WORKFLOW_REF !== `yepengfan/yishi-app/.github/workflows/release.yml@${GITHUB_REF}`) {
+  console.error('TestFlight commands require the GitHub Actions release workflow on a vX.Y.Z tag push. See docs/release.md.');
+  process.exit(1);
+}
+
 const {
   ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID, BUILD_NUMBER, MARKETING_VERSION, RELEASE_DIR,
 } = process.env;
