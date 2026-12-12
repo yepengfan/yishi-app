@@ -180,6 +180,7 @@ extension YishiTaskFirstUITests {
         let sidebar = app.buttons["Hide Sidebar"].firstMatch
         if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
         resize(window, to: 1250)
+        XCTAssertGreaterThanOrEqual(window.frame.width, 1200)
         tap(app.buttons["task-details-\(report)"])
         XCTAssertTrue(app.buttons["task-detail-save"].waitForExistence(timeout: 5))
         XCTAssertTrue(sidebar.exists)
@@ -244,9 +245,15 @@ extension YishiTaskFirstUITests {
 
     private func resize(_ window: XCUIElement, to width: CGFloat) {
         let frame = window.frame
+        let growth = width - frame.width
+        if growth > 0, growth > frame.minX {
+            // Keep the left-edge drag on screen after placing the test window.
+            let titleBar = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.025))
+            titleBar.click(forDuration: 0.1, thenDragTo: titleBar.withOffset(CGVector(dx: growth, dy: 0)))
+        }
         let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.55))
             .withOffset(CGVector(dx: 1, dy: 0))
-        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: frame.width - width, dy: 0)))
+        handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: -growth, dy: 0)))
     }
     #endif
 }

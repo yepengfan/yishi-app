@@ -90,10 +90,7 @@ public struct PlanningRadarView: View {
                 Spacer(minLength: 8)
                 axis.fixedSize()
             }
-            VStack(alignment: .leading, spacing: 3) {
-                summary
-                axis
-            }
+            summary.lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
