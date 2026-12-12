@@ -1,0 +1,177 @@
+name: TestFlight
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Archive and export both platforms without uploading
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-release-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      version: ${{ steps.source.outputs.version }}
+      mode: ${{ steps.source.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the release ref
+        id: source
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse 'HEAD^{commit}')
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main || "$DRY_RUN" != true ]]; then
+              echo "::error::Manual runs require main and dry_run=true."
+              exit 1
+            fi
+            mode=dry-run
+            version=
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            mode=release
+            version=${BASH_REMATCH[1]}
+          else
+            echo "::error::Expected a version tag in the form vX.Y.Z."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
+            echo "::error::The release commit must be on origin/main."
+            exit 1
+          fi
+          printf 'commit=%s\nversion=%s\nmode=%s\n' "$commit" "$version" "$mode" >> "$GITHUB_OUTPUT"
+
+  testflight:
+    needs: check-release-source
+    runs-on: xcode-27
+    timeout-minutes: 120
+    environment: testflight
+    concurrency:
+      group: testflight
+      queue: max
+    env:
+      RELEASE_MODE: ${{ needs.check-release-source.outputs.mode }}
+      RELEASE_COMMIT: ${{ needs.check-release-source.outputs.commit }}
+      TAG_VERSION: ${{ needs.check-release-source.outputs.version }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check-release-source.outputs.commit }}
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Set release version and build number
+        run: |
+          set -euo pipefail
+          version=$TAG_VERSION
+          if [[ "$RELEASE_MODE" == dry-run ]]; then
+            version=$(xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -configuration Release \
+              -destination generic/platform=iOS -showBuildSettings -json |
+              jq -er '.[] | select(.target == "Yishi") | .buildSettings.MARKETING_VERSION')
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          build=$(date -u +%Y%m%d%H%M)
+          if [[ "$RELEASE_MODE" == release && "$build" -le 202612121511 ]]; then
+            echo "::error::UTC build $build must exceed the last manual build 202612121511."
+            exit 1
+          fi
+          release_dir="$RUNNER_TEMP/yishi-testflight"
+          mkdir -p "$release_dir"
+          printf 'MARKETING_VERSION=%s\nBUILD_NUMBER=%s\nRELEASE_DIR=%s\n' \
+            "$version" "$build" "$release_dir" >> "$GITHUB_ENV"
+
+      - name: Prepare App Store Connect credentials
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
+            echo "::error::Configure all three App Store Connect secrets in the testflight environment."
+            exit 1
+          fi
+          umask 077
+          key_dir=$(mktemp -d "$RUNNER_TEMP/asc-key.XXXXXX")
+          printf 'ASC_KEY_DIR=%s\nASC_KEY_PATH=%s/AuthKey.p8\n' "$key_dir" "$key_dir" >> "$GITHUB_ENV"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_dir/AuthKey.p8"
+
+      - name: Archive and export iOS
+        id: build_ios
+        run: bash scripts/testflight.sh build iOS
+
+      - name: Archive and export macOS
+        id: build_macos
+        if: ${{ !cancelled() && (steps.build_ios.outcome == 'success' || steps.build_ios.outcome == 'failure') }}
+        run: bash scripts/testflight.sh build macOS
+
+      - name: Upload iOS
+        id: upload_ios
+        if: ${{ success() && env.RELEASE_MODE == 'release' }}
+        run: bash scripts/testflight.sh upload iOS
+
+      - name: Upload macOS
+        id: upload_macos
+        if: ${{ !cancelled() && env.RELEASE_MODE == 'release' && steps.build_ios.outcome == 'success' && steps.build_macos.outcome == 'success' }}
+        run: bash scripts/testflight.sh upload macOS
+
+      - name: Wait for App Store Connect processing
+        if: ${{ !cancelled() && (steps.upload_ios.outcome == 'success' || steps.upload_macos.outcome == 'success') }}
+        env:
+          IOS_UPLOADED: ${{ steps.upload_ios.outcome == 'success' }}
+          MACOS_UPLOADED: ${{ steps.upload_macos.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          platforms=()
+          if [[ "$IOS_UPLOADED" == true ]]; then platforms+=(iOS); fi
+          if [[ "$MACOS_UPLOADED" == true ]]; then platforms+=(macOS); fi
+          node scripts/wait-for-testflight.mjs "${platforms[@]}"
+
+      - name: Delete App Store Connect key
+        if: ${{ always() }}
+        run: |
+          if [[ -n "${ASC_KEY_DIR:-}" ]]; then rm -rf -- "$ASC_KEY_DIR"; fi
+
+      - name: Write release summary
+        if: ${{ always() }}
+        env:
+          IOS_BUILD: ${{ steps.build_ios.outcome }}
+          MACOS_BUILD: ${{ steps.build_macos.outcome }}
+          IOS_UPLOAD: ${{ steps.upload_ios.outcome }}
+          MACOS_UPLOAD: ${{ steps.upload_macos.outcome }}
+        run: |
+          set -euo pipefail
+          processing_result() {
+            if [[ -n "${RELEASE_DIR:-}" && -f "$RELEASE_DIR/$1-processing" ]]; then
+              cat "$RELEASE_DIR/$1-processing"
+            elif [[ "$2" == success ]]; then
+              printf 'Unconfirmed'
+            else
+              printf 'Not started'
+            fi
+          }
+          {
+            printf '## TestFlight %s\n\n' "$RELEASE_MODE"
+            printf -- "- Version: \`%s\`\n- Build: \`%s\`\n- Commit: \`%s\`\n\n" \
+              "${MARKETING_VERSION:-${TAG_VERSION:-unavailable}}" "${BUILD_NUMBER:-unavailable}" "$RELEASE_COMMIT"
+            printf '| Platform | Archive and export | Upload | Processing |\n| --- | --- | --- | --- |\n'
+            printf '| iOS | %s | %s | %s |\n' "$IOS_BUILD" "$IOS_UPLOAD" "$(processing_result iOS "$IOS_UPLOAD")"
+            printf '| macOS | %s | %s | %s |\n' "$MACOS_BUILD" "$MACOS_UPLOAD" "$(processing_result macOS "$MACOS_UPLOAD")"
+          } >> "$GITHUB_STEP_SUMMARY"
