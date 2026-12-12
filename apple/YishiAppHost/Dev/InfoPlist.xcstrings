@@ -51,6 +51,23 @@
           }
         }
       }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "System prompt for permission to write Mindful Minutes",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your finished focus breaks as Mindful Minutes in Apple Health."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息结束后记入「健康」的正念分钟。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

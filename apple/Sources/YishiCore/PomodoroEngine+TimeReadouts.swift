@@ -41,7 +41,11 @@ extension PomodoroEngine {
         if let scheduledBreak {
             finishSession(at: scheduledBreak.startedAt, outcome: .completed, startBreak: true, scheduledBreak: scheduledBreak)
         }
-        phase = computed
+        if computed == .breakOver {
+            finishBreak(at: reference)
+        } else {
+            phase = computed
+        }
         discardUnavailableBreak()
     }
 

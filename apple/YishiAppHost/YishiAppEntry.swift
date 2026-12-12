@@ -27,6 +27,11 @@ struct YishiAppEntry: App {
 
     init() {
         launchState = Self.makeLaunchState()
+        #if os(iOS)
+        if AppleHealthMindfulBreakWriter.isSupported {
+            launchState.engine.attachMindfulBreakRecorder(MindfulBreakRecorder(writer: AppleHealthMindfulBreakWriter()))
+        }
+        #endif
         #if os(macOS)
         macUITestDefaults = Self.makeMacUITestDefaults()
         #if DEBUG
@@ -213,18 +218,10 @@ struct YishiAppEntry: App {
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
         #else
-        let clockRate: Double = args.contains("--demo-live-activity") ? 2 : 8
-        let clock: any FocusClock = args.contains("--demo-settings")
-            ? AcceleratedFocusClock(start: now, rate: clockRate) : SystemFocusClock()
+        let clock = Self.demoPhoneClock(start: now, args: args)
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
-        if args.contains("--demo-settings-short") {
-            engine.settings = FocusSettings(
-                focusMinutes: 2,
-                breakMinutes: 2,
-                endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
-            )
-        }
+        Self.applyDemoSettings(to: engine, args: args)
         let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
@@ -293,6 +290,34 @@ struct YishiAppEntry: App {
         #endif
         return snapshot
     }
+
+    private static func applyDemoSettings(to engine: PomodoroEngine, args: [String]) {
+        #if os(iOS) && targetEnvironment(simulator)
+        if args.contains("--demo-health") {
+            engine.settings = FocusSettings(focusMinutes: 1, breakMinutes: 5)
+        }
+        #endif
+        if args.contains("--demo-settings-short") {
+            engine.settings = FocusSettings(
+                focusMinutes: 2,
+                breakMinutes: 2,
+                endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
+            )
+        }
+    }
+
+    #if os(iOS)
+    private static func demoPhoneClock(start: Date, args: [String]) -> any FocusClock {
+        #if targetEnvironment(simulator)
+        if args.contains("--demo-health") {
+            // Keep synthetic Health timestamps safely in the past as the test clock accelerates.
+            return AcceleratedFocusClock(start: start.addingTimeInterval(-3_600), rate: 8)
+        }
+        #endif
+        let rate: Double = args.contains("--demo-live-activity") ? 2 : 8
+        return args.contains("--demo-settings") ? AcceleratedFocusClock(start: start, rate: rate) : SystemFocusClock()
+    }
+    #endif
 
     private static func setTaskFirstDeadlines(in snapshot: inout FocusStoreSnapshot, now: Date) {
         let calendar = Calendar.current
@@ -418,8 +443,15 @@ struct YishiAppEntry: App {
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
+                    await launchState.engine.refreshMindfulBreaks()
                     await launchState.reminders?.refreshAuthorization()
                     await launchState.cloudSync?.refresh()
+                }
+                .task(id: launchState.engine.mindfulBreakRecoveryDeadline) {
+                    guard let deadline = launchState.engine.mindfulBreakRecoveryDeadline else { return }
+                    try? await Task.sleep(for: .seconds(launchState.engine.delay(until: deadline)))
+                    guard !Task.isCancelled else { return }
+                    await launchState.engine.refreshMindfulBreaks()
                 }
         }
         #endif

@@ -270,6 +270,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
         capture("\(locale) settings unselected", in: app)
         #endif
         openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
+        #if os(macOS)
+        XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
+        #endif
         capture("\(locale) focus settings", in: app)
     }
 

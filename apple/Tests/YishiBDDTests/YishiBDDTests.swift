@@ -23,6 +23,7 @@ final class YishiBDDWorld {
     var timelinePointerDrag: TimelinePointerDrag?
     var lastTimelineOffset: Double?
     var reachedTimelineDragThreshold = false
+    var mindfulBreakRecorder: MindfulBreakRecorder?
     var lastDialSnap: DialSnapResult?
     let sync = CloudSyncBDDWorld()
 
@@ -153,6 +154,7 @@ struct YishiBDDTests {
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
         try FocusLiveActivityBDDSteps.register(on: registry)
+        try MindfulBreakBDDSteps.register(on: registry)
 
         return registry
     }
