@@ -57,13 +57,14 @@ In Console.app, filter by subsystem `com.yepengfan.yishi` and category `CloudSyn
 
 Run this test on a fresh iOS simulator. It saves a task and then verifies that the task is
 still visible after relaunch with the demo switches. The build uses a separate bundle
-identifier and an empty CloudKit container setting, so the test uses only its local store.
+identifier. Disabling code signing leaves the app's CloudKit container setting empty,
+so the test uses only its local store.
 
 ```sh
 xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
   -configuration Release -destination 'platform=iOS Simulator,id=<simulator-UDID>' \
   -parallel-testing-enabled NO YISHI_SUFFIX_Production=.launch-regression \
-  YISHI_CLOUDKIT_CONTAINER= CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_ALLOWED=NO \
   -only-testing:YishiCloudSyncUITests/YishiTaskFirstUITests/testReleaseSeedArgumentKeepsSavedTask test
 ```
 

@@ -454,6 +454,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
+				YISHI_CLOUDKIT_CONTAINER_SIGNED_YES = "$(YISHI_CLOUDKIT_CONTAINER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Development;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -504,6 +505,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
+				YISHI_CLOUDKIT_CONTAINER_SIGNED_YES = "$(YISHI_CLOUDKIT_CONTAINER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Production;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
