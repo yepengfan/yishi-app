@@ -6,6 +6,7 @@ import YishiCore
 /// Shared ActivityKit attributes bridging the main iOS app and `YishiWidgetsExtension`.
 public struct FocusActivityAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
+        public var target: TimerTarget?
         public var taskTitle: String
         public var mode: FocusLiveActivitySnapshot.Mode
         public var startedAt: Date
@@ -17,6 +18,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
         public var estimatedPomodoros: Int?
 
         public init(
+            target: TimerTarget? = nil,
             taskTitle: String,
             mode: FocusLiveActivitySnapshot.Mode,
             startedAt: Date,
@@ -27,6 +29,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             completedPomodoros: Int,
             estimatedPomodoros: Int?
         ) {
+            self.target = target
             self.taskTitle = taskTitle
             self.mode = mode
             self.startedAt = startedAt
@@ -39,6 +42,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
         }
 
         public init(snapshot: FocusLiveActivitySnapshot) {
+            self.target = snapshot.target
             self.taskTitle = snapshot.taskTitle
             self.mode = snapshot.mode
             self.startedAt = snapshot.startedAt
@@ -60,6 +64,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
     public func makeSnapshot(state: ContentState) -> FocusLiveActivitySnapshot {
         FocusLiveActivitySnapshot(
             sessionID: sessionID,
+            target: state.target,
             taskTitle: state.taskTitle,
             mode: state.mode,
             startedAt: state.startedAt,

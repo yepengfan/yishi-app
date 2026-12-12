@@ -1,108 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@, Break": {
-      "comment": "Live Activity accessibility description during a break. The placeholder is the task title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Break"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，休息中"
-          }
-        }
-      }
-    },
-    "%@, Break over": {
-      "comment": "Live Activity accessibility description after a break. The placeholder is the task title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Break over"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，休息结束"
-          }
-        }
-      }
-    },
-    "%@, Flow overrun": {
-      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Flow overrun"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，超时专注"
-          }
-        }
-      }
-    },
-    "%@, Flow overrun paused, %@": {
-      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title, formatted paused time",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Flow overrun paused, %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，超时专注已暂停，%@"
-          }
-        }
-      }
-    },
-    "%@, Focusing": {
-      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Focusing"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，专注中"
-          }
-        }
-      }
-    },
-    "%@, Paused, %@": {
-      "comment": "Lock Screen Live Activity and Dynamic Island accessibility. Placeholders in English order: task title, formatted paused time",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Paused, %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，已暂停，%@"
-          }
-        }
-      }
-    },
     "Break": {
       "comment": "Live Activity label during a break.",
       "localizations": {
@@ -115,7 +13,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "休息中"
+            "value": "休息"
           }
         }
       }
@@ -149,7 +47,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "超时专注"
+            "value": "心流超时"
           }
         }
       }
@@ -166,7 +64,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "专注中"
+            "value": "专注"
           }
         }
       }
@@ -184,6 +82,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暂停"
+          }
+        }
+      }
+    },
+    "back at %@": {
+      "comment": "The break countdown end time. The placeholder is a localized clock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 回来"
+          }
+        }
+      }
+    },
+    "ends %@": {
+      "comment": "The focus countdown end time. The placeholder is a localized clock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ends %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 结束"
+          }
+        }
+      }
+    },
+    "past the preset": {
+      "comment": "A focus block paused after its preset duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "past the preset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出预设"
+          }
+        }
+      }
+    },
+    "past the preset, still counting": {
+      "comment": "Flow overrun is counting elapsed time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "past the preset, still counting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出预设 · 继续计时"
+          }
+        }
+      }
+    },
+    "tap to start the next block": {
+      "comment": "Open the app to start another focus block after the break.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap to start the next block"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点开开始下一段"
           }
         }
       }

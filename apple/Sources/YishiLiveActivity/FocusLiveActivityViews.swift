@@ -2,376 +2,225 @@ import SwiftUI
 import YishiCore
 import YishiUI
 
-/// Single-row Lock Screen / StandBy Live Activity banner anchored by a 44pt hollow circular progress ring.
-public struct FocusLiveActivityLockScreenView: View {
+public struct FocusLiveActivityCard: View {
+    public enum Placement {
+        case lockScreen
+        case expandedIsland
+    }
+
     private let snapshot: FocusLiveActivitySnapshot
-    private let isStale: Bool
+    private let placement: Placement
+    @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 46
 
-    public init(snapshot: FocusLiveActivitySnapshot, isStale: Bool = false) {
+    public init(snapshot: FocusLiveActivitySnapshot, placement: Placement) {
         self.snapshot = snapshot
-        self.isStale = isStale
+        self.placement = placement
     }
 
-    private var effectiveMode: FocusLiveActivitySnapshot.Mode {
-        snapshot.effectiveMode(isStale: isStale)
-    }
-
-    private var isOverrunStyle: Bool {
-        snapshot.isOverrunStyle(isStale: isStale)
-    }
+    private var isLockScreen: Bool { placement == .lockScreen }
+    private var accent: Color { isLockScreen ? .white : snapshot.tint.islandColor }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            FocusLiveProgressRing(snapshot: snapshot, isStale: isStale, size: 44)
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(snapshot.mode.label, bundle: .module)
+                    .font(.caption2.weight(.semibold))
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(accent.opacity(isLockScreen ? 0.9 : 1))
 
-            VStack(alignment: .leading, spacing: 6) {
                 Text(snapshot.taskTitle)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
 
-                switch effectiveMode {
-                case .breakTime:
-                    Text("Break", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                case .breakOver:
-                    Text("Break over", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                default:
-                    FocusLiveEffortPipsRow(pips: snapshot.effortPips, isOverrunStyle: isOverrunStyle, maxVisible: 8)
-                }
+                FocusLiveTimerText(
+                    timer: snapshot.timer,
+                    color: accent,
+                    font: .system(size: timerSize * (isLockScreen ? 1 : 0.87), weight: .thin)
+                )
+                .padding(.top, 1)
+
+                detail
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(isLockScreen ? 0.9 : 0.72))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            FocusLiveTimerText(
-                snapshot: snapshot,
-                isStale: isStale,
-                font: .system(size: 30, weight: .light),
-                isCompact: false,
-                focusColor: .primary
-            )
-            .frame(width: 88, alignment: .trailing)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 16)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel)
-    }
-
-    private var accessibilityLabel: String {
-        switch effectiveMode {
-        case .focusing:
-            return String(localized: "\(snapshot.taskTitle), Focusing", bundle: .module)
-        case .paused:
-            return snapshot.isPausedInOverrun
-                ? String(localized: "\(snapshot.taskTitle), Flow overrun paused, \(snapshot.formattedPausedTime)", bundle: .module)
-                : String(localized: "\(snapshot.taskTitle), Paused, \(snapshot.formattedPausedTime)", bundle: .module)
-        case .overrun:
-            return String(localized: "\(snapshot.taskTitle), Flow overrun", bundle: .module)
-        case .breakTime:
-            return String(localized: "\(snapshot.taskTitle), Break", bundle: .module)
-        case .breakOver:
-            return String(localized: "\(snapshot.taskTitle), Break over", bundle: .module)
-        }
-    }
-}
-
-/// Hollow circular progress ring mirroring the main app's Apple Clock ring with two-lap overrun semantics.
-public struct FocusLiveProgressRing: View {
-    private let snapshot: FocusLiveActivitySnapshot
-    private let isStale: Bool
-    private let size: CGFloat
-
-    public init(
-        snapshot: FocusLiveActivitySnapshot,
-        isStale: Bool = false,
-        size: CGFloat = 44
-    ) {
-        self.snapshot = snapshot
-        self.isStale = isStale
-        self.size = size
-    }
-
-    private var effectiveMode: FocusLiveActivitySnapshot.Mode {
-        snapshot.effectiveMode(isStale: isStale)
-    }
-
-    private var strokeWidth: CGFloat {
-        max(3.5, size * 0.09)
-    }
-
-    public var body: some View {
-        ZStack {
-            switch effectiveMode {
-            case .focusing, .breakTime:
-                let isBreak = effectiveMode == .breakTime
-                ProgressView(
-                    timerInterval: isBreak ? snapshot.breakInterval : snapshot.startedAt...snapshot.plannedEndAt,
-                    countsDown: true
-                ) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
-                }
-                .progressViewStyle(.circular)
-                .labelsHidden()
-                .tint(isBreak ? YishiPalette.overrun : YishiPalette.focus)
-
-            case .breakOver:
-                Image(systemName: "cup.and.saucer")
-                    .foregroundStyle(YishiPalette.overrun)
-
-            case .overrun:
-                Circle()
-                    .stroke(YishiPalette.focus, lineWidth: strokeWidth)
-                    .padding(strokeWidth / 2)
-
-                ProgressView(
-                    timerInterval: snapshot.plannedEndAt...snapshot.overrunLapEndAt,
-                    countsDown: false
-                ) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
-                }
-                .progressViewStyle(.circular)
-                .labelsHidden()
-                .tint(YishiPalette.overrun)
-
-            case .paused:
-                pausedRing
+            VStack(spacing: 10) {
+                FocusLiveProgressRing(ring: snapshot.ring, color: accent, size: isLockScreen ? 56 : 50)
+                    .accessibilityHidden(true)
+                FocusLiveEffortPips(pips: snapshot.effortPips, color: accent, onLockScreen: isLockScreen)
             }
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .foregroundStyle(.white)
+        .padding(.horizontal, isLockScreen ? 18 : 10)
+        .padding(.vertical, isLockScreen ? 14 : 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(isLockScreen ? "focus-activity-lock-screen" : "focus-activity-expanded")
     }
 
     @ViewBuilder
-    private var pausedRing: some View {
-        if snapshot.isPausedInOverrun {
-            Circle()
-                .stroke(YishiPalette.focus, lineWidth: strokeWidth)
-                .padding(strokeWidth / 2)
-            Circle()
-                .trim(from: 0, to: snapshot.pausedProgress)
-                .stroke(
-                    YishiPalette.overrun,
-                    style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .padding(strokeWidth / 2)
-        } else {
-            Circle()
-                .stroke(YishiPalette.focusTrack, lineWidth: strokeWidth)
-                .padding(strokeWidth / 2)
-            Circle()
-                .trim(from: 0, to: snapshot.pausedProgress)
-                .stroke(
-                    YishiPalette.focus.opacity(0.65),
-                    style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .padding(strokeWidth / 2)
-        }
-    }
-}
-
-/// Compact leading / minimal icon for Dynamic Island.
-public struct FocusDynamicIslandIconView: View {
-    private let snapshot: FocusLiveActivitySnapshot
-    private let isStale: Bool
-
-    public init(snapshot: FocusLiveActivitySnapshot, isStale: Bool = false) {
-        self.snapshot = snapshot
-        self.isStale = isStale
-    }
-
-    private var effectiveMode: FocusLiveActivitySnapshot.Mode {
-        snapshot.effectiveMode(isStale: isStale)
-    }
-
-    private var symbolName: String {
-        switch effectiveMode {
-        case .paused: "pause.fill"
-        case .breakTime, .breakOver: "cup.and.saucer"
-        case .focusing, .overrun: "timer"
-        }
-    }
-
-    private var symbolColor: Color {
-        switch effectiveMode {
+    private var detail: some View {
+        switch snapshot.mode {
         case .focusing:
-            return YishiPalette.focus
-        case .overrun, .breakTime, .breakOver:
-            return YishiPalette.overrun
-        case .paused:
-            return snapshot.isPausedInOverrun ? YishiPalette.overrun.opacity(0.75) : .secondary
-        }
-    }
-
-    public var body: some View {
-        Image(systemName: symbolName)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(symbolColor)
-            .accessibilityLabel(accessibilityLabel)
-    }
-
-    private var accessibilityLabel: String {
-        switch effectiveMode {
-        case .focusing:
-            return String(localized: "Focusing", bundle: .module)
-        case .paused:
-            return String(localized: "Paused", bundle: .module)
-        case .overrun:
-            return String(localized: "Flow overrun", bundle: .module)
+            Text("ends \(endTime)", bundle: .module)
         case .breakTime:
-            return String(localized: "Break", bundle: .module)
+            Text("back at \(endTime)", bundle: .module)
+        case .overrun:
+            Text("past the preset, still counting", bundle: .module)
         case .breakOver:
-            return String(localized: "Break over", bundle: .module)
+            Text("tap to start the next block", bundle: .module)
+        case .paused:
+            if snapshot.isPausedInOverrun {
+                Text("past the preset", bundle: .module)
+            }
         }
+    }
+
+    private var endTime: Text {
+        Text(snapshot.plannedEndAt, style: .time)
     }
 }
 
-/// Expanded Dynamic Island bottom header with full-width single-line task title and effort pips.
-public struct FocusDynamicIslandExpandedHeaderView: View {
-    private let snapshot: FocusLiveActivitySnapshot
-    private let isStale: Bool
-
-    public init(snapshot: FocusLiveActivitySnapshot, isStale: Bool = false) {
-        self.snapshot = snapshot
-        self.isStale = isStale
-    }
-
-    public var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(snapshot.taskTitle)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            FocusLiveEffortPipsRow(
-                pips: snapshot.effortPips,
-                isOverrunStyle: snapshot.isOverrunStyle(isStale: isStale),
-                maxVisible: 8
-            )
-        }
-    }
-}
-
-/// Tabular live timer text for Lock Screen, Dynamic Island Compact Trailing, and Expanded Trailing.
-/// Never prefixes flow overrun digits with `+`.
 public struct FocusLiveTimerText: View {
-    private let snapshot: FocusLiveActivitySnapshot
-    private let isStale: Bool
+    private let timer: FocusLiveActivitySnapshot.Timer
+    private let color: Color
     private let font: Font
-    private let isCompact: Bool
-    private let focusColor: Color
+    private let alignment: TextAlignment
 
     public init(
-        snapshot: FocusLiveActivitySnapshot,
-        isStale: Bool = false,
+        timer: FocusLiveActivitySnapshot.Timer,
+        color: Color,
         font: Font = .caption.weight(.semibold),
-        isCompact: Bool = true,
-        focusColor: Color = YishiPalette.focus
+        alignment: TextAlignment = .leading
     ) {
-        self.snapshot = snapshot
-        self.isStale = isStale
+        self.timer = timer
+        self.color = color
         self.font = font
-        self.isCompact = isCompact
-        self.focusColor = focusColor
-    }
-
-    private var effectiveMode: FocusLiveActivitySnapshot.Mode {
-        snapshot.effectiveMode(isStale: isStale)
+        self.alignment = alignment
     }
 
     public var body: some View {
         Group {
-            switch effectiveMode {
-            case .focusing:
-                Text(timerInterval: snapshot.startedAt...snapshot.plannedEndAt, countsDown: true)
-                    .foregroundStyle(focusColor)
-
-            case .overrun:
-                Text(timerInterval: snapshot.plannedEndAt...Date.distantFuture, countsDown: false)
-                    .foregroundStyle(YishiPalette.overrun)
-
-            case .paused:
-                pausedTimerContent
-            case .breakTime:
-                Text(timerInterval: snapshot.breakInterval, countsDown: true)
-                    .foregroundStyle(YishiPalette.overrun)
-            case .breakOver:
-                Image(systemName: "play.fill")
-                    .accessibilityLabel(Text("Break over", bundle: .module))
-                    .foregroundStyle(YishiPalette.overrun)
+            switch timer {
+            case .countdown(let interval):
+                Text(timerInterval: interval, countsDown: true)
+            case .elapsed(let start):
+                Text(timerInterval: start...Date.distantFuture, countsDown: false)
+            case .fixed(let time):
+                Text(verbatim: time)
             }
         }
         .font(font)
+        .foregroundStyle(color)
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
-        .multilineTextAlignment(.trailing)
-    }
-
-    @ViewBuilder
-    private var pausedTimerContent: some View {
-        let tintColor: Color = snapshot.isPausedInOverrun ? YishiPalette.overrun : .secondary
-        if isCompact {
-            Text(snapshot.formattedPausedTime)
-                .foregroundStyle(tintColor)
-        } else {
-            HStack(spacing: 5) {
-                Image(systemName: "pause.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(snapshot.formattedPausedTime)
-                    .foregroundStyle(tintColor)
-            }
-        }
+        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(alignment)
     }
 }
 
-/// Compact SF Symbol effort pips row (`circle.fill` / `circle.dashed`).
-public struct FocusLiveEffortPipsRow: View {
-    private let pips: [EffortPip]
-    private let isOverrunStyle: Bool
-    private let maxVisible: Int
+public struct FocusLiveProgressRing: View {
+    private let ring: FocusLiveActivitySnapshot.Ring
+    private let color: Color
+    private let size: CGFloat
 
-    public init(pips: [EffortPip], isOverrunStyle: Bool, maxVisible: Int = 8) {
-        self.pips = pips
-        self.isOverrunStyle = isOverrunStyle
-        self.maxVisible = max(1, maxVisible)
+    public init(ring: FocusLiveActivitySnapshot.Ring, color: Color, size: CGFloat) {
+        self.ring = ring
+        self.color = color
+        self.size = size
     }
 
     public var body: some View {
-        let visiblePips = Array(pips.prefix(maxVisible))
-        let hasOverflow = pips.count > visiblePips.count
-
-        HStack(spacing: 4) {
-            ForEach(visiblePips) { pip in
-                Image(systemName: pip.kind == .remaining ? "circle.dashed" : "circle.fill")
-                    .font(.system(size: 6.5, weight: .semibold))
-                    .foregroundStyle(pipColor(for: pip.kind))
+        Group {
+            switch ring {
+            case .countdown(let interval):
+                ProgressView(timerInterval: interval, countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .progressViewStyle(.circular)
+                .labelsHidden()
+                .tint(color)
+            case .fixed(let fraction):
+                let stroke = size < 24 ? 2.5 : 3.5
+                ZStack {
+                    Circle().strokeBorder(color.opacity(0.24), lineWidth: stroke)
+                    Circle()
+                        .trim(from: 0, to: fraction)
+                        .stroke(color, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .padding(stroke / 2)
+                }
             }
-            if hasOverflow {
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+private struct FocusLiveEffortPips: View {
+    let pips: [EffortPip]
+    let color: Color
+    let onLockScreen: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(pips.prefix(6)) { pip in
+                ZStack {
+                    if pip.kind == .remaining {
+                        Circle().strokeBorder(.white.opacity(0.55))
+                    } else {
+                        if pip.kind == .active && onLockScreen {
+                            Circle().fill(.white.opacity(0.35)).padding(-1.5)
+                        }
+                        Circle().fill(pip.kind == .active ? color : .white)
+                    }
+                }
+                .frame(width: 6, height: 6)
+            }
+            if pips.count > 6 {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 6.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 7, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
             }
         }
         .accessibilityHidden(true)
     }
+}
 
-    private func pipColor(for kind: EffortPip.Kind) -> Color {
-        switch kind {
-        case .completed:
-            return .primary
-        case .active:
-            return isOverrunStyle ? YishiPalette.overrun : YishiPalette.focus
-        case .remaining:
-            return .secondary.opacity(0.65)
+public extension FocusLiveActivitySnapshot.Tint {
+    var islandColor: Color {
+        switch self {
+        case .terracotta: YishiPalette.liveActivityFocusInk
+        case .slate: YishiPalette.liveActivitySlateInk
         }
+    }
+
+    var backgroundColors: [Color] {
+        switch self {
+        case .terracotta: YishiPalette.liveActivityFocusGradient
+        case .slate: YishiPalette.liveActivitySlateGradient
+        }
+    }
+}
+
+public extension FocusLiveActivitySnapshot.Mode {
+    var label: LocalizedStringKey {
+        switch self {
+        case .focusing: "Focusing"
+        case .paused: "Paused"
+        case .overrun: "Flow overrun"
+        case .breakTime: "Break"
+        case .breakOver: "Break over"
+        }
+    }
+
+    var accessibilityTitle: Text {
+        Text(label, bundle: .module)
     }
 }

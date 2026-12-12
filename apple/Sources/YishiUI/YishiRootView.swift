@@ -308,11 +308,13 @@ public struct YishiRootView: View {
             return
         }
         #endif
+        if let target = TimerTarget(deepLinkURL: url) {
+            requestTimer(target)
+            return
+        }
         switch url.host {
         case "focus":
             reopenTimer()
-        case "task-timer":
-            if let id = UUID(uuidString: url.lastPathComponent) { requestTimer(.task(id)) }
         case "planning", "tasks":
             returnFromTimer(to: .tasks)
         case "queue":

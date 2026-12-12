@@ -31,6 +31,12 @@ public enum YishiPalette {
         dark: RGB(125, 151, 179)
     )
 
+    // The Lock Screen card and system-black Dynamic Island have fixed contrast surfaces.
+    public static let liveActivityFocusGradient = [RGB(184, 100, 79), RGB(143, 69, 53)].map(fixedColor)
+    public static let liveActivitySlateGradient = [RGB(111, 132, 156), RGB(75, 95, 117)].map(fixedColor)
+    public static let liveActivityFocusInk = fixedColor(RGB(208, 122, 99))
+    public static let liveActivitySlateInk = fixedColor(RGB(143, 166, 192))
+
     // MARK: - Calendar Timeline Ribbon Tokens
 
     /// Subtle Cool Slate Blue fill for busy calendar blocks on the focus ribbon.
@@ -302,5 +308,9 @@ public enum YishiPalette {
             opacity: light.alpha
         )
         #endif
+    }
+
+    private static func fixedColor(_ rgb: RGB) -> Color {
+        Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: rgb.alpha)
     }
 }
