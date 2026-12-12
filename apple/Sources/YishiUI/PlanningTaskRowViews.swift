@@ -1,6 +1,17 @@
 import SwiftUI
 import YishiCore
 
+struct TaskCompletionCircle: View {
+    let completed: Bool
+
+    var body: some View {
+        Image(systemName: completed ? "checkmark.circle.fill" : "circle")
+            .font(.body)
+            .foregroundStyle(completed ? YishiPalette.focus : .secondary)
+            .frame(width: 24, height: 24)
+    }
+}
+
 /// Hero card representing the `Next #1` task in the anti-slip ranked list.
 struct PlanningNextHeroRow: View {
     let engine: PomodoroEngine
@@ -16,10 +27,7 @@ struct PlanningNextHeroRow: View {
 
         PlanningTaskRowLayout {
             Button(action: onComplete) {
-                Image(systemName: "circle")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 24)
+                TaskCompletionCircle(completed: false)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
@@ -92,10 +100,7 @@ struct PlanningStandardTaskRow: View {
 
         PlanningTaskRowLayout {
             Button(action: onComplete) {
-                Image(systemName: "circle")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 24)
+                TaskCompletionCircle(completed: false)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))

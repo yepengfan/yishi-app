@@ -46,6 +46,7 @@ public struct YishiRootView: View {
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
     #if os(macOS)
+    @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
     @State private var destination: MacSidebarDestination
     #else
     @State private var selectedTab: YishiTab
@@ -180,6 +181,13 @@ public struct YishiRootView: View {
         .onChange(of: destination) { _, _ in editingTask = nil }
         .onChange(of: isTimerPresented) { _, presented in
             if presented { editingTask = nil }
+        }
+        .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
+            guard requested == true else { return }
+            macNavigation?.requestedTasks = false
+            returnFromTimer(to: .tasks)
+            editingTask = nil
+            engine.clearPlanningInspection()
         }
     }
     #endif

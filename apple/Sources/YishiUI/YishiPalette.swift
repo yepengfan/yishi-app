@@ -10,6 +10,9 @@ import AppKit
 /// Semantic adaptive color tokens for Next - 一事 across Focus (Palette D) and
 /// the 4-quadrant Planning radar (Palette A - Matte Semantic Tints).
 public enum YishiPalette {
+    /// System danger color for overdue timestamps in the menu bar panel.
+    public static let overdue = Color.red
+
     /// Active focus accent & Q1 red-line solid: Light `#9E4B39`, Dark `#C96F5B`.
     public static let focus = adaptiveColor(
         light: RGB(158, 75, 57),
