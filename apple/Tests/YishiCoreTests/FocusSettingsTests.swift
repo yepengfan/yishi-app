@@ -110,4 +110,24 @@ struct FocusSettingsTests {
         #expect(engine.activeSession?.plannedSeconds == TimeInterval(7 * 60))
         #expect(engine.activeTimerTarget == .task(task.id))
     }
+
+    @Test func closingTheBreakTargetReturnsToReadyAndPreservesTheSession() throws {
+        let clock = ManualFocusClock(initialDate: date)
+        let engine = PomodoroEngine(
+            clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(focusMinutes: 1, breakMinutes: 1)
+        )
+        let first = try #require(engine.addTask(title: "First"))
+        let next = try #require(engine.addTask(title: "Next", select: false))
+        engine.openTimer(for: .task(first.id))
+        engine.startFocus()
+        clock.advance(by: 60)
+        engine.tick()
+        engine.completeTask(first.id)
+
+        #expect(engine.phase == .ready)
+        #expect(engine.breakContext == nil)
+        #expect(engine.sessions.map(\.taskID) == [first.id])
+        engine.startFocus()
+        #expect(engine.activeTimerTarget == .task(next.id))
+    }
 }

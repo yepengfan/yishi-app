@@ -42,6 +42,7 @@ extension PomodoroEngine {
             finishSession(at: scheduledBreak.startedAt, outcome: .completed, startBreak: true, scheduledBreak: scheduledBreak)
         }
         phase = computed
+        discardUnavailableBreak()
     }
 
     public func elapsedFocusSeconds(at now: Date? = nil) -> TimeInterval {

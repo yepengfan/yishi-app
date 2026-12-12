@@ -172,6 +172,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.queueID == queueID {
             pendingQueueItemUndo = nil
         }
+        discardUnavailableBreak()
         persist()
     }
 
@@ -250,6 +251,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.itemID == itemID {
             pendingQueueItemUndo = nil
         }
+        discardUnavailableBreak()
         persist()
     }
 
@@ -303,6 +305,7 @@ extension PomodoroEngine {
             }
         }
 
+        discardUnavailableBreak()
         persist()
         return completed
     }

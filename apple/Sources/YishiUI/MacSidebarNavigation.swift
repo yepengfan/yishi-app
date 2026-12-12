@@ -89,11 +89,18 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var selection: Binding<MacSidebarDestination?> {
         Binding {
-            destination.queueID == nil ? destination : .queueOverview
+            if destination == .settings { return nil }
+            return destination.queueID == nil ? destination : .queueOverview
         } set: { selection in
-            if let selection {
-                destination = selection
-            }
+            if let selection { destination = selection }
+        }
+    }
+
+    private var settingsSelection: Binding<MacSidebarDestination?> {
+        Binding {
+            destination == .settings ? .settings : nil
+        } set: { selection in
+            if selection == .settings { destination = .settings }
         }
     }
 
@@ -209,10 +216,16 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                List(selection: selection) {
-                    pageRow(.settings, summary: nil)
-                        .tag(MacSidebarDestination.settings)
-                        .accessibilityIdentifier("sidebar-settings")
+                List(selection: settingsSelection) {
+                    Button {
+                        destination = .settings
+                    } label: {
+                        pageRow(.settings, summary: nil)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .tag(MacSidebarDestination.settings)
+                    .accessibilityIdentifier("sidebar-settings")
                 }
                 .listStyle(.sidebar)
                 .scrollDisabled(true)

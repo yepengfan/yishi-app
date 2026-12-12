@@ -274,9 +274,10 @@ public final class PomodoroEngine {
     }
 
     private func prepareNextBlock(after rest: BreakContext) {
-        guard let target = rest.target, resolveTimerTarget(target) != nil else { return }
-        timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
         discardBreak()
+        if let target = rest.target, resolveTimerTarget(target) != nil {
+            timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
+        }
     }
 
     public func pauseFocus() {
@@ -421,6 +422,11 @@ public final class PomodoroEngine {
         phase = .ready
     }
 
+    func discardUnavailableBreak() {
+        guard let target = breakContext?.target, resolveTimerTarget(target) == nil else { return }
+        discardBreak()
+    }
+
     // MARK: - Persistence
 
     /// Reloads durable entities after an external store update, preserving transient timer state.
@@ -429,6 +435,7 @@ public final class PomodoroEngine {
         tasks = snapshot.tasks
         queues = snapshot.queues
         sessions = snapshot.sessions
+        discardUnavailableBreak()
         let repaired = reconcileLegacyRecurringCompletions()
         reconcileLocalSelection()
         if repaired { persist() }

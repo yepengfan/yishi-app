@@ -10,7 +10,10 @@ final class YishiFocusSettingsUITests: XCTestCase {
     func testAutomaticBreakAndKeepCounting() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, short: true)
-        openSettings(in: app, language: "en", withShortcut: true)
+        #if os(macOS)
+        openTasks(in: app)
+        #endif
+        openSettings(in: app, language: "en")
         #if os(macOS)
         enter(1, in: app.textFields["focus-length-field"])
         enter(1, in: app.textFields["break-length-field"])
@@ -51,6 +54,22 @@ final class YishiFocusSettingsUITests: XCTestCase {
         activate(skip)
         XCTAssertTrue(breakOver.waitForExistence(timeout: 4))
     }
+
+    #if os(macOS)
+    func testCommandCommaKeepsTasksReachableFromFocusSettings() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        openTasks(in: app)
+        openSettings(in: app, language: "en", withShortcut: true)
+        enter(4, in: app.textFields["focus-length-field"])
+        enter(2, in: app.textFields["break-length-field"])
+        let tasks = app.descendants(matching: .any)["sidebar-tasks"].firstMatch
+        XCTAssertTrue(tasks.waitForExistence(timeout: 3), app.debugDescription)
+        activate(tasks)
+        XCTAssertTrue(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["focus-length-field"].exists)
+    }
+    #endif
 
     #if os(iOS)
     func testBreakOverNotificationOpensTheSameTimer() {
@@ -129,6 +148,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         let locale = "\(language)-\(dark ? "dark" : "light")"
         #if os(macOS)
         openTasks(in: app)
+        capture("\(locale) settings unselected", in: app)
         #endif
         openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
         capture("\(locale) focus settings", in: app)
@@ -189,7 +209,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         if !row.exists {
             let back = app.toolbars.buttons["chevron.backward"].firstMatch
             if back.exists { activate(back) }
-            let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "显示侧边栏"])).firstMatch
+            let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "显示边栏"])).firstMatch
             if !row.exists, show.exists { activate(show) }
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)

@@ -168,6 +168,7 @@ extension PomodoroEngine {
             selectedTaskID = nextTaskEvaluation()?.task.id
                 ?? tasks.first(where: { !$0.isCompleted })?.id
         }
+        discardUnavailableBreak()
         persist()
         return completed
     }
@@ -234,6 +235,7 @@ extension PomodoroEngine {
             selectedTaskID = nextTaskEvaluation()?.task.id
                 ?? tasks.first(where: { !$0.isCompleted })?.id
         }
+        discardUnavailableBreak()
         persist()
     }
 
