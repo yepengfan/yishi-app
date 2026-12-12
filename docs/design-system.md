@@ -117,6 +117,7 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
 - **Bidirectional radar-list linkage**:
   - Tapping a dot highlights it, reveals a compact frosted `.regularMaterial` callout (`Title` + `Qx · 约 Xm · DDL`), and smoothly scrolls the prioritized list to that exact row (`ScrollViewReader`).
   - Tapping the callout reveals its highlighted row again. Tapping a different dot replaces the callout. Tapping the selected dot again closes it.
+  - Place the callout within the plot in the first position that clears the dot hit areas, checking below, above, left, then right. If all positions are blocked, the callout hides the covered dots and a tap on or outside it dismisses it.
   - Tapping empty radar space (or the subtle `回到 Next` pill) clears selection and scrolls smoothly back to `Next #1`.
   - Tapping elsewhere on the Planning page, scrolling the list by hand, or pressing Escape on Mac dismisses the callout and clears the selection in place.
   - Tapping a task row opens its details. Tapping Play binds and launches Focus immediately.

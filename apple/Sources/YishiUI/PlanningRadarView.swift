@@ -3,6 +3,11 @@ import YishiCore
 
 /// Pure Apple-native 2D label-free quadrant slack radar with tap-to-inspect and vertical-only importance drag.
 public struct PlanningRadarView: View {
+    private struct CalloutMeasurement {
+        let taskID: UUID
+        let size: CGSize
+    }
+
     private static let dotHitDiameter: CGFloat = 34
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -13,11 +18,13 @@ public struct PlanningRadarView: View {
     private let isCompact: Bool
     private let onSelectTask: (UUID) -> Void
     private let onActivateCallout: (UUID) -> Void
+    private let onDismissCallout: () -> Void
     private let onClearSelection: () -> Void
     private let onCommitImportance: (UUID, Double) -> Void
 
     @State private var draggingTaskID: UUID?
     @State private var draggingImportance: Double?
+    @State private var calloutMeasurement: CalloutMeasurement?
 
     public init(
         evaluations: [PlannedTaskEvaluation],
@@ -27,6 +34,7 @@ public struct PlanningRadarView: View {
         isCompact: Bool = true,
         onSelectTask: @escaping (UUID) -> Void,
         onActivateCallout: @escaping (UUID) -> Void,
+        onDismissCallout: @escaping () -> Void,
         onClearSelection: @escaping () -> Void,
         onCommitImportance: @escaping (UUID, Double) -> Void
     ) {
@@ -37,6 +45,7 @@ public struct PlanningRadarView: View {
         self.isCompact = isCompact
         self.onSelectTask = onSelectTask
         self.onActivateCallout = onActivateCallout
+        self.onDismissCallout = onDismissCallout
         self.onClearSelection = onClearSelection
         self.onCommitImportance = onCommitImportance
     }
@@ -117,13 +126,6 @@ public struct PlanningRadarView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    onClearSelection()
-                }
-                .accessibilityHidden(true)
-
             quadrantTintZones(width: width, height: height, guardX: guardX, midY: midY)
 
             Rectangle()
@@ -158,23 +160,7 @@ public struct PlanningRadarView: View {
                     .allowsHitTesting(false)
             }
 
-            ForEach(evaluations) { evaluation in
-                dotView(
-                    evaluation: evaluation,
-                    size: size,
-                    padX: padX,
-                    padY: padY
-                )
-            }
-
-            if let calloutEval = activeCalloutEvaluation {
-                calloutView(
-                    evaluation: calloutEval,
-                    size: size,
-                    padX: padX,
-                    padY: padY
-                )
-            }
+            plotInteractions(in: size, padX: padX, padY: padY)
         }
         .coordinateSpace(name: "yishiRadarPlot")
     }
@@ -227,17 +213,12 @@ public struct PlanningRadarView: View {
     private func dotView(
         evaluation: PlannedTaskEvaluation,
         size: CGSize,
-        padX: CGFloat,
-        padY: CGFloat
+        position: CGPoint,
+        padY: CGFloat,
+        onTap: @escaping () -> Void
     ) -> some View {
         let isDraggingThis = draggingTaskID == evaluation.id
-        let effectiveImportance = isDraggingThis
-            ? (draggingImportance ?? evaluation.task.importanceScore)
-            : evaluation.task.importanceScore
-        let effectiveY = 1.0 - effectiveImportance
-
-        let cx = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
-        let cy = PlanningEngine.projectedY(for: effectiveY, height: size.height, paddingY: padY)
+        let effectiveImportance = importance(for: evaluation)
 
         let isNext = evaluation.id == nextTaskID
         let isSelected = evaluation.id == selectedTaskID || isDraggingThis
@@ -277,8 +258,8 @@ public struct PlanningRadarView: View {
         }
         .frame(width: Self.dotHitDiameter, height: Self.dotHitDiameter)
         .contentShape(Circle())
-        return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY)
-        .position(x: cx, y: cy)
+        return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY, onTap: onTap)
+        .position(position)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
@@ -289,15 +270,14 @@ public struct PlanningRadarView: View {
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("radar-task-\(evaluation.id)")
-        .accessibilityAction(.default) {
-            onSelectTask(evaluation.id)
-        }
+        .accessibilityAction(.default, onTap)
     }
 
     private func dotDragGesture(
         for evaluation: PlannedTaskEvaluation,
         size: CGSize,
-        padY: CGFloat
+        padY: CGFloat,
+        onTap: @escaping () -> Void
     ) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("yishiRadarPlot"))
             .onChanged { value in
@@ -319,75 +299,78 @@ public struct PlanningRadarView: View {
                 } else {
                     draggingTaskID = nil
                     draggingImportance = nil
-                    onSelectTask(evaluation.id)
+                    onTap()
                 }
             }
     }
 }
 
 private extension PlanningRadarView {
-    func calloutView(
-        evaluation: PlannedTaskEvaluation,
-        size: CGSize,
-        padX: CGFloat,
-        padY: CGFloat
-    ) -> some View {
-        let isDraggingThis = draggingTaskID == evaluation.id
-        let effectiveImportance = isDraggingThis
-            ? (draggingImportance ?? evaluation.task.importanceScore)
-            : evaluation.task.importanceScore
-        let effectiveY = 1.0 - effectiveImportance
-        let previewQuadrant = quadrantFor(
-            isImportant: effectiveImportance >= TaskItem.importanceThreshold,
-            isUrgent: evaluation.isUrgent
-        )
+    @ViewBuilder
+    func plotInteractions(in size: CGSize, padX: CGFloat, padY: CGFloat) -> some View {
+        let radius = Self.dotHitDiameter / 2
+        let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)
+        let width = min(224, max(1, bounds.width))
+        let selected = activeCalloutEvaluation
+        let positions = Dictionary(uniqueKeysWithValues: evaluations.map { evaluation in
+            let x = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
+            let y = PlanningEngine.projectedY(for: 1 - importance(for: evaluation), height: size.height, paddingY: padY)
+            return (evaluation.id, CGPoint(x: x, y: y))
+        })
+        let placement = calloutPlacement(selected, positions: positions, bounds: bounds, width: width)
+        let isFallback = placement?.isFallback == true && draggingTaskID == nil
 
-        let cx = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
-        let cy = PlanningEngine.projectedY(for: effectiveY, height: size.height, paddingY: padY)
-        let placeBelow = cy < size.height / 2
-        let calloutWidth = min(224, max(1, size.width - 4))
-        let left = min(max(2, cx - calloutWidth / 2), max(2, size.width - calloutWidth - 2))
-        let gap = Self.dotHitDiameter / 2 + 1
-        let anchorY = placeBelow ? cy + gap : cy - gap - size.height
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if isFallback { onDismissCallout() } else { onClearSelection() }
+            }
+            .accessibilityHidden(true)
 
-        let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task, relativeTo: now)
-        let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
-
-        let label = VStack(alignment: .leading, spacing: 2) {
-            Text(evaluation.task.title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-            Text("\(previewQuadrant.rawValue) · \(durText) · \(ddlText)", bundle: .module)
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(YishiPalette.hairline, lineWidth: 1)
-        )
-        .shadow(color: Color.primary.opacity(0.08), radius: 8, y: 4)
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-        return Group {
-            if isDraggingThis {
-                label.allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            } else {
-                Button { onActivateCallout(evaluation.id) } label: { label }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("radar-callout-\(evaluation.id)")
+        ForEach(evaluations) { evaluation in
+            if let position = positions[evaluation.id],
+               !isCovered(position, by: isFallback ? placement?.frame : nil, radius: radius) {
+                dotView(evaluation: evaluation, size: size, position: position, padY: padY) {
+                    if isFallback { onDismissCallout() } else { onSelectTask(evaluation.id) }
+                }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: calloutWidth, height: size.height, alignment: placeBelow ? .top : .bottom)
-        .offset(x: left, y: anchorY)
-        .transition(.opacity)
+
+        if let selected {
+            PlanningRadarCallout(
+                evaluation: selected,
+                quadrant: quadrantFor(
+                    isImportant: importance(for: selected) >= TaskItem.importanceThreshold,
+                    isUrgent: selected.isUrgent
+                ),
+                now: now, width: width, placement: placement, isPreview: draggingTaskID != nil,
+                onActivate: { if isFallback { onDismissCallout() } else { onActivateCallout(selected.id) } },
+                onMeasure: { calloutMeasurement = CalloutMeasurement(taskID: selected.id, size: $0) }
+            )
+            .id(selected.id)
+        }
+    }
+
+    func calloutPlacement(
+        _ selected: PlannedTaskEvaluation?, positions: [UUID: CGPoint], bounds: CGRect, width: CGFloat
+    ) -> PlanningRadarCalloutPlacement? {
+        guard let selected, let center = positions[selected.id], let calloutMeasurement,
+              calloutMeasurement.taskID == selected.id, abs(calloutMeasurement.size.width - width) < 1 else { return nil }
+        let otherDots = positions.compactMap { $0.key == selected.id ? nil : $0.value }
+        return PlanningRadarCalloutPlacement.resolve(
+            calloutSize: calloutMeasurement.size, in: bounds, selected: center,
+            otherDots: otherDots, dotRadius: Self.dotHitDiameter / 2
+        )
+    }
+
+    func isCovered(_ position: CGPoint, by frame: CGRect?, radius: CGFloat) -> Bool {
+        guard let frame else { return false }
+        return PlanningRadarCalloutPlacement.intersects(frame, dotAt: position, radius: radius)
+    }
+
+    func importance(for evaluation: PlannedTaskEvaluation) -> Double {
+        if draggingTaskID == evaluation.id, let draggingImportance { return draggingImportance }
+        return evaluation.task.importanceScore
     }
 
     var radarFooter: some View {
@@ -463,16 +446,17 @@ private extension PlanningRadarView {
         _ dot: some View,
         evaluation: PlannedTaskEvaluation,
         size: CGSize,
-        padY: CGFloat
+        padY: CGFloat,
+        onTap: @escaping () -> Void
     ) -> some View {
         if usesImportanceMenu {
-            Button { onSelectTask(evaluation.id) } label: { dot }
+            Button(action: onTap) { dot }
                 .buttonStyle(.plain)
                 .contextMenu {
                     importancePicker(for: evaluation)
                 }
         } else {
-            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY))
+            dot.gesture(dotDragGesture(for: evaluation, size: size, padY: padY, onTap: onTap))
         }
     }
 

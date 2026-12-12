@@ -262,6 +262,7 @@ public struct PlanningScreenView: View {
             isCompact: isCompact,
             onSelectTask: selectRadarTask,
             onActivateCallout: revealTask,
+            onDismissCallout: { dismissRadarInspection() },
             onClearSelection: { dismissRadarInspection(scrollTo: .top) },
             onCommitImportance: { taskID, newScore in
                 withAnimation(.easeInOut(duration: 0.22)) {
@@ -447,12 +448,11 @@ private extension PlanningScreenView {
     }
 
     func revealTask(_ id: UUID) {
-        if isTaskInLater(id) {
+        let isLater = isTaskInLater(id)
+        if isLater {
             isLaterExpanded = true
-            scrollTarget = .laterTask(id)
-        } else {
-            scrollTarget = .task(id)
         }
+        scrollTarget = isLater ? .laterTask(id) : .task(id)
     }
 
     func taskSaved(_ id: UUID) {

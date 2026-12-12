@@ -42,22 +42,26 @@ final class YishiRadarUITests: XCTestCase {
     func testScrollingListDismissesCallout() {
         let app = launch(longList: true)
         activate(dot(future, in: app))
-        XCTAssertTrue(app.buttons["task-details-\(future)"].waitForExistence(timeout: 5))
-        let callout = inspectFirstDot(in: app)
+        let callout = app.buttons["radar-callout-\(future)"]
+        XCTAssertTrue(callout.waitForExistence(timeout: 2))
+        let row = app.buttons["task-details-\(future)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let visible = NSPredicate { _, _ in row.isHittable && row.isSelected }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
+        XCTAssertEqual(result, .completed)
         let list = app.scrollViews["task-planning-scroll"].firstMatch
-        let row = app.buttons["task-details-\(first)"]
         let originalY = row.frame.minY
         #if os(macOS)
-        list.scroll(byDeltaX: 0, deltaY: -380)
+        list.scroll(byDeltaX: 0, deltaY: 380)
         #else
-        list.swipeUp()
+        list.swipeDown()
         #endif
-        XCTAssertTrue(!row.isHittable || row.frame.minY < originalY - 20, "The list should move.")
+        XCTAssertTrue(!row.isHittable || row.frame.minY > originalY + 20, "The list should move.")
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
     }
 
     func testAnotherDotReplacesCalloutAndSameDotTogglesItOff() {
-        let app = launch()
+        let app = launch(radarFixture: "--demo-radar-overlap")
         let firstCallout = inspectFirstDot(in: app)
         let otherDot = dot(future, in: app)
         let otherCallout = app.buttons["radar-callout-\(future)"]
@@ -73,7 +77,7 @@ final class YishiRadarUITests: XCTestCase {
     }
 
     func testTappingCalloutKeepsMatchingRowHighlighted() {
-        let app = launch(longList: true)
+        let app = launch(radarFixture: "--demo-radar-overlap")
         activate(dot(future, in: app))
         let callout = app.buttons["radar-callout-\(future)"]
         let row = app.buttons["task-details-\(future)"]
@@ -82,6 +86,58 @@ final class YishiRadarUITests: XCTestCase {
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
         XCTAssertEqual(result, .completed)
         XCTAssertTrue(callout.exists)
+    }
+
+    func testCalloutMovesAboveWhenDotBlocksBelow() {
+        assertCalloutMovesAboveWhenDotBlocksBelow(dark: false)
+    }
+
+    func testCalloutMovesAboveWhenDotBlocksBelowInDarkMode() {
+        assertCalloutMovesAboveWhenDotBlocksBelow(dark: true)
+    }
+
+    private func assertCalloutMovesAboveWhenDotBlocksBelow(dark: Bool) {
+        let app = launch(dark: dark, radarFixture: "--demo-radar-overlap")
+        let appearance = dark ? "dark" : "light"
+        let firstCallout = inspectFirstDot(in: app)
+        let neighbor = dot(future, in: app)
+        XCTAssertLessThanOrEqual(firstCallout.frame.maxY, dot(first, in: app).frame.minY)
+        XCTAssertFalse(firstCallout.frame.intersects(neighbor.frame))
+        attachScreenshot("placement-\(appearance)", app: app)
+        activate(neighbor)
+        XCTAssertTrue(app.buttons["radar-callout-\(future)"].waitForExistence(timeout: 2))
+        XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
+        attachScreenshot("neighbor-selected-\(appearance)", app: app)
+    }
+
+    func testCrowdedCalloutDismissesAndRevealsDot() {
+        assertCrowdedCalloutDismissesAndRevealsDot(dark: false)
+    }
+
+    func testCrowdedCalloutDismissesAndRevealsDotInDarkMode() {
+        assertCrowdedCalloutDismissesAndRevealsDot(dark: true)
+    }
+
+    private func assertCrowdedCalloutDismissesAndRevealsDot(dark: Bool) {
+        let app = launch(dark: dark, radarFixture: "--demo-radar-crowded")
+        let appearance = dark ? "dark" : "light"
+        let neighbor = dot(future, in: app)
+        let neighborFrame = neighbor.frame
+        let callout = inspectFirstDot(in: app)
+        XCTAssertTrue(callout.frame.intersects(neighborFrame))
+        XCTAssertTrue(neighbor.waitForNonExistence(timeout: 2))
+        attachScreenshot("crowded-\(appearance)", app: app)
+
+        activate(callout)
+        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        XCTAssertTrue(neighbor.waitForExistence(timeout: 2))
+        attachScreenshot("crowded-dismissed-\(appearance)", app: app)
+
+        _ = inspectFirstDot(in: app)
+        activate(app.staticTexts["Q4"].firstMatch)
+        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        activate(neighbor)
+        XCTAssertTrue(app.buttons["radar-callout-\(future)"].waitForExistence(timeout: 2))
     }
 
     #if os(macOS)
@@ -101,7 +157,7 @@ final class YishiRadarUITests: XCTestCase {
     private func capture(language: String, dark: Bool) {
         let app = launch(language: language, dark: dark)
         let callout = inspectFirstDot(in: app)
-        XCTAssertGreaterThanOrEqual(callout.frame.minY, dot(first, in: app).frame.maxY)
+        XCTAssertFalse(callout.frame.intersects(dot(first, in: app).frame))
         let name = "\(language)-\(dark ? "dark" : "light")"
         attachScreenshot("\(name)-callout", app: app)
 
@@ -138,7 +194,9 @@ final class YishiRadarUITests: XCTestCase {
         add(attachment)
     }
 
-    private func launch(language: String = "en", dark: Bool = false, longList: Bool = false) -> XCUIApplication {
+    private func launch(
+        language: String = "en", dark: Bool = false, longList: Bool = false, radarFixture: String? = nil
+    ) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
@@ -146,6 +204,7 @@ final class YishiRadarUITests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ]
         if longList { app.launchArguments.append("--demo-later-long-list") }
+        if let radarFixture { app.launchArguments.append(radarFixture) }
         app.launch()
         #if os(macOS)
         let window = app.windows.firstMatch
