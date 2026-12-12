@@ -35,6 +35,34 @@ public enum FocusSeedData {
         )
     }
 
+    public static func setMenuBarDeadlines(
+        in snapshot: inout FocusStoreSnapshot, now: Date, includeDueTasks: Bool, calendar: Calendar = .current
+    ) {
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        for index in snapshot.tasks.indices where !snapshot.tasks[index].isCompleted {
+            snapshot.tasks[index].deadline = nil
+            snapshot.tasks[index].isDueAllDay = false
+            snapshot.tasks[index].reminder = nil
+            snapshot.tasks[index].recurrence = nil
+            snapshot.tasks[index].recurrenceSeriesID = nil
+        }
+        guard includeDueTasks else { return }
+        for index in snapshot.tasks.indices where !snapshot.tasks[index].isCompleted {
+            let allDay = index >= 6
+            let deadline = allDay ? TaskItem.encodedAllDayDeadline(for: today, calendar: calendar)
+                : calendar.date(bySettingHour: 9 + index, minute: 30, second: 0, of: index == 0 ? yesterday : today) ?? today
+            snapshot.tasks[index].deadline = deadline
+            snapshot.tasks[index].isDueAllDay = allDay
+            if index == 1 {
+                snapshot.tasks[index].recurrenceSeriesID = UUID()
+                snapshot.tasks[index].recurrence = TaskRecurrenceSchedule(
+                    rule: TaskRepeatRule(.daily), anchor: deadline, calendar: calendar
+                )
+            }
+        }
+    }
+
     private static func makeSeedTasks(now: Date) -> [TaskItem] {
         makeImportantSeedTasks(now: now) + makeNormalSeedTasks(now: now) + makeCompletedSeedTasks(now: now)
     }

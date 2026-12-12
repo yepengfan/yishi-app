@@ -376,6 +376,41 @@
         }
       }
     },
+    "%lld due tasks": {
+      "comment": "Total number of due tasks, including overdue tasks, in the Mac menu bar panel.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld due task"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld due tasks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 项"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld focus sessions": {
       "comment": "Six-hour focus timeline accessibility description. Placeholders in English order: count",
       "localizations": {
@@ -439,6 +474,41 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "后排 %lld 项"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more…": {
+      "comment": "Menu bar overflow item. The count is the number of additional due tasks.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more…"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "另有 %lld 项…"
                 }
               }
             }
@@ -684,6 +754,23 @@
         }
       }
     },
+    "All day": {
+      "comment": "Subtitle for a task with a date and no specific time in the menu bar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全天"
+          }
+        }
+      }
+    },
     "Allow Calendar Access": {
       "comment": "Calendar permissions and filters",
       "localizations": {
@@ -867,6 +954,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "底部"
+          }
+        }
+      }
+    },
+    "Break": {
+      "comment": "Timer state in the Mac menu bar panel during a break.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
           }
         }
       }
@@ -1564,6 +1668,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "截止时间"
+          }
+        }
+      }
+    },
+    "Due Today": {
+      "comment": "Menu bar section title for overdue tasks and tasks due today.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due Today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日到期"
           }
         }
       }
@@ -3019,6 +3140,23 @@
         }
       }
     },
+    "Nothing due today": {
+      "comment": "Disabled menu item displayed when there are no overdue or due tasks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing due today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有到期任务"
+          }
+        }
+      }
+    },
     "Notifications are off. Allow them in Settings to receive reminders.": {
       "comment": "Hint in the task form when the system has denied notification permission.",
       "localizations": {
@@ -3172,6 +3310,23 @@
         }
       }
     },
+    "Open Next": {
+      "comment": "Menu bar command to open the main Tasks window. Next is the app name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Next"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开一事"
+          }
+        }
+      }
+    },
     "Open Settings": {
       "comment": "Calendar permissions and filters",
       "localizations": {
@@ -3257,6 +3412,57 @@
         }
       }
     },
+    "Overdue · %@": {
+      "comment": "Menu bar subtitle for an overdue all-day task. The placeholder is its due date.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已逾期 · %@"
+          }
+        }
+      }
+    },
+    "Overdue · %@ %@": {
+      "comment": "Menu bar subtitle for an overdue timed task. Placeholders are due date and due time, in that order.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue · %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已逾期 · %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Overtime": {
+      "comment": "Timer state label next to the elapsed overtime in the Mac menu bar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超时"
+          }
+        }
+      }
+    },
     "Pause": {
       "comment": "Mac menu bar controls",
       "localizations": {
@@ -3287,6 +3493,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停专注"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "comment": "Timer state label next to a paused countdown in the Mac menu bar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停"
           }
         }
       }
@@ -3593,6 +3816,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "队列名称与标识"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "comment": "Button in the Mac menu bar panel that quits Next.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
           }
         }
       }
@@ -4022,6 +4262,23 @@
         }
       }
     },
+    "Start timer for %@": {
+      "comment": "Accessibility label for the button that starts the timer for the given task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start timer for %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为 %@ 开始计时"
+          }
+        }
+      }
+    },
     "Subscribed Calendar": {
       "comment": "System calendar fallback",
       "localizations": {
@@ -4273,6 +4530,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间预算"
+          }
+        }
+      }
+    },
+    "Time left": {
+      "comment": "Timer state label next to a running countdown in the Mac menu bar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余"
           }
         }
       }

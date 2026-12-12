@@ -35,7 +35,8 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
 | Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks and Queue tabs | `YishiRootView` |
-| Primary navigation (macOS) | Native `NavigationSplitView` with Tasks and Queue in a sidebar `List`, `SidebarCommands`, and `MenuBarExtra` | `MacSidebarNavigation`, `YishiMenuBarViews` |
+| Primary navigation (macOS) | Native `NavigationSplitView` with Tasks and Queue in a sidebar `List` and `SidebarCommands` | `MacSidebarNavigation` |
+| Menu bar quick actions (macOS) | Window-style `MenuBarExtra` with system panel material, native `Button` controls and SF Symbols | `YishiMenuBarViews` |
 | Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
 | Collapsed timer | iOS `.tabViewBottomAccessory`, macOS `ToolbarItem` with a glass capsule | `MiniTimerBar` |
 | 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |

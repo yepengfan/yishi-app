@@ -150,6 +150,7 @@ struct YishiBDDTests {
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
+        try MenuBarBDDSteps.register(on: registry)
 
         return registry
     }

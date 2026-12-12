@@ -6,6 +6,9 @@ import YishiUI
 @main
 struct YishiMacApp: App {
     @State private var launchState = Self.makeLaunchState()
+    #if os(macOS)
+    @State private var macNavigation = YishiMacWindowNavigation()
+    #endif
 
     private struct LaunchState {
         let engine: PomodoroEngine
@@ -94,7 +97,7 @@ struct YishiMacApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        WindowGroup(String(localized: "Next", bundle: .module)) {
+        Window(String(localized: "Next", bundle: .module), id: YishiMacWindowNavigation.windowID) {
             YishiRootView(
                 engine: launchState.engine,
                 calendarController: launchState.calendarController,
@@ -104,17 +107,15 @@ struct YishiMacApp: App {
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
             )
+            .environment(macNavigation)
         }
         .windowToolbarStyle(.unified)
+        .defaultLaunchBehavior(.presented)
         .commands { SidebarCommands() }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra {
-            YishiMenuBarControlsView(engine: launchState.engine)
-        } label: {
-            YishiMenuBarTimerLabel(engine: launchState.engine)
-        }
+        YishiMenuBar(engine: launchState.engine, navigation: macNavigation)
         #else
         WindowGroup(String(localized: "Next", bundle: .module)) {
             YishiRootView(

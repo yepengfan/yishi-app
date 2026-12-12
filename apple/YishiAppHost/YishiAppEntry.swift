@@ -15,6 +15,7 @@ struct YishiAppEntry: App {
     private let launchState: LaunchState
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MacCloudNotifications.self) private var cloudNotifications
+    @State private var macNavigation = YishiMacWindowNavigation()
     #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator = ActivityKitFocusCoordinator()
@@ -22,6 +23,12 @@ struct YishiAppEntry: App {
 
     init() {
         launchState = Self.makeLaunchState()
+        #if DEBUG && os(macOS)
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--demo-menu=") }),
+           let appearance = demoAppearance {
+            NSApplication.shared.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
+        }
+        #endif
     }
 
     private struct LaunchState {
@@ -41,8 +48,12 @@ struct YishiAppEntry: App {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
-        if args.contains("--seed-demo") || mode == "YES" || mode == "RECURRING" {
-            return makeDemoLaunchState(from: args, includeRecurringTask: mode == "RECURRING" || args.contains("--demo-recurring"))
+        if args.contains("--seed-demo") || mode == "YES" || mode == "RECURRING" || mode == "MENU" {
+            return makeDemoLaunchState(
+                from: args,
+                includeRecurringTask: mode == "RECURRING" || args.contains("--demo-recurring"),
+                seedMenu: mode == "MENU"
+            )
         }
         #endif
 
@@ -63,7 +74,7 @@ struct YishiAppEntry: App {
     }
 
     #if DEBUG
-    private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool) -> LaunchState {
+    private static func makeDemoLaunchState(from args: [String], includeRecurringTask: Bool, seedMenu: Bool) -> LaunchState {
         let now = Date()
         var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
         if args.contains("--demo-recurring") {
@@ -79,8 +90,18 @@ struct YishiAppEntry: App {
            let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
             snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
         }
+        #if os(macOS)
+        if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
+            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
+        }
+        #endif
         let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
         let engine = PomodoroEngine(store: demoStore)
+        #if os(macOS)
+        if args.contains("--demo-menu-start"), let id = engine.selectedTaskID {
+            engine.startMenuBarTimer(for: id)
+        }
+        #endif
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
             engine.launchFocus(onQueueID: reading.id)
@@ -167,8 +188,9 @@ struct YishiAppEntry: App {
 
     var body: some Scene {
         #if os(macOS)
-        WindowGroup(appName) {
+        Window(appName, id: YishiMacWindowNavigation.windowID) {
             mainView
+                .environment(macNavigation)
                 .task(id: scenePhase) {
                     if let sync = launchState.cloudSync { cloudNotifications.start(sync: sync) }
                     guard scenePhase == .active else { return }
@@ -177,15 +199,12 @@ struct YishiAppEntry: App {
                 }
         }
         .windowToolbarStyle(.unified)
+        .defaultLaunchBehavior(.presented)
         .commands { SidebarCommands() }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)
 
-        MenuBarExtra {
-            YishiMenuBarControlsView(engine: launchState.engine)
-        } label: {
-            YishiMenuBarTimerLabel(engine: launchState.engine)
-        }
+        YishiMenuBar(engine: launchState.engine, navigation: macNavigation)
         #else
         WindowGroup(appName) {
             mainView
