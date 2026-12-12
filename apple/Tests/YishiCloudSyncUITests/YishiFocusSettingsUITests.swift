@@ -68,6 +68,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         activate(tasks)
         XCTAssertTrue(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["focus-length-field"].exists)
+        assertSidebarSelection("sidebar-tasks", in: app)
     }
     #endif
 
@@ -148,6 +149,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         let locale = "\(language)-\(dark ? "dark" : "light")"
         #if os(macOS)
         openTasks(in: app)
+        assertSidebarSelection("sidebar-tasks", in: app)
         capture("\(locale) settings unselected", in: app)
         #endif
         openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
@@ -175,7 +177,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
             #endif
         }
         XCTAssertTrue(link.waitForExistence(timeout: 6), app.debugDescription)
-        if let rootCapture { capture(rootCapture, in: app) }
+        if let rootCapture {
+            #if os(macOS)
+            assertSidebarSelection("sidebar-settings", in: app)
+            #endif
+            capture(rootCapture, in: app)
+        }
         activate(link)
         #if os(macOS)
         XCTAssertTrue(app.textFields["focus-length-field"].waitForExistence(timeout: 5))
@@ -204,6 +211,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     #if os(macOS)
+    private func assertSidebarSelection(_ identifier: String, in app: XCUIApplication) {
+        let selected = app.outlineRows.allElementsBoundByIndex.filter(\.isSelected)
+        XCTAssertEqual(selected.count, 1, app.debugDescription)
+        XCTAssertTrue(selected.first?.descendants(matching: .any)[identifier].exists == true)
+    }
+
     private func sidebarRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         let row = app.descendants(matching: .any)[identifier].firstMatch
         if !row.exists {

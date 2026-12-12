@@ -6,7 +6,7 @@ struct SettingsRootView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Form {
                 NavigationLink {
                     FocusPreferencesView(engine: engine)
                 } label: {
@@ -25,6 +25,7 @@ struct SettingsRootView: View {
                 .navigationLinkIndicatorVisibility(.visible)
                 .accessibilityIdentifier("focus-settings-link")
             }
+            .formStyle(.grouped)
             .navigationTitle(YishiTab.settings.title)
         }
     }

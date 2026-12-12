@@ -35,8 +35,8 @@ Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primi
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
 | Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks, Queue, and Settings tabs | `YishiRootView` |
-| Primary navigation (macOS) | Native `NavigationSplitView` with native sidebar lists, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
-| Focus settings | `NavigationStack` and `NavigationLink`, then `Form` with a `Stepper` and `Picker`. macOS adds a numeric `TextField` and radio-group picker | `SettingsRootView` |
+| Primary navigation (macOS) | Native `NavigationSplitView` with one native sidebar list, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
+| Focus settings | `NavigationStack` and `NavigationLink`, in a grouped `Form`, then a `Form` with a `Stepper` and `Picker`. macOS adds a numeric `TextField` and radio-group picker | `SettingsRootView` |
 | Menu bar quick actions (macOS) | Window-style `MenuBarExtra` with system panel material, native `Button` controls and SF Symbols | `YishiMenuBarViews` |
 | Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
 | Collapsed timer | iOS `.tabViewBottomAccessory`, macOS `ToolbarItem` with a glass capsule | `MiniTimerBar` |

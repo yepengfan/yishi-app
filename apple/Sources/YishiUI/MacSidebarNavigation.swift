@@ -89,18 +89,9 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var selection: Binding<MacSidebarDestination?> {
         Binding {
-            if destination == .settings { return nil }
             return destination.queueID == nil ? destination : .queueOverview
         } set: { selection in
             if let selection { destination = selection }
-        }
-    }
-
-    private var settingsSelection: Binding<MacSidebarDestination?> {
-        Binding {
-            destination == .settings ? .settings : nil
-        } set: { selection in
-            if selection == .settings { destination = .settings }
         }
     }
 
@@ -201,38 +192,41 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var sidebarContent: some View {
         let rail = sidebar.usesRail
+        let rowHeight: CGFloat = 32
+        let bottomPadding: CGFloat = 10
 
         return TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)
             let summary = BudgetedQueueEngine.weeklySummary(from: queues)
-            List(selection: selection) {
-                ForEach([YishiTab.tasks, .queue]) { tab in
-                    pageRow(tab, summary: summary)
-                        .accessibilityIdentifier("sidebar-\(tab.rawValue)")
-                        .tag(tab.sidebarDestination)
-                }
-            }
-            .listStyle(.sidebar)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                List(selection: settingsSelection) {
-                    Button {
-                        destination = .settings
-                    } label: {
-                        pageRow(.settings, summary: nil)
-                            .contentShape(Rectangle())
+            GeometryReader { space in
+                List(selection: selection) {
+                    ForEach([YishiTab.tasks, .queue]) { tab in
+                        sidebarRow(tab, summary: summary)
                     }
-                    .buttonStyle(.plain)
-                    .tag(MacSidebarDestination.settings)
-                    .accessibilityIdentifier("sidebar-settings")
+
+                    // Leave the remaining sidebar height before Settings without adding a destination.
+                    Color.clear
+                        .frame(height: max(0, space.size.height - 3 * rowHeight - bottomPadding))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .selectionDisabled()
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+
+                    sidebarRow(.settings, summary: nil)
                 }
                 .listStyle(.sidebar)
-                .scrollDisabled(true)
-                .frame(height: 42)
-                railToggle(rail: rail)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            railToggle(rail: rail)
+        }
+    }
+
+    private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
+        pageRow(tab, summary: summary)
+            .accessibilityIdentifier("sidebar-\(tab.rawValue)")
+            .tag(tab.sidebarDestination)
     }
 
     private func railToggle(rail: Bool) -> some View {
@@ -257,15 +251,16 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
         let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary?.sidebarBudgetText
+        let symbol = tab == .settings ? "gearshape" : tab.systemImage
         return Group {
             if sidebar.usesRail {
-                Label(tab.title, systemImage: tab.systemImage)
+                Label(tab.title, systemImage: symbol)
                     .labelStyle(.iconOnly)
                     .font(.system(size: 16))
                     .frame(maxWidth: .infinity, minHeight: 24)
             } else {
                 HStack {
-                    Label(tab.title, systemImage: tab.systemImage)
+                    Label(tab.title, systemImage: symbol)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     if let badge {
