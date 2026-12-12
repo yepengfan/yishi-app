@@ -52,6 +52,7 @@ final class YishiMacSidebarUITests: XCTestCase {
             show.click()
             XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
             capture("\(label)-shown", window: window)
+            if english { assertPlanningMetadata(in: window, compact: size == "minimum") }
             assertFrame(window, equals: initialFrame, label: "\(label) toolbar show")
             XCTAssertLessThan(list.frame.width, hiddenListWidth)
             hide.click()
@@ -66,6 +67,21 @@ final class YishiMacSidebarUITests: XCTestCase {
             XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
             assertFrame(window, equals: initialFrame, label: "\(label) shortcut hide")
         }
+    }
+
+    private func assertPlanningMetadata(in window: XCUIElement, compact: Bool) {
+        for name in ["Audio Podcasts", "English Listening"] {
+            let chip = window.staticTexts[name].firstMatch
+            guard chip.exists else {
+                XCTFail("Missing queue chip: \(name)")
+                continue
+            }
+            XCTAssertLessThanOrEqual(chip.frame.height, 16, "Queue chips should remain on one line.")
+        }
+        let budget = window.staticTexts["25m left today"].firstMatch
+        XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
+        let axis = window.staticTexts["Horizontal axis: time remaining"].firstMatch
+        XCTAssertEqual(axis.exists, !compact, "The radar header should keep its summary on one line.")
     }
 
     private func assertFrame(_ window: XCUIElement, equals expected: CGRect, label: String) {

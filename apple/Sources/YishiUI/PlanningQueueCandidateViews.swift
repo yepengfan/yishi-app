@@ -68,34 +68,14 @@ private struct PlanningQueueCandidateCard: View {
 
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(accentColor)
-                            .frame(width: 6, height: 6)
-                        Text(candidate.queue.name)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(YishiPalette.subtleFill, in: Capsule())
-
-                    Text(QueueFormatting.remainingBudgetLabel(for: candidate.evaluation))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: 2) {
-                        Text("Full Queue", bundle: .module)
-                        Image(systemName: "chevron.forward")
-                            .font(.system(size: 8, weight: .semibold))
-                    }
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.secondary)
+                #if os(macOS)
+                ViewThatFits(in: .horizontal) {
+                    metadataRow(accentColor: accentColor, showsBudget: true)
+                    metadataRow(accentColor: accentColor, showsBudget: false)
                 }
+                #else
+                metadataRow(accentColor: accentColor, showsBudget: true)
+                #endif
 
                 Text(candidate.headItem.title)
                     .font(.subheadline.weight(.medium))
@@ -127,5 +107,47 @@ private struct PlanningQueueCandidateCard: View {
                 .stroke(YishiPalette.hairline, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
+    }
+
+    private func metadataRow(accentColor: Color, showsBudget: Bool) -> some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(accentColor)
+                    .frame(width: 6, height: 6)
+                Text(candidate.queue.name)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.primary)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(YishiPalette.subtleFill, in: Capsule())
+
+            if showsBudget {
+                Text(QueueFormatting.remainingBudgetLabel(for: candidate.evaluation))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    #if os(macOS)
+                    .fixedSize(horizontal: true, vertical: false)
+                    #endif
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 2) {
+                Text("Full Queue", bundle: .module)
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 8, weight: .semibold))
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            #if os(macOS)
+            .fixedSize(horizontal: true, vertical: false)
+            #endif
+        }
+        #if os(macOS)
+        .lineLimit(1)
+        #endif
     }
 }
