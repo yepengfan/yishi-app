@@ -116,8 +116,10 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
 - **Single-axis user control (Y-axis only)**: users never set urgency manually. Dragging any dot vertically adjusts `importanceScore` (`0.0...1.0`) while showing a locked vertical dashed guide line through the App-computed slack X-coordinate and live tier feedback (`核心重要` / `重要` / `常规`).
 - **Bidirectional radar-list linkage**:
   - Tapping a dot highlights it, reveals a compact frosted `.regularMaterial` callout (`Title` + `Qx · 约 Xm · DDL`), and smoothly scrolls the prioritized list to that exact row (`ScrollViewReader`).
+  - Tapping the callout reveals its highlighted row again. Tapping a different dot replaces the callout. Tapping the selected dot again closes it.
   - Tapping empty radar space (or the subtle `回到 Next` pill) clears selection and scrolls smoothly back to `Next #1`.
-  - Tapping any task row highlights its dot and reveals its callout on the radar; tapping Play binds and launches Focus immediately.
+  - Tapping elsewhere on the Planning page, scrolling the list by hand, or pressing Escape on Mac dismisses the callout and clears the selection in place.
+  - Tapping a task row opens its details. Tapping Play binds and launches Focus immediately.
 - **Zero extra filter chrome**: do not add time-window chips (`25m / 1h / 2h+`) or Q1-Q4 filter pills to the Planning header.
 - **Completed tasks inline bottom disclosure & 3.5s Undo pill**: completed tasks never appear as radar dots and add zero navigation bar icons. Instead, they live inside a default-collapsed `已完成 · N 项` disclosure at the bottom of the prioritized list (shown even when active tasks are empty), with leading Sage Green (`YishiPalette.quadrantQ2Accent`) `checkmark.circle.fill` 1-tap restore buttons and tabular completion/actual-duration readouts. Completing a task in Planning (or returning to Planning after completing from Focus) surfaces a frosted `.regularMaterial` Undo pill (`已完成「...」· 撤销`) with a Matte Terracotta capsule action that expires strictly after 3.5 seconds of wall-clock time.
 - **Task details**. Title is required. The native `Form` provides optional importance, due date and time, reminder, and duration override. It appears in an iOS sheet or in the macOS inspector when editing a task.

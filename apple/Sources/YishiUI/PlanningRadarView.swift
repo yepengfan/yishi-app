@@ -3,6 +3,8 @@ import YishiCore
 
 /// Pure Apple-native 2D label-free quadrant slack radar with tap-to-inspect and vertical-only importance drag.
 public struct PlanningRadarView: View {
+    private static let dotHitDiameter: CGFloat = 34
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let evaluations: [PlannedTaskEvaluation]
     private let nextTaskID: UUID?
@@ -10,6 +12,7 @@ public struct PlanningRadarView: View {
     private let now: Date
     private let isCompact: Bool
     private let onSelectTask: (UUID) -> Void
+    private let onActivateCallout: (UUID) -> Void
     private let onClearSelection: () -> Void
     private let onCommitImportance: (UUID, Double) -> Void
 
@@ -23,6 +26,7 @@ public struct PlanningRadarView: View {
         now: Date,
         isCompact: Bool = true,
         onSelectTask: @escaping (UUID) -> Void,
+        onActivateCallout: @escaping (UUID) -> Void,
         onClearSelection: @escaping () -> Void,
         onCommitImportance: @escaping (UUID, Double) -> Void
     ) {
@@ -32,6 +36,7 @@ public struct PlanningRadarView: View {
         self.now = now
         self.isCompact = isCompact
         self.onSelectTask = onSelectTask
+        self.onActivateCallout = onActivateCallout
         self.onClearSelection = onClearSelection
         self.onCommitImportance = onCommitImportance
     }
@@ -270,7 +275,7 @@ public struct PlanningRadarView: View {
                 .fill(dotFill)
                 .frame(width: displayRadius * 2, height: displayRadius * 2)
         }
-        .frame(width: 34, height: 34)
+        .frame(width: Self.dotHitDiameter, height: Self.dotHitDiameter)
         .contentShape(Circle())
         return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY)
         .position(x: cx, y: cy)
@@ -318,8 +323,10 @@ public struct PlanningRadarView: View {
                 }
             }
     }
+}
 
-    private func calloutView(
+private extension PlanningRadarView {
+    func calloutView(
         evaluation: PlannedTaskEvaluation,
         size: CGSize,
         padX: CGFloat,
@@ -337,14 +344,16 @@ public struct PlanningRadarView: View {
 
         let cx = PlanningEngine.projectedX(for: evaluation.radarX, width: size.width, paddingX: padX)
         let cy = PlanningEngine.projectedY(for: effectiveY, height: size.height, paddingY: padY)
-        let placeBelow = cy < size.height * 0.36
-        let clampedX = min(max(cx, 114), max(114, size.width - 114))
-        let targetY = placeBelow ? min(size.height - 26, cy + 34) : max(26, cy - 34)
+        let placeBelow = cy < size.height / 2
+        let calloutWidth = min(224, max(1, size.width - 4))
+        let left = min(max(2, cx - calloutWidth / 2), max(2, size.width - calloutWidth - 2))
+        let gap = Self.dotHitDiameter / 2 + 1
+        let anchorY = placeBelow ? cy + gap : cy - gap - size.height
 
         let ddlText = PlanningFormatting.deadlineLabel(for: evaluation.task, relativeTo: now)
         let durText = PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes)
 
-        return VStack(alignment: .leading, spacing: 2) {
+        let label = VStack(alignment: .leading, spacing: 2) {
             Text(evaluation.task.title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
@@ -356,19 +365,32 @@ public struct PlanningRadarView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .frame(maxWidth: 224, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(YishiPalette.hairline, lineWidth: 1)
         )
         .shadow(color: Color.primary.opacity(0.08), radius: 8, y: 4)
-        .position(x: clampedX, y: targetY)
-        .allowsHitTesting(false)
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+        return Group {
+            if isDraggingThis {
+                label.allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                Button { onActivateCallout(evaluation.id) } label: { label }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("radar-callout-\(evaluation.id)")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: calloutWidth, height: size.height, alignment: placeBelow ? .top : .bottom)
+        .offset(x: left, y: anchorY)
         .transition(.opacity)
     }
 
-    private var radarFooter: some View {
+    var radarFooter: some View {
         let leftCue = isCompact
             ? String(localized: "Q1 At Risk", bundle: .module)
             : String(localized: "At risk (Q1)", bundle: .module)
@@ -410,7 +432,7 @@ public struct PlanningRadarView: View {
         .padding(.horizontal, 4)
     }
 
-    private var footerCenterHint: String {
+    var footerCenterHint: String {
         guard let draggingID = draggingTaskID,
               let score = draggingImportance,
               let eval = evaluations.first(where: { $0.id == draggingID }) else {
@@ -427,7 +449,7 @@ public struct PlanningRadarView: View {
         return String(localized: "Release to set \(tier) (\(targetQ.rawValue) · Horizontal axis fixed)", bundle: .module)
     }
 
-    private func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {
+    func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {
         switch (isImportant, isUrgent) {
         case (true, true): .q1
         case (true, false): .q2
@@ -435,9 +457,7 @@ public struct PlanningRadarView: View {
         case (false, false): .q4
         }
     }
-}
 
-private extension PlanningRadarView {
     @ViewBuilder
     func interactiveDot(
         _ dot: some View,
@@ -475,6 +495,22 @@ private extension PlanningRadarView {
         .pickerStyle(.inline)
     }
 }
+
+#if os(macOS)
+struct PlanningRadarDismissShortcut: View {
+    let enabled: Bool
+    let dismiss: () -> Void
+
+    var body: some View {
+        if enabled {
+            Button(action: dismiss) { EmptyView() }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityHidden(true)
+        }
+    }
+}
+#endif
 
 private struct VerticalLineShape: Shape {
     func path(in rect: CGRect) -> Path {

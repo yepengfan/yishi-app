@@ -341,41 +341,6 @@
         }
       }
     },
-    "%lld completed tasks": {
-      "comment": "Planning task row accessibility description. Placeholders in English order: count",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld completed task"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld completed tasks"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "已完成任务，共 %lld 项"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld due tasks": {
       "comment": "Total number of due tasks, including overdue tasks, in the Mac menu bar panel.",
       "localizations": {

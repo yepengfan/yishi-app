@@ -347,7 +347,6 @@ struct PlanningCompletedDisclosureSection: View {
     let onDelete: (UUID) -> Void
 
     var body: some View {
-        #if os(macOS)
         DisclosureGroup(isExpanded: Binding(get: { isExpanded }, set: { expanded in
             if expanded != isExpanded { onToggleExpanded() }
         })) {
@@ -356,33 +355,7 @@ struct PlanningCompletedDisclosureSection: View {
         } label: {
             PlanningDisclosureLabel(title: Text("Completed · \(completedTasks.count)", bundle: .module))
         }
-        .tint(.secondary)
-        #else
-        Button(action: onToggleExpanded) {
-            HStack(spacing: 6) {
-                Text("Completed · \(completedTasks.count)", bundle: .module)
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Image(systemName: "chevron.forward")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-            }
-            .padding(.horizontal, 6)
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "\(completedTasks.count) completed tasks", bundle: .module))
-        .accessibilityIdentifier("task-completed-disclosure")
-        .accessibilityValue(isExpanded
-            ? String(localized: "Expanded", bundle: .module)
-            : String(localized: "Collapsed", bundle: .module))
-
-        if isExpanded { rows }
-        #endif
+        .planningDisclosureStyle()
     }
 
     @ViewBuilder

@@ -30,6 +30,7 @@
 		A10000040000000000000016 /* YishiTaskInspectorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000016 /* YishiTaskInspectorUITests.swift */; };
 		A10000040000000000000017 /* YishiLaterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000017 /* YishiLaterUITests.swift */; };
 		A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000018 /* YishiMacSidebarUITests.swift */; };
+		A10000040000000000000108 /* YishiRadarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000108 /* YishiRadarUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +85,7 @@
 		A10000030000000000000016 /* YishiTaskInspectorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTaskInspectorUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000017 /* YishiLaterUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiLaterUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000018 /* YishiMacSidebarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMacSidebarUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000108 /* YishiRadarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiRadarUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -121,6 +123,7 @@
 				A10000030000000000000016 /* YishiTaskInspectorUITests.swift */,
 				A10000030000000000000017 /* YishiLaterUITests.swift */,
 				A10000030000000000000018 /* YishiMacSidebarUITests.swift */,
+				A10000030000000000000108 /* YishiRadarUITests.swift */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -308,6 +311,7 @@
 				A10000040000000000000016 /* YishiTaskInspectorUITests.swift in Sources */,
 				A10000040000000000000017 /* YishiLaterUITests.swift in Sources */,
 				A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */,
+				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
