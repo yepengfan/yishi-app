@@ -26,22 +26,23 @@ final class YishiCloudSyncUITests: XCTestCase {
         let app = launchPlanning()
         tap(app.tabBars.buttons["队列"])
         tap(app.buttons["查看 \(queue) 完整队列"])
-        let added = app.staticTexts["CloudKit E2E Phone"].firstMatch
+        let added = queueItem("CloudKit E2E Phone", in: app)
         if !added.exists {
-            let field = app.textFields["输入标题回车入队"]
+            let field = app.textFields["条目标题"]
             show(field, in: app)
             field.tap()
             field.typeText("CloudKit E2E Phone")
             tap(app.buttons["添加到队列"])
             XCTAssertTrue(added.waitForExistence(timeout: 10))
         }
-        let second = app.staticTexts["CloudKit E2E Second"].firstMatch
-        let first = app.staticTexts["CloudKit E2E First"].firstMatch
+        let second = queueItem("CloudKit E2E Second", in: app)
+        let first = queueItem("CloudKit E2E First", in: app)
         show(second, in: app)
         XCTAssertTrue(first.exists && second.exists)
         if first.frame.midY < second.frame.midY {
-            second.press(forDuration: 1)
-            tap(app.buttons["上移一位"])
+            let start = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let destination = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+            start.press(forDuration: 0.65, thenDragTo: destination)
         }
         XCTAssertLessThan(second.frame.midY, first.frame.midY)
     }
@@ -114,6 +115,12 @@ final class YishiCloudSyncUITests: XCTestCase {
         let button = app.buttons["标记完成 \(name)"]
         show(button, in: app)
         return button
+    }
+
+    private func queueItem(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "queue-item-details-", title
+        )).firstMatch
     }
 
     private func show(_ element: XCUIElement, in app: XCUIApplication) {

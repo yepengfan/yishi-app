@@ -389,6 +389,30 @@ struct BudgetedQueueTests {
         }
         #expect(engine.queues.first?.headItem?.title == "Paper A")
     }
+
+    @Test("Deletion protects the timed item after moving another item ahead of it")
+    func deletingWhileFocusingOnReorderedQueue() throws {
+        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 0))
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let queue = try #require(engine.addQueue(
+            name: "Reading", cadence: .weekly(targetMinutes: 120), firstItemTitle: "Book A"
+        ))
+        let active = try #require(queue.headItem)
+        let pending = try #require(engine.appendQueueItem(to: queue.id, title: "Book B"))
+
+        engine.launchFocus(onQueueID: queue.id)
+        engine.moveOpenQueueItems(in: queue.id, fromOffsets: IndexSet(integer: 1), toOffset: 0)
+        #expect(engine.queues.first?.headItem?.id == pending.id)
+
+        engine.deleteQueueItem(active.id, in: queue.id)
+        engine.deleteQueueItem(pending.id, in: queue.id)
+
+        #expect(engine.activeSession?.queueItemID == active.id)
+        #expect(engine.queues.first?.openItems.map(\.id) == [active.id])
+        let reloaded = PomodoroEngine(clock: clock, store: store)
+        #expect(reloaded.queues.first?.openItems.map(\.id) == [active.id])
+    }
 }
 
 extension BudgetedQueueTests {

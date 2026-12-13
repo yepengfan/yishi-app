@@ -46,8 +46,10 @@ struct QueueItemEditor: View {
         Form {
             Section {
                 TextField(String(localized: "Title", bundle: .module), text: $title)
+                    .accessibilityIdentifier("queue-item-title")
                 TextField(String(localized: "Notes", bundle: .module), text: $notes, axis: .vertical)
                     .lineLimit(3...8)
+                    .accessibilityIdentifier("queue-item-notes")
             }
             if embedded {
                 Section {
@@ -64,6 +66,7 @@ struct QueueItemEditor: View {
 
     private var cancel: some View {
         Button(String(localized: "Cancel", bundle: .module), action: onClose)
+            .accessibilityIdentifier("queue-item-cancel")
     }
 
     private var save: some View {
@@ -73,5 +76,6 @@ struct QueueItemEditor: View {
         }
         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("queue-item-save")
     }
 }

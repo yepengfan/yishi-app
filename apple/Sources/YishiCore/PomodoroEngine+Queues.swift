@@ -226,16 +226,6 @@ extension PomodoroEngine {
         persist()
     }
 
-    public func moveOpenQueueItem(in queueID: UUID, itemID: UUID, by offset: Int) {
-        guard let qIdx = queues.firstIndex(where: { $0.id == queueID }) else { return }
-        let open = queues[qIdx].items.filter { !$0.isCompleted }
-        guard let currentIdx = open.firstIndex(where: { $0.id == itemID }) else { return }
-        let targetIdx = currentIdx + offset
-        guard targetIdx >= 0 && targetIdx < open.count else { return }
-        let destination = offset > 0 ? targetIdx + 1 : targetIdx
-        moveOpenQueueItems(in: queueID, fromOffsets: IndexSet(integer: currentIdx), toOffset: destination)
-    }
-
     public func deleteQueueItem(_ itemID: UUID, in queueID: UUID) {
         guard activeSession?.queueItemID != itemID,
               let qIdx = queues.firstIndex(where: { $0.id == queueID }) else {

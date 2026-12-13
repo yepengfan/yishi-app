@@ -7,6 +7,7 @@ enum BudgetedQueueBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerCreationSteps(on: registry)
         try registerActionSteps(on: registry)
+        try registerItemDetailSteps(on: registry)
         try registerAssertionSteps(on: registry)
     }
 
@@ -132,6 +133,37 @@ enum BudgetedQueueBDDSteps {
         try registry.register("the active ranked plan should contain (\\d+) task") { world, captures in
             let expected = Int(captures[0]) ?? -1
             #expect(world.engine.rankedPlan().count == expected)
+        }
+    }
+
+    private static func registerItemDetailSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I move item \"([^\"]+)\" to the top of queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[1])
+            let index = try #require(queue.openItems.firstIndex { $0.title == captures[0] })
+            world.engine.moveOpenQueueItems(in: queue.id, fromOffsets: IndexSet(integer: index), toOffset: 0)
+        }
+        try registry.register(
+            "I save item \"([^\"]+)\" in queue \"([^\"]+)\" as \"([^\"]+)\" with notes \"([^\"]+)\""
+        ) { world, captures in
+            let queue = try world.queue(named: captures[1])
+            let item = try #require(queue.openItems.first { $0.title == captures[0] })
+            world.engine.updateQueueItem(item.id, in: queue.id, title: captures[2], notes: captures[3])
+        }
+        try registry.register(
+            "item \"([^\"]+)\" in queue \"([^\"]+)\" should have notes \"([^\"]+)\""
+        ) { world, captures in
+            let queue = try world.queue(named: captures[1])
+            let item = try #require(queue.openItems.first { $0.title == captures[0] })
+            #expect(item.notes == captures[2])
+        }
+        try registry.register("I try to delete item \"([^\"]+)\" from queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[1])
+            let item = try #require(queue.openItems.first { $0.title == captures[0] })
+            world.engine.deleteQueueItem(item.id, in: queue.id)
+        }
+        try registry.register("queue \"([^\"]+)\" should contain only the open item \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            #expect(queue.openItems.map(\.title) == [captures[1]])
         }
     }
 }
