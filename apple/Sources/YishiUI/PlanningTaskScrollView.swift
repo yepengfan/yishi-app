@@ -4,7 +4,7 @@ import YishiCore
 #endif
 
 extension EnvironmentValues {
-    @Entry var taskReminderReveal: TaskReminderReveal?
+    @Entry var planningReminderPresentation: Binding<PlanningReminderPresentation> = .constant(.init())
 }
 
 struct PlanningEmptyTasks: View {

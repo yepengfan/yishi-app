@@ -9,7 +9,7 @@ public struct PlanningScreenView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.taskReminderReveal) private var reminderReveal
+    @Environment(\.planningReminderPresentation) private var reminderPresentation
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -127,6 +127,7 @@ public struct PlanningScreenView: View {
             refreshGroupingDate()
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
         }
+        .onDisappear(perform: dismissReminderHighlights)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshGroupingDate() }
         }
@@ -357,8 +358,8 @@ public struct PlanningScreenView: View {
             guard scrollTarget == nil, let target else { return }
             revealTask(target)
         }
-        .onChange(of: reminderReveal, initial: true) { _, reveal in
-            guard let reveal else { return }
+        .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
+            guard let reveal = reminderPresentation.wrappedValue.takeReveal() else { return }
             showReminderTasks(reveal, main: main, later: later)
         }
     }
@@ -393,13 +394,13 @@ public struct PlanningScreenView: View {
     ) -> some View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
-            isReminderHighlighted: reminderReveal?.taskIDs.contains(evaluation.id) == true,
+            isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
-            onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) }
+            onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) },
+            onDelete: { deleteTask(evaluation.task) }
         )
         .id(evaluation.id)
-        .contextMenu { rowContextMenu(for: evaluation) }
     }
 }
 
@@ -429,6 +430,7 @@ private extension PlanningScreenView {
     }
 
     func selectRadarTask(_ id: UUID) {
+        dismissReminderHighlights()
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.toggleRadarTaskInspection(id)
         }
@@ -440,11 +442,18 @@ private extension PlanningScreenView {
     }
 
     func dismissRadarInspection(scrollTo destination: PlanningScrollTarget? = nil) {
+        dismissReminderHighlights()
         guard engine.inspectedTaskID != nil || destination != nil else { return }
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.clearPlanningInspection()
         }
         if destination != nil || scrollTarget?.isTaskReveal == true { scrollTarget = destination }
+    }
+
+    func dismissReminderHighlights() {
+        guard !reminderPresentation.wrappedValue.highlightedTaskIDs.isEmpty else { return }
+        reminderPresentation.wrappedValue.dismissHighlights()
+        if scrollTarget?.isTaskReveal == true { scrollTarget = nil }
     }
 
     func revealTask(_ id: UUID) {
@@ -466,38 +475,12 @@ private extension PlanningScreenView {
         }
     }
 
-    @ViewBuilder
-    func rowContextMenu(for evaluation: PlannedTaskEvaluation) -> some View {
-        Button {
-            onLaunchFocus(.task(evaluation.id))
-        } label: {
-            Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
-        }
-
-        Button {
-            openTaskDetails(evaluation.task)
-        } label: {
-            Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
-        }
-
-        Button {
-            completeTask(evaluation.id)
-        } label: {
-            Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
-        }
-
-        if engine.activeSession?.taskID != evaluation.id {
-            Divider()
-            Button(role: .destructive) {
-                if evaluation.task.recurrence != nil {
-                    repeatingTaskToDelete = evaluation.id
-                    confirmingTaskDeletion = true
-                } else {
-                    engine.deleteTask(evaluation.id)
-                }
-            } label: {
-                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
-            }
+    func deleteTask(_ task: TaskItem) {
+        if task.recurrence != nil {
+            repeatingTaskToDelete = task.id
+            confirmingTaskDeletion = true
+        } else {
+            engine.deleteTask(task.id)
         }
     }
 
@@ -507,6 +490,7 @@ private extension PlanningScreenView {
     }
 
     func completeTask(_ id: UUID) {
+        dismissReminderHighlights()
         withAnimation(.easeInOut(duration: 0.2)) {
             _ = engine.completeTask(id)
         }

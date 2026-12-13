@@ -12,7 +12,21 @@ private let reminderTitles = [
 @MainActor
 final class YishiMergedReminderUITests: XCTestCase {
 
-    func testEnglishLight() { verifyMerged(language: "en", dark: false) }
+    func testEnglishLight() {
+        let app = verifyMerged(language: "en", dark: false)
+        let first = reminderRow(titled: reminderTitles[0], in: app)
+        first.tap()
+        let cancel = app.buttons["task-detail-cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        for title in reminderTitles {
+            let row = reminderRow(titled: title, in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertFalse(row.isSelected, "Reminder highlight remained after editing a task")
+        }
+    }
+
     func testEnglishDark() { verifyMerged(language: "en", dark: true) }
     func testChineseLight() { verifyMerged(language: "zh-Hans", dark: false) }
     func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true) }
@@ -31,7 +45,8 @@ final class YishiMergedReminderUITests: XCTestCase {
         capture("single-expanded")
     }
 
-    private func verifyMerged(language: String, dark: Bool, completing: Int = 0) {
+    @discardableResult
+    private func verifyMerged(language: String, dark: Bool, completing: Int = 0) -> XCUIApplication {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
         let titles = language == "en" ? reminderTitles : [
@@ -72,14 +87,19 @@ final class YishiMergedReminderUITests: XCTestCase {
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
         for task in titles.dropFirst(completing) {
-            let row = app.buttons.matching(NSPredicate(
-                format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", task
-            )).firstMatch
+            let row = reminderRow(titled: task, in: app)
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
             XCTAssertEqual(result, .completed, "Missing highlighted task \(task)")
         }
         capture("merged-tasks")
+        return app
+    }
+
+    private func reminderRow(titled title: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", title
+        )).firstMatch
     }
 
     private func launch(language: String, dark: Bool) -> XCUIApplication {
@@ -149,17 +169,30 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
         open.click()
-        for title in reminderTitles {
+        let rows = reminderTitles.map { title in
             let matchingDetails = NSPredicate(
                 format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@)",
                 "task-details-", title, title, title
             )
-            let row = app.buttons.matching(matchingDetails).firstMatch
+            return app.buttons.matching(matchingDetails).firstMatch
+        }
+        for (title, row) in zip(reminderTitles, rows) {
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
             XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
         }
         capture("mac-merged-tasks", screenshot: app.mainTestWindow.screenshot())
+
+        let settings = app.descendants(matching: .any)["sidebar-settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.click()
+        XCTAssertTrue(app.buttons["task-new"].waitForNonExistence(timeout: 5))
+        app.descendants(matching: .any)["sidebar-tasks"].firstMatch.click()
+        XCTAssertTrue(app.buttons["task-new"].waitForExistence(timeout: 5))
+        for row in rows {
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertFalse(row.isSelected, "Reminder highlight replayed when returning to Tasks")
+        }
     }
 
     func testSingleReminderActionsFromDeliveredRecords() throws {
