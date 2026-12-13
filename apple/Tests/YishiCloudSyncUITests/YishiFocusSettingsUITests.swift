@@ -11,13 +11,15 @@ final class YishiFocusSettingsUITests: XCTestCase {
 
     func testAutomaticBreakAndKeepCounting() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false, short: true)
         #if os(macOS)
+        let app = launch(language: "en", dark: false, short: true)
         // Allow time for Mac XCTest to quiesce after starting the next accelerated focus block.
         let focusMinutes = 3
         let focusTimeout: TimeInterval = 30
         openTasks(in: app)
         #else
+        let app = launchWithNotifications()
+        allowFixtureNotifications()
         let focusMinutes = 1
         let focusTimeout: TimeInterval = 13
         #endif
@@ -111,13 +113,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
     #if os(iOS)
     func testBreakOverNotificationOpensTheSameTimer() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false, short: true, arguments: ["--demo-settings-notifications"])
+        let app = launchWithNotifications()
+        allowFixtureNotifications()
         openTaskTimer(in: app, expectedMinutes: 2)
         activate(app.buttons["focus-control-play.fill"])
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
         XCUIDevice.shared.press(.home)
         let breakOver = springboard.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH %@", "Break over")
@@ -130,6 +131,22 @@ final class YishiFocusSettingsUITests: XCTestCase {
         breakOver.tap()
         XCTAssertTrue(app.descendants(matching: .any)["focus-break-over"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Finalize DynamoDB single-table design"].exists)
+    }
+
+    private func launchWithNotifications() -> XCUIApplication {
+        launch(
+            language: "en", dark: false, short: true,
+            arguments: ["--demo-settings-notifications", "--demo-recurring"]
+        )
+    }
+
+    private func allowFixtureNotifications() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 8) {
+            allow.tap()
+            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        }
     }
 
     func testLiveActivityUpdatesOnTheLockScreen() {
