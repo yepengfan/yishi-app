@@ -76,35 +76,58 @@ struct MiniTimerBar: View {
 }
 
 struct RowPlayButton: View {
-    static let defaultLabelSize: CGFloat = 24
+    struct Timing {
+        let progress: Double
+        let animates: Bool
+    }
 
     let label: Text
     var isProminent = false
+    var timing: Timing?
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .caption) private var labelSize = RowPlayButton.defaultLabelSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption) private var labelSize = 24.0
 
     var body: some View {
-        if isProminent {
-            button.buttonStyle(.glassProminent).tint(YishiPalette.focus)
-        } else {
-            button.buttonStyle(.glass).tint(nil as Color?)
+        Group {
+            if isProminent {
+                button.buttonStyle(.glassProminent).tint(YishiPalette.focus)
+            } else {
+                button.buttonStyle(.glass).tint(nil as Color?)
+            }
+        }
+        .overlay {
+            if let timing {
+                Gauge(value: timing.progress) { EmptyView() }
+                    .gaugeStyle(.accessoryCircularCapacity)
+                    .tint(YishiPalette.focus)
+                    .frame(width: 36, height: 36)
+                    .scaleEffect(labelSize / 24)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
     private var button: some View {
         Button(action: action) {
-            Image(systemName: "play.fill")
+            Image(systemName: timing == nil ? "play.fill" : "waveform")
                 .font(.caption.weight(.semibold))
                 .foregroundColor(isProminent ? nil : YishiPalette.focus)
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: timing?.animates == true && !reduceMotion)
                 .frame(width: labelSize, height: labelSize)
         }
         .buttonBorderShape(.circle)
         .accessibilityLabel(label)
+        .accessibilityActions {
+            if timing != nil {
+                Button(action: action) { Text("Open timer", bundle: .module) }
+            }
+        }
     }
 }
 
-/// Keeps the play button and live readout in the same trailing column.
 struct TimerRowButton: View {
     let engine: PomodoroEngine
     let target: TimerTarget
@@ -112,22 +135,37 @@ struct TimerRowButton: View {
     var isNextTask = false
     let onOpen: () -> Void
 
-    @ScaledMetric(relativeTo: .caption) private var labelHeight = RowPlayButton.defaultLabelSize
+    #if os(iOS)
+    @Environment(\.timerZoomNamespace) private var timerZoomNamespace
+    #endif
 
+    @ViewBuilder
     var body: some View {
-        ZStack(alignment: .trailing) {
-            // Reserve room for a long overrun before the session starts.
-            countdownButton(TimerFormatter.formatOverrun(overrunSeconds: 359_999), overrun: false)
-                .hidden()
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
+        #if os(iOS)
+        if let timerZoomNamespace {
+            rowButton.matchedTransitionSource(id: TimerZoomSource.row(target), in: timerZoomNamespace)
+        } else {
+            rowButton
+        }
+        #else
+        rowButton
+        #endif
+    }
 
-            if engine.activeTimerTarget == target, let session = engine.activeSession {
+    private var rowButton: some View {
+        Group {
+            if engine.activeTimerTarget == target {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let now = engine.currentDate
-                    countdownButton(
-                        engine.displayTimeText(at: now),
-                        overrun: engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
+                    let phase = engine.effectivePhase(at: now)
+                    let minutes = Int(ceil(engine.remainingFocusSeconds(at: now) / 60))
+                    RowPlayButton(
+                        label: timingLabel(paused: phase == .paused, minutes: minutes),
+                        timing: .init(
+                            progress: minutes > 0 ? engine.ringProgress(at: now) : 0,
+                            animates: phase == .focusing || phase == .overrun
+                        ),
+                        action: onOpen
                     )
                 }
             } else {
@@ -141,18 +179,13 @@ struct TimerRowButton: View {
         .fixedSize()
     }
 
-    private func countdownButton(_ time: String, overrun: Bool) -> some View {
-        Button(action: onOpen) {
-            Text(time)
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(overrun ? YishiPalette.overrun : .primary)
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .frame(minHeight: labelHeight)
+    private func timingLabel(paused: Bool, minutes: Int) -> Text {
+        if paused {
+            Text("\(title), paused, \(minutes) minutes left", bundle: .module)
+        } else if minutes == 0 {
+            Text("\(title), timing, over planned time", bundle: .module)
+        } else {
+            Text("\(title), timing, \(minutes) minutes left", bundle: .module)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
-        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
-        .accessibilityValue(time)
     }
 }

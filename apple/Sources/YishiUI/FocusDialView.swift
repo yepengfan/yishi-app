@@ -33,7 +33,7 @@ struct FocusDialView: View {
         }
         .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
         .contentShape(Circle())
-        .gesture(dialDrag, isEnabled: isReady)
+        .highPriorityGesture(dialDrag, isEnabled: isReady)
         .onChange(of: dragging) { _, active in
             if !active { drag = nil }
         }

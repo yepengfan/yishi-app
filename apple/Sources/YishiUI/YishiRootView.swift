@@ -1,5 +1,17 @@
 import SwiftUI
 import YishiCore
+#if os(iOS)
+import UIKit
+
+enum TimerZoomSource: Hashable {
+    case miniBar
+    case row(TimerTarget)
+}
+
+extension EnvironmentValues {
+    @Entry var timerZoomNamespace: Namespace.ID?
+}
+#endif
 
 /// Top-level navigation is shared across iOS and macOS.
 public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
@@ -56,6 +68,8 @@ public struct YishiRootView: View {
     @State private var destination: MacSidebarDestination
     #else
     @State private var selectedTab: YishiTab
+    @Namespace private var timerZoomNamespace
+    @State private var timerZoomSource = TimerZoomSource.miniBar
     #endif
 
     public init(
@@ -149,24 +163,28 @@ public struct YishiRootView: View {
     }
 
     #if os(iOS)
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    private var showsMiniTimer: Bool { engine.presentedTimerTarget != nil }
+
     @ViewBuilder
     private var navigator: some View {
         Group {
             if #available(iOS 26.1, *) {
-                tabs.tabViewBottomAccessory(isEnabled: engine.presentedTimerTarget != nil) { miniTimer }
-            } else if engine.presentedTimerTarget != nil {
-                tabs.tabViewBottomAccessory { miniTimer }
+                tabs.tabViewBottomAccessory(isEnabled: showsMiniTimer) { miniTimerZoomSource }
+            } else if showsMiniTimer {
+                tabs.tabViewBottomAccessory { miniTimerZoomSource }
             } else {
                 tabs
             }
         }
+        .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
         .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
-            timerSwitchDialog(on: focusScreen, inCover: true)
-                .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
-                    let travelsDown = drag.translation.height > 55
-                        && drag.translation.height > abs(drag.translation.width) * 1.6
-                    if drag.startLocation.y < 90, travelsDown { collapseTimer() }
-                })
+            let timer = timerSwitchDialog(on: focusScreen, inCover: true)
+            if isPhone {
+                timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
+            } else {
+                timer
+            }
         }
     }
 
@@ -181,6 +199,16 @@ public struct YishiRootView: View {
             Tab(YishiTab.settings.title, systemImage: YishiTab.settings.systemImage, value: YishiTab.settings) {
                 SettingsRootView(engine: engine)
             }
+        }
+        .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
+    }
+
+    @ViewBuilder
+    private var miniTimerZoomSource: some View {
+        if isPhone {
+            miniTimer.matchedTransitionSource(id: TimerZoomSource.miniBar, in: timerZoomNamespace)
+        } else {
+            miniTimer
         }
     }
     #else
@@ -275,16 +303,21 @@ public struct YishiRootView: View {
     }
 
     private func reopenTimer() {
-        if let target = engine.presentedTimerTarget { requestTimer(target) }
+        if let target = engine.presentedTimerTarget { openTimer(target, fromMiniTimer: true) }
     }
 
     private func requestTimer(_ target: TimerTarget) {
         openTimer(target)
     }
 
-    private func openTimer(_ target: TimerTarget, replacingActive: Bool = false) {
+    private func openTimer(_ target: TimerTarget, replacingActive: Bool = false, fromMiniTimer: Bool = false) {
         switch engine.openTimer(for: target, replacingActive: replacingActive) {
         case .opened:
+            #if os(iOS)
+            if !isTimerPresented {
+                timerZoomSource = fromMiniTimer ? .miniBar : .row(target)
+            }
+            #endif
             isTimerPresented = true
         case .requiresConfirmation:
             switchTarget = target
@@ -295,7 +328,9 @@ public struct YishiRootView: View {
     }
 
     private func collapseTimer() {
+        #if os(macOS)
         engine.discardUnstartedTimer()
+        #endif
         isTimerPresented = false
     }
 
