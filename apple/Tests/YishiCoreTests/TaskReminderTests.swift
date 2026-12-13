@@ -61,6 +61,126 @@ struct TaskReminderTests {
         #expect(TaskReminderChanges(desired: [], pending: [edited]).cancel == [edited.id])
     }
 
+    @Test func sameMinuteRemindersUsePriorityOrderAndDifferentMinutesStaySeparate() throws {
+        let due = try date(2026, 3, 8, 9)
+        let low = TaskItem(title: "Low", importanceScore: 0.1, deadline: due, reminder: .atTime)
+        let high = TaskItem(
+            title: "High", importanceScore: 0.9, deadline: due.addingTimeInterval(59), reminder: .atTime
+        )
+        let later = TaskItem(title: "Later", deadline: due.addingTimeInterval(60), reminder: .atTime)
+        let now = due.addingTimeInterval(-60)
+        let desired = TaskReminderRequest.desired(for: [low, later, high], after: now, calendar: calendar)
+        #expect(desired.count == 2)
+        #expect(desired.first?.members.map(\.title) == ["High", "Low"])
+        #expect(desired.last?.taskID == later.id)
+        #expect(desired.first?.fireDate == due.addingTimeInterval(59))
+
+        let midMinute = due.addingTimeInterval(30)
+        let alreadyDelivered = TaskReminderRequest.desired(for: [low, high], after: midMinute, calendar: calendar)
+        #expect(alreadyDelivered.first?.taskID == high.id)
+        let waiting = TaskReminderRequest.desired(for: [low, high], after: midMinute, calendar: calendar, pending: desired)
+        #expect(waiting == Array(desired.prefix(1)))
+        let remaining = TaskReminderRequest.desired(for: [low], after: midMinute, calendar: calendar, pending: waiting)
+        #expect(remaining.first?.taskID == low.id)
+        #expect(remaining.first?.fireDate == due.addingTimeInterval(59))
+        #expect(remaining.first?.members.first?.fireDate == due)
+        #expect(TaskReminderRequest.desired(for: [low], after: midMinute, calendar: calendar, pending: remaining) == remaining)
+    }
+
+    @Test func completingTasksReplacesTheGroupThenRestoresAndCancelsTheSingleton() throws {
+        let due = try date(2026, 3, 8, 9)
+        let now = due.addingTimeInterval(-60)
+        var tasks = ["First", "Second", "Third"].map { TaskItem(title: $0, deadline: due, reminder: .atTime) }
+        let three = TaskReminderRequest.desired(for: tasks, after: now, calendar: calendar)
+        #expect(three.count == 1)
+        tasks[0].isCompleted = true
+        let two = TaskReminderRequest.desired(for: tasks, after: now, calendar: calendar)
+        #expect(two.count == 1)
+        let reduced = TaskReminderChanges(desired: two, pending: three)
+        #expect(reduced.schedule == two)
+        #expect(reduced.cancel.isEmpty)
+        tasks[1].isCompleted = true
+        let one = TaskReminderRequest.desired(for: tasks, after: now, calendar: calendar)
+        #expect(one.first?.taskID == tasks[2].id)
+        let singleton = TaskReminderChanges(desired: one, pending: two)
+        #expect(singleton.schedule == one)
+        #expect(singleton.cancel == two.map(\.id))
+        tasks[2].isCompleted = true
+        let none = TaskReminderRequest.desired(for: tasks, after: now, calendar: calendar)
+        #expect(TaskReminderChanges(desired: none, pending: one).cancel == one.map(\.id))
+    }
+
+    @Test func relaunchKeepsNearestRequestsAndReservesSpaceForBreaks() throws {
+        let due = try date(2026, 3, 8, 9)
+        let now = due.addingTimeInterval(-60)
+        let tasks = (0..<70).map { minute in
+            TaskItem(title: "Task \(minute)", deadline: due.addingTimeInterval(Double(minute * 60)), reminder: .atTime)
+        }
+        let desired = TaskReminderRequest.desired(for: tasks, after: now, calendar: calendar)
+        let first = TaskReminderChanges(desired: desired, pending: [])
+        #expect(first.schedule == Array(desired.prefix(63)))
+        let relaunched = TaskReminderChanges(desired: desired, pending: Array(first.schedule.reversed()))
+        #expect(relaunched.schedule.isEmpty)
+        #expect(relaunched.cancel.isEmpty)
+        let withBreak = TaskReminderChanges(
+            desired: desired, pending: first.schedule, otherPendingIDs: ["yishi.break-over.example"], hasPendingBreak: true
+        )
+        #expect(withBreak.schedule.isEmpty)
+        #expect(withBreak.cancel.isEmpty)
+    }
+
+    @Test func changingTitlePriorityAndTimeReconcilesExistingRequests() throws {
+        let due = try date(2026, 3, 8, 9)
+        let now = due.addingTimeInterval(-60)
+        var first = TaskItem(title: "First", importanceScore: 0.9, deadline: due, reminder: .atTime)
+        var second = TaskItem(title: "Second", importanceScore: 0.2, deadline: due, reminder: .atTime)
+        let original = TaskReminderRequest.desired(for: [first, second], after: now, calendar: calendar)
+        #expect(original.first?.members.map(\.title) == ["First", "Second"])
+
+        second.title = "Edited second"
+        second.importanceScore = 1
+        first.importanceScore = 0.2
+        let edited = TaskReminderRequest.desired(for: [first, second], after: now, calendar: calendar)
+        #expect(edited.first?.members.map(\.title) == ["Edited second", "First"])
+        let replacement = TaskReminderChanges(desired: edited, pending: original)
+        #expect(replacement.schedule == edited)
+        #expect(replacement.cancel.isEmpty)
+
+        first.deadline = due.addingTimeInterval(60)
+        let separated = TaskReminderRequest.desired(for: [first, second], after: now, calendar: calendar)
+        let split = TaskReminderChanges(desired: separated, pending: edited)
+        #expect(split.schedule.map(\.taskID) == [second.id, first.id])
+        #expect(split.cancel == edited.map(\.id))
+    }
+
+    @Test @MainActor func recurringOccurrencesJoinTheirOwnMinuteAfterRelaunch() throws {
+        let due = try date(2026, 3, 8, 9)
+        let tomorrow = try date(2026, 3, 9, 9)
+        let clock = ManualFocusClock(initialDate: due.addingTimeInterval(-60))
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let repeating = try #require(engine.addTask(
+            title: "Repeating", importanceScore: 0.9, deadline: due,
+            reminder: .atTime, repeatRule: TaskRepeatRule(.daily), calendar: calendar
+        ))
+        let today = try #require(engine.addTask(title: "Today", deadline: due, reminder: .atTime))
+        let next = try #require(engine.addTask(title: "Tomorrow", deadline: tomorrow, reminder: .atTime))
+        let pending = TaskReminderRequest.desired(for: engine.tasks, after: clock.now(), calendar: calendar)
+        #expect(pending.first?.members.map(\.taskID).contains(repeating.id) == true)
+        #expect(pending.last?.taskID == next.id)
+
+        _ = engine.completeTask(repeating.id)
+        let reopened = PomodoroEngine(clock: clock, store: store)
+        let updated = TaskReminderRequest.desired(for: reopened.tasks, after: clock.now(), calendar: calendar)
+        #expect(updated.first?.taskID == today.id)
+        #expect(updated.last?.fireDate == tomorrow)
+        #expect(Set(updated.last?.members.map(\.title) ?? []) == ["Repeating", "Tomorrow"])
+        let changes = TaskReminderChanges(desired: updated, pending: pending)
+        #expect(changes.schedule == updated)
+        #expect(changes.cancel == pending.map(\.id))
+        #expect(TaskReminderChanges(desired: updated, pending: updated).schedule.isEmpty)
+    }
+
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
         try #require(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)))
     }

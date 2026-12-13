@@ -145,7 +145,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let delivered = app.descendants(matching: .any).matching(identifier: "mac-ui-delivered-reminders")
         let marker = delivered.firstMatch
         XCTAssertTrue(marker.waitForExistence(timeout: 5))
-        XCTAssertTrue(delivered.matching(expected).firstMatch.waitForExistence(timeout: 65),
+        XCTAssertTrue(delivered.matching(expected).firstMatch.waitForExistence(timeout: 90),
                       "Delivered reminders: \(marker.value as? String ?? "")")
     }
     #else
@@ -186,7 +186,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let banner = system.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", title)
         ).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 38), system.windows.debugDescription)
+        XCTAssertTrue(banner.waitForExistence(timeout: 75), system.windows.debugDescription)
         banner.press(forDuration: 1)
     }
     #endif

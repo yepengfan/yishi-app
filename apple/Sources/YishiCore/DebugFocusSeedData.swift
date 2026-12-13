@@ -35,6 +35,24 @@ public enum FocusSeedData {
         )
     }
 
+    public static func makeReminderProofTasks(now: Date) -> [TaskItem] {
+        let due = now.addingTimeInterval(45)
+        return [
+            TaskItem(
+                title: String(localized: "File the quarterly expense report with supporting receipts", bundle: .module),
+                importanceScore: 0.95, deadline: due, reminder: .atTime, userOverrideMinutes: 60
+            ),
+            TaskItem(
+                title: String(localized: "Review the database chapter on transaction isolation", bundle: .module),
+                importanceScore: 0.8, deadline: due, reminder: .atTime, userOverrideMinutes: 50
+            ),
+            TaskItem(
+                title: String(localized: "Prepare the offline test cases for duration estimates", bundle: .module),
+                importanceScore: 0.65, deadline: due, reminder: .atTime, userOverrideMinutes: 40
+            )
+        ]
+    }
+
     public static func setMenuBarDeadlines(
         in snapshot: inout FocusStoreSnapshot, now: Date, includeDueTasks: Bool, calendar: Calendar = .current
     ) {

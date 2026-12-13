@@ -7,22 +7,43 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let showsCalendarDate: Bool
+    var isReminderHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
-        let isSelected = engine.inspectedTaskID == evaluation.id
-        if isNext {
-            PlanningNextHeroRow(
-                engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
-                isSelected: isSelected, now: now, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
-            )
-        } else {
-            PlanningStandardTaskRow(
-                engine: engine, evaluation: evaluation, isSelected: isSelected, now: now, showsCalendarDate: showsCalendarDate,
-                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
-            )
+        let isSelected = engine.inspectedTaskID == evaluation.id || isReminderHighlighted
+        Group {
+            if isNext {
+                PlanningNextHeroRow(
+                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
+                    isSelected: isSelected, now: now, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                )
+            } else {
+                PlanningStandardTaskRow(
+                    engine: engine, evaluation: evaluation, isSelected: isSelected, now: now,
+                    showsCalendarDate: showsCalendarDate, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                )
+            }
+        }
+        .contextMenu {
+            Button(action: onLaunchFocus) {
+                Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
+            }
+            Button(action: onTap) {
+                Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
+            }
+            Button(action: onComplete) {
+                Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
+            }
+            if engine.activeSession?.taskID != evaluation.id {
+                Divider()
+                Button(role: .destructive, action: onDelete) {
+                    Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
+                }
+            }
         }
     }
 }

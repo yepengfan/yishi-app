@@ -359,6 +359,23 @@
         }
       }
     },
+    "File the quarterly expense report with supporting receipts": {
+      "comment": "Title of a task in the debug merged-reminder proof.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File the quarterly expense report with supporting receipts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理本季度差旅报销单并附上所有对应的电子发票"
+          }
+        }
+      }
+    },
     "Finalize DynamoDB single-table design": {
       "comment": "Demo task title",
       "localizations": {
@@ -648,6 +665,23 @@
         }
       }
     },
+    "Prepare the offline test cases for duration estimates": {
+      "comment": "Title of a task in the debug merged-reminder proof.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepare the offline test cases for duration estimates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备估时功能的离线测试用例并记录预期的评估结果"
+          }
+        }
+      }
+    },
     "Product Architecture Review": {
       "comment": "Demo calendar or event title",
       "localizations": {
@@ -831,6 +865,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "回顾进展并分享后续计划。"
+          }
+        }
+      }
+    },
+    "Review the database chapter on transaction isolation": {
+      "comment": "Title of a task in the debug merged-reminder proof.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the database chapter on transaction isolation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复习数据库事务隔离级别并核对章节中的并发示例"
           }
         }
       }

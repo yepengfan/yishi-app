@@ -50,6 +50,7 @@ public struct YishiRootView: View {
     @State private var switchTarget: TimerTarget?
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
+    @State private var reminderPresentation = PlanningReminderPresentation()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
     @State private var destination: MacSidebarDestination
@@ -103,6 +104,13 @@ public struct YishiRootView: View {
                 guard id != nil else { return }
                 reminders?.clearBreakOpenRequest()
                 reopenTimer()
+            }
+            .onChange(of: reminders?.requestToReveal, initial: true) { _, _ in
+                guard let reveal = reminders?.takeRevealRequest() else { return }
+                returnFromTimer(to: .tasks)
+                editingTask = nil
+                engine.clearPlanningInspection()
+                reminderPresentation.pendingReveal = reveal
             }
             .onChange(of: engine.presentedTimerTarget) { old, new in
                 if old != nil, new == nil, isTimerPresented, engine.timerDraft == nil {
@@ -229,6 +237,7 @@ public struct YishiRootView: View {
             editingTask: $editingTask,
             onLaunchFocus: requestTimer
         )
+        .environment(\.planningReminderPresentation, $reminderPresentation)
     }
 
     private var queues: some View {

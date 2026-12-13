@@ -463,6 +463,41 @@
         }
       }
     },
+    "%lld tasks due": {
+      "comment": "Title for reminders for multiple tasks firing in the same minute.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld task due"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tasks due"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 件事到时间了"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     ", ": {
       "comment": "List separator for abbreviated weekdays in a Simplified Chinese recurrence summary.",
       "localizations": {

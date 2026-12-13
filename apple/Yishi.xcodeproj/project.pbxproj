@@ -37,6 +37,7 @@
 		A10000040000000000000108 /* YishiRadarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000108 /* YishiRadarUITests.swift */; };
 		A10000040000000000000031 /* macOS/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000031 /* macOS/InfoPlist.xcstrings */; platformFilters = (macos, ); };
 		A10000040000000000000032 /* macOS/Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */; platformFilters = (macos, ); };
+		A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000120 /* YishiMergedReminderUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -99,6 +100,7 @@
 		A10000030000000000000031 /* macOS/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = macOS/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = macOS/Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000033 /* iOS/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = iOS/Info.plist; sourceTree = "<group>"; };
+		A10000030000000000000120 /* YishiMergedReminderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMergedReminderUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,6 +142,7 @@
 				A10000030000000000000020 /* YishiMindfulBreakUITests.swift */,
 				A10000030000000000000018 /* YishiMacSidebarUITests.swift */,
 				A10000030000000000000108 /* YishiRadarUITests.swift */,
+				A10000030000000000000120 /* YishiMergedReminderUITests.swift */,
 				A10000020000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -338,6 +341,7 @@
 				A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */,
 				A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */,
 				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
+				A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -102,7 +102,8 @@ extension YishiTaskFirstUITests {
     func testInspectorTitlePastesMultilineTextOnOneLine() throws {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
-        let details = app.buttons["task-details-\(report)"]
+        // Use "Review and submit expense receipts" so spellcheck does not replace the edit menu.
+        let details = app.buttons["task-details-66666666-6666-6666-6666-666666666666"]
         show(details, in: app)
         tap(details)
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch

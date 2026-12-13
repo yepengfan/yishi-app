@@ -1,6 +1,8 @@
 #if os(iOS)
 import UIKit
 import Vision
+#elseif os(macOS)
+import AppKit
 #endif
 import XCTest
 
@@ -29,7 +31,26 @@ extension YishiTaskFirstUITests {
         }
     }
 
-    #if os(iOS)
+    #if os(macOS)
+    func testPlainTaskTitleAcceptsTypedText() throws {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: true)
+        app.buttons["task-new"].firstMatch.click()
+        let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        let title = "Write the weekly report"
+        field.typeText(title)
+        XCTAssertEqual(field.value as? String, title)
+
+        let testBundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
+        let appBundleID = String(testBundleID.dropLast(".uitests".count))
+        let running = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID).first)
+        let appURL = try XCTUnwrap(running.bundleURL)
+        let bundle = try XCTUnwrap(Bundle(url: appURL))
+        XCTAssertEqual(bundle.object(forInfoDictionaryKey: "NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac") as? Bool, true)
+    }
+    #elseif os(iOS)
     func testRecurringSubtitleFitsLargestTextSize() throws {
         let app = try assertRecurringEstimateVisible(
             size: "UICTContentSizeCategoryAccessibilityXXXL", screenshotName: "Recurring accessible subtitle"

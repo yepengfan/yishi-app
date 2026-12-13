@@ -16,6 +16,7 @@ final class YishiBDDWorld {
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?
+    var pendingTaskReminders: [TaskReminderRequest] = []
     var originalRecurringTaskID: UUID?
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspection: RibbonInspection?
@@ -150,6 +151,7 @@ struct YishiBDDTests {
         try CloudSyncBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
+        try TaskReminderBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)

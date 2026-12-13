@@ -76,6 +76,19 @@ swiftlint lint --strict
 swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
 ```
 
+Use the project scheme for iPhone UI tests that exercise native notification delivery. Set `yishi_simulator_id` to the UDID of a dedicated iPhone simulator. CoreSimulator can report boot completion before SpringBoard starts observing app installs for notifications. Wait for SpringBoard's initial notification source load before Xcode installs the app.
+
+```sh
+xcrun simctl bootstatus "$yishi_simulator_id" -b &&
+python3 scripts/wait_for_ios_notifications.py "$yishi_simulator_id" &&
+xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
+  -destination "platform=iOS Simulator,id=$yishi_simulator_id" \
+  -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+  -skip-testing:YishiCloudSyncUITests/YishiCloudSyncUITests test
+```
+
+Run the Chinese Live Activity case on an iPhone simulator with Simplified Chinese as its system language. Use a separate simulator for the Mindful Minutes permission-denial case so the denial stays isolated from the authorization cases.
+
 ## Status
 
 Repository bootstrap, CI/review foundation, architecture, design system & automated quality guardrails, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.
