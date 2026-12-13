@@ -346,7 +346,9 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
 
     #if DEBUG && os(macOS)
     func deliveredTaskReminders() async -> [UNNotificationRequest] {
-        await center.deliveredNotifications().map(\.request).filter { Self.reminderRequest($0) != nil }
+        let requests = await center.deliveredNotifications().map(\.request)
+        let tasks = Dictionary(engine.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return requests.filter { Self.reminderRequest($0)?.hasCurrentMember(in: tasks) == true }
     }
 
     func openDeliveredTaskReminder(_ notification: UNNotificationRequest) {

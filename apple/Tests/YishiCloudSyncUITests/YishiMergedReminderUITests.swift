@@ -143,22 +143,41 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         app.launch()
         let open = app.buttons["open-delivered-reminder"]
         XCTAssertTrue(open.waitForExistence(timeout: 65))
-        XCTAssertEqual(app.staticTexts["delivered-reminder-count"].label, "1")
-        XCTAssertEqual(app.staticTexts["delivered-reminder-title"].label, "3 tasks due")
+        let system = XCUIApplication(bundleIdentifier: "com.apple.notificationcenterui")
+        let banner = system.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "3 tasks due", reminderTitles[0])
+        ).firstMatch
+        if banner.exists && banner.isHittable { capture("mac-merged-banner", screenshot: banner.screenshot()) }
+        XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-count"]), "1")
+        XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-title"]), "3 tasks due")
         XCTAssertEqual(
-            app.staticTexts["delivered-reminder-body"].label,
+            displayedText(app.staticTexts["delivered-reminder-body"]),
             reminderTitles.formatted(.list(type: .and, width: .standard).locale(Locale(identifier: "en")))
         )
 
         open.click()
         for title in reminderTitles {
-            let row = app.buttons.matching(NSPredicate(
-                format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", title
-            )).firstMatch
+            let matchingDetails = NSPredicate(
+                format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@)",
+                "task-details-", title, title, title
+            )
+            let row = app.buttons.matching(matchingDetails).firstMatch
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
-            XCTAssertEqual(result, .completed, "Missing highlighted task \(title)")
+            XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
         }
+        capture("mac-merged-tasks", screenshot: app.windows.firstMatch.screenshot())
+    }
+
+    private func displayedText(_ text: XCUIElement) -> String {
+        (text.value as? String) ?? text.label
+    }
+
+    private func capture(_ name: String, screenshot: XCUIScreenshot) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
 #endif
