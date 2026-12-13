@@ -45,11 +45,22 @@ struct QueueItemEditor: View {
     private var form: some View {
         Form {
             Section {
-                TextField(String(localized: "Title", bundle: .module), text: $title)
-                    .accessibilityIdentifier("queue-item-title")
-                TextField(String(localized: "Notes", bundle: .module), text: $notes, axis: .vertical)
-                    .lineLimit(3...8)
-                    .accessibilityIdentifier("queue-item-notes")
+                TextField(
+                    String(localized: "Title", bundle: .module),
+                    text: $title,
+                    prompt: Text("Title", bundle: .module)
+                )
+                .labelsHidden()
+                .accessibilityIdentifier("queue-item-title")
+                TextField(
+                    String(localized: "Notes", bundle: .module),
+                    text: $notes,
+                    prompt: Text("Notes", bundle: .module),
+                    axis: .vertical
+                )
+                .labelsHidden()
+                .lineLimit(3...8)
+                .accessibilityIdentifier("queue-item-notes")
             }
             if embedded {
                 Section {

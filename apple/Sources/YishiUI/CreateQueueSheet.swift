@@ -34,7 +34,12 @@ public struct CreateQueueSheet: View {
         NavigationStack {
             Form {
                 Section(String(localized: "Queue name and color", bundle: .module)) {
-                    TextField(String(localized: "For example, Reading or Language Practice", bundle: .module), text: $name)
+                    TextField(
+                        String(localized: "Queue Name", bundle: .module),
+                        text: $name,
+                        prompt: Text("For example, Reading or Language Practice", bundle: .module)
+                    )
+                    .labelsHidden()
 
                     HStack(spacing: 14) {
                         Text("Color", bundle: .module)
@@ -103,7 +108,12 @@ public struct CreateQueueSheet: View {
                 }
 
                 Section(String(localized: "First item (optional)", bundle: .module)) {
-                    TextField(String(localized: "Enter your first item", bundle: .module), text: $firstItemTitle)
+                    TextField(
+                        String(localized: "First Item", bundle: .module),
+                        text: $firstItemTitle,
+                        prompt: Text("Enter your first item", bundle: .module)
+                    )
+                    .labelsHidden()
                 }
             }
             .formStyle(.grouped)
