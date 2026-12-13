@@ -78,7 +78,7 @@ struct YishiAppEntry: App {
               let window = NSApplication.shared.windows.first(where: {
                   $0.identifier?.rawValue == YishiMacWindowNavigation.windowID
               }),
-              let screen = window.screen ?? NSScreen.main else { return }
+              let screen = NSScreen.screens.first else { return }
         let width = ProcessInfo.processInfo.arguments
             .first { $0.hasPrefix("--mac-ui-test-window-width=") }
             .flatMap { Double($0.dropFirst("--mac-ui-test-window-width=".count)) } ?? 840
