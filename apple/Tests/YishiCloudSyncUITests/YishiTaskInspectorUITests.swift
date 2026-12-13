@@ -510,9 +510,9 @@ private extension YishiTaskFirstUITests {
         #if os(macOS)
         for _ in 0..<5 {
             if element.exists && element.isHittable { return }
-            let otherScrollViews = app.scrollViews.matching(NSPredicate(format: "identifier != %@", "task-planning-scroll"))
-            let form = otherScrollViews.allElementsBoundByIndex.last
-            let target = editor ? form ?? app : app.scrollViews["task-planning-scroll"].firstMatch
+            let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
+                : app.scrollViews["task-planning-scroll"].firstMatch
+            guard target.waitForExistence(timeout: 5) else { break }
             target.scroll(byDeltaX: 0, deltaY: towardTop ? 220 : -220)
         }
         #else
