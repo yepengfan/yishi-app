@@ -6,6 +6,38 @@ private let reminderTitles = [
     "Review the database chapter on transaction isolation",
     "Prepare the offline test cases for duration estimates"
 ]
+
+@MainActor
+private func assertLaterReminderStaysHighlighted(in app: XCUIApplication, row: XCUIElement) {
+    let list = app.scrollViews["task-planning-scroll"].firstMatch
+    let laterLabel = NSPredicate(format: "label BEGINSWITH %@", "Later · ")
+    #if os(macOS)
+    let later = app.disclosureTriangles.matching(laterLabel).firstMatch
+    list.scroll(byDeltaX: 0, deltaY: -420)
+    for _ in 0..<3 where !later.isHittable { list.scroll(byDeltaX: 0, deltaY: -300) }
+    #else
+    let later = app.buttons.matching(laterLabel).firstMatch
+    list.swipeUp()
+    for _ in 0..<3 where !later.isHittable { list.swipeUp() }
+    #endif
+    XCTAssertTrue(later.isHittable, "Scroll to the Later disclosure")
+    XCTAssertTrue(row.waitForExistence(timeout: 5), "The reminder should have expanded Later")
+    XCTAssertTrue(row.isSelected, "Browsing Tasks cleared the reminder highlight")
+    #if os(macOS)
+    let toggle = later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6))
+    toggle.click()
+    #else
+    later.tap()
+    #endif
+    XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+    #if os(macOS)
+    toggle.click()
+    #else
+    later.tap()
+    #endif
+    XCTAssertTrue(row.waitForExistence(timeout: 5))
+    XCTAssertTrue(row.isSelected, "Toggling Later cleared the reminder highlight")
+}
 #endif
 
 #if os(iOS) && targetEnvironment(simulator)
@@ -32,6 +64,11 @@ final class YishiMergedReminderUITests: XCTestCase {
     func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true) }
     func testCompletingOneUpdatesDelivery() { verifyMerged(language: "en", dark: false, completing: 1) }
 
+    func testBrowsingKeepsTheLaterReminderHighlighted() {
+        let app = verifyMerged(language: "en", dark: false, browsing: true)
+        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
+    }
+
     func testCompletingTwoRestoresSingleReminderActions() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
@@ -46,9 +83,11 @@ final class YishiMergedReminderUITests: XCTestCase {
     }
 
     @discardableResult
-    private func verifyMerged(language: String, dark: Bool, completing: Int = 0) -> XCUIApplication {
+    private func verifyMerged(
+        language: String, dark: Bool, completing: Int = 0, browsing: Bool = false
+    ) -> XCUIApplication {
         continueAfterFailure = false
-        let app = launch(language: language, dark: dark)
+        let app = launch(language: language, dark: dark, browsing: browsing)
         let titles = language == "en" ? reminderTitles : [
             "整理本季度差旅报销单并附上所有对应的电子发票",
             "复习数据库事务隔离级别并核对章节中的并发示例",
@@ -86,7 +125,8 @@ final class YishiMergedReminderUITests: XCTestCase {
             if open.waitForExistence(timeout: 3) { open.tap() }
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
-        for task in titles.dropFirst(completing) {
+        let initiallyVisible = browsing ? titles.prefix(2) : titles.dropFirst(completing)
+        for task in initiallyVisible {
             let row = reminderRow(titled: task, in: app)
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
@@ -102,12 +142,13 @@ final class YishiMergedReminderUITests: XCTestCase {
         )).firstMatch
     }
 
-    private func launch(language: String, dark: Bool) -> XCUIApplication {
+    private func launch(language: String, dark: Bool, browsing: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-merged-reminders", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "zh_CN"
         ]
+        if browsing { app.launchArguments.append("--demo-reminder-browsing") }
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
@@ -148,6 +189,18 @@ final class YishiMergedReminderUITests: XCTestCase {
 #if DEBUG && os(macOS)
 @MainActor
 final class YishiMacMergedReminderUITests: XCTestCase {
+    func testBrowsingKeepsTheLaterReminderHighlighted() throws {
+        continueAfterFailure = false
+        let app = try launchReminders(["--demo-merged-reminders", "--demo-reminder-browsing", "--demo-tab=queue"])
+        let open = app.buttons["open-delivered-reminder"]
+        XCTAssertTrue(open.waitForExistence(timeout: 65))
+        open.click()
+        let first = reminderRow(titled: reminderTitles[0], in: app)
+        let selected = NSPredicate { _, _ in first.exists && first.isSelected }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8), .completed)
+        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
+    }
+
     func testDeliveredReminderOpensTasksAndHighlightsItsMembers() throws {
         continueAfterFailure = false
         let app = try launchReminders(["--demo-merged-reminders", "--demo-tab=queue"])
@@ -169,13 +222,7 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
         open.click()
-        let rows = reminderTitles.map { title in
-            let matchingDetails = NSPredicate(
-                format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@)",
-                "task-details-", title, title, title
-            )
-            return app.buttons.matching(matchingDetails).firstMatch
-        }
+        let rows = reminderTitles.map { reminderRow(titled: $0, in: app) }
         for (title, row) in zip(reminderTitles, rows) {
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
@@ -193,6 +240,14 @@ final class YishiMacMergedReminderUITests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             XCTAssertFalse(row.isSelected, "Reminder highlight replayed when returning to Tasks")
         }
+    }
+
+    private func reminderRow(titled title: String, in app: XCUIApplication) -> XCUIElement {
+        let matchingDetails = NSPredicate(
+            format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@)",
+            "task-details-", title, title, title
+        )
+        return app.buttons.matching(matchingDetails).firstMatch
     }
 
     func testSingleReminderActionsFromDeliveredRecords() throws {

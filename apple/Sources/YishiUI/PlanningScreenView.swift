@@ -75,7 +75,7 @@ public struct PlanningScreenView: View {
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(YishiTab.tasks.title)
         .confirmRepeatingTaskDeletion(isPresented: $confirmingTaskDeletion) {
-            if let id = repeatingTaskToDelete { engine.deleteTask(id) }
+            if let id = repeatingTaskToDelete { removeTask(id) }
         }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -380,12 +380,13 @@ public struct PlanningScreenView: View {
                 }
             },
             onRestore: { taskID in
+                dismissReminderHighlights()
                 withAnimation(.easeInOut(duration: 0.2)) {
                     _ = engine.restoreTask(taskID)
                 }
             },
             onInspect: openTaskDetails,
-            onDelete: { engine.deleteTask($0) }
+            onDelete: removeTask
         )
     }
 
@@ -397,7 +398,10 @@ public struct PlanningScreenView: View {
             isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
-            onLaunchFocus: { onLaunchFocus(.task(evaluation.id)) },
+            onLaunchFocus: {
+                dismissReminderHighlights()
+                onLaunchFocus(.task(evaluation.id))
+            },
             onDelete: { deleteTask(evaluation.task) }
         )
         .id(evaluation.id)
@@ -442,7 +446,6 @@ private extension PlanningScreenView {
     }
 
     func dismissRadarInspection(scrollTo destination: PlanningScrollTarget? = nil) {
-        dismissReminderHighlights()
         guard engine.inspectedTaskID != nil || destination != nil else { return }
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.clearPlanningInspection()
@@ -480,11 +483,17 @@ private extension PlanningScreenView {
             repeatingTaskToDelete = task.id
             confirmingTaskDeletion = true
         } else {
-            engine.deleteTask(task.id)
+            removeTask(task.id)
         }
     }
 
+    func removeTask(_ id: UUID) {
+        dismissReminderHighlights()
+        engine.deleteTask(id)
+    }
+
     func openTaskDetails(_ task: TaskItem) {
+        dismissReminderHighlights()
         dismissRadarInspection()
         taskToEdit.wrappedValue = task
     }

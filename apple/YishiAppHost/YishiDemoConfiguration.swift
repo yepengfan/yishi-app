@@ -38,7 +38,13 @@ extension YishiAppEntry {
             }
         }
         if args.contains("--demo-merged-reminders") {
-            snapshot.tasks = FocusSeedData.makeReminderProofTasks(now: now)
+            var tasks = FocusSeedData.makeReminderProofTasks(now: now)
+            if args.contains("--demo-reminder-browsing"), let index = tasks.indices.last, let due = tasks[index].deadline {
+                tasks[index].deadline = Calendar.current.date(byAdding: .day, value: 1, to: due)
+                tasks[index].reminder = .oneDayBefore
+                tasks.append(contentsOf: snapshot.tasks.filter { !$0.isCompleted && $0.deadline == nil })
+            }
+            snapshot.tasks = tasks
         }
         if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
            let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
