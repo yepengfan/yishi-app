@@ -34,7 +34,7 @@ struct TaskCompletionCircle: View {
         Image(systemName: completed ? "checkmark.circle.fill" : "circle")
             .font(.body)
             .foregroundStyle(completed ? YishiPalette.focus : .secondary)
-            .frame(width: 24, height: 24)
+            .frame(minWidth: 24, minHeight: 24)
     }
 }
 

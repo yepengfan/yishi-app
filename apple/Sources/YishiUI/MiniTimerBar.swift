@@ -75,6 +75,35 @@ struct MiniTimerBar: View {
     }
 }
 
+struct RowPlayButton: View {
+    static let defaultLabelSize: CGFloat = 24
+
+    let label: Text
+    var isProminent = false
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .caption) private var labelSize = RowPlayButton.defaultLabelSize
+
+    var body: some View {
+        if isProminent {
+            button.buttonStyle(.glassProminent).tint(YishiPalette.focus)
+        } else {
+            button.buttonStyle(.glass).tint(nil as Color?)
+        }
+    }
+
+    private var button: some View {
+        Button(action: action) {
+            Image(systemName: "play.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundColor(isProminent ? nil : YishiPalette.focus)
+                .frame(width: labelSize, height: labelSize)
+        }
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(label)
+    }
+}
+
 /// Keeps the play button and live readout in the same trailing column.
 struct TimerRowButton: View {
     let engine: PomodoroEngine
@@ -83,7 +112,7 @@ struct TimerRowButton: View {
     var isNextTask = false
     let onOpen: () -> Void
 
-    @ScaledMetric(relativeTo: .caption) private var labelHeight = 24
+    @ScaledMetric(relativeTo: .caption) private var labelHeight = RowPlayButton.defaultLabelSize
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -101,29 +130,15 @@ struct TimerRowButton: View {
                         overrun: engine.elapsedFocusSeconds(at: now) >= session.plannedSeconds
                     )
                 }
-            } else if isNextTask {
-                playButton
-                    .buttonStyle(.glassProminent)
-                    .tint(YishiPalette.focus)
             } else {
-                playButton
-                    .buttonStyle(.glass)
+                RowPlayButton(
+                    label: Text("Open timer for \(title)", bundle: .module), isProminent: isNextTask, action: onOpen
+                )
             }
         }
         // An inherited tint colors even regular glass surfaces on macOS.
         .tint(nil as Color?)
         .fixedSize()
-    }
-
-    private var playButton: some View {
-        Button(action: onOpen) {
-            Image(systemName: "play.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundColor(isNextTask ? nil : YishiPalette.focus)
-                .frame(width: labelHeight, height: labelHeight)
-        }
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
     }
 
     private func countdownButton(_ time: String, overrun: Bool) -> some View {

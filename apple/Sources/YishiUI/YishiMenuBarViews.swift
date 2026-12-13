@@ -119,6 +119,7 @@ private struct YishiMenuBarPanel: View {
     @FocusState private var focusedButton: TaskButton?
 
     private let supportingText = Color.primary.opacity(0.62)
+    private let taskRowHeight: CGFloat = 36
 
     private struct CompletingRow {
         let entry: MenuBarDueTask
@@ -312,7 +313,7 @@ private struct YishiMenuBarPanel: View {
                     }
                     .padding(.horizontal, 5)
                 }
-                .frame(height: min(CGFloat(entries.count) * 28, 200))
+                .frame(height: min(CGFloat(entries.count) * taskRowHeight, 200))
                 .defaultScrollAnchor(.top)
             }
         }
@@ -358,8 +359,10 @@ private struct YishiMenuBarPanel: View {
                 .foregroundStyle(isCompleting ? .secondary : .primary)
             Spacer(minLength: 2)
             if isHighlighted && !isCompleting {
-                iconButton("play.fill", label: startLabel(task)) { startTimer(for: task.id) }
-                    .buttonStyle(.plain)
+                let label = startLabel(task)
+                RowPlayButton(label: Text(verbatim: label)) { startTimer(for: task.id) }
+                    .help(label)
+                    .focusable(interactions: .edit)
                     .focused($focusedButton, equals: .start(task.id))
                     .accessibilityIdentifier("menu-task-start-\(task.id)")
             } else {
@@ -378,7 +381,7 @@ private struct YishiMenuBarPanel: View {
             }
         }
         .padding(.horizontal, 5)
-        .frame(height: 28)
+        .frame(height: taskRowHeight)
         .background(isHighlighted ? Color.primary.opacity(0.055) : .clear, in: .rect(cornerRadius: 5))
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)

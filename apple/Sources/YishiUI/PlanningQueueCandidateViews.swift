@@ -86,15 +86,10 @@ private struct PlanningQueueCandidateCard: View {
             .contentShape(Rectangle())
             .onTapGesture(perform: onInspectQueue)
 
-            Button(action: onLaunchFocus) {
-                Image(systemName: "play.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 30, height: 30)
-                    .background(YishiPalette.subtleFill, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Start focusing on \(candidate.headItem.title) in \(candidate.queue.name)", bundle: .module))
+            RowPlayButton(
+                label: Text("Start focusing on \(candidate.headItem.title) in \(candidate.queue.name)", bundle: .module),
+                action: onLaunchFocus
+            )
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

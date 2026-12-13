@@ -368,15 +368,9 @@ private extension QueueDetailSheet {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if isHead {
-                Button {
+                RowPlayButton(label: Text("Start focusing on \(item.title)", bundle: .module)) {
                     launchFocus()
-                } label: {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(String(localized: "Start focusing on \(item.title)", bundle: .module))
             }
         }
         .padding(.vertical, 2)
