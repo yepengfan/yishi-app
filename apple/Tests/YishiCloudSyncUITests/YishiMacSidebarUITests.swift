@@ -39,6 +39,9 @@ extension XCUIApplication {
         XCTAssertTrue(
             mainTestWindow.waitForExistence(timeout: 10), "Main window did not appear after launch (\(state))."
         )
+        // A visible but inactive window can consume the first click when it comes forward.
+        activate()
+        XCTAssertTrue(wait(for: .runningForeground, timeout: 10), "Test app did not become active.")
     }
 }
 #endif
