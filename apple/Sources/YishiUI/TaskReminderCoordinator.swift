@@ -195,10 +195,11 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         content.body = String(localized: "Recorded in Health · \(sample.roundedMinutes) mindful minutes", bundle: .module)
         content.categoryIdentifier = Self.breakCategoryID
         content.userInfo = [Self.taskIDKey: sample.id.uuidString, Self.recordedBreakKey: true]
-        center.removePendingNotificationRequests(withIdentifiers: [baseID])
-        center.removeDeliveredNotifications(withIdentifiers: [baseID])
+        content.interruptionLevel = engine.shouldPresentMindfulBreakBanner(for: sample) ? .active : .passive
         do {
             try await center.add(UNNotificationRequest(identifier: "\(baseID).mindful", content: content, trigger: nil))
+            center.removePendingNotificationRequests(withIdentifiers: [baseID])
+            center.removeDeliveredNotifications(withIdentifiers: [baseID])
             announcedMindfulBreakID = sample.id
         } catch {
             // Retry on the next reconciliation.
@@ -236,7 +237,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         let content = notification.request.content
         #if os(iOS)
         if content.categoryIdentifier == Self.breakCategoryID, content.userInfo[Self.recordedBreakKey] as? Bool == true {
-            return [.banner, .list]
+            return content.interruptionLevel == .passive ? [.list] : [.banner, .list]
         }
         #endif
         return content.categoryIdentifier == Self.categoryID ? [.banner, .list, .sound] : []

@@ -4,6 +4,19 @@ import Testing
 
 @MainActor
 @Suite struct MindfulBreakTests {
+    @Test(arguments: [0, 60, 61, 3_600])
+    func onlyRecentlyEndedBreaksCanPresentABanner(secondsSinceEnd: Int) async throws {
+        let fixture = try MindfulBreakFixture()
+        await fixture.enable()
+        fixture.startFocus()
+        fixture.clock.advance(by: 360 + Double(secondsSinceEnd))
+        fixture.engine.tick()
+        await fixture.recorder.flush()
+
+        let sample = try #require(fixture.writer.samples.first)
+        #expect(fixture.engine.shouldPresentMindfulBreakBanner(for: sample) == (secondsSinceEnd <= 60))
+    }
+
     @Test func disabledRecorderDefersHealthAuthorizationUntilSettingsAreOpened() async throws {
         let fixture = try MindfulBreakFixture()
         fixture.writer.authorization = .denied
