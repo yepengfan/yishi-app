@@ -19,6 +19,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
+	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads your calendars to show open focus time and meeting conflicts on the timeline.</string>
 	<key>NSSupportsLiveActivities</key>
