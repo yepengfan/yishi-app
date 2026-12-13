@@ -7,6 +7,7 @@ import YishiSync
 enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
+        try registerMiniTimerSteps(on: registry)
         try registerReminderSteps(on: registry)
     }
 
@@ -32,6 +33,9 @@ enum TaskFirstBDDSteps {
         try registry.register(#"the dial shows ([0-9]+) minutes and has not started"#) { world, captures in
             #expect(world.engine.timerDraft?.durationMinutes == Int(captures[0]))
             #expect(world.engine.activeSession == nil)
+        }
+        try registry.register("I turn the dial to ([0-9]+) minutes") { world, captures in
+            world.engine.selectDuration(minutes: try #require(Int(captures[0])))
         }
         try registry.register("I collapse the unstarted timer") { world, _ in
             world.engine.discardUnstartedTimer()
@@ -60,6 +64,31 @@ enum TaskFirstBDDSteps {
         }
         try registry.register("the last session has ([0-9]+) recorded seconds") { world, captures in
             #expect(world.engine.sessions.last?.actualSeconds == Double(captures[0]))
+        }
+    }
+
+    private static func registerMiniTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the mini timer is unavailable") { world, _ in
+            #expect(world.engine.presentedTimerTarget == nil)
+        }
+        try registry.register("I start the timer and collapse it after ([0-9]+) seconds") { world, captures in
+            world.engine.startFocus()
+            world.clock.advance(by: try #require(Double(captures[0])))
+            world.engine.discardUnstartedTimer()
+        }
+        let remainingStep = #"the mini timer still shows ([0-9]+) minutes left for "([^"]+)""#
+        try registry.register(remainingStep) { world, captures in
+            let task = try world.task(titled: captures[1])
+            #expect(world.engine.presentedTimerTarget == .task(task.id))
+            #expect(world.engine.phase == .focusing)
+            #expect(ceil(world.engine.remainingFocusSeconds() / 60) == Double(captures[0]))
+        }
+        try registry.register("I reopen it from the mini timer") { world, _ in
+            let target = try #require(world.engine.presentedTimerTarget)
+            #expect(world.engine.openTimer(for: target) == .opened)
+        }
+        try registry.register("I stop the active timer") { world, _ in
+            world.engine.stopFocusSession()
         }
     }
 
