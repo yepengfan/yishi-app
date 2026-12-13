@@ -253,14 +253,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + (short ? ["--demo-settings-short"] : []) + arguments
         #if os(macOS)
-        app.launchArguments += ["-NSQuitAlwaysKeepsWindows", "NO", "-macSidebarState", "full"]
-        #endif
+        app.launchMacUITest()
+        #else
         app.launch()
-        #if os(macOS)
-        app.activate()
-        let window = app.windows.firstMatch
-        if !window.exists { app.typeKey(",", modifierFlags: .command) }
-        XCTAssertTrue(window.waitForExistence(timeout: 5), app.debugDescription)
         #endif
         return app
     }
@@ -369,7 +364,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        #if os(macOS)
+        let window = app.mainTestWindow
+        #else
+        let window = app.windows.firstMatch
+        #endif
+        let attachment = XCTAttachment(screenshot: window.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

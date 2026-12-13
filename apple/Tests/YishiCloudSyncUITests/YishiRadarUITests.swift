@@ -209,7 +209,7 @@ final class YishiRadarUITests: XCTestCase {
 
     private func attachScreenshot(_ name: String, app: XCUIApplication) {
         #if os(macOS)
-        let screenshot = app.windows.firstMatch.screenshot()
+        let screenshot = app.mainTestWindow.screenshot()
         #else
         let screenshot = app.screenshot()
         #endif
@@ -232,15 +232,10 @@ final class YishiRadarUITests: XCTestCase {
         if longList { app.launchArguments.append("--demo-later-long-list") }
         if let radarFixture { app.launchArguments.append(radarFixture) }
         app.launchArguments += extraArguments
-        app.launch()
         #if os(macOS)
-        let window = app.windows.firstMatch
-        let frame = window.frame
-        if frame.minX > 250 || frame.minY > 250 {
-            let titleBar = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 72, dy: 10))
-            let destination = titleBar.withOffset(CGVector(dx: 80 - frame.minX, dy: 80 - frame.minY))
-            titleBar.click(forDuration: 0.1, thenDragTo: destination)
-        }
+        app.launchMacUITest()
+        #else
+        app.launch()
         #endif
         return app
     }

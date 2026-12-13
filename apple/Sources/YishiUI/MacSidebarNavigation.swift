@@ -13,9 +13,11 @@ enum MacWindowLayout {
 
 extension EnvironmentValues {
     @Entry var taskInspectorMaxWidth: CGFloat = MacWindowLayout.inspectorMaximumWidth
+    @Entry public var restoresMacSidebarScene: Bool = true
 }
 
 struct MacSidebarNavigation<PageContent: View>: View {
+    @Environment(\.restoresMacSidebarScene) private var restoresMacSidebarScene
     @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full
     @SceneStorage("macSidebarWindowState") private var sceneSidebar: String?
     @State private var sidebarReady = false
@@ -48,12 +50,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
     }
 
     private var sidebar: MacSidebarState {
-        MacSidebarState.restored(scene: sceneSidebar, deviceDefault: deviceSidebar)
+        MacSidebarState.restored(scene: restoresMacSidebarScene ? sceneSidebar : nil, deviceDefault: deviceSidebar)
     }
 
     private func setSidebar(_ mode: MacSidebarState) {
         guard mode != sidebar else { return }
-        sceneSidebar = mode.rawValue
+        if restoresMacSidebarScene { sceneSidebar = mode.rawValue }
         deviceSidebar = mode
     }
 
@@ -147,6 +149,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     }
                 }
         }
+        // The timer's detail-only split must not restore its collapsed column into Tasks.
+        .id(isTimerPresented)
         .frame(
             minWidth: isTaskInspectorPresented ? MacWindowLayout.inspectorWindowMinimumWidth : MacWindowLayout.minimumWidth,
             minHeight: 580
@@ -166,7 +170,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
             inspectorCollapsedSidebar = false
         }
         .task {
-            if sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
+            if restoresMacSidebarScene, sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
             await Task.yield()
             guard !Task.isCancelled else { return }
             sidebarReady = true

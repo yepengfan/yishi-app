@@ -27,7 +27,7 @@ extension YishiTaskFirstUITests {
         let app = launch(language: language, dark: dark)
         let details = app.buttons["task-details-\(report)"]
         #if os(macOS)
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let cancel = app.buttons[language == "en" ? "Cancel" : "取消"].firstMatch
         let showSidebar = app.buttons[language == "en" ? "Show Sidebar" : "显示边栏"].firstMatch
         if showSidebar.exists { tap(showSidebar) }
@@ -156,7 +156,7 @@ extension YishiTaskFirstUITests {
     func testTaskInspectorKeepsPlanningUsableAtMinimumWindowWidth() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: true)
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let sidebar = app.buttons["Hide Sidebar"].firstMatch
         if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
         resize(window, to: 700)
@@ -183,7 +183,7 @@ extension YishiTaskFirstUITests {
     func testInspectorKeepsPlanningUsableWhenResizing() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let sidebar = app.buttons["Hide Sidebar"].firstMatch
         if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
         resize(window, to: 1250)
@@ -203,7 +203,7 @@ extension YishiTaskFirstUITests {
     }
 
     private func assertPlanningIsVisible(in app: XCUIApplication) {
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         let radar = app.descendants(matching: .any)["planning-radar"].firstMatch
         let list = app.descendants(matching: .any)["planning-list"].firstMatch
@@ -222,14 +222,24 @@ extension YishiTaskFirstUITests {
 
     func testInspectorRendersFullSeededTitle() throws {
         let app = launch(language: "en", dark: false)
-        resize(app.windows.firstMatch, to: 720)
+        resize(app.mainTestWindow, to: 720)
         tap(app.buttons["task-details-\(report)"])
         try assertRenderedInspectorTitle(in: app)
     }
 
+    func assertMacRadarShowsToday(in app: XCUIApplication) {
+        let callout = app.buttons["radar-callout-\(report)"]
+        if !callout.waitForExistence(timeout: 2) {
+            tap(app.descendants(matching: .any)["radar-task-\(report)"].firstMatch)
+        }
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        let text = [callout.label, callout.value as? String ?? ""] + callout.staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(text.contains { $0.hasSuffix("· Due today") }, text.joined(separator: " / "))
+    }
+
     private func assertRenderedInspectorTitle(in app: XCUIApplication) throws {
         let title = "Finalize DynamoDB single-table design"
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, title)
@@ -244,8 +254,7 @@ extension YishiTaskFirstUITests {
         )
         let image = try XCTUnwrap(screenshot.cropping(to: crop))
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        try VNImageRequestHandler(cgImage: image).perform([request])
+        try request.recognizeMacScreenshot(image)
         let rendered = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
         XCTAssertEqual(rendered, title)
     }
@@ -253,8 +262,8 @@ extension YishiTaskFirstUITests {
     private func resize(_ window: XCUIElement, to width: CGFloat) {
         let frame = window.frame
         let growth = width - frame.width
-        if growth > 0, growth > frame.minX {
-            // Keep the left-edge drag on screen after placing the test window.
+        if growth > frame.minX {
+            // Keep the left-edge drag on screen while growing the window.
             let titleBar = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.025))
             titleBar.click(forDuration: 0.1, thenDragTo: titleBar.withOffset(CGVector(dx: growth, dy: 0)))
         }
@@ -270,17 +279,21 @@ private extension YishiTaskFirstUITests {
     func runRecurringTaskFlow(language: String, dark: Bool, minimumWidth: Bool = false) {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
-        placeRecurringTestWindow(in: app)
+        expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
         let title = "Recurring test report"
         let notes = "Bring the agenda\nAttach the notes"
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch
         tap(app.buttons["task-new"].firstMatch)
+        #if os(iOS)
+        selectDailyRecurrence(chinese: chinese, in: app)
+        #endif
         typeRecurrenceText(title, into: "task-detail-title", in: app)
         typeRecurrenceText(notes, into: "task-detail-notes", in: app)
-        selectRepeatOption(chinese ? "每天" : "Daily", from: "task-repeat-picker", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
+        #if os(macOS)
+        selectDailyRecurrence(chinese: chinese, in: app)
+        #endif
         tap(save)
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
@@ -305,6 +318,11 @@ private extension YishiTaskFirstUITests {
         tap(undo)
         reachRecurrenceControl(complete, in: app)
         tap(complete)
+        #if os(iOS)
+        // The completion banner can cover a successor row that XCTest reports as hittable.
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        #endif
 
         expandLaterForSuccessor(titled: title, chinese: chinese, in: app)
         let successor = recurrenceDetails(titled: title, in: app)
@@ -330,6 +348,11 @@ private extension YishiTaskFirstUITests {
         restoreAndDeleteRecurringTasks(originalID: originalID, successorID: successorID, chinese: chinese, undo: undo, in: app)
     }
 
+    func selectDailyRecurrence(chinese: Bool, in app: XCUIApplication) {
+        selectRepeatOption(chinese ? "每天" : "Daily", from: "task-repeat-picker", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
+    }
+
     func restoreAndDeleteRecurringTasks(
         originalID: String, successorID: String, chinese: Bool, undo: XCUIElement, in app: XCUIApplication
     ) {
@@ -346,12 +369,10 @@ private extension YishiTaskFirstUITests {
         let delete = app.buttons["task-detail-delete"].firstMatch
         reachRecurrenceControl(delete, in: app, editor: true)
         tap(delete)
-        let confirm = app.buttons["task-confirm-delete"].firstMatch
-        if confirm.exists {
-            tap(confirm)
-        } else {
-            tap(app.buttons[chinese ? "删除" : "Delete"].firstMatch)
-        }
+        let confirm = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "task-confirm-delete", chinese ? "删除" : "Delete"
+        )).firstMatch
+        tap(confirm)
         XCTAssertTrue(repeating.waitForNonExistence(timeout: 5))
         reachRecurrenceControl(restored, in: app, towardTop: true)
     }
@@ -372,11 +393,10 @@ private extension YishiTaskFirstUITests {
             later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
         }
         #else
+        if recurrenceDetails(titled: title, in: app).exists { return }
         let later = app.buttons.matching(label).firstMatch
         reachRecurrenceControl(later, in: app)
-        if !recurrenceDetails(titled: title, in: app).exists {
-            later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
-        }
+        later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
         #endif
     }
 
@@ -390,7 +410,7 @@ private extension YishiTaskFirstUITests {
     func captureMinimumWidthRecurrenceList(
         _ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication
     ) {
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         resize(window, to: 700)
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
         reachRecurrenceControl(task, in: app)
@@ -411,15 +431,10 @@ private extension YishiTaskFirstUITests {
         }
     }
 
-    func placeRecurringTestWindow(in app: XCUIApplication) {
+    func expandRecurringTestWindow(in app: XCUIApplication) {
         #if os(macOS)
-        let window = app.windows.firstMatch
-        var frame = window.frame
-        if frame.minX < 0 || frame.minY > 500 {
-            let handle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
-            handle.click(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 100 - frame.minX, dy: 80 - frame.minY)))
-            frame = window.frame
-        }
+        let window = app.mainTestWindow
+        let frame = window.frame
         if frame.height < 900 {
             let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 0.998, dy: 0.998))
             corner.click(forDuration: 0.1, thenDragTo: corner.withOffset(CGVector(dx: 0, dy: 900 - frame.height)))
@@ -497,7 +512,12 @@ private extension YishiTaskFirstUITests {
             } else {
                 let list = app.scrollViews["task-planning-scroll"].firstMatch
                 let target = list.exists ? list : app
-                if towardTop { target.swipeDown() } else { target.swipeUp() }
+                let frame = target.frame
+                let needsEarlierRows = element.exists ? element.frame.minY < frame.minY : towardTop
+                let direction: CGFloat = needsEarlierRows ? 1 : -1
+                let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                let distance = frame.height * 0.3
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
             }
         }
         #endif

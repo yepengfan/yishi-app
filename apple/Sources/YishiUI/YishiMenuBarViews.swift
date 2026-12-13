@@ -19,8 +19,31 @@ public struct YishiMenuBar: Scene {
             YishiMenuBarPanel(engine: engine, navigation: navigation, readout: readout)
         } label: {
             YishiMenuBarTimerLabel(engine: engine, readout: readout)
+                .modifier(PresentMainWindowOnFirstActivation())
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private struct PresentMainWindowOnFirstActivation: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    @State private var handledActivation = false
+
+    func body(content: Content) -> some View {
+        content
+            .task { presentIfNeeded() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                presentIfNeeded()
+            }
+    }
+
+    private func presentIfNeeded() {
+        guard NSApplication.shared.isActive, !handledActivation else { return }
+        handledActivation = true
+        let id = YishiMacWindowNavigation.windowID
+        // The menu bar scene can start on its own. Preserve a main window SwiftUI already restored.
+        guard !NSApplication.shared.windows.contains(where: { $0.identifier?.rawValue == id }) else { return }
+        openWindow(id: id)
     }
 }
 

@@ -1,5 +1,48 @@
 import XCTest
 
+#if os(macOS)
+import AppKit
+import Vision
+
+extension VNRecognizeTextRequest {
+    func recognizeMacScreenshot(_ image: CGImage) throws {
+        // Vision's fast recognizer uses the CPU. Enlarge the screenshot to preserve small glyphs.
+        recognitionLevel = .fast
+        let scale = 3
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: image.width * scale, height: image.height * scale, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        bitmap.interpolationQuality = .high
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height))
+        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.makeImage())).perform([self])
+    }
+}
+
+@MainActor
+extension XCUIApplication {
+    var mainTestWindow: XCUIElement { windows["next-main"] }
+
+    func launchMacUITest(startWithSidebarHidden: Bool = false) {
+        launchArguments += ["--mac-ui-test", "--mac-ui-test-reset", "-NSQuitAlwaysKeepsWindows", "NO"]
+        if startWithSidebarHidden { launchArguments.append("--mac-ui-test-sidebar-hidden") }
+        launchAndWaitForMacWindow()
+    }
+
+    func relaunchMacUITest() {
+        launchArguments.removeAll { $0 == "--mac-ui-test-reset" }
+        launchAndWaitForMacWindow()
+    }
+
+    private func launchAndWaitForMacWindow() {
+        launch()
+        XCTAssertTrue(
+            mainTestWindow.waitForExistence(timeout: 10), "Main window did not appear after launch (\(state))."
+        )
+    }
+}
+#endif
+
 #if DEBUG && os(macOS)
 @MainActor
 final class YishiMacSidebarUITests: XCTestCase {
@@ -8,65 +51,87 @@ final class YishiMacSidebarUITests: XCTestCase {
     func testChineseLight() { verifySidebar(language: "zh-Hans", dark: false) }
     func testChineseDark() { verifySidebar(language: "zh-Hans", dark: true) }
 
+    func testSeededMacRelaunchPresentsMainWindow() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        for (language, appearance) in [("en", "--demo-light"), ("zh-Hans", "--demo-dark")] {
+            app.launchArguments = ["--seed-demo", "--demo-task-first-today", appearance, "-AppleLanguages", "(\(language))"]
+            app.launchMacUITest()
+            XCTAssertTrue(app.mainTestWindow.scrollViews["task-planning-scroll"].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    func testReopenAfterClosingMainWindow() async throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--seed-demo"]
+        app.launchMacUITest()
+        defer { app.terminate() }
+        let testBundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
+        let appBundleID = String(testBundleID.dropLast(".uitests".count))
+        let running = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID).first)
+        let appURL = try XCTUnwrap(running.bundleURL)
+
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.mainTestWindow.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(running.isTerminated)
+
+        let reopened = try await NSWorkspace.shared.openApplication(at: appURL, configuration: .init())
+        XCTAssertEqual(reopened.processIdentifier, running.processIdentifier)
+        XCTAssertTrue(app.mainTestWindow.waitForExistence(timeout: 5))
+        _ = try await NSWorkspace.shared.openApplication(at: appURL, configuration: .init())
+        XCTAssertEqual(app.windows.matching(identifier: "next-main").count, 1)
+    }
+
     private func verifySidebar(language: String, dark: Bool) {
+        continueAfterFailure = false
+        verifySidebar(language: language, dark: dark, width: 1100)
+        verifySidebar(language: language, dark: dark, width: 780)
+    }
+
+    private func verifySidebar(language: String, dark: Bool, width: Int) {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", dark ? "--demo-dark" : "--demo-light",
-            "-AppleLanguages", "(\(language))", "-macSidebarState", "hiddenFull",
+            "-AppleLanguages", "(\(language))", "--mac-ui-test-window-width=\(width)",
         ]
-        app.launch()
+        app.launchMacUITest(startWithSidebarHidden: true)
         defer { app.terminate() }
 
-        let window = app.windows.firstMatch
+        let window = app.mainTestWindow
         let english = language == "en"
         let show = window.buttons[english ? "Show Sidebar" : "显示边栏"].firstMatch
         let hide = window.buttons[english ? "Hide Sidebar" : "隐藏边栏"].firstMatch
         let sidebar = window.buttons[english ? "Minimize Sidebar" : "最小化边栏"].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 5))
-        if hide.exists { hide.click() }
         guard show.waitForExistence(timeout: 5) else {
             return XCTFail("The toolbar should offer to show the sidebar.")
         }
-        let frame = window.frame
-        let titleBar = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.025))
-        let position = titleBar.withOffset(CGVector(dx: 360 - frame.minX, dy: 80 - frame.minY))
-        titleBar.click(forDuration: 0.1, thenDragTo: position)
+        let initialFrame = window.frame
+        XCTAssertEqual(initialFrame.width, CGFloat(width), accuracy: 1)
+        let compact = width == 780
+        let label = "\(language)-\(dark ? "dark" : "light")-\(compact ? "minimum" : "medium")"
+        let list = window.descendants(matching: .any)["planning-list"].firstMatch
+        XCTAssertTrue(list.exists)
+        let hiddenListWidth = list.frame.width
+        capture("\(label)-hidden", window: window)
+        show.click()
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+        capture("\(label)-shown", window: window)
+        if english { assertPlanningMetadata(in: window, compact: compact) }
+        assertFrame(window, equals: initialFrame, label: "\(label) toolbar show")
+        XCTAssertLessThan(list.frame.width, hiddenListWidth)
+        hide.click()
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
+        assertFrame(window, equals: initialFrame, label: "\(label) toolbar hide")
+        XCTAssertEqual(list.frame.width, hiddenListWidth, accuracy: 1)
 
-        for (size, targetWidth) in [("medium", 1100.0), ("minimum", 500.0)] {
-            let width = window.frame.width
-            let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.55))
-                .withOffset(CGVector(dx: 1, dy: 0))
-            let destination = edge.withOffset(CGVector(dx: width - targetWidth, dy: 0))
-            edge.click(forDuration: 0.1, thenDragTo: destination)
-            let initialFrame = window.frame
-            if size == "minimum" {
-                XCTAssertEqual(initialFrame.width, 780, accuracy: 1)
-            } else {
-                XCTAssertTrue((1000...1200).contains(initialFrame.width), "Expected a medium-width frame, got \(initialFrame).")
-            }
-            let label = "\(language)-\(dark ? "dark" : "light")-\(size)"
-            let list = window.descendants(matching: .any)["planning-list"].firstMatch
-            XCTAssertTrue(list.exists)
-            let hiddenListWidth = list.frame.width
-            capture("\(label)-hidden", window: window)
-            show.click()
-            XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-            capture("\(label)-shown", window: window)
-            if english { assertPlanningMetadata(in: window, compact: size == "minimum") }
-            assertFrame(window, equals: initialFrame, label: "\(label) toolbar show")
-            XCTAssertLessThan(list.frame.width, hiddenListWidth)
-            hide.click()
-            XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
-            assertFrame(window, equals: initialFrame, label: "\(label) toolbar hide")
-            XCTAssertEqual(list.frame.width, hiddenListWidth, accuracy: 1)
-
-            app.typeKey("s", modifierFlags: [.control, .command])
-            XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-            assertFrame(window, equals: initialFrame, label: "\(label) shortcut show")
-            app.typeKey("s", modifierFlags: [.control, .command])
-            XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
-            assertFrame(window, equals: initialFrame, label: "\(label) shortcut hide")
-        }
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+        assertFrame(window, equals: initialFrame, label: "\(label) shortcut show")
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
+        assertFrame(window, equals: initialFrame, label: "\(label) shortcut hide")
     }
 
     private func assertPlanningMetadata(in window: XCUIElement, compact: Bool) {
