@@ -446,11 +446,12 @@ private extension PlanningScreenView {
     }
 
     func dismissRadarInspection(scrollTo destination: PlanningScrollTarget? = nil) {
-        guard engine.inspectedTaskID != nil || destination != nil else { return }
+        let target = PlanningScrollTarget.afterUserInteraction(pending: scrollTarget, scrollingTo: destination)
+        if target != scrollTarget { scrollTarget = target }
+        guard engine.inspectedTaskID != nil else { return }
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.clearPlanningInspection()
         }
-        if destination != nil || scrollTarget?.isTaskReveal == true { scrollTarget = destination }
     }
 
     func dismissReminderHighlights() {

@@ -67,6 +67,11 @@ enum PlanningScrollTarget: Hashable {
         }
     }
 
+    static func afterUserInteraction(pending: Self?, scrollingTo destination: Self? = nil) -> Self? {
+        if let destination { return destination }
+        return pending?.isTaskReveal == true ? nil : pending
+    }
+
     var anchor: UnitPoint {
         switch self {
         case .top, .later: .top
