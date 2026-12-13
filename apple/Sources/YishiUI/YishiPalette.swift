@@ -13,6 +13,10 @@ public enum YishiPalette {
     /// System danger color for overdue timestamps in the menu bar panel.
     public static let overdue = Color.red
 
+    /// System Health heart accent.
+    public static let healthHeart = Color.pink
+    public static let healthSwitchOn = Color.green
+
     /// Active focus accent & Q1 red-line solid: Light `#9E4B39`, Dark `#C96F5B`.
     public static let focus = adaptiveColor(
         light: RGB(158, 75, 57),

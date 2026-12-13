@@ -6,6 +6,17 @@ import UIKit
 
 @MainActor
 extension YishiTaskFirstUITests {
+    func completeAndUndo(in app: XCUIApplication) {
+        tap(app.buttons["focus-complete"])
+        let undo = app.buttons["task-completion-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        #if os(macOS)
+        capture("09 Completion and Undo", app)
+        #endif
+        // Tap while the Undo pill is visible. Screenshot capture can outlast it on iPhone.
+        activate(undo)
+    }
+
     func testRecurringTasksEnglishLight() { runRecurringTaskFlow(language: "en", dark: false) }
     func testRecurringTasksEnglishDark() { runRecurringTaskFlow(language: "en", dark: true) }
     func testRecurringTasksChineseLight() { runRecurringTaskFlow(language: "zh-Hans", dark: false) }
@@ -278,7 +289,11 @@ extension YishiTaskFirstUITests {
 private extension YishiTaskFirstUITests {
     func runRecurringTaskFlow(language: String, dark: Bool, minimumWidth: Bool = false) {
         continueAfterFailure = false
+        #if os(iOS)
+        let app = launch(language: language, dark: dark, arguments: ["--demo-no-animations"])
+        #else
         let app = launch(language: language, dark: dark)
+        #endif
         expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
         let title = "Recurring test report"
@@ -495,9 +510,9 @@ private extension YishiTaskFirstUITests {
         #if os(macOS)
         for _ in 0..<5 {
             if element.exists && element.isHittable { return }
-            let otherScrollViews = app.scrollViews.matching(NSPredicate(format: "identifier != %@", "task-planning-scroll"))
-            let form = otherScrollViews.allElementsBoundByIndex.last
-            let target = editor ? form ?? app : app.scrollViews["task-planning-scroll"].firstMatch
+            let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
+                : app.scrollViews["task-planning-scroll"].firstMatch
+            guard target.waitForExistence(timeout: 5) else { break }
             target.scroll(byDeltaX: 0, deltaY: towardTop ? 220 : -220)
         }
         #else

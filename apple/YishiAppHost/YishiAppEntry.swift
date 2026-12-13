@@ -7,6 +7,9 @@ import UserNotifications
 #endif
 import Foundation
 import SwiftUI
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+import UIKit
+#endif
 import YishiCore
 import YishiLiveActivity
 import YishiSync
@@ -22,11 +25,22 @@ struct YishiAppEntry: App {
     private let macUITestDefaults: UserDefaults?
     #endif
     #if os(iOS) && canImport(ActivityKit)
-    private let liveActivityCoordinator = ActivityKitFocusCoordinator()
+    private let liveActivityCoordinator: any FocusLiveActivityCoordinating
     #endif
 
     init() {
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        if Self.disablesDemoAnimations { UIView.setAnimationsEnabled(false) }
+        #endif
         launchState = Self.makeLaunchState()
+        #if os(iOS) && canImport(ActivityKit)
+        liveActivityCoordinator = Self.makeLiveActivityCoordinator()
+        #endif
+        #if os(iOS)
+        if AppleHealthMindfulBreakWriter.isSupported {
+            launchState.engine.attachMindfulBreakRecorder(MindfulBreakRecorder(writer: AppleHealthMindfulBreakWriter()))
+        }
+        #endif
         #if os(macOS)
         macUITestDefaults = Self.makeMacUITestDefaults()
         #if DEBUG
@@ -74,6 +88,17 @@ struct YishiAppEntry: App {
         let bounds = CGRect(origin: origin, size: size)
         window.setFrame(bounds, display: true)
         #endif
+    }
+    #endif
+
+    #if os(iOS) && canImport(ActivityKit)
+    private static func makeLiveActivityCoordinator() -> any FocusLiveActivityCoordinating {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--demo-no-live-activity") {
+            return NoOpFocusLiveActivityCoordinator()
+        }
+        #endif
+        return ActivityKitFocusCoordinator()
     }
     #endif
 
@@ -213,18 +238,10 @@ struct YishiAppEntry: App {
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, now: now, args: args)
         #else
-        let clockRate: Double = args.contains("--demo-live-activity") ? 2 : 8
-        let clock: any FocusClock = args.contains("--demo-settings")
-            ? AcceleratedFocusClock(start: now, rate: clockRate) : SystemFocusClock()
+        let clock = Self.demoPhoneClock(start: now, args: args)
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
-        if args.contains("--demo-settings-short") {
-            engine.settings = FocusSettings(
-                focusMinutes: 2,
-                breakMinutes: 2,
-                endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
-            )
-        }
+        Self.applyDemoSettings(to: engine, args: args)
         let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
@@ -263,60 +280,6 @@ struct YishiAppEntry: App {
             demoOpenQueueDetail: openQueueDetail,
             demoScrollToCandidates: scrollToCandidates
         )
-    }
-
-    private static func makeDemoSnapshot(
-        now: Date, args: [String], includeRecurringTask: Bool, seedMenu: Bool
-    ) -> FocusStoreSnapshot {
-        var snapshot = FocusSeedData.makeInitialSnapshot(now: now, includeRecurringTask: includeRecurringTask)
-        if let titleArgument = args.first(where: { $0.hasPrefix("--demo-task-title=") }) {
-            snapshot.tasks[0].title = String(titleArgument.dropFirst("--demo-task-title=".count))
-        }
-        if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
-        if args.contains("--demo-recurring") {
-            snapshot.tasks[0].reminder = .atTime
-        }
-        if args.contains("--demo-reminders") {
-            for (index, seconds) in [20, 50].enumerated() {
-                snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
-                snapshot.tasks[index].reminder = .atTime
-            }
-        }
-        if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
-           let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
-            snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
-        }
-        #if os(macOS)
-        if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
-            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
-        }
-        #endif
-        return snapshot
-    }
-
-    private static func setTaskFirstDeadlines(in snapshot: inout FocusStoreSnapshot, now: Date) {
-        let calendar = Calendar.current
-        guard let end = calendar.dateInterval(of: .day, for: now)?.end else { return }
-        let firstDeadline = min(now.addingTimeInterval(3_600), end.addingTimeInterval(-120))
-        snapshot.tasks[0].deadline = firstDeadline
-        snapshot.tasks[1].deadline = end.addingTimeInterval(-1)
-        if let rule = snapshot.tasks[0].recurrence?.rule {
-            snapshot.tasks[0].recurrence = TaskRecurrenceSchedule(rule: rule, anchor: firstDeadline, calendar: calendar)
-        }
-    }
-
-    private static func parseDemoTab(from args: [String]) -> YishiTab {
-        guard let raw = args
-            .first(where: { $0.hasPrefix("--demo-tab=") })?
-            .replacingOccurrences(of: "--demo-tab=", with: "")
-            .lowercased() else {
-            return .tasks
-        }
-        switch raw {
-        case "planning", "tasks": return .tasks
-        case "queue": return .queue
-        default: return .tasks
-        }
     }
 
     #if os(macOS)
@@ -366,6 +329,11 @@ struct YishiAppEntry: App {
         )
         .environment(launchState.reminders)
         .preferredColorScheme(demoAppearance)
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        .transaction {
+            if Self.disablesDemoAnimations { $0.disablesAnimations = true }
+        }
+        #endif
         #if DEBUG
         .environment(\.planningTestClock, planningTestClock)
         #if os(macOS)
@@ -377,6 +345,12 @@ struct YishiAppEntry: App {
         #endif
         #endif
     }
+
+    #if DEBUG && os(iOS) && targetEnvironment(simulator)
+    private static var disablesDemoAnimations: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo-no-animations")
+    }
+    #endif
 
     #if DEBUG
     private var planningTestClock: ManualFocusClock? {
@@ -418,8 +392,15 @@ struct YishiAppEntry: App {
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
+                    await launchState.engine.refreshMindfulBreaks()
                     await launchState.reminders?.refreshAuthorization()
                     await launchState.cloudSync?.refresh()
+                }
+                .task(id: launchState.engine.mindfulBreakRecoveryDeadline) {
+                    guard let deadline = launchState.engine.mindfulBreakRecoveryDeadline else { return }
+                    try? await Task.sleep(for: .seconds(launchState.engine.delay(until: deadline)))
+                    guard !Task.isCancelled else { return }
+                    await launchState.engine.refreshMindfulBreaks()
                 }
         }
         #endif

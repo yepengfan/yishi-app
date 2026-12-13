@@ -170,6 +170,7 @@ final class YishiLaterUITests: XCTestCase {
     private func activate(_ element: XCUIElement) {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         #if os(macOS)
+        XCUIApplication().activate()
         XCTAssertTrue(element.isHittable, "Unable to click \(element)")
         element.click()
         #else

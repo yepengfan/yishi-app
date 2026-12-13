@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor
 final class YishiFocusSettingsUITests: XCTestCase {
+    private static let seededTimerID = "task-timer-11111111-1111-1111-1111-111111111111"
+
     func testEnglishLight() { captureSettings(language: "en", dark: false) }
     func testEnglishDark() { captureSettings(language: "en", dark: true) }
     func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
@@ -11,23 +13,29 @@ final class YishiFocusSettingsUITests: XCTestCase {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, short: true)
         #if os(macOS)
+        // Allow time for Mac XCTest to quiesce after starting the next accelerated focus block.
+        let focusMinutes = 3
+        let focusTimeout: TimeInterval = 30
         openTasks(in: app)
+        #else
+        let focusMinutes = 1
+        let focusTimeout: TimeInterval = 13
         #endif
         openSettings(in: app, language: "en")
         #if os(macOS)
-        enter(1, in: app.textFields["focus-length-field"])
+        enter(focusMinutes, in: app.textFields["focus-length-field"])
         enter(1, in: app.textFields["break-length-field"])
         #else
         activate(app.steppers["focus-length"].buttons["focus-length-Decrement"])
         activate(app.steppers["break-length"].buttons["break-length-Decrement"])
         #endif
         openTasks(in: app)
-        openTaskTimer(in: app, expectedMinutes: 1)
+        openTaskTimer(in: app, expectedMinutes: focusMinutes)
         let play = app.buttons["focus-control-play.fill"]
         activate(play)
         let skip = app.buttons["focus-control-forward.end"]
         let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
-        XCTAssertTrue(skip.waitForExistence(timeout: 13), app.debugDescription)
+        XCTAssertTrue(skip.waitForExistence(timeout: focusTimeout), app.debugDescription)
         capture("Timer automatic break", in: app)
         XCTAssertTrue(breakOver.waitForExistence(timeout: 10))
         capture("Timer break over", in: app)
@@ -43,10 +51,10 @@ final class YishiFocusSettingsUITests: XCTestCase {
             format: "label ENDSWITH %@", "Keep counting (flow overtime)"
         )).firstMatch)
         openTasks(in: app)
-        openTaskTimer(in: app, expectedMinutes: 1)
+        openTaskTimer(in: app, expectedMinutes: focusMinutes)
         activate(play)
         let manualBreak = app.buttons["focus-control-cup.and.saucer"]
-        XCTAssertTrue(manualBreak.waitForExistence(timeout: 13))
+        XCTAssertTrue(manualBreak.waitForExistence(timeout: focusTimeout))
         XCTAssertFalse(skip.exists)
         capture("Timer flow overtime", in: app)
         activate(manualBreak)
@@ -94,7 +102,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         let tasks = app.descendants(matching: .any)["sidebar-tasks"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 3), app.debugDescription)
         activate(tasks)
-        XCTAssertTrue(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.seededTimerID].waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["focus-length-field"].exists)
         assertSidebarSelection("sidebar-tasks", in: app)
     }
@@ -159,6 +167,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             allowLiveActivities(in: springboard)
             captureScreen("en Lock Screen automatic \(phase)")
         }
+        finishLiveActivity(in: app, springboard: springboard)
     }
 
     private func verifyLiveActivity(language: String, dark: Bool, title: String, phases: [String]) {
@@ -207,6 +216,18 @@ final class YishiFocusSettingsUITests: XCTestCase {
             expanded.tap()
             assertTimer(title: title, in: app)
         }
+        finishLiveActivity(in: app, springboard: springboard)
+    }
+
+    private func finishLiveActivity(in app: XCUIApplication, springboard: XCUIApplication) {
+        app.activate()
+        activate(app.buttons["focus-control-play.fill"])
+        activate(app.buttons["focus-control-stop.fill"])
+        XCUIDevice.shared.press(.home)
+        showLockScreen(in: springboard)
+        let card = springboard.descendants(matching: .any)["focus-activity-lock-screen"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 8))
+        app.activate()
     }
 
     private func showLockScreen(in springboard: XCUIApplication) {
@@ -255,7 +276,12 @@ final class YishiFocusSettingsUITests: XCTestCase {
         #if os(macOS)
         app.launchMacUITest()
         #else
+        if !arguments.contains("--demo-live-activity") {
+            app.launchArguments.append("--demo-no-live-activity")
+        }
         app.launch()
+        let readyID = arguments.contains("--demo-tab=focus") ? "collapse-timer" : Self.seededTimerID
+        XCTAssertTrue(app.buttons[readyID].waitForExistence(timeout: 8), app.debugDescription)
         #endif
         return app
     }
@@ -270,6 +296,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
         capture("\(locale) settings unselected", in: app)
         #endif
         openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
+        #if os(macOS)
+        XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
+        #endif
         capture("\(locale) focus settings", in: app)
     }
 
@@ -317,7 +346,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     private func openTaskTimer(in app: XCUIApplication, expectedMinutes: Int) {
-        activate(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"])
+        activate(app.buttons[Self.seededTimerID])
         let dial = app.descendants(matching: .any)["focus-dial"].firstMatch
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
         #if os(macOS)

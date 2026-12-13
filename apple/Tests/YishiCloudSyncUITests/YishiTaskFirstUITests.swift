@@ -263,11 +263,7 @@ extension YishiTaskFirstUITests {
         show(second, in: app)
         activate(second)
         tap(play)
-        tap(app.buttons["focus-complete"])
-        let undo = app.buttons["task-completion-undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 2))
-        capture("09 Completion and Undo", app)
-        tap(undo)
+        completeAndUndo(in: app)
         show(second, in: app)
 
         setReminder(in: app)
@@ -430,6 +426,7 @@ extension YishiTaskFirstUITests {
         #if os(macOS)
         app.launchMacUITest()
         #else
+        app.launchArguments.append("--demo-no-live-activity")
         app.launch()
         #endif
         return app

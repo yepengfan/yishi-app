@@ -68,6 +68,11 @@ private struct FocusPreferencesView: View {
             #else
             behaviorPicker
             #endif
+            #if os(iOS)
+            if let recorder = engine.mindfulBreakRecorder {
+                MindfulBreakSettingsSection(engine: engine, recorder: recorder)
+            }
+            #endif
         }
         #if os(macOS)
         .formStyle(.grouped)

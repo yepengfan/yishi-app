@@ -72,6 +72,7 @@ public final class PomodoroEngine {
     public internal(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
     public internal(set) var breakContext: BreakContext?
+    public internal(set) var mindfulBreakRecorder: MindfulBreakRecorder?
     public private(set) var lastPersistenceError: String?
 
     private let clock: any FocusClock
@@ -270,6 +271,7 @@ public final class PomodoroEngine {
             lastResumedAt: now
         )
         phase = .focusing
+        syncMindfulBreakTracking()
         persist()
     }
 
@@ -288,6 +290,7 @@ public final class PomodoroEngine {
         active.lastResumedAt = nil
         activeSession = active
         phase = .paused
+        syncMindfulBreakTracking()
     }
 
     public func resumeFocus() {
@@ -296,6 +299,7 @@ public final class PomodoroEngine {
         active.lastResumedAt = now
         activeSession = active
         phase = active.accumulatedActiveSeconds >= active.plannedSeconds ? .overrun : .focusing
+        syncMindfulBreakTracking()
     }
 
     /// Logs the active session with the chosen outcome and transitions cleanly to the next state.
@@ -377,17 +381,22 @@ public final class PomodoroEngine {
             }
             phase = .ready
             startFocus()
-            if activeSession == nil { persist() }
+            if activeSession == nil {
+                syncMindfulBreakTracking()
+                persist()
+            }
         } else if startBreak {
             breakContext = scheduledBreak ?? BreakContext(
                 startedAt: now, durationSeconds: TimeInterval(settings.breakMinutes * 60),
                 target: target, sessionID: active.sessionID, taskTitle: active.taskTitle
             )
             phase = .breakTime
+            syncMindfulBreakTracking()
             persist()
         } else {
             breakContext = nil
             phase = .ready
+            syncMindfulBreakTracking()
             persist()
         }
 
@@ -413,11 +422,19 @@ public final class PomodoroEngine {
     }
 
     public func skipBreak() {
+        let now = currentDate
+        tick(at: now)
         guard phase == .breakTime else { return }
+        finishBreak(at: now)
+    }
+
+    func finishBreak(at date: Date) {
+        if let rest = breakContext { mindfulBreakRecorder?.finish(rest, at: date) }
         phase = .breakOver
     }
 
     func discardBreak() {
+        if phase == .breakTime { finishBreak(at: currentDate) }
         breakContext = nil
         phase = .ready
     }

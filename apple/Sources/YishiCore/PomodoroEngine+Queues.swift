@@ -456,6 +456,7 @@ extension PomodoroEngine {
             lastResumedAt: now
         )
         phase = .focusing
+        syncMindfulBreakTracking()
         persist()
         return true
     }
