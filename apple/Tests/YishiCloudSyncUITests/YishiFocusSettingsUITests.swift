@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor
 final class YishiFocusSettingsUITests: XCTestCase {
+    private static let seededTimerID = "task-timer-11111111-1111-1111-1111-111111111111"
+
     func testEnglishLight() { captureSettings(language: "en", dark: false) }
     func testEnglishDark() { captureSettings(language: "en", dark: true) }
     func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
@@ -94,7 +96,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         let tasks = app.descendants(matching: .any)["sidebar-tasks"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 3), app.debugDescription)
         activate(tasks)
-        XCTAssertTrue(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.seededTimerID].waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["focus-length-field"].exists)
         assertSidebarSelection("sidebar-tasks", in: app)
     }
@@ -272,7 +274,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             app.launchArguments.append("--demo-no-live-activity")
         }
         app.launch()
-        let readyID = arguments.contains("--demo-tab=focus") ? "collapse-timer" : seededTimerID
+        let readyID = arguments.contains("--demo-tab=focus") ? "collapse-timer" : Self.seededTimerID
         XCTAssertTrue(app.buttons[readyID].waitForExistence(timeout: 8), app.debugDescription)
         #endif
         return app
@@ -338,7 +340,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     private func openTaskTimer(in app: XCUIApplication, expectedMinutes: Int) {
-        activate(app.buttons["task-timer-11111111-1111-1111-1111-111111111111"])
+        activate(app.buttons[Self.seededTimerID])
         let dial = app.descendants(matching: .any)["focus-dial"].firstMatch
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
         #if os(macOS)
