@@ -377,6 +377,12 @@ private extension QueueDetailSheet {
 
     private func openItemLabel(_ item: QueueItem, index: Int) -> some View {
         let isHead = index == 0
+        let isSelected = itemSelection?.wrappedValue == item.id
+        let badgeColor: Color = if isSelected {
+            .primary
+        } else {
+            isHead ? YishiPalette.focus : .secondary
+        }
 
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -385,11 +391,11 @@ private extension QueueDetailSheet {
                         ? String(localized: "Up Next", bundle: .module)
                         : String(localized: "#\(index + 1)", bundle: .module))
                         .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(isHead ? YishiPalette.focus : .secondary)
+                        .foregroundStyle(badgeColor)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(
-                            isHead ? YishiPalette.focusTrack : YishiPalette.subtleFill,
+                            isHead && !isSelected ? YishiPalette.focusTrack : YishiPalette.subtleFill,
                             in: Capsule()
                         )
 

@@ -185,7 +185,11 @@ final class YishiQueueDetailUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
+        #if os(macOS)
+        let attachment = XCTAttachment(screenshot: app.mainTestWindow.screenshot())
+        #else
         let attachment = XCTAttachment(screenshot: app.screenshot())
+        #endif
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
