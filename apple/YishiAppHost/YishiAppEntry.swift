@@ -409,13 +409,10 @@ private extension View {
     @ViewBuilder
     func macReminderTestOverlay(reminders: TaskReminderCoordinator?, isHarnessRun: Bool) -> some View {
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--demo-reminder-delivery-probe") {
-            overlay(alignment: .bottomTrailing) {
-                TaskReminderDeliveryProbe().environment(reminders)
-            }
-        } else if isHarnessRun, arguments.contains("--demo-reminders") {
+        let exposesResponses = arguments.contains("--demo-reminder-delivery-probe")
+        if isHarnessRun, let reminders, exposesResponses || arguments.contains("--demo-reminders") {
             overlay(alignment: .topLeading) {
-                MacReminderDeliveryProbe()
+                MacReminderDeliveryProbe(reminders: reminders, exposesResponses: exposesResponses)
             }
         } else {
             self
@@ -424,30 +421,70 @@ private extension View {
 }
 
 private struct MacReminderDeliveryProbe: View {
+    let reminders: TaskReminderCoordinator
+    let exposesResponses: Bool
     @State private var startedAt = Date()
-    @State private var titles: [String] = []
+    @State private var delivered: [UNNotificationRequest] = []
+    @State private var categories: Set<UNNotificationCategory> = []
 
     var body: some View {
-        Text(verbatim: "Delivered task reminders\n" + titles.joined(separator: "\n"))
-            .foregroundStyle(.clear)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("mac-ui-delivered-reminders")
-            .task {
-                let center = UNUserNotificationCenter.current()
-                while !Task.isCancelled {
-                    let delivered = await center.deliveredNotifications().filter { notification in
-                        notification.date >= startedAt
-                            && TaskReminderRequest.owns(identifier: notification.request.identifier)
-                    }.map { $0.request.content.title }
-                    if titles != delivered { titles = delivered }
-                    if titles.count >= 2 { return }
-                    do {
-                        try await Task.sleep(for: .milliseconds(250))
-                    } catch {
-                        return
+        VStack(alignment: .leading) {
+            records
+                .foregroundStyle(.clear)
+                .allowsHitTesting(false)
+            if exposesResponses, let first = delivered.first {
+                HStack {
+                    responseButton("Open", identifier: "open-delivered-reminder") {
+                        reminders.respondToDeliveredTaskReminder(first)
+                    }
+                    ForEach(category?.actions ?? [], id: \.identifier) { action in
+                        responseButton(action.title, identifier: "delivered-reminder-\(action.identifier)") {
+                            reminders.respondToDeliveredTaskReminder(first, action: action.identifier)
+                        }
                     }
                 }
             }
+        }
+        .task {
+            if exposesResponses { categories = await UNUserNotificationCenter.current().notificationCategories() }
+            while !Task.isCancelled {
+                let latest = await reminders.deliveredTaskReminders(since: startedAt)
+                if latest.map(\.identifier) != delivered.map(\.identifier) { delivered = latest }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
+
+    @ViewBuilder private var records: some View {
+        let titles = delivered.map(\.content.title)
+        Text(verbatim: "Delivered task reminders\n" + titles.joined(separator: "\n"))
+            .accessibilityIdentifier("mac-ui-delivered-reminders")
+        if exposesResponses {
+            Text(verbatim: "\(delivered.count)").accessibilityIdentifier("delivered-reminder-count")
+            if let first = delivered.first {
+                Text(verbatim: first.content.title).accessibilityIdentifier("delivered-reminder-title")
+                Text(verbatim: first.content.body).accessibilityIdentifier("delivered-reminder-body")
+            }
+            if let category {
+                Text(verbatim: category.identifier).accessibilityIdentifier("delivered-reminder-category")
+            }
+        }
+    }
+
+    private var category: UNNotificationCategory? {
+        guard let identifier = delivered.first?.content.categoryIdentifier else { return nil }
+        return categories.first { $0.identifier == identifier }
+    }
+
+    private func responseButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Color.clear
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityIdentifier(identifier)
     }
 }
 #endif

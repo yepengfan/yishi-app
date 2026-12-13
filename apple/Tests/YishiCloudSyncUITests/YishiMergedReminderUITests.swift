@@ -144,6 +144,7 @@ final class YishiMacMergedReminderUITests: XCTestCase {
             displayedText(app.staticTexts["delivered-reminder-body"]),
             reminderTitles.formatted(.list(type: .and, width: .standard).locale(Locale(identifier: "en")))
         )
+        XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-category"]), "yishi.task-reminder.merged")
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.start"].exists)
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
@@ -172,6 +173,7 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         XCTAssertTrue(complete.exists)
         XCTAssertEqual(displayedText(title), "Finalize DynamoDB single-table design")
         XCTAssertEqual(displayedText(body), "Task Reminder")
+        XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-category"]), "yishi.task-reminder")
         start.click()
         let collapse = app.buttons["collapse-timer"]
         XCTAssertTrue(collapse.waitForExistence(timeout: 5))

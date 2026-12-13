@@ -323,11 +323,11 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
                 if engine.breakContext?.sessionID == breakID { requestToOpenBreak = breakID }
                 return
             }
-            if let request { route(request, action: action) }
+            if let request { routeTaskReminderResponse(request, action: action) }
         }
     }
 
-    private func route(_ request: TaskReminderRequest, action: String) {
+    private func routeTaskReminderResponse(_ request: TaskReminderRequest, action: String) {
         guard let taskID = request.taskID else {
             if action == UNNotificationDefaultActionIdentifier {
                 requestToReveal = TaskReminderReveal(taskIDs: request.members.map(\.taskID))
@@ -345,22 +345,20 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     }
 
     #if DEBUG && os(macOS)
-    func deliveredTaskReminders() async -> [UNNotificationRequest] {
-        let requests = await center.deliveredNotifications().map(\.request)
+    public func deliveredTaskReminders(since start: Date) async -> [UNNotificationRequest] {
+        let notifications = await center.deliveredNotifications()
         let tasks = Dictionary(engine.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return requests.filter { Self.reminderRequest($0)?.hasCurrentMember(in: tasks) == true }
+        return notifications.filter { notification in
+            notification.date >= start && Self.reminderRequest(notification.request)?.hasCurrentMember(in: tasks) == true
+        }.map(\.request)
     }
 
-    func taskReminderCategories() async -> Set<UNNotificationCategory> {
-        await center.notificationCategories()
-    }
-
-    func respondToDeliveredTaskReminder(
+    public func respondToDeliveredTaskReminder(
         _ notification: UNNotificationRequest, action: String = UNNotificationDefaultActionIdentifier
     ) {
         if let request = Self.reminderRequest(notification) {
             center.removeDeliveredNotifications(withIdentifiers: [notification.identifier])
-            route(request, action: action)
+            routeTaskReminderResponse(request, action: action)
         }
     }
     #endif
