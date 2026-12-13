@@ -13,23 +13,29 @@ final class YishiFocusSettingsUITests: XCTestCase {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, short: true)
         #if os(macOS)
+        // Allow time for Mac XCTest to quiesce after starting the next accelerated focus block.
+        let focusMinutes = 3
+        let focusTimeout: TimeInterval = 30
         openTasks(in: app)
+        #else
+        let focusMinutes = 1
+        let focusTimeout: TimeInterval = 13
         #endif
         openSettings(in: app, language: "en")
         #if os(macOS)
-        enter(1, in: app.textFields["focus-length-field"])
+        enter(focusMinutes, in: app.textFields["focus-length-field"])
         enter(1, in: app.textFields["break-length-field"])
         #else
         activate(app.steppers["focus-length"].buttons["focus-length-Decrement"])
         activate(app.steppers["break-length"].buttons["break-length-Decrement"])
         #endif
         openTasks(in: app)
-        openTaskTimer(in: app, expectedMinutes: 1)
+        openTaskTimer(in: app, expectedMinutes: focusMinutes)
         let play = app.buttons["focus-control-play.fill"]
         activate(play)
         let skip = app.buttons["focus-control-forward.end"]
         let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
-        XCTAssertTrue(skip.waitForExistence(timeout: 13), app.debugDescription)
+        XCTAssertTrue(skip.waitForExistence(timeout: focusTimeout), app.debugDescription)
         capture("Timer automatic break", in: app)
         XCTAssertTrue(breakOver.waitForExistence(timeout: 10))
         capture("Timer break over", in: app)
@@ -45,10 +51,10 @@ final class YishiFocusSettingsUITests: XCTestCase {
             format: "label ENDSWITH %@", "Keep counting (flow overtime)"
         )).firstMatch)
         openTasks(in: app)
-        openTaskTimer(in: app, expectedMinutes: 1)
+        openTaskTimer(in: app, expectedMinutes: focusMinutes)
         activate(play)
         let manualBreak = app.buttons["focus-control-cup.and.saucer"]
-        XCTAssertTrue(manualBreak.waitForExistence(timeout: 13))
+        XCTAssertTrue(manualBreak.waitForExistence(timeout: focusTimeout))
         XCTAssertFalse(skip.exists)
         capture("Timer flow overtime", in: app)
         activate(manualBreak)
