@@ -337,17 +337,7 @@ struct YishiAppEntry: App {
         #if DEBUG
         .environment(\.planningTestClock, planningTestClock)
         #if os(macOS)
-        .overlay(alignment: .topLeading) {
-            if macUITestDefaults != nil, ProcessInfo.processInfo.arguments.contains("--demo-reminders") {
-                MacReminderDeliveryProbe()
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if ProcessInfo.processInfo.arguments.contains("--demo-merged-reminders-probe") {
-                TaskReminderDeliveryProbe()
-                    .environment(launchState.reminders)
-            }
-        }
+        .macReminderTestOverlay(reminders: launchState.reminders, isHarnessRun: macUITestDefaults != nil)
         #endif
         #endif
     }
@@ -415,6 +405,24 @@ struct YishiAppEntry: App {
 
 #if os(macOS)
 #if DEBUG
+private extension View {
+    @ViewBuilder
+    func macReminderTestOverlay(reminders: TaskReminderCoordinator?, isHarnessRun: Bool) -> some View {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--demo-reminder-delivery-probe") {
+            overlay(alignment: .bottomTrailing) {
+                TaskReminderDeliveryProbe().environment(reminders)
+            }
+        } else if isHarnessRun, arguments.contains("--demo-reminders") {
+            overlay(alignment: .topLeading) {
+                MacReminderDeliveryProbe()
+            }
+        } else {
+            self
+        }
+    }
+}
+
 private struct MacReminderDeliveryProbe: View {
     @State private var startedAt = Date()
     @State private var titles: [String] = []
@@ -429,7 +437,7 @@ private struct MacReminderDeliveryProbe: View {
                 while !Task.isCancelled {
                     let delivered = await center.deliveredNotifications().filter { notification in
                         notification.date >= startedAt
-                            && notification.request.identifier.hasPrefix(TaskReminderRequest.identifierPrefix)
+                            && TaskReminderRequest.owns(identifier: notification.request.identifier)
                     }.map { $0.request.content.title }
                     if titles != delivered { titles = delivered }
                     if titles.count >= 2 { return }

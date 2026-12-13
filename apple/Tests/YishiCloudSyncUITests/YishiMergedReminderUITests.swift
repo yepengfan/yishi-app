@@ -129,18 +129,8 @@ final class YishiMergedReminderUITests: XCTestCase {
 @MainActor
 final class YishiMacMergedReminderUITests: XCTestCase {
     func testDeliveredReminderOpensTasksAndHighlightsItsMembers() throws {
-        let bundleIdentifier = "com.yepengfan.yishi.merged-reminder-proof"
-        try XCTSkipUnless(
-            Bundle(for: Self.self).bundleIdentifier == "\(bundleIdentifier).uitests",
-            "Run with the isolated notification proof bundle identifier."
-        )
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
-        app.launchArguments = [
-            "--seed-demo", "--demo-merged-reminders", "--demo-merged-reminders-probe",
-            "--demo-tab=queue", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
-        ]
-        app.launch()
+        let app = try launchReminders(["--demo-merged-reminders", "--demo-tab=queue"])
         let open = app.buttons["open-delivered-reminder"]
         XCTAssertTrue(open.waitForExistence(timeout: 65))
         let system = XCUIApplication(bundleIdentifier: "com.apple.notificationcenterui")
@@ -154,6 +144,8 @@ final class YishiMacMergedReminderUITests: XCTestCase {
             displayedText(app.staticTexts["delivered-reminder-body"]),
             reminderTitles.formatted(.list(type: .and, width: .standard).locale(Locale(identifier: "en")))
         )
+        XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.start"].exists)
+        XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
         open.click()
         for title in reminderTitles {
@@ -166,7 +158,47 @@ final class YishiMacMergedReminderUITests: XCTestCase {
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
             XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
         }
-        capture("mac-merged-tasks", screenshot: app.windows.firstMatch.screenshot())
+        capture("mac-merged-tasks", screenshot: app.mainTestWindow.screenshot())
+    }
+
+    func testSingleReminderActionsFromDeliveredRecords() throws {
+        continueAfterFailure = false
+        let app = try launchReminders(["--demo-reminders"])
+        let start = app.buttons["delivered-reminder-yishi.reminder.start"]
+        let complete = app.buttons["delivered-reminder-yishi.reminder.complete"]
+        let title = app.staticTexts["delivered-reminder-title"]
+        let body = app.staticTexts["delivered-reminder-body"]
+        XCTAssertTrue(start.waitForExistence(timeout: 35))
+        XCTAssertTrue(complete.exists)
+        XCTAssertEqual(displayedText(title), "Finalize DynamoDB single-table design")
+        XCTAssertEqual(displayedText(body), "Task Reminder")
+        start.click()
+        let collapse = app.buttons["collapse-timer"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Finalize DynamoDB single-table design"].exists)
+        collapse.click()
+
+        XCTAssertTrue(complete.waitForExistence(timeout: 75))
+        XCTAssertEqual(displayedText(title), "Write offline tests for AI estimates")
+        complete.click()
+        let row = app.buttons["task-complete-22222222-2222-2222-2222-222222222222"]
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(collapse.exists)
+    }
+
+    private func launchReminders(_ arguments: [String]) throws -> XCUIApplication {
+        let bundleIdentifier = "com.yepengfan.yishi.merged-reminder-proof"
+        try XCTSkipUnless(
+            Bundle(for: Self.self).bundleIdentifier == "\(bundleIdentifier).uitests",
+            "Run with the isolated notification proof bundle identifier."
+        )
+        let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
+        app.launchArguments = [
+            "--seed-demo", "--demo-reminder-delivery-probe",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ] + arguments
+        app.launchMacUITest()
+        return app
     }
 
     private func displayedText(_ text: XCUIElement) -> String {

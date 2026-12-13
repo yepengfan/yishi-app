@@ -351,9 +351,16 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         return requests.filter { Self.reminderRequest($0)?.hasCurrentMember(in: tasks) == true }
     }
 
-    func openDeliveredTaskReminder(_ notification: UNNotificationRequest) {
+    func taskReminderCategories() async -> Set<UNNotificationCategory> {
+        await center.notificationCategories()
+    }
+
+    func respondToDeliveredTaskReminder(
+        _ notification: UNNotificationRequest, action: String = UNNotificationDefaultActionIdentifier
+    ) {
         if let request = Self.reminderRequest(notification) {
-            route(request, action: UNNotificationDefaultActionIdentifier)
+            center.removeDeliveredNotifications(withIdentifiers: [notification.identifier])
+            route(request, action: action)
         }
     }
     #endif
