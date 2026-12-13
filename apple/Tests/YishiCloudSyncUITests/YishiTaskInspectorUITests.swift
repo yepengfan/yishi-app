@@ -297,11 +297,9 @@ private extension YishiTaskFirstUITests {
         tap(undo)
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        #if os(iOS)
         // The completion banner can cover a successor row that XCTest reports as hittable.
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
-        #endif
 
         expandLaterForSuccessor(titled: title, chinese: chinese, in: app)
         let successor = recurrenceDetails(titled: title, in: app)
