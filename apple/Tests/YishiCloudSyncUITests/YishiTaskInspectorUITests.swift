@@ -6,6 +6,17 @@ import UIKit
 
 @MainActor
 extension YishiTaskFirstUITests {
+    func completeAndUndo(in app: XCUIApplication) {
+        tap(app.buttons["focus-complete"])
+        let undo = app.buttons["task-completion-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        #if os(macOS)
+        capture("09 Completion and Undo", app)
+        #endif
+        // Tap while the Undo pill is visible. Screenshot capture can outlast it on iPhone.
+        activate(undo)
+    }
+
     func testRecurringTasksEnglishLight() { runRecurringTaskFlow(language: "en", dark: false) }
     func testRecurringTasksEnglishDark() { runRecurringTaskFlow(language: "en", dark: true) }
     func testRecurringTasksChineseLight() { runRecurringTaskFlow(language: "zh-Hans", dark: false) }

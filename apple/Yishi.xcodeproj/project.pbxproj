@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A10000040000000000000001 /* YishiAppEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000002 /* YishiAppEntry.swift */; };
+		A1000004000000000000002D /* YishiDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000002D /* YishiDemoConfiguration.swift */; };
 		A10000040000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000003 /* Assets.xcassets */; };
 		A10000040000000000000003 /* YishiCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000001 /* YishiCore */; };
 		A10000040000000000000004 /* YishiUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000002 /* YishiUI */; };
@@ -69,6 +70,7 @@
 /* Begin PBXFileReference section */
 		A10000030000000000000001 /* Yishi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yishi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000030000000000000002 /* YishiAppEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiAppEntry.swift; sourceTree = "<group>"; };
+		A1000003000000000000002D /* YishiDemoConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiDemoConfiguration.swift; sourceTree = "<group>"; };
 		A10000030000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000030000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000030000000000000005 /* YishiWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YishiWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -140,6 +142,7 @@
 				A10000030000000000000012 /* Dev/InfoPlist.xcstrings */,
 				A10000030000000000000011 /* InfoPlist.xcstrings */,
 				A10000030000000000000002 /* YishiAppEntry.swift */,
+				A1000003000000000000002D /* YishiDemoConfiguration.swift */,
 				A10000030000000000000009 /* AppIcon.icon */,
 				A1000003000000000000000A /* AppIconDev.icon */,
 				A10000030000000000000003 /* Assets.xcassets */,
@@ -329,6 +332,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000040000000000000001 /* YishiAppEntry.swift in Sources */,
+				A1000004000000000000002D /* YishiDemoConfiguration.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

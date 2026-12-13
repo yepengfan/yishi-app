@@ -269,19 +269,6 @@ extension YishiTaskFirstUITests {
         setReminder(in: app)
     }
 
-    private func completeAndUndo(in app: XCUIApplication) {
-        tap(app.buttons["focus-complete"])
-        let undo = app.buttons["task-completion-undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 2))
-        #if os(iOS)
-        // Tap while the Undo pill is visible. Screenshot capture can outlast it.
-        undo.tap()
-        #else
-        capture("09 Completion and Undo", app)
-        tap(undo)
-        #endif
-    }
-
     private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGFloat) {
         XCTAssertTrue(row.exists)
         return (row.frame.height, button.frame.height)
