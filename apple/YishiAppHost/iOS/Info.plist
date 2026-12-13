@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>CFBundleName</key>
+	<string>$(INFOPLIST_KEY_CFBundleDisplayName)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.yepengfan.yishi</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>yishi</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads your calendars to show open focus time and meeting conflicts on the timeline.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Save your finished focus breaks as Mindful Minutes in Apple Health.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>YishiCloudKitContainer</key>
+	<string>$(YISHI_CLOUDKIT_CONTAINER_SIGNED_$(CODE_SIGNING_ALLOWED))</string>
+	<key>YishiCloudKitEnvironment</key>
+	<string>$(YISHI_CLOUDKIT_ENVIRONMENT)</string>
+	<key>YishiSeedDemo</key>
+	<string>$(YISHI_SEED_DEMO)</string>
+</dict>
+</plist>

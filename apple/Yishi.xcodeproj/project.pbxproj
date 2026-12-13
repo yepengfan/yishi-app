@@ -23,8 +23,8 @@
 		A1000004000000000000000D /* AppIconDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000A /* AppIconDev.icon */; };
 		A1000004000000000000000E /* YishiSync in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000007 /* YishiSync */; };
 		A1000004000000000000000F /* YishiCloudSyncUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000000C /* YishiCloudSyncUITests.swift */; };
-		A10000040000000000000011 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000011 /* InfoPlist.xcstrings */; };
-		A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000012 /* Dev/InfoPlist.xcstrings */; };
+		A10000040000000000000011 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000011 /* InfoPlist.xcstrings */; platformFilters = (ios, ); };
+		A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000012 /* Dev/InfoPlist.xcstrings */; platformFilters = (ios, ); };
 		A10000040000000000000013 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000013 /* InfoPlist.xcstrings */; };
 		A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000014 /* Dev/InfoPlist.xcstrings */; };
 		A10000040000000000000015 /* YishiTaskFirstUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000015 /* YishiTaskFirstUITests.swift */; };
@@ -34,6 +34,8 @@
 		A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000020 /* YishiMindfulBreakUITests.swift */; };
 		A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000018 /* YishiMacSidebarUITests.swift */; };
 		A10000040000000000000108 /* YishiRadarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000108 /* YishiRadarUITests.swift */; };
+		A10000040000000000000031 /* macOS/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000031 /* macOS/InfoPlist.xcstrings */; platformFilters = (macos, ); };
+		A10000040000000000000032 /* macOS/Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +94,9 @@
 		A10000030000000000000020 /* YishiMindfulBreakUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMindfulBreakUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000018 /* YishiMacSidebarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMacSidebarUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000108 /* YishiRadarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiRadarUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000031 /* macOS/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = macOS/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = macOS/Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A10000030000000000000033 /* iOS/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = iOS/Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,13 +145,16 @@
 			isa = PBXGroup;
 			children = (
 				A10000030000000000000012 /* Dev/InfoPlist.xcstrings */,
+				A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */,
 				A10000030000000000000011 /* InfoPlist.xcstrings */,
+				A10000030000000000000031 /* macOS/InfoPlist.xcstrings */,
 				A10000030000000000000002 /* YishiAppEntry.swift */,
 				A1000003000000000000002D /* YishiDemoConfiguration.swift */,
 				A10000030000000000000009 /* AppIcon.icon */,
 				A1000003000000000000000A /* AppIconDev.icon */,
 				A10000030000000000000003 /* Assets.xcassets */,
 				A10000030000000000000004 /* Info.plist */,
+				A10000030000000000000033 /* iOS/Info.plist */,
 			);
 			path = YishiAppHost;
 			sourceTree = "<group>";
@@ -293,7 +301,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000040000000000000012 /* Dev/InfoPlist.xcstrings in Resources */,
+				A10000040000000000000032 /* macOS/Dev/InfoPlist.xcstrings in Resources */,
 				A10000040000000000000011 /* InfoPlist.xcstrings in Resources */,
+				A10000040000000000000031 /* macOS/InfoPlist.xcstrings in Resources */,
 				A1000004000000000000000C /* AppIcon.icon in Resources */,
 				A1000004000000000000000D /* AppIconDev.icon in Resources */,
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
@@ -457,16 +467,16 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				"INFOPLIST_FILE[sdk=iphone*]" = "YishiAppHost/iOS/Info.plist";
 				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
-				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings";
-				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings */YishiAppHost/macOS/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings */YishiAppHost/macOS/InfoPlist.xcstrings";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				YISHI_CLOUDKIT_CONTAINER_SIGNED_YES = "$(YISHI_CLOUDKIT_CONTAINER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Development;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
-				"INFOPLIST_KEY_NSHealthUpdateUsageDescription[sdk=iphone*]" = "Save your finished focus breaks as Mindful Minutes in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -509,16 +519,16 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YishiAppHost/Info.plist;
+				"INFOPLIST_FILE[sdk=iphone*]" = "YishiAppHost/iOS/Info.plist";
 				EXCLUDED_SOURCE_FILE_NAMES = "$(YISHI_EXCLUDED_CATALOG_$(YISHI_FLAVOR))";
-				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings";
-				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Production = "*/YishiAppHost/Dev/InfoPlist.xcstrings */YishiAppHost/macOS/Dev/InfoPlist.xcstrings";
+				YISHI_EXCLUDED_CATALOG_Dev = "*/YishiAppHost/InfoPlist.xcstrings */YishiAppHost/macOS/InfoPlist.xcstrings";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "YishiAppHost/Yishi-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "YishiAppHost/Yishi-macOS.entitlements";
 				YISHI_CLOUDKIT_CONTAINER = "iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)";
 				YISHI_CLOUDKIT_CONTAINER_SIGNED_YES = "$(YISHI_CLOUDKIT_CONTAINER)";
 				YISHI_CLOUDKIT_ENVIRONMENT = Production;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(YISHI_NAME_$(YISHI_FLAVOR))";
-				"INFOPLIST_KEY_NSHealthUpdateUsageDescription[sdk=iphone*]" = "Save your finished focus breaks as Mindful Minutes in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
