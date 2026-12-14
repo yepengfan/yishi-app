@@ -199,7 +199,7 @@ final class YishiTaskFirstUITests: XCTestCase {
 extension YishiTaskFirstUITests {
     private func runFlow(language: String, dark: Bool) throws {
         continueAfterFailure = false
-        let app = launch(language: language, dark: dark)
+        let app = launch(language: language, dark: dark, arguments: ["--demo-task-first-morning"])
         let first = app.buttons["task-timer-\(report)"]
         let second = app.buttons["task-timer-\(nextTask)"]
         let collapse = app.buttons["collapse-timer"]

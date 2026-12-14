@@ -6,9 +6,11 @@ import YishiUI
 extension YishiAppEntry {
     static func makeDemoClock(fixedTime: Bool, args: [String]) -> (Date, any FocusClock) {
         let launchDate = Date()
-        if fixedTime {
-            // Queue suggestions require enough free time before the end of the day.
+        let timerMorning = args.contains("--demo-task-first-morning")
+        if fixedTime || timerMorning {
             let morning = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: launchDate) ?? launchDate
+            if timerMorning { return (morning, AcceleratedFocusClock(start: morning, rate: 1)) }
+            // Queue suggestions require enough free time before the end of the day.
             return (morning, ManualFocusClock(initialDate: morning))
         }
         #if os(iOS)
