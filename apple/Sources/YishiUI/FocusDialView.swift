@@ -28,8 +28,8 @@ struct FocusDialView: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
-            dial(at: isAnimating ? max(now, context.date) : now)
+        TimelineView(.animation(paused: !isAnimating)) { _ in
+            dial(at: isAnimating ? engine.currentDate : now)
         }
         .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
         .contentShape(Circle())

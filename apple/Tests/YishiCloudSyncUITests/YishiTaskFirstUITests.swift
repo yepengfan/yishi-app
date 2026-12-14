@@ -397,10 +397,13 @@ extension YishiTaskFirstUITests {
     }
 
     private func captureRunningTimerAndCollapse(_ button: XCUIElement, in app: XCUIApplication) {
+        let time = app.descendants(matching: .any)["focus-time"].firstMatch
+        XCTAssertTrue(time.exists)
+        XCTAssertFalse((time.value as? String ?? "").hasPrefix("00:00"))
         capture("04 Running timer", app)
         #if os(iOS)
         XCTContext.runActivity(named: "Mid-swipe timer collapse") { _ in
-            dragTimer(in: app, from: 0.48, to: 0.93)
+            dragTimer(in: app, from: 0.48, to: 0.93, velocity: .default)
         }
         XCTAssertTrue(button.waitForNonExistence(timeout: 5))
         #else
