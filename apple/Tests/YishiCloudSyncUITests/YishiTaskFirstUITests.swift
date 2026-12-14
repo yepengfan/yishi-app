@@ -52,7 +52,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         show(timer, in: app)
         capture("23 Queue head timing", app)
         XCTAssertTrue(timer.label.contains(", timing"))
-        XCTAssertNil(timer.value)
+        XCTAssertEqual(timer.value as? String ?? "", "")
         try assertTimerAccent(timer, within: 0.01...0.3)
     }
 

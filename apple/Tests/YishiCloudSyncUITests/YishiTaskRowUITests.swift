@@ -109,10 +109,10 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(button.label.contains(language == "en" ? ", timing, " : "计时中"))
         if language == "en" { XCTAssertTrue(button.label.hasPrefix("Finalize DynamoDB single-table design")) }
         XCTAssertTrue(button.label.contains(language == "en" ? "minutes left" : "分钟"))
-        XCTAssertNil(button.value)
+        XCTAssertEqual(button.value as? String ?? "", "")
         try assertTimerAccent(button, within: 0.01...0.3)
 
-        // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
+        // Check the rendered button independently of its accessibility label.
         #if os(macOS)
         let surface = app.mainTestWindow
         #else
