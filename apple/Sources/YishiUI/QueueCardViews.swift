@@ -191,6 +191,7 @@ struct QueueCardRow: View {
                     engine: engine, target: .queueItem(queueID: evaluation.queue.id, itemID: head.id),
                     title: head.title, onOpen: { onLaunchFocus(head) }
                 )
+                .accessibilityIdentifier("queue-head-timer-\(head.id)")
             }
         } else {
             Button(action: onOpenDetail) {

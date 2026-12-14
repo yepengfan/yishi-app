@@ -41,10 +41,9 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     func testQueueHeadTimerUsesQuietGlass() throws {
         let app = launch(language: "en", dark: false, arguments: ["--demo-tab=queue"])
-        let timer = app.buttons.matching(NSPredicate(
-            format: "label BEGINSWITH %@ OR label CONTAINS %@", "Open timer for ", ", timing"
-        )).firstMatch
-        show(timer, in: app)
+        let firstTimer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "queue-head-timer-")).firstMatch
+        show(firstTimer, in: app)
+        let timer = app.buttons[firstTimer.identifier]
         capture("22 Queue head play", app)
         try assertTimerAccent(timer, within: 0.01...0.2)
         activate(timer)

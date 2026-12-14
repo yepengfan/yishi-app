@@ -103,7 +103,8 @@ struct RowPlayButton: View {
                     .gaugeStyle(.accessoryCircularCapacity)
                     .tint(YishiPalette.focus)
                     .frame(width: 36, height: 36)
-                    .scaleEffect(labelSize / 24)
+                    // The accessory style draws past its proposed frame at the default scale.
+                    .scaleEffect(labelSize / 40)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
