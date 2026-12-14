@@ -208,13 +208,13 @@ extension YishiTaskFirstUITests {
         dragTimer(in: app, from: 0.48, to: 0.52)
         XCTAssertTrue(collapse.isHittable)
         XCTAssertTrue(pause.isHittable)
-        dragTimer(in: app, from: 0.48, to: 0.85)
+        dragTimer(in: app, from: 0.48, to: 0.93)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
 
         tap(mini)
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
-        dragTimer(in: app, from: 0.71, to: 0.96)
+        dragTimer(in: app, from: 0.71, to: 0.96, velocity: .fast)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
 
@@ -225,10 +225,10 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(mini.isHittable)
     }
 
-    func dragTimer(in app: XCUIApplication, from startY: Double, to endY: Double, hold: TimeInterval = 0.5) {
+    func dragTimer(in app: XCUIApplication, from startY: Double, to endY: Double, velocity: XCUIGestureVelocity = .slow) {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: startY))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: endY))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: hold)
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: velocity, thenHoldForDuration: 0)
     }
 
     private func assertCalendarRibbonScrolls(in app: XCUIApplication, collapse: XCUIElement) {

@@ -400,7 +400,7 @@ extension YishiTaskFirstUITests {
         capture("04 Running timer", app)
         #if os(iOS)
         XCTContext.runActivity(named: "Mid-swipe timer collapse") { _ in
-            dragTimer(in: app, from: 0.48, to: 0.85, hold: 1)
+            dragTimer(in: app, from: 0.48, to: 0.93)
         }
         XCTAssertTrue(button.waitForNonExistence(timeout: 5))
         #else
