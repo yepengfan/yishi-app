@@ -470,13 +470,7 @@ private extension YishiTaskFirstUITests {
         _ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, editor: Bool = false
     ) {
         #if os(macOS)
-        for _ in 0..<5 {
-            if element.exists && element.isHittable { return }
-            let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
-                : app.scrollViews["task-planning-scroll"].firstMatch
-            guard target.waitForExistence(timeout: 5) else { break }
-            target.scroll(byDeltaX: 0, deltaY: towardTop ? 220 : -220)
-        }
+        reachMacRecurrenceControl(element, in: app, towardTop: towardTop, editor: editor)
         #else
         for _ in 0..<6 {
             if element.exists && element.isHittable { return }
@@ -497,9 +491,28 @@ private extension YishiTaskFirstUITests {
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
             }
         }
-        #endif
         if !element.exists || !element.isHittable {
             XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
         }
+        #endif
     }
+
+    #if os(macOS)
+    func reachMacRecurrenceControl(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool, editor: Bool) {
+        let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
+            : app.scrollViews["task-planning-scroll"].firstMatch
+        for attempt in 0...5 {
+            guard target.exists || target.waitForExistence(timeout: 5) else { break }
+            let frame = element.exists ? element.frame : nil
+            let viewport = target.frame
+            // XCTest can report a list row as hittable with only a sliver in the scroll view.
+            let fits = frame.map { editor || ($0.minY >= viewport.minY && $0.maxY <= viewport.maxY) } ?? false
+            if fits && element.isHittable { return }
+            guard attempt < 5 else { break }
+            let scrollTowardTop = editor ? towardTop : frame.map { $0.minY < viewport.minY } ?? towardTop
+            target.scroll(byDeltaX: 0, deltaY: scrollTowardTop ? 220 : -220)
+        }
+        XCTFail("Unable to bring \(element) fully into view\n\(app.debugDescription)")
+    }
+    #endif
 }
