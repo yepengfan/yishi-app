@@ -5,10 +5,9 @@ import AppKit
 import Vision
 
 extension VNRecognizeTextRequest {
-    func recognizeMacScreenshot(_ image: CGImage) throws {
+    func recognizeMacScreenshot(_ image: CGImage, scale: Int = 3) throws {
         // Vision's fast recognizer uses the CPU. Enlarge the screenshot to preserve small glyphs.
         recognitionLevel = .fast
-        let scale = 3
         let bitmap = try XCTUnwrap(CGContext(
             data: nil, width: image.width * scale, height: image.height * scale, bitsPerComponent: 8,
             bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -16,6 +15,24 @@ extension VNRecognizeTextRequest {
         bitmap.interpolationQuality = .high
         bitmap.draw(image, in: CGRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height))
         try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.makeImage())).perform([self])
+    }
+}
+
+extension VNRecognizedTextObservation {
+    static func countdownLabel(in image: CGImage, matching expectedTimes: [String]) throws -> VNRecognizedTextObservation? {
+        let times = expectedTimes.filter { $0.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
+        // At 3×, Vision can read the colon in a headless dark-mode capture as a dash.
+        for scale in [2, 3] {
+            let request = VNRecognizeTextRequest()
+            request.usesLanguageCorrection = false
+            try request.recognizeMacScreenshot(image, scale: scale)
+            if let label = request.results?.first(where: { observation in
+                observation.topCandidates(3).contains { times.contains($0.string.filter { !$0.isWhitespace }) }
+            }) {
+                return label
+            }
+        }
+        return nil
     }
 }
 
