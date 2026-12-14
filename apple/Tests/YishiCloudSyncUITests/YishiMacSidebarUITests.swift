@@ -118,7 +118,7 @@ final class YishiMacSidebarUITests: XCTestCase {
     private func verifySidebar(language: String, dark: Bool, width: Int) {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-morning", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "--mac-ui-test-window-width=\(width)",
         ]
         app.launchMacUITest(startWithSidebarHidden: true)
