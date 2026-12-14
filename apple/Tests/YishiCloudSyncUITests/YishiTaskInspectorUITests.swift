@@ -101,9 +101,9 @@ extension YishiTaskFirstUITests {
 
     func testInspectorTitlePastesMultilineTextOnOneLine() throws {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false)
-        // This fixture stays due today and has a plain-word title for the system edit menu.
-        let details = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
+        // Use the same-day fixture and a plain-word title for the system edit menu.
+        let app = launch(language: "en", dark: false, arguments: ["--demo-task-title=Review and submit expense receipts"])
+        let details = app.buttons["task-details-\(report)"]
         show(details, in: app)
         tap(details)
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
