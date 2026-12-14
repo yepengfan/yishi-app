@@ -140,9 +140,13 @@ final class YishiMindfulBreakUITests: XCTestCase {
     private func authorize(_ allow: Bool, in app: XCUIApplication) {
         let permission = app.buttons["UIA.Health.Allow.Button"].firstMatch
         guard permission.waitForExistence(timeout: 5) else { return }
-        let mindfulMinutes = app.switches["UIA.Health.Write.MindfulMinutes.SwitchCell.Switch"]
-        if allow, mindfulMinutes.exists, mindfulMinutes.value as? String == "0" { flip(mindfulMinutes) }
         if allow {
+            // Health localizes the data type inside the identifier. We request only one write permission.
+            let mindfulMinutes = app.switches.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "UIA.Health.Write.", ".SwitchCell.Switch"
+            )).firstMatch
+            XCTAssertTrue(mindfulMinutes.exists, app.debugDescription)
+            if mindfulMinutes.value as? String == "0" { flip(mindfulMinutes) }
             permission.tap()
         } else {
             app.buttons["UIA.Health.DoNotAllow.Button"].tap()
