@@ -114,18 +114,21 @@ final class YishiMindfulBreakUITests: XCTestCase {
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let elements = springboard.descendants(matching: .any)
         let title = language == "en" ? "Break over" : "休息结束"
-        let banner = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH %@", title)
-        ).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 48), springboard.debugDescription)
-        XCTAssertTrue(banner.label.contains(taskTitle), banner.label)
-        XCTAssertFalse(banner.label.contains(language == "en" ? "Recorded in Health" : "已记入健康"), banner.label)
-        XCTAssertFalse(banner.label.contains(language == "en" ? "mindful minutes" : "正念"), banner.label)
+        let titleElement = elements.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        XCTAssertTrue(titleElement.waitForExistence(timeout: 48), springboard.debugDescription)
         // SpringBoard exposes the banner to accessibility before its entrance animation finishes.
         try await Task.sleep(for: .milliseconds(700))
-        XCTAssertTrue(banner.exists)
+        XCTAssertTrue(titleElement.exists)
+        XCTAssertTrue(elements.matching(NSPredicate(format: "label == %@", taskTitle)).firstMatch.exists,
+                      springboard.debugDescription)
         capture("\(appearance(language, dark))-break-over-banner", XCUIScreen.main.screenshot())
+        let healthCopy = elements.matching(NSPredicate(
+            format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            language == "en" ? "Recorded in Health" : "已记入健康", language == "en" ? "mindful minutes" : "正念"
+        )).firstMatch
+        XCTAssertFalse(healthCopy.exists, springboard.debugDescription)
     }
 
     private func enableHealth(in app: XCUIApplication) {
