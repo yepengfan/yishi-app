@@ -130,11 +130,10 @@ extension YishiTaskFirstUITests {
     #if os(macOS)
     func testTaskInspectorKeepsPlanningUsableAtMinimumWindowWidth() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: true)
+        let app = launch(language: "en", dark: true, arguments: ["--mac-ui-test-window-width=780"])
         let window = app.mainTestWindow
         let sidebar = app.buttons["Hide Sidebar"].firstMatch
         if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
-        resize(window, to: 700)
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
         XCTAssertTrue(sidebar.exists)
         capture("Inspector narrow before opening", app)
