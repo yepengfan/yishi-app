@@ -457,10 +457,15 @@ private extension YishiTaskFirstUITests {
     func selectRepeatOption(_ name: String, from identifier: String, in app: XCUIApplication) {
         let picker = app.descendants(matching: .any)[identifier].firstMatch
         reachRecurrenceControl(picker, in: app, editor: true)
-        tap(picker)
         #if os(macOS)
-        tap(app.menuItems[name].firstMatch)
+        let anchor = picker.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        anchor.hover()
+        // Keep the press brief so the native popup stays open for the following click.
+        anchor.click(forDuration: 0.02, thenDragTo: anchor.withOffset(CGVector(dx: 2, dy: 0)))
+        app.menuItems[name].firstMatch.click()
+        XCTAssertEqual(picker.value as? String, name)
         #else
+        tap(picker)
         tap(app.buttons[name].firstMatch)
         #endif
     }
