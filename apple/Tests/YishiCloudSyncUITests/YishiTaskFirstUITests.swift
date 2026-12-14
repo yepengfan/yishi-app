@@ -53,7 +53,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         capture("23 Queue head timing", app)
         XCTAssertTrue(timer.label.contains(", timing"))
         XCTAssertEqual(timer.value as? String ?? "", "")
-        try assertTimerAccent(timer, within: 0.01...0.3)
+        try assertRunningTimerAccent(timer)
     }
 
     #if os(iOS)
@@ -275,13 +275,32 @@ extension YishiTaskFirstUITests {
     }
 
     func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {
+        let coverage = try timerAccentCoverage(of: button).whole
+        XCTAssertTrue(
+            expectedCoverage.contains(coverage),
+            "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
+        )
+    }
+
+    func assertRunningTimerAccent(_ button: XCUIElement) throws {
+        let coverage = try timerAccentCoverage(of: button)
+        XCTAssertGreaterThan(coverage.rim, 0.5, "\(button.identifier): the progress ring should have the focus color")
+        XCTAssertLessThan(coverage.center, 0.3, "\(button.identifier): the glass around the waveform should stay neutral")
+    }
+
+    private struct TimerAccentCoverage {
+        let whole: Double
+        let center: Double
+        let rim: Double
+    }
+
+    private func timerAccentCoverage(of button: XCUIElement) throws -> TimerAccentCoverage {
         let screenshot = button.screenshot().image
         #if os(macOS)
         let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
         #else
         let image = try XCTUnwrap(screenshot.cgImage)
         #endif
-        // A terracotta glyph occupies a small fraction of the button. A filled surface occupies most of it.
         let width = image.width
         let height = image.height
         let bitmap = try XCTUnwrap(CGContext(
@@ -290,17 +309,31 @@ extension YishiTaskFirstUITests {
         ))
         bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         let pixels = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
-        let accentCount = (0..<(width * height)).count { pixel in
+        var accentCount = 0
+        var center = (accent: 0, total: 0)
+        var rim = (accent: 0, total: 0)
+        for pixel in 0..<(width * height) {
             let offset = pixel * 4
             let red = Int(pixels[offset])
             let green = Int(pixels[offset + 1])
             let blue = Int(pixels[offset + 2])
-            return red - green > 35 && red - blue > 35
+            let accent = red - green > 35 && red - blue > 35 ? 1 : 0
+            accentCount += accent
+            let x = (Double(pixel % width) + 0.5) / Double(width) - 0.5
+            let y = (Double(pixel / width) + 0.5) / Double(height) - 0.5
+            let radius = hypot(x, y)
+            if radius <= 0.3 {
+                center.accent += accent
+                center.total += 1
+            } else if (0.37...0.49).contains(radius) {
+                rim.accent += accent
+                rim.total += 1
+            }
         }
-        let coverage = Double(accentCount) / Double(width * height)
-        XCTAssertTrue(
-            expectedCoverage.contains(coverage),
-            "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
+        return TimerAccentCoverage(
+            whole: Double(accentCount) / Double(width * height),
+            center: Double(center.accent) / Double(center.total),
+            rim: Double(rim.accent) / Double(rim.total)
         )
     }
 
