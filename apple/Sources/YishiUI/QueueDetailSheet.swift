@@ -17,6 +17,10 @@ public struct QueueDetailSheet: View {
     @State private var isCompletedExpanded: Bool = false
     @State private var showingDeleteConfirm: Bool = false
     @State private var showingSettings = false
+    @State private var editingItem: QueueItemSelection?
+    #if os(macOS)
+    @State private var selectedItemID: UUID?
+    #endif
 
     public init(
         engine: PomodoroEngine,
@@ -129,6 +133,14 @@ public struct QueueDetailSheet: View {
         .sheet(isPresented: $showingSettings) {
             QueueBudgetSettingsView(engine: engine, queueID: queueID)
         }
+        .sheet(item: $editingItem) { selection in
+            QueueItemEditor(engine: engine, selection: selection, embedded: false) {
+                editingItem = nil
+            }
+            #if os(macOS)
+            .frame(minWidth: 380, minHeight: 240)
+            #endif
+        }
         .confirmationDialog(
             String(localized: "Delete this queue?", bundle: .module),
             isPresented: $showingDeleteConfirm,
@@ -149,39 +161,37 @@ public struct QueueDetailSheet: View {
     }
 
     private func detailList(queue: BudgetedQueue, evaluation: BudgetedQueueEvaluation) -> some View {
-        let openItems = queue.openItems
         let completedItems = queue.completedItems
 
-        return List {
+        return List(selection: itemSelection) {
             if embedded {
                 Section {
                     budgetProgress(queue: queue, evaluation: evaluation)
                 }
-                if let head = openItems.first {
-                    Section(String(localized: "Up Next", bundle: .module)) {
-                        openItemRow(queue: queue, item: head, index: 0, totalCount: openItems.count)
-                    }
-                } else {
-                    Section {
-                        emptyQueueHint
-                    }
-                }
-                if openItems.count > 1 {
-                    backlogSection(queue: queue, openItems: openItems)
-                }
             } else {
                 budgetSettingsSection(queue: queue, evaluation: evaluation)
                 quickAddSection(queue: queue)
-                openItemsSection(queue: queue, openItems: openItems)
             }
+            openItemsSection(queue: queue, openItems: queue.openItems)
             if !completedItems.isEmpty {
                 completedItemsSection(queue: queue, completedItems: completedItems)
             }
         }
+        .accessibilityIdentifier("queue-detail-list")
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
         .listStyle(.inset)
+        .onKeyPress(.return) {
+            guard let item = selectedOpenItem else { return .ignored }
+            openEditor(for: item)
+            return .handled
+        }
+        .onDeleteCommand {
+            guard let item = selectedOpenItem, canDelete(item) else { return }
+            delete(item)
+            selectedItemID = nil
+        }
         #endif
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if embedded {
@@ -191,6 +201,21 @@ public struct QueueDetailSheet: View {
             }
         }
     }
+
+    private var itemSelection: Binding<UUID?>? {
+        #if os(macOS)
+        $selectedItemID
+        #else
+        nil
+        #endif
+    }
+
+    #if os(macOS)
+    private var selectedOpenItem: QueueItem? {
+        guard !isQuickAddFocused, editingItem == nil else { return nil }
+        return currentQueue?.openItems.first { $0.id == selectedItemID }
+    }
+    #endif
 
     private func budgetSettingsSection(
         queue: BudgetedQueue,
@@ -234,21 +259,6 @@ public struct QueueDetailSheet: View {
         .padding(.vertical, 2)
     }
 
-    private func backlogSection(queue: BudgetedQueue, openItems: [QueueItem]) -> some View {
-        Section {
-            ForEach(Array(openItems.enumerated().dropFirst()), id: \.element.id) { index, item in
-                openItemRow(queue: queue, item: item, index: index, totalCount: openItems.count)
-            }
-            .onMove { source, destination in
-                let queueOffsets = IndexSet(source.map { $0 + 1 })
-                engine.moveOpenQueueItems(in: queue.id, fromOffsets: queueOffsets, toOffset: destination + 1)
-            }
-        } header: {
-            Text("Backlog · \(openItems.count - 1)", bundle: .module)
-                .monospacedDigit()
-        }
-    }
-
     private func quickAddSection(queue: BudgetedQueue) -> some View {
         Section {
             quickAddField(queue: queue)
@@ -290,28 +300,16 @@ public struct QueueDetailSheet: View {
                 emptyQueueHint
             } else {
                 ForEach(Array(openItems.enumerated()), id: \.element.id) { index, item in
-                    openItemRow(queue: queue, item: item, index: index, totalCount: openItems.count)
+                    openItemRow(queue: queue, item: item, index: index)
+                        .tag(item.id)
                 }
                 .onMove { source, destination in
                     engine.moveOpenQueueItems(in: queue.id, fromOffsets: source, toOffset: destination)
                 }
-                .onDelete { offsets in
-                    for offset in offsets where offset < openItems.count {
-                        engine.deleteQueueItem(openItems[offset].id, in: queue.id)
-                    }
-                }
             }
         } header: {
-            HStack {
-                Text("Pending · \(openItems.count)", bundle: .module)
-                    .monospacedDigit()
-                Spacer()
-                if openItems.count > 1 {
-                    Text("Touch and hold to reorder", bundle: .module)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-            }
+            Text("Pending · \(openItems.count)", bundle: .module)
+                .monospacedDigit()
         }
     }
 }
@@ -320,8 +318,7 @@ private extension QueueDetailSheet {
     private func openItemRow(
         queue: BudgetedQueue,
         item: QueueItem,
-        index: Int,
-        totalCount: Int
+        index: Int
     ) -> some View {
         let isHead = index == 0
 
@@ -339,21 +336,68 @@ private extension QueueDetailSheet {
             .buttonBorderShape(.circle)
             .accessibilityLabel(String(localized: "Complete \(item.title)", bundle: .module))
 
+            openItemDetails(item, index: index)
+
+            if isHead {
+                RowPlayButton(label: Text("Start focusing on \(item.title)", bundle: .module)) {
+                    launchFocus()
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if canDelete(item) {
+                Button(role: .destructive) {
+                    delete(item)
+                } label: {
+                    Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func openItemDetails(_ item: QueueItem, index: Int) -> some View {
+        #if os(iOS)
+        Button {
+            openEditor(for: item)
+        } label: {
+            openItemLabel(item, index: index)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("queue-item-details-\(item.id)")
+        #else
+        openItemLabel(item, index: index)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { openEditor(for: item) })
+            .accessibilityElement(children: .combine)
+            .accessibilityAction { openEditor(for: item) }
+            .accessibilityIdentifier("queue-item-details-\(item.id)")
+        #endif
+    }
+
+    private func openItemLabel(_ item: QueueItem, index: Int) -> some View {
+        let isHead = index == 0
+        let isSelected = itemSelection?.wrappedValue == item.id
+        let badgeColor: Color = if isSelected {
+            .primary
+        } else {
+            isHead ? YishiPalette.focus : .secondary
+        }
+
+        return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    if !embedded {
-                        Text(isHead
-                            ? String(localized: "Up Next", bundle: .module)
-                            : String(localized: "#\(index + 1)", bundle: .module))
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(isHead ? YishiPalette.focus : .secondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(
-                                isHead ? YishiPalette.focusTrack : YishiPalette.subtleFill,
-                                in: Capsule()
-                            )
-                    }
+                    Text(isHead
+                        ? String(localized: "Up Next", bundle: .module)
+                        : String(localized: "#\(index + 1)", bundle: .module))
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(badgeColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(
+                            isHead && !isSelected ? YishiPalette.focusTrack : YishiPalette.subtleFill,
+                            in: Capsule()
+                        )
 
                     Text(item.title)
                         .font(.subheadline.weight(isHead ? .semibold : .regular))
@@ -365,53 +409,28 @@ private extension QueueDetailSheet {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if isHead {
-                RowPlayButton(label: Text("Start focusing on \(item.title)", bundle: .module)) {
-                    launchFocus()
-                }
+            Spacer(minLength: 0)
+            if !isHead {
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 2)
-        .contextMenu {
-            itemContextMenu(queue: queue, item: item, index: index, totalCount: totalCount)
-        }
+        .contentShape(Rectangle())
     }
 
-    @ViewBuilder
-    private func itemContextMenu(
-        queue: BudgetedQueue,
-        item: QueueItem,
-        index: Int,
-        totalCount: Int
-    ) -> some View {
-        if index > 0 {
-            Button {
-                engine.moveOpenQueueItem(in: queue.id, itemID: item.id, by: -1)
-            } label: {
-                Label(String(localized: "Move Up", bundle: .module), systemImage: "arrow.up")
-            }
-        }
-        if index < totalCount - 1 {
-            Button {
-                engine.moveOpenQueueItem(in: queue.id, itemID: item.id, by: 1)
-            } label: {
-                Label(String(localized: "Move Down", bundle: .module), systemImage: "arrow.down")
-            }
-        }
-        Button {
-            _ = engine.completeQueueItem(item.id, in: queue.id)
-        } label: {
-            Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
-        }
-        if engine.activeSession?.queueItemID != item.id {
-            Divider()
-            Button(role: .destructive) {
-                engine.deleteQueueItem(item.id, in: queue.id)
-            } label: {
-                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
-            }
+    private func openEditor(for item: QueueItem) {
+        editingItem = QueueItemSelection(queueID: queueID, item: item)
+    }
+
+    private func canDelete(_ item: QueueItem) -> Bool {
+        engine.activeSession?.queueItemID != item.id
+    }
+
+    private func delete(_ item: QueueItem) {
+        withAnimation {
+            engine.deleteQueueItem(item.id, in: queueID)
         }
     }
 
@@ -448,6 +467,7 @@ private extension QueueDetailSheet {
                         Spacer()
                     }
                     .padding(.vertical, 2)
+                    .selectionDisabled()
                 }
             } label: {
                 Text("Completed · \(completedItems.count)", bundle: .module)

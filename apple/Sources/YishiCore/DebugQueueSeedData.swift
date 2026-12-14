@@ -84,10 +84,12 @@ public enum DebugQueueSeedData {
                     createdAt: now.addingTimeInterval(-110 * 3600)
                 ),
                 QueueItem(
+                    id: UUID(uuidString: "b1000021-0000-0000-0000-000000000021") ?? UUID(),
                     title: String(localized: "The Design of Everyday Things, Chapter 4", bundle: .module),
                     createdAt: now.addingTimeInterval(-90 * 3600)
                 ),
                 QueueItem(
+                    id: UUID(uuidString: "b1000022-0000-0000-0000-000000000022") ?? UUID(),
                     title: String(localized: "Staff Engineer career path examples", bundle: .module),
                     createdAt: now.addingTimeInterval(-60 * 3600)
                 ),

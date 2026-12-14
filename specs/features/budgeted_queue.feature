@@ -57,3 +57,28 @@ Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft plann
     And I reload the Pomodoro engine from storage
     Then the active ranked plan should contain 1 task
     And queue "读书" head item should still be "精读 DDIA 第 7 章" with 0 spent minutes
+
+  Scenario: Moving a pending item to the top makes it Up Next
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I append item "Second book" to queue "Reading"
+    And I move item "Second book" to the top of queue "Reading"
+    And I reload the Pomodoro engine from storage
+    Then queue "Reading" head item should still be "Second book" with 0 spent minutes
+
+  Scenario: Saving queue item details persists the title and notes
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I save item "First book" in queue "Reading" as "First chapter" with notes "Read pages 1 to 12"
+    And I reload the Pomodoro engine from storage
+    Then queue "Reading" head item should still be "First chapter" with 0 spent minutes
+    And item "First chapter" in queue "Reading" should have notes "Read pages 1 to 12"
+
+  Scenario: Deleting a queue item leaves the actively timed item in the queue
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I append item "Second book" to queue "Reading"
+    And I launch focus on queue "Reading"
+    And I try to delete item "First book" from queue "Reading"
+    And I try to delete item "Second book" from queue "Reading"
+    Then queue "Reading" should contain only the open item "First book"

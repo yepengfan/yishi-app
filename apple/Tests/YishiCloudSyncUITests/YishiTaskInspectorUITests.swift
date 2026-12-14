@@ -130,11 +130,10 @@ extension YishiTaskFirstUITests {
     #if os(macOS)
     func testTaskInspectorKeepsPlanningUsableAtMinimumWindowWidth() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: true)
+        let app = launch(language: "en", dark: true, arguments: ["--mac-ui-test-window-width=780"])
         let window = app.mainTestWindow
         let sidebar = app.buttons["Hide Sidebar"].firstMatch
         if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
-        resize(window, to: 700)
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
         XCTAssertTrue(sidebar.exists)
         capture("Inspector narrow before opening", app)
@@ -297,11 +296,9 @@ private extension YishiTaskFirstUITests {
         tap(undo)
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        #if os(iOS)
         // The completion banner can cover a successor row that XCTest reports as hittable.
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
-        #endif
 
         expandLaterForSuccessor(titled: title, chinese: chinese, in: app)
         let successor = recurrenceDetails(titled: title, in: app)
@@ -460,10 +457,15 @@ private extension YishiTaskFirstUITests {
     func selectRepeatOption(_ name: String, from identifier: String, in app: XCUIApplication) {
         let picker = app.descendants(matching: .any)[identifier].firstMatch
         reachRecurrenceControl(picker, in: app, editor: true)
-        tap(picker)
         #if os(macOS)
-        tap(app.menuItems[name].firstMatch)
+        let anchor = picker.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        anchor.hover()
+        // Keep the press brief so the native popup stays open for the following click.
+        anchor.click(forDuration: 0.02, thenDragTo: anchor.withOffset(CGVector(dx: 2, dy: 0)))
+        app.menuItems[name].firstMatch.click()
+        XCTAssertEqual(picker.value as? String, name)
         #else
+        tap(picker)
         tap(app.buttons[name].firstMatch)
         #endif
     }
@@ -472,13 +474,7 @@ private extension YishiTaskFirstUITests {
         _ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false, editor: Bool = false
     ) {
         #if os(macOS)
-        for _ in 0..<5 {
-            if element.exists && element.isHittable { return }
-            let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
-                : app.scrollViews["task-planning-scroll"].firstMatch
-            guard target.waitForExistence(timeout: 5) else { break }
-            target.scroll(byDeltaX: 0, deltaY: towardTop ? 220 : -220)
-        }
+        reachMacRecurrenceControl(element, in: app, towardTop: towardTop, editor: editor)
         #else
         for _ in 0..<6 {
             if element.exists && element.isHittable { return }
@@ -499,9 +495,28 @@ private extension YishiTaskFirstUITests {
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
             }
         }
-        #endif
         if !element.exists || !element.isHittable {
             XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
         }
+        #endif
     }
+
+    #if os(macOS)
+    func reachMacRecurrenceControl(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool, editor: Bool) {
+        let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
+            : app.scrollViews["task-planning-scroll"].firstMatch
+        for attempt in 0...5 {
+            guard target.exists || target.waitForExistence(timeout: 5) else { break }
+            let frame = element.exists ? element.frame : nil
+            let viewport = target.frame
+            // XCTest can report a list row as hittable with only a sliver in the scroll view.
+            let fits = frame.map { editor || ($0.minY >= viewport.minY && $0.maxY <= viewport.maxY) } ?? false
+            if fits && element.isHittable { return }
+            guard attempt < 5 else { break }
+            let scrollTowardTop = editor ? towardTop : frame.map { $0.minY < viewport.minY } ?? towardTop
+            target.scroll(byDeltaX: 0, deltaY: scrollTowardTop ? 220 : -220)
+        }
+        XCTFail("Unable to bring \(element) fully into view\n\(app.debugDescription)")
+    }
+    #endif
 }

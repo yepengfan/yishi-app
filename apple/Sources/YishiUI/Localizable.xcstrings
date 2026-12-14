@@ -923,23 +923,6 @@
         }
       }
     },
-    "Backlog · %lld": {
-      "comment": "Queue detail. Placeholders in English order: count - 1",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backlog · %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "后排 · %lld 项"
-          }
-        }
-      }
-    },
     "Biweekly": {
       "comment": "Repeat every two weeks.",
       "localizations": {
@@ -3022,40 +3005,6 @@
         }
       }
     },
-    "Move Down": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move Down"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下移一位"
-          }
-        }
-      }
-    },
-    "Move Up": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move Up"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上移一位"
-          }
-        }
-      }
-    },
     "Never": {
       "comment": "Menu choice for a task that never repeats or a series with no end date.",
       "localizations": {
@@ -4991,23 +4940,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "顶部"
-          }
-        }
-      }
-    },
-    "Touch and hold to reorder": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch and hold to reorder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长按拖动可调整顺位"
           }
         }
       }
