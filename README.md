@@ -84,10 +84,26 @@ python3 scripts/wait_for_ios_notifications.py "$yishi_simulator_id" &&
 xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
   -destination "platform=iOS Simulator,id=$yishi_simulator_id" \
   -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  -skip-testing:YishiCloudSyncUITests/YishiCloudSyncUITests test
+  -skip-testing:YishiCloudSyncUITests/YishiCloudSyncUITests \
+  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testChineseLiveActivityWithLongTitle \
+  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
+  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen \
+  -skip-testing:YishiCloudSyncUITests/YishiMindfulBreakUITests/testAuthorizationDenied test
 ```
 
-Run the Chinese Live Activity case on an iPhone simulator with Simplified Chinese as its system language. Use a separate simulator for the Mindful Minutes permission-denial case so the denial stays isolated from the authorization cases.
+Run the English Live Activity cases on a separate iPhone simulator. Lock Screen and Dynamic Island interactions can leave SpringBoard's animation wait pending across XCTest cases, allowing a subsequent task reminder banner to expire before XCTest presses it.
+
+```sh
+xcrun simctl bootstatus "$yishi_live_activity_simulator_id" -b &&
+python3 scripts/wait_for_ios_notifications.py "$yishi_live_activity_simulator_id" &&
+xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
+  -destination "platform=iOS Simulator,id=$yishi_live_activity_simulator_id" \
+  -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
+  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen test
+```
+
+Run the Chinese Live Activity case on an iPhone simulator with Simplified Chinese as its system language. Use a separate simulator for the Mindful Minutes permission-denial case so the denial stays isolated from the authorization cases. Select only the corresponding case in each run.
 
 ## Status
 
