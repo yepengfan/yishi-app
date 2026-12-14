@@ -99,14 +99,18 @@ struct RowPlayButton: View {
         }
         .overlay {
             if let timing {
-                Gauge(value: timing.progress) { EmptyView() }
-                    .gaugeStyle(.accessoryCircularCapacity)
-                    .tint(YishiPalette.focus)
-                    .frame(width: 36, height: 36)
-                    // The accessory style draws past its proposed frame at the default scale.
-                    .scaleEffect(labelSize / 40)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                GeometryReader { bounds in
+                    // Fit the accessory style's intrinsic ring inside the platform's glass button.
+                    let diameter = min(bounds.size.width, bounds.size.height)
+                    Gauge(value: timing.progress) { EmptyView() }
+                        .gaugeStyle(.accessoryCircularCapacity)
+                        .tint(YishiPalette.focus)
+                        .frame(width: 60, height: 60)
+                        .scaleEffect(diameter / 60)
+                        .position(x: bounds.size.width / 2, y: bounds.size.height / 2)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
         }
     }
