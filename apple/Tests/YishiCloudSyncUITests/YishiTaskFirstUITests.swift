@@ -219,16 +219,7 @@ extension YishiTaskFirstUITests {
         try assertTimerAccent(first, within: 0.4...1)
         try assertTimerAccent(second, within: 0.01...0.2)
 
-        activate(first)
-        XCTAssertTrue(dial.waitForExistence(timeout: 5))
-        let preset = String(describing: dial.value)
-        XCTAssertTrue(preset.contains("25"), preset)
-        capture("02 Timer preset", app)
-        turnDial(dial, in: app)
-        XCTAssertTrue(collapse.isHittable)
-        XCTAssertNotEqual(String(describing: dial.value), preset)
-        capture("03 Dial adjusted", app)
-        collapseTimer(collapse, in: app, swipe: true)
+        let preset = adjustUnstartedTimer(first, dial: dial, collapse: collapse, in: app)
         XCTAssertFalse(mini.exists)
 
         show(first, in: app)
@@ -384,7 +375,14 @@ extension YishiTaskFirstUITests {
         return app
     }
 
-    private func turnDial(_ dial: XCUIElement, in app: XCUIApplication) {
+    private func adjustUnstartedTimer(
+        _ button: XCUIElement, dial: XCUIElement, collapse: XCUIElement, in app: XCUIApplication
+    ) -> String {
+        activate(button)
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        let preset = String(describing: dial.value)
+        XCTAssertTrue(preset.contains("25"), preset)
+        capture("02 Timer preset", app)
         #if os(iOS)
         let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.26))
         let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.76))
@@ -392,6 +390,11 @@ extension YishiTaskFirstUITests {
         #else
         app.typeKey(.leftArrow, modifierFlags: [])
         #endif
+        XCTAssertTrue(collapse.isHittable)
+        XCTAssertNotEqual(String(describing: dial.value), preset)
+        capture("03 Dial adjusted", app)
+        collapseTimer(collapse, in: app, swipe: true)
+        return preset
     }
 
     private func captureRunningTimerAndCollapse(_ button: XCUIElement, in app: XCUIApplication) {
