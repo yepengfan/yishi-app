@@ -4,6 +4,7 @@ import SwiftUI
 import YishiCore
 
 enum MacWindowLayout {
+    static let sidebarWidth: CGFloat = 218
     static let planningMinimumWidth: CGFloat = 550
     static let inspectorMinimumWidth: CGFloat = 310
     static let inspectorMaximumWidth: CGFloat = 420
@@ -18,7 +19,7 @@ extension EnvironmentValues {
 
 struct MacSidebarNavigation<PageContent: View>: View {
     @Environment(\.restoresMacSidebarScene) private var restoresMacSidebarScene
-    @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full
+    @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full.rawValue
     @SceneStorage("macSidebarWindowState") private var sceneSidebar: String?
     @State private var sidebarReady = false
     @State private var windowWidth: CGFloat = 0
@@ -56,10 +57,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
     private func setSidebar(_ mode: MacSidebarState) {
         guard mode != sidebar else { return }
         if restoresMacSidebarScene { sceneSidebar = mode.rawValue }
-        deviceSidebar = mode
+        deviceSidebar = mode.rawValue
     }
 
-    private var sidebarFootprint: CGFloat { max(sidebarWidth, visibleSidebarWidth) + 1 }
+    private var sidebarFootprint: CGFloat {
+        max(MacWindowLayout.sidebarWidth, visibleSidebarWidth) + 1
+    }
 
     private var inspectorNeedsSidebarSpace: Bool {
         isTaskInspectorPresented && sidebar.isVisible &&
@@ -78,7 +81,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
 
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding {
-            sidebar.isVisible && !isTimerPresented && !inspectorHidesSidebar ? .all : .detailOnly
+            let effectiveSidebar = sidebar.effective(
+                timerPresented: isTimerPresented, inspectorNeedsSpace: inspectorHidesSidebar
+            )
+            return effectiveSidebar.isVisible ? .all : .detailOnly
         } set: { visibility in
             guard sidebarReady, !isTimerPresented, !inspectorHidesSidebar else { return }
             // The native split view can report its collapsed state while removing the inspector.
@@ -102,26 +108,16 @@ struct MacSidebarNavigation<PageContent: View>: View {
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
             sidebarContent
-                .toolbar(removing: .sidebarToggle)
-                .toolbar {
-                    if sidebar == .full && !inspectorHidesSidebar {
-                        ToolbarItem(placement: .automatic) {
-                            sidebarToggle
-                        }
-                    }
-                }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { width in
                     if width > 0 { visibleSidebarWidth = width }
                 })
-                .id(sidebar.usesRail)
                 .navigationSplitViewColumnWidth(
-                    min: sidebarWidth, ideal: sidebarWidth, max: sidebar.usesRail ? sidebarWidth : 340
+                    min: MacWindowLayout.sidebarWidth, ideal: MacWindowLayout.sidebarWidth, max: 340
                 )
         } detail: {
             page()
                 .background {
                     SidebarCollapseBehavior()
-                        .id(sidebar.usesRail)
                         .allowsHitTesting(false)
                 }
                 .environment(\.taskInspectorMaxWidth, inspectorMaxWidth)
@@ -129,11 +125,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
                     min: MacWindowLayout.planningMinimumWidth, ideal: 620
                 )
                 .toolbar {
-                    if sidebar != .full && !isTimerPresented && !inspectorHidesSidebar {
-                        ToolbarItem(placement: .navigation) {
-                            sidebarToggle
-                        }
-                    }
                     if !isTimerPresented && destination.queueID != nil {
                         ToolbarItem(placement: .navigation) {
                             Button(YishiTab.queue.title, systemImage: "chevron.backward") {
@@ -170,7 +161,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
             inspectorCollapsedSidebar = false
         }
         .task {
-            if restoresMacSidebarScene, sceneSidebar == nil { sceneSidebar = deviceSidebar.rawValue }
+            if restoresMacSidebarScene, sceneSidebar == nil { sceneSidebar = sidebar.rawValue }
             await Task.yield()
             guard !Task.isCancelled else { return }
             sidebarReady = true
@@ -182,29 +173,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
     }
 
-    private var sidebarToggle: some View {
-        let title: String = sidebar.isVisible
-            ? String(localized: "Hide Sidebar", bundle: .module)
-            : String(localized: "Show Sidebar", bundle: .module)
-        return Button {
-            inspectorCollapsedSidebar = false
-            setSidebar(sidebar.settingVisible(!sidebar.isVisible))
-        } label: {
-            Label(title, systemImage: "sidebar.leading")
-                .labelStyle(.iconOnly)
-        }
-        .accessibilityLabel(Text(title))
-        .help(Text(title))
-    }
-
-    private var sidebarWidth: CGFloat {
-        sidebar.usesRail ? 88 : 218
-    }
-
     private var sidebarContent: some View {
-        let rail = sidebar.usesRail
-
-        return TimelineView(.everyMinute) { context in
+        TimelineView(.everyMinute) { context in
             let queues = engine.queueEvaluations(at: context.date)
             let summary = BudgetedQueueEngine.weeklySummary(from: queues)
             GeometryReader { space in
@@ -240,64 +210,27 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 }
                 .listStyle(.sidebar)
             }
-            .onChange(of: rail) { _, _ in settingsBottomWithoutSpacing = nil }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            railToggle(rail: rail)
         }
     }
 
     private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
-        pageRow(tab, summary: summary)
-            .accessibilityIdentifier("sidebar-\(tab.rawValue)")
-    }
-
-    private func railToggle(rail: Bool) -> some View {
-        Button {
-            withAnimation { setSidebar(sidebar.togglingRail()) }
-        } label: {
-            Image(systemName: rail ? "chevron.forward.2" : "chevron.backward.2")
-                .frame(width: 32, height: 28)
-        }
-        .buttonStyle(.borderless)
-        .tint(.secondary)
-        .help(rail
-            ? String(localized: "Expand Sidebar", bundle: .module)
-            : String(localized: "Minimize Sidebar", bundle: .module))
-        .accessibilityLabel(rail
-            ? String(localized: "Expand Sidebar", bundle: .module)
-            : String(localized: "Minimize Sidebar", bundle: .module))
-        .frame(maxWidth: .infinity, alignment: rail ? .center : .trailing)
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
-    }
-
-    private func pageRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
         let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary?.sidebarBudgetText
         let symbol = tab == .settings ? "gearshape" : tab.systemImage
-        return Group {
-            if sidebar.usesRail {
-                Label(tab.title, systemImage: symbol)
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 16))
-                    .frame(maxWidth: .infinity, minHeight: 24)
-            } else {
-                HStack {
-                    Label(tab.title, systemImage: symbol)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    if let badge {
-                        Text(badge)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-                }
+        return HStack {
+            Label(tab.title, systemImage: symbol)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if let badge {
+                Text(badge)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tab.title)
-        .accessibilityValue(sidebar.usesRail ? "" : badge ?? "")
+        .accessibilityValue(badge ?? "")
+        .accessibilityIdentifier("sidebar-\(tab.rawValue)")
         .help(tab.title)
     }
 }

@@ -4,28 +4,38 @@ import Testing
 
 @MainActor
 struct MacSidebarTests {
-    @Test(arguments: [MacSidebarState.full, .rail])
-    func hiddenStateRoundTripsAndRestoresVisibleMode(visible: MacSidebarState) {
-        let hidden = visible.settingVisible(false)
-        #expect(!hidden.isVisible)
-        #expect(hidden.settingVisible(false) == hidden)
-        #expect(hidden.togglingRail() == hidden)
-        #expect(MacSidebarState(rawValue: hidden.rawValue)?.settingVisible(true) == visible)
-        #expect(visible.settingVisible(true) == visible)
+    @Test
+    func sidebarOnlyShowsOrHides() {
+        #expect(MacSidebarState.allCases == [.full, .hidden])
+        #expect(MacSidebarState.full.visibilityChange(to: true) == nil)
+        #expect(MacSidebarState.full.visibilityChange(to: false) == .hidden)
+        #expect(MacSidebarState.hidden.visibilityChange(to: false) == nil)
+        #expect(MacSidebarState.hidden.visibilityChange(to: true) == .full)
+    }
+
+    @Test(arguments: [("rail", MacSidebarState.full), ("hiddenRail", .hidden), ("hiddenFull", .hidden)])
+    func legacyPreferencesRestoreFromDeviceAndScene(rawValue: String, expected: MacSidebarState) {
+        #expect(MacSidebarState.restored(scene: nil, deviceDefault: rawValue) == expected)
+        #expect(MacSidebarState.restored(scene: rawValue, deviceDefault: "unknown") == expected)
     }
 
     @Test
-    func sidebarSeedsNewWindowsAndIgnoresRedundantVisibilityCallbacks() {
-        let first = MacSidebarState.restored(scene: nil, deviceDefault: .rail)
-        let second = MacSidebarState.restored(scene: "full", deviceDefault: .rail)
-        #expect(first == .rail)
-        #expect(second == .full)
-        #expect(first.visibilityChange(to: true) == nil)
-        let hidden = first.visibilityChange(to: false)
-        #expect(hidden == .hiddenRail)
-        #expect(hidden?.visibilityChange(to: false) == nil)
-        #expect(hidden?.visibilityChange(to: true) == .rail)
-        #expect(MacSidebarState.restored(scene: second.rawValue, deviceDefault: .hiddenRail) == .full)
+    func aValidScenePreferenceOverridesTheDevicePreference() {
+        #expect(MacSidebarState.restored(scene: "full", deviceDefault: "hiddenFull") == .full)
+        #expect(MacSidebarState.restored(scene: "invalid", deviceDefault: "hiddenFull") == .hidden)
+        #expect(MacSidebarState.restored(scene: nil, deviceDefault: "invalid") == .full)
+    }
+
+    @Test(arguments: MacSidebarState.allCases)
+    func timerTemporarilyHidesSidebarAndRestoresPreference(preference: MacSidebarState) {
+        #expect(preference.effective(timerPresented: true, inspectorNeedsSpace: false) == .hidden)
+        #expect(preference.effective(timerPresented: false, inspectorNeedsSpace: false) == preference)
+    }
+
+    @Test(arguments: MacSidebarState.allCases)
+    func narrowInspectorTemporarilyHidesSidebarAndRestoresPreference(preference: MacSidebarState) {
+        #expect(preference.effective(timerPresented: false, inspectorNeedsSpace: true) == .hidden)
+        #expect(preference.effective(timerPresented: false, inspectorNeedsSpace: false) == preference)
     }
 
     @Test(arguments: [0.0, 0.25, 0.99, -0.25])
@@ -35,12 +45,6 @@ struct MacSidebarTests {
         #expect(delay > 0 && delay <= 1)
         clock.advance(by: delay)
         #expect(clock.now().timeIntervalSinceReferenceDate == floor(offset) + 1)
-    }
-
-    @Test
-    func footerTogglesFullAndRail() {
-        #expect(MacSidebarState.full.togglingRail() == .rail)
-        #expect(MacSidebarState.rail.togglingRail() == .full)
     }
 
     @Test

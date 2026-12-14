@@ -1,41 +1,33 @@
 import Foundation
 
-/// Stores visibility and the last visible sidebar layout in one local preference.
-public enum MacSidebarState: String, Sendable {
+/// The local sidebar visibility preference, independent of temporary layout changes.
+public enum MacSidebarState: String, CaseIterable, Sendable {
     case full
-    case rail
-    case hiddenFull
-    case hiddenRail
+    case hidden = "hiddenFull"
 
     public static let devicePreferenceKey = "macSidebarState"
 
-    public static func restored(scene: String?, deviceDefault: Self) -> Self {
-        scene.flatMap(Self.init(rawValue:)) ?? deviceDefault
+    public static func restored(scene: String?, deviceDefault: String) -> Self {
+        scene.flatMap(restoredValue) ?? restoredValue(deviceDefault) ?? .full
+    }
+
+    private static func restoredValue(_ value: String) -> Self? {
+        switch value {
+        case "rail": .full
+        case "hiddenRail": .hidden
+        default: Self(rawValue: value)
+        }
     }
 
     public func visibilityChange(to visible: Bool) -> Self? {
         guard visible != isVisible else { return nil }
-        return settingVisible(visible)
+        return visible ? .full : .hidden
     }
 
-    public var isVisible: Bool {
-        self == .full || self == .rail
-    }
+    public var isVisible: Bool { self == .full }
 
-    public var usesRail: Bool {
-        self == .rail || self == .hiddenRail
-    }
-
-    public func settingVisible(_ visible: Bool) -> Self {
-        if visible {
-            return usesRail ? .rail : .full
-        }
-        return usesRail ? .hiddenRail : .hiddenFull
-    }
-
-    public func togglingRail() -> Self {
-        guard isVisible else { return self }
-        return usesRail ? .full : .rail
+    public func effective(timerPresented: Bool, inspectorNeedsSpace: Bool) -> Self {
+        timerPresented || inspectorNeedsSpace ? .hidden : self
     }
 }
 

@@ -1,15 +1,44 @@
 Feature: macOS sidebar navigation
-  Scenario: The sidebar restores the icon rail after being hidden and reopening the app
-    Given the macOS sidebar starts in full mode
-    When I use the sidebar footer button
-    Then the macOS sidebar is in rail mode
+  Scenario: Hiding the sidebar persists across app launches
+    Given the macOS sidebar is shown
     When I hide the macOS sidebar
     And I reload the local sidebar preference
-    Then the macOS sidebar is in hidden mode
+    Then the macOS sidebar is hidden
     When I show the macOS sidebar
-    Then the macOS sidebar is in rail mode
-    When I use the sidebar footer button
-    Then the macOS sidebar is in full mode
+    And I reload the local sidebar preference
+    Then the macOS sidebar is shown
+
+  Scenario: Upgrading from the icon rail opens the full sidebar
+    Given the local macOS sidebar preference was "rail"
+    Then the macOS sidebar is shown
+
+  Scenario: Closing the timer restores a shown sidebar
+    Given the saved macOS sidebar preference is shown
+    When I open the timer on macOS
+    Then the macOS sidebar is hidden
+    When I close the timer on macOS
+    Then the macOS sidebar is shown
+
+  Scenario: Closing the timer preserves a hidden sidebar
+    Given the saved macOS sidebar preference is hidden
+    When I open the timer on macOS
+    Then the macOS sidebar is hidden
+    When I close the timer on macOS
+    Then the macOS sidebar is hidden
+
+  Scenario: Closing a narrow inspector restores a shown sidebar
+    Given the saved macOS sidebar preference is shown
+    When I open the narrow inspector on macOS
+    Then the macOS sidebar is hidden
+    When I close the narrow inspector on macOS
+    Then the macOS sidebar is shown
+
+  Scenario: Closing a narrow inspector preserves a hidden sidebar
+    Given the saved macOS sidebar preference is hidden
+    When I open the narrow inspector on macOS
+    Then the macOS sidebar is hidden
+    When I close the narrow inspector on macOS
+    Then the macOS sidebar is hidden
 
   Scenario: The queue row reflects period progress and the budget met state
     Given I create a daily queue "Piano" with target 25 minutes and first item "Practice"

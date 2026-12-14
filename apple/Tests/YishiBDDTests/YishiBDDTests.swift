@@ -10,6 +10,8 @@ final class YishiBDDWorld {
     let store: InMemoryFocusStore
     var engine: PomodoroEngine
     var macSidebar = MacSidebarState.full
+    var macTimerPresented = false
+    var macInspectorNeedsSpace = false
     var macDestination = MacSidebarDestination.planning
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
