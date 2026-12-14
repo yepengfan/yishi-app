@@ -61,9 +61,9 @@ identifier. Disabling code signing leaves the app's CloudKit container setting e
 so the test uses only its local store.
 
 ```sh
-xcodebuild -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  -configuration Release -destination 'platform=iOS Simulator,id=<simulator-UDID>' \
-  -parallel-testing-enabled NO YISHI_SUFFIX_Production=.launch-regression \
+python3 scripts/ui_lane.py ios --label iphone-release-regression -- \
+  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
+  -configuration Release YISHI_SUFFIX_Production=.launch-regression \
   CODE_SIGNING_ALLOWED=NO \
   -only-testing:YishiCloudSyncUITests/YishiTaskFirstUITests/testReleaseSeedArgumentKeepsSavedTask test
 ```
