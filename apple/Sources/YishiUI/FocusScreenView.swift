@@ -73,9 +73,10 @@ public struct FocusScreenView: View {
                 }
         }
         #if os(iOS)
-        .onChange(of: engine.activeSession?.sessionID) { _, session in
-            // Anchor periodic redraws to the session instead of the next wall-clock second.
-            if session != nil { focusTickAnchor = .now }
+        .onChange(of: engine.activeSession?.countdownEnd, initial: true) { _, _ in
+            if let anchor = engine.activeFocusAnchor(relativeTo: .now) {
+                focusTickAnchor = anchor
+            }
         }
         #endif
         .task {
