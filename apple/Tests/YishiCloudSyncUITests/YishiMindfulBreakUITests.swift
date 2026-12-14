@@ -95,7 +95,10 @@ final class YishiMindfulBreakUITests: XCTestCase {
 
     private func captureAllowed(language: String, dark: Bool) async throws {
         continueAfterFailure = false
-        let app = launch(language: language, dark: dark, arguments: ["--demo-settings-notifications"])
+        let taskTitle = language == "en" ? "Plan the week" : "规划本周"
+        let app = launch(
+            language: language, dark: dark, arguments: ["--demo-settings-notifications", "--demo-task-title=\(taskTitle)"]
+        )
         let toggle = openFocusSettings(in: app, language: language)
         if toggle.value as? String == "1" { flip(toggle) }
         assertValue("0", of: toggle)
@@ -109,13 +112,16 @@ final class YishiMindfulBreakUITests: XCTestCase {
         allowNotifications()
         let skipBreak = skip(in: app)
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
+        XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let prefix = language == "en" ? "Recorded in Health" : "已记入健康"
+        let title = language == "en" ? "Break over" : "休息结束"
         let banner = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@", prefix)
+            NSPredicate(format: "label BEGINSWITH %@", title)
         ).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 48), springboard.debugDescription)
-        XCTAssertTrue(banner.label.contains(language == "en" ? "5 mindful minutes" : "正念 5 分钟"), banner.label)
+        XCTAssertTrue(banner.label.contains(taskTitle), banner.label)
+        XCTAssertFalse(banner.label.contains(language == "en" ? "Recorded in Health" : "已记入健康"), banner.label)
+        XCTAssertFalse(banner.label.contains(language == "en" ? "mindful minutes" : "正念"), banner.label)
         // SpringBoard exposes the banner to accessibility before its entrance animation finishes.
         try await Task.sleep(for: .milliseconds(700))
         XCTAssertTrue(banner.exists)

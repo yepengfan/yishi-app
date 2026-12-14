@@ -11,7 +11,6 @@ public struct MindfulBreakSample: Codable, Equatable, Identifiable, Sendable {
     public let endedAt: Date
 
     public var duration: TimeInterval { endedAt.timeIntervalSince(startedAt) }
-    public var roundedMinutes: Int { Int((duration / 60).rounded()) }
     public var syncIdentifier: String { "yishi.break.\(id.uuidString)" }
     public var syncVersion: Int { 1 }
 }
@@ -41,7 +40,6 @@ public final class MindfulBreakRecorder {
 
     public private(set) var authorization: MindfulBreakAuthorization = .notDetermined
     public private(set) var requestingAuthorization = false
-    public private(set) var lastRecorded: MindfulBreakSample?
     public var isEnabled: Bool { journal.enabled && authorization == .authorized }
     var pendingSamples: [MindfulBreakSample] { journal.pending }
     var recoveryDeadline: Date? { journal.scheduled?.endedAt }
@@ -151,7 +149,6 @@ public final class MindfulBreakRecorder {
             do {
                 try await writer.write(sample)
                 updateJournal { $0.pending.removeAll { $0.id == sample.id } }
-                lastRecorded = sample
             } catch {
                 // Leave this sample in the journal for the next foreground flush.
             }

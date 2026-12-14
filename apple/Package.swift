@@ -66,7 +66,7 @@ let package = Package(
         ),
         .testTarget(
             name: "YishiBDDTests",
-            dependencies: ["YishiCore", "YishiSync"]
+            dependencies: ["YishiCore", "YishiSync", "YishiUI"]
         ),
         .testTarget(
             name: "YishiUITests",
