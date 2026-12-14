@@ -65,6 +65,18 @@ enum TaskFirstBDDSteps {
         try registry.register("the last session has ([0-9]+) recorded seconds") { world, captures in
             #expect(world.engine.sessions.last?.actualSeconds == Double(captures[0]))
         }
+        try registry.register("I start the timer and stop it after ([0-9]+) seconds") { world, captures in
+            world.engine.startFocus()
+            world.clock.advance(by: try #require(Double(captures[0])))
+            world.engine.stopFocusSession()
+        }
+        let partialStep = #"the "([^"]+)" row shows one solid dot, a ([0-9]+)-minute partial dot, and one dashed dot"#
+        try registry.register(partialStep) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let pips = world.engine.effortPips(for: task)
+            let minutes = try #require(Double(captures[1]))
+            #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: minutes * 60), .remaining])
+        }
     }
 
     private static func registerMiniTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

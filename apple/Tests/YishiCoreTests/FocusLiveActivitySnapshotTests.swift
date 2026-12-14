@@ -109,6 +109,21 @@ struct FocusLiveActivitySnapshotTests {
         #expect(engine.liveActivitySnapshot()?.mode == .breakOver)
     }
 
+    @Test func interruptedEffortSurvivesLiveActivityDeadlineProjection() throws {
+        let (engine, clock) = makeEngine(endBehavior: .automaticBreak)
+        let task = try #require(engine.addTask(title: "Write", userOverrideMinutes: 75))
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 600)
+        engine.stopFocusSession()
+        engine.launchFocus(on: task.id)
+
+        let snapshot = try #require(engine.systemLiveActivitySnapshot())
+        let decoded = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded.effortPips.map(\.kind) == [.partial(actualSeconds: 600), .active, .remaining])
+        let onBreak = decoded.rendered(isStale: true, at: decoded.plannedEndAt)
+        #expect(onBreak.effortPips.map(\.kind) == [.completed, .partial(actualSeconds: 600), .remaining])
+    }
+
     @Test("Focusing snapshot exposes stable countdown interval across wall-clock ticks")
     func focusingIntervalIsStableAcrossTicks() {
         let (engine, clock) = makeEngine()

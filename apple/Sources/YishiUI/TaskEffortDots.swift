@@ -1,0 +1,110 @@
+import SwiftUI
+import YishiCore
+
+public struct TaskEffortDots: View {
+    let pips: [EffortPip]
+    let ink: Color
+    let activeInk: Color
+    let remainingInk: Color
+    let diameter: CGFloat
+    let spacing: CGFloat
+    let limit: Int
+    let highlightsActive: Bool
+
+    public init(
+        pips: [EffortPip], ink: Color = .primary, activeInk: Color = YishiPalette.focus,
+        remainingInk: Color = .secondary.opacity(0.6), diameter: CGFloat = 12,
+        spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false
+    ) {
+        self.pips = pips
+        self.ink = ink
+        self.activeInk = activeInk
+        self.remainingInk = remainingInk
+        self.diameter = diameter
+        self.spacing = spacing
+        self.limit = limit
+        self.highlightsActive = highlightsActive
+    }
+
+    public var body: some View {
+        HStack(spacing: spacing) {
+            ForEach(pips.prefix(limit)) { pip in
+                dot(pip).frame(width: diameter, height: diameter)
+            }
+            if pips.count > limit {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: diameter, weight: .semibold))
+                    .foregroundStyle(remainingInk)
+            }
+        }
+    }
+
+    public var effortAccessibilityValue: Text {
+        var completed = 0
+        var remaining = 0
+        var partialSeconds: TimeInterval = 0
+        for pip in pips {
+            switch pip.kind {
+            case .completed: completed += 1
+            case .partial(let seconds): partialSeconds += seconds
+            case .remaining: remaining += 1
+            case .active: break
+            }
+        }
+        let minutes = Int(partialSeconds / 60)
+        let completedText = String(localized: "\(completed) completed blocks", bundle: .module)
+        let partialText = String(localized: "\(minutes) partial minutes", bundle: .module)
+        let remainingText = String(localized: "\(remaining) remaining blocks", bundle: .module)
+        return Text("\(completedText), \(partialText), \(remainingText)", bundle: .module)
+    }
+
+    var accessibleSummary: some View {
+        accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Task effort", bundle: .module))
+            .accessibilityValue(effortAccessibilityValue)
+            .accessibilityIdentifier("task-effort-summary")
+    }
+
+    @ViewBuilder
+    private func dot(_ pip: EffortPip) -> some View {
+        let lineWidth = diameter * 0.1
+        switch pip.kind {
+        case .completed:
+            Circle().fill(ink)
+        case .partial:
+            Circle()
+                .strokeBorder(ink, lineWidth: lineWidth)
+                .overlay {
+                    EffortSector(fraction: pip.partialFillFraction ?? 0)
+                        .fill(ink)
+                        .padding(lineWidth / 2)
+                }
+        case .active:
+            Circle().fill(activeInk).background {
+                if highlightsActive {
+                    Circle().fill(ink.opacity(0.35)).padding(-1.5)
+                }
+            }
+        case .remaining:
+            let dash = diameter * (1.6 / 12)
+            Circle().strokeBorder(remainingInk, style: StrokeStyle(lineWidth: lineWidth, dash: [dash, dash]))
+        }
+    }
+}
+
+private struct EffortSector: Shape {
+    let fraction: Double
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = min(rect.width, rect.height) / 2
+        var path = Path()
+        path.move(to: center)
+        path.addArc(
+            center: center, radius: radius, startAngle: .degrees(-90),
+            endAngle: .degrees(-90 + fraction * 360), clockwise: false
+        )
+        path.closeSubpath()
+        return path
+    }
+}

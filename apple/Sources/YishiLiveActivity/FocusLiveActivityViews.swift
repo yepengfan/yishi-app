@@ -53,14 +53,22 @@ public struct FocusLiveActivityCard: View {
             VStack(spacing: 10) {
                 FocusLiveProgressRing(ring: snapshot.ring, color: accent, size: isLockScreen ? 56 : 50)
                     .accessibilityHidden(true)
-                FocusLiveEffortPips(pips: snapshot.effortPips, color: accent, onLockScreen: isLockScreen)
+                effortDots.accessibilityHidden(true)
             }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, isLockScreen ? 18 : 10)
         .padding(.vertical, isLockScreen ? 14 : 3)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(effortDots.effortAccessibilityValue)
         .accessibilityIdentifier(isLockScreen ? "focus-activity-lock-screen" : "focus-activity-expanded")
+    }
+
+    private var effortDots: TaskEffortDots {
+        TaskEffortDots(
+            pips: snapshot.effortPips, ink: .white, activeInk: accent,
+            remainingInk: .white.opacity(0.55), diameter: 6, spacing: 4, limit: 6, highlightsActive: isLockScreen
+        )
     }
 
     @ViewBuilder
@@ -160,36 +168,6 @@ public struct FocusLiveProgressRing: View {
             }
         }
         .frame(width: size, height: size)
-    }
-}
-
-private struct FocusLiveEffortPips: View {
-    let pips: [EffortPip]
-    let color: Color
-    let onLockScreen: Bool
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(pips.prefix(6)) { pip in
-                ZStack {
-                    if pip.kind == .remaining {
-                        Circle().strokeBorder(.white.opacity(0.55))
-                    } else {
-                        if pip.kind == .active && onLockScreen {
-                            Circle().fill(.white.opacity(0.35)).padding(-1.5)
-                        }
-                        Circle().fill(pip.kind == .active ? color : .white)
-                    }
-                }
-                .frame(width: 6, height: 6)
-            }
-            if pips.count > 6 {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 7, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

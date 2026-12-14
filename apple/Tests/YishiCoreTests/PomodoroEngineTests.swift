@@ -255,4 +255,81 @@ struct PomodoroEngineTests {
         engine.startFocus()
         #expect(engine.effortPips(for: task).map(\.kind) == [.completed, .active, .remaining])
     }
+
+    @Test func stoppedBlocksConsumeEstimateDotsOnlyAfterOneMinute() throws {
+        let (engine, clock) = makeEngine()
+        let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 75))
+
+        for seconds: TimeInterval in [59, 60, 600] {
+            engine.launchFocus(on: task.id)
+            clock.advance(by: seconds)
+            #expect(engine.stopFocusSession()?.actualSeconds == seconds)
+        }
+
+        let pips = engine.effortPips(for: task)
+        #expect(pips.map(\.kind) == [.partial(actualSeconds: 60), .partial(actualSeconds: 600), .remaining])
+        #expect(pips.compactMap(\.partialFillFraction) == [0.04, 0.4])
+        #expect(engine.sessions.count == 3)
+    }
+
+    @Test func partialDotsStayInTimeOrderAfterSolidDotsAndCanExceedEstimate() throws {
+        let store = InMemoryFocusStore()
+        let (engine, clock) = makeEngine(store: store)
+        let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 25))
+        engine.selectDuration(minutes: 35)
+        for seconds: TimeInterval in [1_800, 600] {
+            engine.launchFocus(on: task.id)
+            clock.advance(by: seconds)
+            #expect(engine.stopFocusSession()?.outcome == .interrupted)
+        }
+        engine.selectDuration(minutes: 5)
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 300)
+        #expect(engine.stopFocusSession()?.outcome == .completed)
+
+        var snapshot = try #require(try store.load())
+        snapshot.sessions.reverse()
+        try store.save(snapshot)
+        let (reloaded, _) = makeEngine(store: store)
+        let pips = reloaded.effortPips(for: task)
+        #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: 1_800), .partial(actualSeconds: 600)])
+        #expect(pips.compactMap(\.partialFillFraction) == [0.999, 0.4])
+        #expect(reloaded.effortPips(for: task, includingInterruptedSessions: false).map(\.kind) == [.completed])
+    }
+
+    @Test func stoppedBlocksStayWithTheirRecurringOccurrence() throws {
+        let (engine, clock) = makeEngine()
+        let task = try #require(engine.addTask(
+            title: "Daily practice", deadline: baseDate, userOverrideMinutes: 25, repeatRule: TaskRepeatRule(.daily)
+        ))
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 600)
+        engine.stopFocusSession()
+        engine.completeTask(task.id)
+        let successor = try #require(engine.incompleteTasks.first)
+
+        #expect(engine.effortPips(for: task).map(\.kind) == [.partial(actualSeconds: 600)])
+        #expect(engine.effortPips(for: successor).map(\.kind) == [.remaining])
+    }
+
+    @Test func stoppedBlockAndElapsedAutomaticBlockEachUseOneEstimateDot() throws {
+        let (engine, clock) = makeEngine()
+        engine.settings = FocusSettings(endBehavior: .automaticBreak)
+        let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 75))
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 600)
+        engine.stopFocusSession()
+        engine.launchFocus(on: task.id)
+        clock.advance(by: 25 * 60)
+
+        let expected: [EffortPip.Kind] = [.completed, .partial(actualSeconds: 600), .remaining]
+        #expect(engine.sessions.map(\.outcome) == [.interrupted])
+        #expect(engine.effortPips(for: task).map(\.kind) == expected)
+        #expect(engine.liveActivitySnapshot()?.effortPips.map(\.kind) == expected)
+
+        engine.tick()
+        #expect(engine.sessions.map(\.outcome) == [.interrupted, .completed])
+        #expect(engine.effortPips(for: task).map(\.kind) == expected)
+        #expect(engine.liveActivitySnapshot()?.effortPips.map(\.kind) == expected)
+    }
 }

@@ -271,7 +271,7 @@ public struct FocusScreenView: View {
     }
 
     private func effortPipsButton(for task: TaskItem, at now: Date) -> some View {
-        let pips = engine.effortPips(for: task, at: now)
+        let pips = engine.effortPips(for: task, at: now, includingInterruptedSessions: false)
         let completedCount = pips.filter { $0.kind == .completed }.count
         let displayedPips = Array(pips.prefix(10))
         let overflowCount = max(0, pips.count - displayedPips.count)
@@ -455,7 +455,7 @@ extension FocusScreenView {
             return "circle.fill"
         case .active:
             return "circle.inset.filled"
-        case .remaining:
+        case .partial, .remaining:
             return "circle.dashed"
         }
     }
@@ -464,7 +464,7 @@ extension FocusScreenView {
         switch kind {
         case .completed, .active:
             return YishiPalette.focus
-        case .remaining:
+        case .partial, .remaining:
             return .secondary.opacity(0.65)
         }
     }

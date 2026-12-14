@@ -242,6 +242,14 @@ struct YishiAppEntry: App {
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
         Self.applyDemoSettings(to: engine, args: args)
+        let demosStoppedEffort = args.contains("--demo-stopped-effort")
+        if demosStoppedEffort, let clock = clock as? ManualFocusClock, let taskID = engine.selectedTaskID {
+            engine.launchFocus(on: taskID)
+            clock.advance(by: 25 * 60)
+            engine.stopFocusSession()
+            engine.launchFocus(on: taskID)
+            clock.advance(by: 10 * 60)
+        }
         let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
@@ -260,7 +268,7 @@ struct YishiAppEntry: App {
         let openQueueDetail = args.contains("--demo-open-queue-detail")
         let initialTab = Self.parseDemoTab(from: args)
         let showTimer = args.contains("--demo-focus-queue") || args.contains("--demo-tab=focus")
-            || openSheet || inspectOffset != nil
+            || openSheet || inspectOffset != nil || demosStoppedEffort
         if showTimer, engine.activeSession == nil, let task = engine.selectedTask {
             engine.openTimer(for: .task(task.id))
             if args.contains(where: { $0.hasPrefix("--demo-preset=") }) {

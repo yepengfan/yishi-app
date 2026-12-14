@@ -185,6 +185,9 @@ public struct NewTaskSheet: View {
             Section {
                 liveQuadrantBanner
                 titleField
+                if embedded, let task = editingTask {
+                    TaskEffortDots(pips: engine.effortPips(for: task)).accessibleSummary
+                }
                 TaskNotesField(notes: $notes)
             }
 

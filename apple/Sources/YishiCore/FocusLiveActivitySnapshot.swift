@@ -40,6 +40,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
     /// Elapsed overrun seconds when paused during flow overrun; `nil` otherwise.
     public let pausedOverrunSeconds: TimeInterval?
     public let completedPomodoros: Int
+    public let partialFocusSeconds: [TimeInterval]?
     public let estimatedPomodoros: Int?
 
     public init(
@@ -53,6 +54,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         pausedRemainingSeconds: TimeInterval? = nil,
         pausedOverrunSeconds: TimeInterval? = nil,
         completedPomodoros: Int,
+        partialFocusSeconds: [TimeInterval]? = nil,
         estimatedPomodoros: Int?
     ) {
         self.sessionID = sessionID
@@ -65,6 +67,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         self.pausedRemainingSeconds = pausedRemainingSeconds.map { max(0, $0) }
         self.pausedOverrunSeconds = pausedOverrunSeconds.map { max(0, $0) }
         self.completedPomodoros = max(0, completedPomodoros)
+        self.partialFocusSeconds = partialFocusSeconds
         self.estimatedPomodoros = estimatedPomodoros.flatMap { $0 > 0 ? $0 : nil }
     }
 
@@ -129,6 +132,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
             startedAt: interval.lowerBound,
             plannedEndAt: interval.upperBound,
             completedPomodoros: completedPomodoros + (isBreak && mode == .focusing ? 1 : 0),
+            partialFocusSeconds: partialFocusSeconds,
             estimatedPomodoros: estimatedPomodoros
         )
     }
@@ -159,30 +163,14 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         mode == .focusing || mode == .breakTime ? plannedEndAt : nil
     }
 
-    /// Ordered effort pips for the active task (`completed`, 1 `active`, then `remaining`).
+    /// Ordered effort pips for the active task, including earlier interrupted blocks.
     public var effortPips: [EffortPip] {
-        var pips: [EffortPip] = []
-        var nextID = 0
-
-        for _ in 0..<completedPomodoros {
-            pips.append(EffortPip(id: nextID, kind: .completed))
-            nextID += 1
-        }
-
-        let hasActivePip = mode != .breakTime && mode != .breakOver
-        if hasActivePip {
-            pips.append(EffortPip(id: nextID, kind: .active))
-            nextID += 1
-        }
-
-        let estimated = estimatedPomodoros ?? 0
-        let remaining = max(0, estimated - (completedPomodoros + (hasActivePip ? 1 : 0)))
-        for _ in 0..<remaining {
-            pips.append(EffortPip(id: nextID, kind: .remaining))
-            nextID += 1
-        }
-
-        return pips
+        EffortPip.project(
+            completed: completedPomodoros,
+            partialSeconds: partialFocusSeconds ?? [],
+            isActive: mode != .breakTime && mode != .breakOver,
+            estimated: estimatedPomodoros ?? 0
+        )
     }
 }
 
@@ -200,6 +188,7 @@ public extension PomodoroEngine {
             pausedRemainingSeconds: snapshot.pausedRemainingSeconds,
             pausedOverrunSeconds: snapshot.pausedOverrunSeconds,
             completedPomodoros: snapshot.completedPomodoros,
+            partialFocusSeconds: snapshot.partialFocusSeconds,
             estimatedPomodoros: snapshot.estimatedPomodoros
         )
     }
@@ -223,14 +212,16 @@ public extension PomodoroEngine {
                 startedAt: rest.startedAt,
                 plannedEndAt: rest.endsAt,
                 completedPomodoros: completedCount,
-                estimatedPomodoros: task?.estimatedPomodoros
+                partialFocusSeconds: taskID.map { partialFocusSeconds(for: $0) },
+                estimatedPomodoros: task.map { estimatedEffortPipCount(for: $0) }
             )
         }
         guard let activeSession else { return nil }
 
         let task = tasks.first(where: { $0.id == activeSession.taskID })
         let completedCount = projectedCompletedPomodoroCount(for: activeSession.taskID, in: projection)
-        let estimatedCount = task?.estimatedPomodoros
+        let estimatedCount = task.map { estimatedEffortPipCount(for: $0) }
+        let partialSeconds = partialFocusSeconds(for: activeSession.taskID)
 
         switch currentPhase {
         case .ready, .breakTime, .breakOver:
@@ -254,6 +245,7 @@ public extension PomodoroEngine {
                 pausedRemainingSeconds: nil,
                 pausedOverrunSeconds: nil,
                 completedPomodoros: completedCount,
+                partialFocusSeconds: partialSeconds,
                 estimatedPomodoros: estimatedCount
             )
 
@@ -274,6 +266,7 @@ public extension PomodoroEngine {
                 pausedRemainingSeconds: pausedRemaining,
                 pausedOverrunSeconds: pausedOverrun,
                 completedPomodoros: completedCount,
+                partialFocusSeconds: partialSeconds,
                 estimatedPomodoros: estimatedCount
             )
         }

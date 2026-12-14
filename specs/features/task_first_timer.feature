@@ -39,6 +39,12 @@ Feature: Task-first timers and reminders
     Then the dial shows 25 minutes and has not started
     And the last session has 15 recorded seconds
 
+  Scenario: Stopping a timer credits part of the block on the task row
+    Given a task named "Report" with 75 estimated minutes and 25 minutes already recorded
+    When I open the timer from the "Report" row
+    And I start the timer and stop it after 600 seconds
+    Then the "Report" row shows one solid dot, a 10-minute partial dot, and one dashed dot
+
   Scenario: Completing a task removes its reminder and undo restores the same identifier
     Given an open task with an all-day reminder for tomorrow
     When I complete the task with the reminder

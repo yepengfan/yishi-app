@@ -302,6 +302,7 @@ public struct BreakContext: Codable, Equatable, Sendable {
 public struct EffortPip: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case completed
+        case partial(actualSeconds: TimeInterval)
         case active
         case remaining
     }
@@ -312,6 +313,21 @@ public struct EffortPip: Identifiable, Equatable, Sendable {
     public init(id: Int, kind: Kind) {
         self.id = id
         self.kind = kind
+    }
+
+    public var partialFillFraction: Double? {
+        guard case .partial(let seconds) = kind else { return nil }
+        return min(seconds / (Double(TaskItem.standardPomodoroMinutes) * 60), 0.999)
+    }
+
+    static func project(
+        completed: Int, partialSeconds: [TimeInterval], isActive: Bool, estimated: Int
+    ) -> [Self] {
+        var kinds = Array(repeating: Kind.completed, count: completed)
+        kinds += partialSeconds.map { .partial(actualSeconds: $0) }
+        if isActive { kinds.append(.active) }
+        kinds += Array(repeating: .remaining, count: max(0, estimated - kinds.count))
+        return kinds.enumerated().map { Self(id: $0.offset, kind: $0.element) }
     }
 }
 
