@@ -117,12 +117,14 @@ python3 scripts/ui_lane.py ios --label iphone-health-denied -- \
   -only-testing:YishiCloudSyncUITests/YishiMindfulBreakUITests/testAuthorizationDenied test
 ```
 
-Run the Mac UI suite with the isolated notification-test bundle identifier. The lane records `pmset -g log` remote-user activity before, during and after the run.
+Run the Mac UI suite with the installed Apple Development certificate and the isolated notification-test bundle identifier. Clear the production entitlements and CloudKit container so this build can exercise local notification delivery without connecting to the owner's CloudKit account. The lane records `pmset -g log` remote-user activity before, during and after the run.
 
 ```sh
 python3 scripts/ui_lane.py mac --label mac-full -- \
   -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= YISHI_SUFFIX_Production=.merged-reminder-proof test
+  'CODE_SIGN_IDENTITY=Apple Development' CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=926CZZBG77 \
+  CODE_SIGN_ENTITLEMENTS= YISHI_FLAVOR=Dev YISHI_CLOUDKIT_CONTAINER= \
+  YISHI_SUFFIX_Dev=.merged-reminder-proof test
 ```
 
 Pass test selectors and build settings after `--`. The lane sets the destination, disables parallel testing, and controls the result and build directories. It rejects retry options.
