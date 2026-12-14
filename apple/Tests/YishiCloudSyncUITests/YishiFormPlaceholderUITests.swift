@@ -36,21 +36,22 @@ final class YishiFormPlaceholderUITests: XCTestCase {
 
     private func verifyQueueItem(chinese: Bool = false, dark: Bool = false) {
         let app = launch(chinese: chinese, dark: dark, tab: "queue", openQueue: true)
-        let firstItem = app.descendants(matching: .any)
-            .matching(identifier: "queue-item-details-B1000002-0000-0000-0000-000000000002").firstMatch
-        XCTAssertTrue(firstItem.waitForExistence(timeout: 5))
+        let item = app.descendants(matching: .any)
+            .matching(identifier: "queue-item-details-B1000021-0000-0000-0000-000000000021").firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
         #if os(macOS)
-        firstItem.doubleClick()
+        item.doubleClick()
         #else
-        firstItem.tap()
+        item.tap()
         #endif
         let titleField = app.textFields["queue-item-title"]
-        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
         #if os(macOS)
-        titleField.click()
+        activate(titleField)
         titleField.typeKey("a", modifierFlags: .command)
         titleField.typeKey(.delete, modifierFlags: [])
         #else
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        // This seeded title fits on the phone, so the trailing tap places the caret after its last character.
         let title = titleField.value as? String ?? ""
         titleField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         titleField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: title.count))
