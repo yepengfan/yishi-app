@@ -21,6 +21,8 @@
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads your calendars to show open focus time and meeting conflicts on the timeline.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads only the mindful sessions it saved, so breaks are not recorded twice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Save your finished focus breaks as Mindful Minutes in Apple Health.</string>
 	<key>NSSupportsLiveActivities</key>

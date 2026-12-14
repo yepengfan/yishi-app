@@ -52,6 +52,23 @@
         }
       }
     },
+    "NSHealthShareUsageDescription": {
+      "comment": "System prompt for permission to read Mindful Minutes saved by this app",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Dev reads only the mindful sessions it saved, so breaks are not recorded twice."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一事 Dev只读取自己保存的正念记录，避免休息被重复记录。"
+          }
+        }
+      }
+    },
     "NSHealthUpdateUsageDescription": {
       "comment": "System prompt for permission to write Mindful Minutes",
       "localizations": {

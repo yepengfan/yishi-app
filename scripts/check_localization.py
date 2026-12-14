@@ -2,11 +2,18 @@
 
 import argparse
 import json
+import plistlib
 import re
 import sys
 from pathlib import Path
 
 LANGUAGES = ("en", "zh-Hans")
+HEALTH_PURPOSE_KEYS = ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription")
+# Match the app host's SDK-specific Info.plist, entitlement, and resource settings.
+APP_HOST_PRIVACY_FILES = (
+    ("Yishi-iOS.entitlements", "iOS/Info.plist", ("InfoPlist.xcstrings", "Dev/InfoPlist.xcstrings")),
+    ("Yishi-macOS.entitlements", "Info.plist", ("macOS/InfoPlist.xcstrings", "macOS/Dev/InfoPlist.xcstrings")),
+)
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\U00020000-\U000323af]")
 SWIFT_TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|(?P<hashes>\#*)(?P<quote>"""|")'
@@ -51,6 +58,26 @@ def catalog_errors(catalog):
     return errors
 
 
+def health_purpose_errors(root, entitlements, info, catalogs):
+    if not plistlib.loads((root / entitlements).read_bytes()).get("com.apple.developer.healthkit"):
+        return []
+
+    errors = []
+    properties = plistlib.loads((root / info).read_bytes())
+    for key in HEALTH_PURPOSE_KEYS:
+        value = properties.get(key)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{info}: HealthKit requires a non-empty {key}")
+
+    for path in catalogs:
+        catalog = root / path
+        strings = json.loads(catalog.read_text(encoding="utf-8")).get("strings", {}) if catalog.is_file() else {}
+        for key in HEALTH_PURPOSE_KEYS:
+            if key not in strings:
+                errors.append(f"{path}: HealthKit requires a localized {key}")
+    return errors
+
+
 def swift_errors(source):
     return [
         f"{source.count(chr(10), 0, token.start()) + 1}: CJK text in Swift string literal"
@@ -86,6 +113,9 @@ def main(root, derived_data):
     catalog_count = entry_count = 0
     errors = []
     extracted = compiler_extractions(derived_data)
+    host = Path("apple/YishiAppHost")
+    for entitlements, info, catalogs in APP_HOST_PRIVACY_FILES:
+        errors.extend(health_purpose_errors(root, host / entitlements, host / info, tuple(host / path for path in catalogs)))
     for directory in source_dirs:
         for path in sorted(directory.rglob("*.xcstrings")):
             data = json.loads(path.read_text(encoding="utf-8"))

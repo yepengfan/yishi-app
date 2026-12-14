@@ -1,6 +1,10 @@
+import json
+import plistlib
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from check_localization import catalog_errors, extraction_errors, swift_errors
+from check_localization import catalog_errors, extraction_errors, health_purpose_errors, swift_errors
 
 
 def unit(value, state="translated"):
@@ -12,6 +16,33 @@ def catalog(entry):
 
 
 class LocalizationChecks(unittest.TestCase):
+    def test_healthkit_purpose_strings_are_required_in_plist_and_both_catalogs(self):
+        share = "NSHealthShareUsageDescription"
+        update = "NSHealthUpdateUsageDescription"
+        entitlements = Path("App.entitlements")
+        info = Path("Info.plist")
+        production = Path("InfoPlist.xcstrings")
+        dev = Path("Dev/InfoPlist.xcstrings")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / dev.parent).mkdir()
+            (root / entitlements).write_bytes(plistlib.dumps({}))
+            (root / info).write_bytes(plistlib.dumps({update: " "}))
+            (root / production).write_text(json.dumps({"strings": {share: {}, update: {}}}))
+            (root / dev).write_text(json.dumps({"strings": {update: {}}}))
+            self.assertEqual(health_purpose_errors(root, entitlements, info, (production, dev)), [])
+
+            (root / entitlements).write_bytes(plistlib.dumps({"com.apple.developer.healthkit": True}))
+            errors = health_purpose_errors(root, entitlements, info, (production, dev))
+            self.assertEqual(len(errors), 3)
+            self.assertTrue(any(str(info) in error and share in error for error in errors))
+            self.assertTrue(any(str(info) in error and update in error for error in errors))
+            self.assertTrue(any(str(dev) in error and share in error for error in errors))
+
+            (root / info).write_bytes(plistlib.dumps({share: "Read sessions", update: "Save sessions"}))
+            (root / dev).write_text((root / production).read_text())
+            self.assertEqual(health_purpose_errors(root, entitlements, info, (production, dev)), [])
+
     def test_translated_entries_and_plural_branches_pass(self):
         entry = {
             "comment": "Toolbar title",
