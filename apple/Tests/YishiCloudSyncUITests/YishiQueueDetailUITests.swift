@@ -174,7 +174,8 @@ final class YishiQueueDetailUITests: XCTestCase {
         #if os(iOS)
         source.press(forDuration: 0.65, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 2.5)
         #else
-        source.click(forDuration: 0.15, thenDragTo: destination)
+        // Give the native insertion indicator time to follow the pointer before releasing the row.
+        source.click(forDuration: 0.15, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 1)
         #endif
     }
 
