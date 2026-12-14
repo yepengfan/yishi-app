@@ -171,10 +171,12 @@ public struct YishiRootView: View {
         Group {
             if #available(iOS 26.1, *) {
                 tabs.tabViewBottomAccessory(isEnabled: showsMiniTimer) { miniTimerZoomSource }
+                    .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
             } else if showsMiniTimer {
                 tabs.tabViewBottomAccessory { miniTimerZoomSource }
+                    .tabBarMinimizeBehavior(isPhone ? .onScrollDown : .never)
             } else {
-                tabs
+                tabs.tabBarMinimizeBehavior(.never)
             }
         }
         .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
@@ -200,7 +202,6 @@ public struct YishiRootView: View {
                 SettingsRootView(engine: engine)
             }
         }
-        .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
     }
 
     @ViewBuilder
