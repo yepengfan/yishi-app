@@ -126,9 +126,10 @@ final class YishiMacSidebarUITests: XCTestCase {
         defer { app.terminate() }
 
         let row = app.taskSidebarRow
+        let window = app.mainTestWindow
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let viewMenu = app.menuBars.menuBarItems["View"]
-        viewMenu.click()
+        openMenu(viewMenu, above: window)
         let hide = viewMenu.menuItems["Hide Sidebar"]
         XCTAssertTrue(hide.waitForExistence(timeout: 5))
         let menu = viewMenu.menus.firstMatch
@@ -136,7 +137,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         hide.click()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
 
-        viewMenu.click()
+        openMenu(viewMenu, above: window)
         let show = viewMenu.menuItems["Show Sidebar"]
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         capture("en-view-menu-show-sidebar", element: menu)
@@ -149,6 +150,16 @@ final class YishiMacSidebarUITests: XCTestCase {
         app.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         capture("en-shortcut-sidebar-shown", element: app.mainTestWindow)
+    }
+
+    private func openMenu(_ item: XCUIElement, above window: XCUIElement) {
+        // A Mac with an auto-hidden menu bar exposes menu items with zero-sized frames.
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 0, dy: -window.frame.minY))
+            .hover()
+        let isHittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in item.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isHittable], timeout: 5), .completed, item.debugDescription)
+        item.click()
     }
 
     func testTimerTemporarilyHidesSidebarAndRestoresItOnClose() {
