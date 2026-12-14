@@ -265,6 +265,9 @@ extension YishiTaskFirstUITests {
         tap(play)
         completeAndUndo(in: app)
         show(second, in: app)
+        #if os(macOS)
+        capture("09 Restored task", app)
+        #endif
 
         setReminder(in: app)
     }

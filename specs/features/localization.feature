@@ -11,3 +11,10 @@ Feature: Localized focus and queue presentation
     When I create a weekly queue "课程" with target 30 minutes and first item "算法"
     And I create a weekly queue "钢琴" with target 30 minutes and first item "夜曲"
     Then the queue index should list "钢琴, 课程" in order
+
+  # YishiFormPlaceholderUITests checks how the native controls present this copy.
+  Scenario: New Queue fields have short accessible names and separate prompts in both languages
+    Then the New Queue field "Queue Name" has prompt "For example, Reading or Language Practice" in English
+    And the New Queue field "First Item" has prompt "Enter your first item" in English
+    And "Queue Name" and "For example, Reading or Language Practice" read "队列名称" and "例如：读书、论文精读、英语精听" in Simplified Chinese
+    And "First Item" and "Enter your first item" read "首项内容" and "输入第一本想读的书或第一篇论文" in Simplified Chinese

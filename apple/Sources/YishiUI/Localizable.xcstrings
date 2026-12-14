@@ -2340,6 +2340,23 @@
         }
       }
     },
+    "First Item": {
+      "comment": "Accessible name of the optional first item field when creating a queue.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首项内容"
+          }
+        }
+      }
+    },
     "First item (optional)": {
       "comment": "Queue creation form",
       "localizations": {
@@ -3987,6 +4004,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "队列暂无待推进内容 · 点击添加"
+          }
+        }
+      }
+    },
+    "Queue Name": {
+      "comment": "Accessible name of the queue name field when creating a queue.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queue Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队列名称"
           }
         }
       }

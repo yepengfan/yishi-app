@@ -16,5 +16,46 @@ enum LocalizationBDDSteps {
             let sections = BudgetedQueueEngine.sections(from: world.engine.queueEvaluations())
             #expect(sections.flatMap(\.evaluations).map(\.queue.name) == expected)
         }
+
+        try registry.register(#"the New Queue field "([^"]+)" has prompt "([^"]+)" in English"#) { _, captures in
+            let catalog = try uiCatalog()
+            #expect(catalog.translation(of: captures[0], in: "en") == captures[0])
+            #expect(catalog.translation(of: captures[1], in: "en") == captures[1])
+        }
+        let chineseField = #""([^"]+)" and "([^"]+)" read "([^"]+)" and "([^"]+)" in Simplified Chinese"#
+        try registry.register(chineseField) { _, captures in
+            let catalog = try uiCatalog()
+            #expect(catalog.translation(of: captures[0], in: "zh-Hans") == captures[2])
+            #expect(catalog.translation(of: captures[1], in: "zh-Hans") == captures[3])
+        }
+    }
+
+    private static func uiCatalog() throws -> Catalog {
+        let apple = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let data = try Data(contentsOf: apple.appending(path: "Sources/YishiUI/Localizable.xcstrings"))
+        return try JSONDecoder().decode(Catalog.self, from: data)
+    }
+}
+
+private struct Catalog: Decodable {
+    struct Entry: Decodable {
+        let localizations: [String: Localization]?
+    }
+
+    struct Localization: Decodable {
+        let stringUnit: StringUnit?
+    }
+
+    struct StringUnit: Decodable {
+        let value: String
+    }
+
+    let strings: [String: Entry]
+
+    func translation(of key: String, in language: String) -> String? {
+        strings[key]?.localizations?[language]?.stringUnit?.value
     }
 }

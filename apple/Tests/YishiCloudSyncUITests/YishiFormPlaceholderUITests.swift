@@ -1,0 +1,130 @@
+import XCTest
+
+@MainActor
+final class YishiFormPlaceholderUITests: XCTestCase {
+    func testNewQueueEnglishLight() { verifyNewQueue() }
+    func testNewQueueChineseLight() { verifyNewQueue(chinese: true) }
+    func testQueueItemEnglishLight() { verifyQueueItem() }
+    func testQueueItemChineseLight() { verifyQueueItem(chinese: true) }
+
+    #if os(macOS)
+    func testNewQueueEnglishDark() { verifyNewQueue(dark: true) }
+    func testNewQueueChineseDark() { verifyNewQueue(chinese: true, dark: true) }
+    func testQueueItemEnglishDark() { verifyQueueItem(dark: true) }
+    func testQueueItemChineseDark() { verifyQueueItem(chinese: true, dark: true) }
+    #else
+    func testNewTaskEnglish() { verifyNewTask(chinese: false) }
+    func testNewTaskChinese() { verifyNewTask(chinese: true) }
+    #endif
+
+    private func verifyNewQueue(chinese: Bool = false, dark: Bool = false) {
+        let app = launch(chinese: chinese, dark: dark, tab: "queue")
+        activate(app.buttons[chinese ? "新建队列" : "New Queue"].firstMatch)
+        let fields = app.textFields
+        let name = fields.element(boundBy: 0)
+        let firstItem = fields.element(boundBy: 1)
+        XCTAssertTrue(firstItem.waitForExistence(timeout: 5), app.debugDescription)
+        capture("New Queue", app: app, chinese: chinese, dark: dark)
+
+        let nameHint = chinese ? "例如：读书、论文精读、英语精听" : "For example, Reading or Language Practice"
+        let firstItemHint = chinese ? "输入第一本想读的书或第一篇论文" : "Enter your first item"
+        assertPlaceholder(nameHint, field: name, in: app)
+        assertPlaceholder(firstItemHint, field: firstItem, in: app)
+        enter("Weekend reading", into: name)
+        enter("Chapter one", into: firstItem)
+    }
+
+    private func verifyQueueItem(chinese: Bool = false, dark: Bool = false) {
+        let app = launch(chinese: chinese, dark: dark, tab: "queue", openQueue: true)
+        let item = app.descendants(matching: .any)
+            .matching(identifier: "queue-item-details-B1000021-0000-0000-0000-000000000021").firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        #if os(macOS)
+        item.doubleClick()
+        #else
+        item.tap()
+        #endif
+        let titleField = app.textFields["queue-item-title"]
+        #if os(macOS)
+        activate(titleField)
+        titleField.typeKey("a", modifierFlags: .command)
+        titleField.typeKey(.delete, modifierFlags: [])
+        #else
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        // This seeded title fits on the phone, so the trailing tap places the caret after its last character.
+        let title = titleField.value as? String ?? ""
+        titleField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        titleField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: title.count))
+        #endif
+
+        let notes = app.descendants(matching: .any)["queue-item-notes"].firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        capture("Queue Item Details", app: app, chinese: chinese, dark: dark)
+        assertPlaceholder(chinese ? "标题" : "Title", field: titleField, in: app)
+        assertPlaceholder(chinese ? "备注" : "Notes", field: notes, in: app)
+        enter("Reading notes", into: titleField)
+        enter("Listen again", into: notes)
+    }
+
+    #if os(iOS)
+    private func verifyNewTask(chinese: Bool) {
+        let app = launch(chinese: chinese, dark: false, tab: "tasks")
+        activate(app.buttons[chinese ? "新建任务" : "New Task"].firstMatch)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        capture("New Task", app: app, chinese: chinese, dark: false)
+        let hint = chinese ? "接下来想推进什么？（仅标题必填）" : "What do you want to work on?"
+        assertPlaceholder(hint, field: title, in: app)
+        enter("Plan the weekend", into: title)
+    }
+    #endif
+
+    private func launch(chinese: Bool, dark: Bool, tab: String, openQueue: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-tab=\(tab)", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", chinese ? "(zh-Hans)" : "(en)", "-AppleLocale", chinese ? "zh_CN" : "en_AU",
+        ]
+        if openQueue { app.launchArguments.append("--demo-open-queue-detail") }
+        #if os(macOS)
+        app.launchMacUITest()
+        #else
+        app.launchArguments.append("--demo-no-live-activity")
+        app.launch()
+        #endif
+        return app
+    }
+
+    private func activate(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
+        #if os(macOS)
+        element.click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    private func enter(_ text: String, into field: XCUIElement) {
+        activate(field)
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text)
+    }
+
+    private func assertPlaceholder(_ hint: String, field: XCUIElement, in app: XCUIApplication) {
+        XCTAssertEqual(field.placeholderValue, hint, field.debugDescription)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@", hint)).firstMatch.exists)
+    }
+
+    private func capture(_ title: String, app: XCUIApplication, chinese: Bool, dark: Bool) {
+        #if os(macOS)
+        let sheet = app.sheets.firstMatch
+        let screenshot = (sheet.exists ? sheet : app.mainTestWindow).screenshot()
+        #else
+        let screenshot = app.screenshot()
+        #endif
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "\(title) - \(chinese ? "zh-Hans" : "en") - \(dark ? "dark" : "light")"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
