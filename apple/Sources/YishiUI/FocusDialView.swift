@@ -28,12 +28,13 @@ struct FocusDialView: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { _ in
-            dial(at: isAnimating ? engine.currentDate : now)
+        Group {
+            if isReady {
+                dialContent.highPriorityGesture(dialDrag)
+            } else {
+                dialContent
+            }
         }
-        .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
-        .contentShape(Circle())
-        .highPriorityGesture(dialDrag, isEnabled: isReady)
         .onChange(of: dragging) { _, active in
             if !active { drag = nil }
         }
@@ -66,6 +67,14 @@ struct FocusDialView: View {
             scrollMinutes = nil
         }
         #endif
+    }
+
+    private var dialContent: some View {
+        TimelineView(.animation(paused: !isAnimating)) { _ in
+            dial(at: isAnimating ? engine.currentDate : now)
+        }
+        .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
+        .contentShape(Circle())
     }
 
     private func dial(at date: Date) -> some View {
