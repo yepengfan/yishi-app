@@ -215,7 +215,7 @@ public struct FocusSession: Identifiable, Codable, Sendable, Hashable {
 }
 
 /// Active timer lifecycle phase.
-public enum PomodoroPhase: Equatable, Sendable {
+public enum PomodoroPhase: String, Codable, Sendable {
     case ready
     case focusing
     case paused
@@ -275,7 +275,7 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
 }
 
 /// In-flight state for a short break between focus blocks.
-public struct BreakContext: Equatable, Sendable {
+public struct BreakContext: Codable, Equatable, Sendable {
     public let startedAt: Date
     public let durationSeconds: TimeInterval
 

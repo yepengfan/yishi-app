@@ -1,5 +1,21 @@
 import Foundation
 
+struct FocusTimerProjection {
+    let phase: PomodoroPhase
+    let rest: BreakContext?
+    let elapsedAutomaticBlock: ActiveSessionContext?
+
+    init(
+        phase: PomodoroPhase,
+        rest: BreakContext? = nil,
+        elapsedAutomaticBlock: ActiveSessionContext? = nil
+    ) {
+        self.phase = phase
+        self.rest = rest
+        self.elapsedAutomaticBlock = elapsedAutomaticBlock
+    }
+}
+
 extension PomodoroEngine {
     /// Known ahead of time so system surfaces can transition while the app is suspended.
     public var scheduledBreak: BreakContext? {
@@ -21,32 +37,43 @@ extension PomodoroEngine {
 
     /// Computes the live phase without mutating state (safe during view rendering).
     public func effectivePhase(at now: Date) -> PomodoroPhase {
+        timerProjection(at: now).phase
+    }
+
+    func timerProjection(at now: Date) -> FocusTimerProjection {
         switch phase {
         case .focusing:
-            guard let deadline = activeSession?.countdownEnd, now >= deadline else { return .focusing }
-            guard let scheduledBreak else { return .overrun }
-            return now < scheduledBreak.endsAt ? .breakTime : .breakOver
+            guard let activeSession, let deadline = activeSession.countdownEnd, now >= deadline else {
+                return FocusTimerProjection(phase: .focusing)
+            }
+            guard let scheduledBreak else { return FocusTimerProjection(phase: .overrun) }
+            return FocusTimerProjection(
+                phase: now < scheduledBreak.endsAt ? .breakTime : .breakOver,
+                rest: scheduledBreak, elapsedAutomaticBlock: activeSession
+            )
         case .breakTime:
-            return remainingBreakSeconds(at: now) > 0 ? .breakTime : .breakOver
+            let isRunning = breakContext.map { now >= $0.startedAt && now < $0.endsAt } ?? false
+            return FocusTimerProjection(phase: isRunning ? .breakTime : .breakOver, rest: breakContext)
         case .ready, .paused, .overrun, .breakOver:
-            return phase
+            return FocusTimerProjection(phase: phase, rest: breakContext)
         }
     }
 
     /// Reconciles elapsed time at the original deadline, even after suspension.
     public func tick(at now: Date? = nil) {
         let reference = now ?? currentDate
-        let computed = effectivePhase(at: reference)
-        guard computed != phase else { return }
-        if let scheduledBreak {
-            finishSession(at: scheduledBreak.startedAt, outcome: .completed, startBreak: true, scheduledBreak: scheduledBreak)
+        let projection = timerProjection(at: reference)
+        guard projection.phase != phase else { return }
+        if projection.elapsedAutomaticBlock != nil, let rest = projection.rest {
+            finishSession(at: rest.startedAt, outcome: .completed, startBreak: true, scheduledBreak: rest)
         }
-        if computed == .breakOver {
+        if projection.phase == .breakOver {
             finishBreak(at: reference)
-        } else {
-            phase = computed
+        } else if phase != projection.phase {
+            phase = projection.phase
+            persist()
         }
-        discardUnavailableBreak()
+        if discardUnavailableBreak() { persist() }
     }
 
     public func elapsedFocusSeconds(at now: Date? = nil) -> TimeInterval {

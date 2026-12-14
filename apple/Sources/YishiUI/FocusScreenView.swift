@@ -255,6 +255,7 @@ public struct FocusScreenView: View {
 
     private func effortPipsButton(for task: TaskItem, at now: Date) -> some View {
         let pips = engine.effortPips(for: task, at: now)
+        let completedCount = pips.filter { $0.kind == .completed }.count
         let displayedPips = Array(pips.prefix(10))
         let overflowCount = max(0, pips.count - displayedPips.count)
 
@@ -280,12 +281,12 @@ public struct FocusScreenView: View {
         .popover(isPresented: $showingEffortPopover, arrowEdge: .bottom) {
             EffortSummaryPopover(
                 task: task,
-                completedCount: engine.completedPomodoroCount(for: task.id),
+                completedCount: completedCount,
                 actualMinutes: engine.actualMinutes(for: task.id, includingActiveAt: now)
             )
         }
         .accessibilityLabel(String(localized: "Task effort", bundle: .module))
-        .accessibilityValue(String(localized: "\(engine.completedPomodoroCount(for: task.id)) completed", bundle: .module))
+        .accessibilityValue(String(localized: "\(completedCount) completed", bundle: .module))
     }
 }
 

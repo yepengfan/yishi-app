@@ -332,3 +332,79 @@ extension PomodoroEngine {
         }
     }
 }
+
+/// Task effort projection helpers on `PomodoroEngine`.
+extension PomodoroEngine {
+    public func completedPomodoroCount(for taskID: UUID) -> Int {
+        sessions.reduce(into: 0) { count, session in
+            if session.taskID == taskID && session.outcome == .completed {
+                count += 1
+            }
+        }
+    }
+
+    public func actualMinutes(for taskID: UUID, includingActiveAt now: Date? = nil) -> Double {
+        let recordedSeconds = sessions.reduce(into: 0.0) { total, session in
+            if session.taskID == taskID {
+                total += session.actualSeconds
+            }
+        }
+        let activeSeconds: TimeInterval
+        if let now, let activeSession, activeSession.taskID == taskID {
+            activeSeconds = activeSession.elapsedActiveSeconds(at: now)
+        } else {
+            activeSeconds = 0
+        }
+        return (recordedSeconds + activeSeconds) / 60.0
+    }
+
+    public func effortPips(for task: TaskItem, at now: Date? = nil) -> [EffortPip] {
+        let reference = now ?? currentDate
+        let projection = timerProjection(at: reference)
+        let completed = projectedCompletedPomodoroCount(for: task.id, in: projection)
+        let phaseNow = projection.phase
+        let isFocusingTask = activeSession.map { active in
+            active.taskID == task.id &&
+                (phaseNow == .focusing || phaseNow == .paused || phaseNow == .overrun) &&
+                !sessions.contains(where: { $0.id == active.sessionID })
+        } ?? false
+
+        var pips: [EffortPip] = []
+        var nextID = 0
+
+        for _ in 0..<completed {
+            pips.append(EffortPip(id: nextID, kind: .completed))
+            nextID += 1
+        }
+
+        if isFocusingTask {
+            pips.append(EffortPip(id: nextID, kind: .active))
+            nextID += 1
+        }
+
+        let activeMinutes = estimate(for: task).activeEstimateMinutes
+        let estimated = max(
+            1,
+            Int((Double(activeMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded())
+        )
+        let accounted = completed + (isFocusingTask ? 1 : 0)
+        let remaining = max(0, estimated - accounted)
+        for _ in 0..<remaining {
+            pips.append(EffortPip(id: nextID, kind: .remaining))
+            nextID += 1
+        }
+
+        if pips.isEmpty {
+            pips.append(EffortPip(id: 0, kind: .remaining))
+        }
+
+        return pips
+    }
+
+    func projectedCompletedPomodoroCount(for taskID: UUID, in projection: FocusTimerProjection) -> Int {
+        let recorded = completedPomodoroCount(for: taskID)
+        guard let pending = projection.elapsedAutomaticBlock, pending.taskID == taskID,
+              !sessions.contains(where: { $0.id == pending.sessionID }) else { return recorded }
+        return recorded + 1
+    }
+}

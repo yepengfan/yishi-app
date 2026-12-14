@@ -1,9 +1,11 @@
+import Foundation
 import Testing
 @testable import YishiCore
 
 @MainActor
 enum FocusLiveActivityBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registerTimerRecoverySteps(on: registry)
         let pattern = #"the Live Activity should show a (terracotta|slate) (countdown|elapsed timer|finished break)"#
             + #" for "([^"]+)""#
         try registry.register(pattern) { world, values in
@@ -25,6 +27,27 @@ enum FocusLiveActivityBDDSteps {
                 #expect(snapshot.timer == .fixed("0:00"))
                 #expect(snapshot.ring == .fixed(1))
             }
+        }
+    }
+
+    private static func registerTimerRecoverySteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("(\\d+) minutes pass without timer reconciliation") { world, captures in
+            let minutes = try #require(Int(captures[0]))
+            world.clock.advance(by: TimeInterval(minutes * 60))
+        }
+        try registry.register("I reconcile the timer on return to the foreground") { world, _ in
+            world.engine.tick()
+        }
+        try registry.register("the timer should show Break over") { world, _ in
+            #expect(world.engine.effectivePhase(at: world.clock.now()) == .breakOver)
+        }
+        let effortStep = #"task "([^"]+)" should show ([0-9]+) completed blocks in Tasks and the Live Activity"#
+        try registry.register(effortStep) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let count = try #require(Int(captures[1]))
+            let pips = world.engine.effortPips(for: task)
+            #expect(pips.filter { $0.kind == .completed }.count == count)
+            #expect(world.engine.liveActivitySnapshot()?.completedPomodoros == count)
         }
     }
 }

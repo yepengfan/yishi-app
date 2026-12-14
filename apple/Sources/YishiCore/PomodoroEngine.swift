@@ -133,7 +133,10 @@ public final class PomodoroEngine {
         } else {
             self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id
         }
+        restoreTimer(from: snapshot.timer)
         if reconcileLegacyRecurringCompletions() { persist() }
+        tick()
+        if discardUnavailableBreak() { persist() }
     }
 
     // MARK: - Derived State
@@ -291,6 +294,7 @@ public final class PomodoroEngine {
         activeSession = active
         phase = .paused
         syncMindfulBreakTracking()
+        persist()
     }
 
     public func resumeFocus() {
@@ -300,6 +304,7 @@ public final class PomodoroEngine {
         activeSession = active
         phase = active.accumulatedActiveSeconds >= active.plannedSeconds ? .overrun : .focusing
         syncMindfulBreakTracking()
+        persist()
     }
 
     /// Logs the active session with the chosen outcome and transitions cleanly to the next state.
@@ -336,9 +341,10 @@ public final class PomodoroEngine {
         guard let active = activeSession else { return nil }
         let target = activeTimerTarget
 
+        let previousRecord = sessions.first { $0.id == active.sessionID }
         let actualSeconds = active.elapsedActiveSeconds(at: now)
         let endedAt = max(now, active.startedAt.addingTimeInterval(1))
-        let recorded = FocusSession(
+        let recorded = previousRecord ?? FocusSession(
             id: active.sessionID,
             taskID: active.taskID,
             taskTitle: active.taskTitle,
@@ -351,14 +357,14 @@ public final class PomodoroEngine {
             queueItemID: active.queueItemID
         )
 
-        sessions.append(recorded)
+        if previousRecord == nil { sessions.append(recorded) }
         activeSession = nil
 
         if let qID = active.queueID, let itemID = active.queueItemID {
             applyQueueSessionCompletion(
                 queueID: qID,
                 itemID: itemID,
-                actualSeconds: actualSeconds,
+                actualSeconds: previousRecord == nil ? actualSeconds : 0,
                 markItemCompleted: markTaskCompleted
             )
         } else {
@@ -421,29 +427,6 @@ public final class PomodoroEngine {
         finishSession(outcome: .completed, markTaskCompleted: false, startNextFocus: true)
     }
 
-    public func skipBreak() {
-        let now = currentDate
-        tick(at: now)
-        guard phase == .breakTime else { return }
-        finishBreak(at: now)
-    }
-
-    func finishBreak(at date: Date) {
-        if let rest = breakContext { mindfulBreakRecorder?.finish(rest, at: date) }
-        phase = .breakOver
-    }
-
-    func discardBreak() {
-        if phase == .breakTime { finishBreak(at: currentDate) }
-        breakContext = nil
-        phase = .ready
-    }
-
-    func discardUnavailableBreak() {
-        guard let target = breakContext?.target, resolveTimerTarget(target) == nil else { return }
-        discardBreak()
-    }
-
     // MARK: - Persistence
 
     /// Reloads durable entities after an external store update, preserving transient timer state.
@@ -452,10 +435,10 @@ public final class PomodoroEngine {
         tasks = snapshot.tasks
         queues = snapshot.queues
         sessions = snapshot.sessions
-        discardUnavailableBreak()
+        let discardedBreak = discardUnavailableBreak()
         let repaired = reconcileLegacyRecurringCompletions()
         reconcileLocalSelection()
-        if repaired { persist() }
+        if repaired || discardedBreak { persist() }
     }
 
     private func reconcileLocalSelection() {
@@ -483,7 +466,7 @@ public final class PomodoroEngine {
     }
 
     func persist() {
-        let snapshot = FocusStoreSnapshot(
+        var snapshot = FocusStoreSnapshot(
             tasks: tasks,
             queues: queues,
             sessions: sessions,
@@ -493,76 +476,16 @@ public final class PomodoroEngine {
             selectedPresetMinutes: storedDurationMinutes,
             hiddenCalendarIDs: hiddenCalendarIDs
         )
+        if let activeSession {
+            snapshot.timer = .active(activeSession, phase: phase, settings: runningSettings)
+        } else if let breakContext {
+            snapshot.timer = .rest(breakContext, phase: phase)
+        }
         do {
             try store.save(snapshot)
             lastPersistenceError = nil
         } catch {
             lastPersistenceError = error.localizedDescription
         }
-    }
-}
-
-/// Task effort projection helpers on `PomodoroEngine`.
-extension PomodoroEngine {
-    public func completedPomodoroCount(for taskID: UUID) -> Int {
-        sessions.reduce(into: 0) { count, session in
-            if session.taskID == taskID && session.outcome == .completed {
-                count += 1
-            }
-        }
-    }
-
-    public func actualMinutes(for taskID: UUID, includingActiveAt now: Date? = nil) -> Double {
-        let recordedSeconds = sessions.reduce(into: 0.0) { total, session in
-            if session.taskID == taskID {
-                total += session.actualSeconds
-            }
-        }
-        let activeSeconds: TimeInterval
-        if let now, let activeSession, activeSession.taskID == taskID {
-            activeSeconds = activeSession.elapsedActiveSeconds(at: now)
-        } else {
-            activeSeconds = 0
-        }
-        return (recordedSeconds + activeSeconds) / 60.0
-    }
-
-    public func effortPips(for task: TaskItem, at now: Date? = nil) -> [EffortPip] {
-        let reference = now ?? currentDate
-        let completed = completedPomodoroCount(for: task.id)
-        let phaseNow = effectivePhase(at: reference)
-        let isFocusingTask = activeSession?.taskID == task.id &&
-            (phaseNow == .focusing || phaseNow == .paused || phaseNow == .overrun)
-
-        var pips: [EffortPip] = []
-        var nextID = 0
-
-        for _ in 0..<completed {
-            pips.append(EffortPip(id: nextID, kind: .completed))
-            nextID += 1
-        }
-
-        if isFocusingTask {
-            pips.append(EffortPip(id: nextID, kind: .active))
-            nextID += 1
-        }
-
-        let activeMinutes = estimate(for: task).activeEstimateMinutes
-        let estimated = max(
-            1,
-            Int((Double(activeMinutes) / Double(TaskItem.standardPomodoroMinutes)).rounded())
-        )
-        let accounted = completed + (isFocusingTask ? 1 : 0)
-        let remaining = max(0, estimated - accounted)
-        for _ in 0..<remaining {
-            pips.append(EffortPip(id: nextID, kind: .remaining))
-            nextID += 1
-        }
-
-        if pips.isEmpty {
-            pips.append(EffortPip(id: 0, kind: .remaining))
-        }
-
-        return pips
     }
 }

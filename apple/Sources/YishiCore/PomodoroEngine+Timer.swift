@@ -62,7 +62,10 @@ extension PomodoroEngine {
             guard replacingActive else { return .requiresConfirmation }
             stopFocusSession()
         }
-        if breakContext != nil { discardBreak() }
+        if breakContext != nil {
+            discardBreak()
+            persist()
+        }
         timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
         return .opened
     }
@@ -79,6 +82,48 @@ extension PomodoroEngine {
             guard let queue = queues.first(where: { $0.id == queueID }),
                   let item = queue.openItems.first(where: { $0.id == itemID }) else { return nil }
             return .queueItem(queue: queue, item: item)
+        }
+    }
+
+    public func skipBreak() {
+        let now = currentDate
+        tick(at: now)
+        guard phase == .breakTime else { return }
+        finishBreak(at: now)
+    }
+
+    func finishBreak(at date: Date) {
+        if let rest = breakContext { mindfulBreakRecorder?.finish(rest, at: date) }
+        phase = .breakOver
+        persist()
+    }
+
+    func discardBreak() {
+        if phase == .breakTime, let rest = breakContext {
+            mindfulBreakRecorder?.finish(rest, at: currentDate)
+        }
+        breakContext = nil
+        phase = .ready
+    }
+
+    @discardableResult
+    func discardUnavailableBreak() -> Bool {
+        guard let target = breakContext?.target, resolveTimerTarget(target) == nil else { return false }
+        discardBreak()
+        return true
+    }
+
+    func restoreTimer(from timer: StoredFocusTimer?) {
+        switch timer {
+        case .active(let active, let phase, let settings):
+            activeSession = active
+            self.phase = phase
+            runningSettings = settings
+        case .rest(let rest, let phase):
+            breakContext = rest
+            self.phase = phase
+        case nil:
+            break
         }
     }
 }
