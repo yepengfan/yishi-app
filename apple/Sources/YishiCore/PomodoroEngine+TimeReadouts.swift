@@ -54,6 +54,14 @@ extension PomodoroEngine {
         return activeSession.elapsedActiveSeconds(at: now ?? currentDate)
     }
 
+    /// Projects the running session's active-time origin onto the display's wall clock.
+    public func activeFocusAnchor(relativeTo wallNow: Date) -> Date? {
+        guard let activeSession, activeSession.lastResumedAt != nil else { return nil }
+        let now = currentDate
+        let anchor = now.addingTimeInterval(-activeSession.elapsedActiveSeconds(at: now))
+        return wallNow.addingTimeInterval(systemDate(for: anchor).timeIntervalSince(systemDate(for: now)))
+    }
+
     public func remainingFocusSeconds(at now: Date? = nil) -> TimeInterval {
         guard let activeSession else { return selectedDurationSeconds }
         return max(0, activeSession.plannedSeconds - activeSession.elapsedActiveSeconds(at: now ?? currentDate))

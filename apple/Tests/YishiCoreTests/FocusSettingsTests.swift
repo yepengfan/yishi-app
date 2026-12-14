@@ -6,6 +6,30 @@ import Testing
 struct FocusSettingsTests {
     private let date = Date(timeIntervalSinceReferenceDate: 0)
 
+    @Test func runningFocusAnchorSurvivesReopeningAndExcludesPausedTime() throws {
+        let clock = ManualFocusClock(initialDate: date)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let wallStart = date.addingTimeInterval(1_000.25)
+        let task = try #require(engine.addTask(title: "Task"))
+        #expect(engine.openTimer(for: .task(task.id)) == .opened)
+        #expect(engine.activeFocusAnchor(relativeTo: wallStart) == nil)
+        engine.startFocus()
+        #expect(engine.activeFocusAnchor(relativeTo: wallStart) == wallStart)
+
+        clock.advance(by: 2.375)
+        #expect(engine.activeFocusAnchor(relativeTo: wallStart.addingTimeInterval(2.375)) == wallStart)
+        engine.pauseFocus()
+        clock.advance(by: 3.25)
+        let wallResume = wallStart.addingTimeInterval(5.625)
+        #expect(engine.activeFocusAnchor(relativeTo: wallResume) == nil)
+
+        engine.resumeFocus()
+        let resumedAnchor = wallStart.addingTimeInterval(3.25)
+        #expect(engine.activeFocusAnchor(relativeTo: wallResume) == resumedAnchor)
+        clock.advance(by: 0.625)
+        #expect(engine.activeFocusAnchor(relativeTo: wallResume.addingTimeInterval(0.625)) == resumedAnchor)
+    }
+
     @Test func taskDraftUsesDefaultAndStillAcceptsDialOverride() throws {
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: InMemoryFocusStore())
         let task = try #require(engine.addTask(title: "Task", userOverrideMinutes: 43))

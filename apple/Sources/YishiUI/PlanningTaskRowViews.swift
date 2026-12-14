@@ -28,6 +28,8 @@ struct PlanningTaskRow: View {
                 )
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-row-\(evaluation.id)")
         .contextMenu {
             Button(action: onLaunchFocus) {
                 Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
@@ -126,8 +128,6 @@ struct PlanningNextHeroRow: View {
             radius: isSelected ? 4 : 0
         )
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("task-row-\(evaluation.id)")
     }
 }
 

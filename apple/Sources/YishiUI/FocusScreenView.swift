@@ -19,6 +19,9 @@ public struct FocusScreenView: View {
     @State private var showingCalendarSheet: Bool = false
     @State private var appliedDemoSheet: Bool = false
     @State private var inspectStart: Date?
+    #if os(iOS)
+    @State private var focusTickAnchor = Self.tickAnchor
+    #endif
 
     public init(
         engine: PomodoroEngine,
@@ -49,8 +52,16 @@ public struct FocusScreenView: View {
         }
     }
 
+    private var timelineAnchor: Date {
+        #if os(iOS)
+        focusTickAnchor
+        #else
+        Self.tickAnchor
+        #endif
+    }
+
     public var body: some View {
-        TimelineView(.periodic(from: Self.tickAnchor, by: tickInterval)) { context in
+        TimelineView(.periodic(from: timelineAnchor, by: tickInterval)) { context in
             let now = overrideNow ?? engine.currentDate
             focusContent(at: now)
                 .onChange(of: context.date) { _, newDate in
@@ -61,6 +72,13 @@ public struct FocusScreenView: View {
                     }
                 }
         }
+        #if os(iOS)
+        .onChange(of: engine.activeSession?.countdownEnd, initial: true) { _, _ in
+            if let anchor = engine.activeFocusAnchor(relativeTo: .now) {
+                focusTickAnchor = anchor
+            }
+        }
+        #endif
         .task {
             let reference = overrideNow ?? engine.currentDate
             await calendarController.refresh(for: reference)
@@ -127,8 +145,7 @@ public struct FocusScreenView: View {
                         engine: engine,
                         now: now,
                         inspection: inspection,
-                        busyEvents: busyEvents,
-                        animates: overrideNow == nil
+                        busyEvents: busyEvents
                     )
                     .scaleEffect(diameter / FocusDialArtwork.size)
                     .frame(width: diameter, height: diameter)

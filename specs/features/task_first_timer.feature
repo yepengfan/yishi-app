@@ -3,8 +3,30 @@ Feature: Task-first timers and reminders
     Given a task named "Report" with 80 estimated minutes and 28 minutes already recorded
     When I open the timer from the "Report" row
     Then the dial shows 25 minutes and has not started
+    When I turn the dial to 30 minutes
+    Then the dial shows 30 minutes and has not started
     When I collapse the unstarted timer
     Then there is no timer draft or active session and only the earlier session is recorded
+    When I open the timer from the "Report" row
+    Then the dial shows 25 minutes and has not started
+
+  Scenario: The mini timer stays available when the running timer collapses
+    Given a task named "Algorithm" with no estimate
+    When I open the timer from the "Algorithm" row
+    Then the mini timer is unavailable
+    When I start the timer and collapse it after 120 seconds
+    Then the mini timer still shows 23 minutes left for "Algorithm"
+    When I reopen it from the mini timer
+    Then the mini timer still shows 23 minutes left for "Algorithm"
+
+  Scenario: The iPhone tab bar can minimize on scroll while the mini timer is available
+    Given a task named "Algorithm" with no estimate
+    When I open the timer from the "Algorithm" row
+    Then the mini timer is unavailable
+    When I start the timer and collapse it after 30 seconds
+    Then the mini timer still shows 25 minutes left for "Algorithm"
+    When I stop the active timer
+    Then the mini timer is unavailable
 
   Scenario: Switching away from a paused session needs confirmation
     Given a task named "Report" with 80 estimated minutes and 28 minutes already recorded

@@ -18,6 +18,93 @@
         }
       }
     },
+      "%@, paused, %lld minutes left": {
+        "comment": "VoiceOver label for the timer row button. Placeholders are the item title and remaining whole minutes, rounded up.",
+        "localizations": {
+          "en": {
+            "variations": {
+              "plural": {
+                "one": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@, paused, %lld minute left"
+                  }
+                },
+                "other": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@, paused, %lld minutes left"
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "variations": {
+              "plural": {
+                "other": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@，已暂停，剩余 %lld 分钟"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "%@, timing, %lld minutes left": {
+        "comment": "VoiceOver label for the timer row button. Placeholders are the item title and remaining whole minutes, rounded up.",
+        "localizations": {
+          "en": {
+            "variations": {
+              "plural": {
+                "one": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@, timing, %lld minute left"
+                  }
+                },
+                "other": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@, timing, %lld minutes left"
+                  }
+                }
+              }
+            }
+          },
+          "zh-Hans": {
+            "variations": {
+              "plural": {
+                "other": {
+                  "stringUnit": {
+                    "state": "translated",
+                    "value": "%@，计时中，剩余 %lld 分钟"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "%@, timing, over planned time": {
+        "comment": "VoiceOver label for the running timer row after the planned time has elapsed. Placeholder is the item title.",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@, timing, over planned time"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%@，计时中，已超时"
+            }
+          }
+        }
+      },
     "%@ - Now": {
       "comment": "Six-hour focus timeline. Placeholders in English order: start",
       "localizations": {
@@ -3566,6 +3653,23 @@
         }
       }
     },
+      "Open timer": {
+        "comment": "VoiceOver custom action on the row button for an active timer.",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Open timer"
+            }
+          },
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "打开计时器"
+            }
+          }
+        }
+      },
     "Open timer for %@": {
       "comment": "Accessibility action for opening or reopening the timer. Placeholder is the task or queue item title.",
       "localizations": {

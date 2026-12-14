@@ -52,6 +52,11 @@ extension XCUIApplication {
     }
 
     private func launchAndWaitForMacWindow() {
+        // Let LaunchServices finish terminating the previous QA instance before launching again.
+        if state != .notRunning && state != .unknown {
+            terminate()
+            XCTAssertTrue(wait(for: .notRunning, timeout: 10), "The previous QA app did not exit.")
+        }
         launch()
         XCTAssertTrue(
             mainTestWindow.waitForExistence(timeout: 10), "Main window did not appear after launch (\(state))."
@@ -113,7 +118,7 @@ final class YishiMacSidebarUITests: XCTestCase {
     private func verifySidebar(language: String, dark: Bool, width: Int) {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-morning", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "--mac-ui-test-window-width=\(width)",
         ]
         app.launchMacUITest(startWithSidebarHidden: true)

@@ -41,16 +41,19 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     func testQueueHeadTimerUsesQuietGlass() throws {
         let app = launch(language: "en", dark: false, arguments: ["--demo-tab=queue"])
-        let timer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open timer for ")).firstMatch
-        show(timer, in: app)
+        let firstTimer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "queue-head-timer-")).firstMatch
+        show(firstTimer, in: app)
+        let timer = app.buttons[firstTimer.identifier]
         capture("22 Queue head play", app)
         try assertTimerAccent(timer, within: 0.01...0.2)
         activate(timer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(app.buttons["collapse-timer"], in: app)
         show(timer, in: app)
-        capture("23 Queue head countdown", app)
-        try assertTimerAccent(timer, within: 0...0.2)
+        capture("23 Queue head timing", app)
+        XCTAssertTrue(timer.label.contains(", timing"))
+        XCTAssertEqual(timer.value as? String ?? "", "")
+        try assertRunningTimerAccent(timer)
     }
 
     #if os(iOS)
@@ -196,7 +199,7 @@ final class YishiTaskFirstUITests: XCTestCase {
 extension YishiTaskFirstUITests {
     private func runFlow(language: String, dark: Bool) throws {
         continueAfterFailure = false
-        let app = launch(language: language, dark: dark)
+        let app = launch(language: language, dark: dark, arguments: ["--demo-morning"])
         let first = app.buttons["task-timer-\(report)"]
         let second = app.buttons["task-timer-\(nextTask)"]
         let collapse = app.buttons["collapse-timer"]
@@ -215,15 +218,7 @@ extension YishiTaskFirstUITests {
         try assertTimerAccent(first, within: 0.4...1)
         try assertTimerAccent(second, within: 0.01...0.2)
 
-        activate(first)
-        XCTAssertTrue(dial.waitForExistence(timeout: 5))
-        let preset = String(describing: dial.value)
-        XCTAssertTrue(preset.contains("25"), preset)
-        capture("02 Timer preset", app)
-        turnDial(dial, in: app)
-        XCTAssertNotEqual(String(describing: dial.value), preset)
-        capture("03 Dial adjusted", app)
-        collapseTimer(collapse, in: app, swipe: true)
+        let preset = adjustUnstartedTimer(first, dial: dial, collapse: collapse, in: app)
         XCTAssertFalse(mini.exists)
 
         show(first, in: app)
@@ -232,17 +227,19 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(String(describing: dial.value), preset)
         tap(play)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].exists)
-        capture("04 Running timer", app)
-        collapseTimer(collapse, in: app)
+        captureRunningTimerAndCollapse(collapse, in: app)
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
-        capture("05 Mini timer", app)
-        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
+        capture("05 Running Tasks with expanded timer bar", app)
+        try assertTimerRow(row, button: first, idle: idleLayout, in: app, language: language)
+        #if os(iOS)
+        assertTabBarMinimizes(in: app, mini: mini, collapse: collapse)
+        #endif
         pauseMiniTimer(in: app)
         tap(mini)
         XCTAssertTrue(play.waitForExistence(timeout: 5))
         capture("06 Reopened paused timer", app)
         collapseTimer(collapse, in: app)
-        try assertTimerRow(row, button: first, idle: idleLayout, in: app)
+        XCTAssertTrue(first.label.contains(language == "en" ? ", paused" : "已暂停"))
 
         show(second, in: app)
         activate(second)
@@ -272,19 +269,38 @@ extension YishiTaskFirstUITests {
         setReminder(in: app)
     }
 
-    private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGFloat) {
+    private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGSize) {
         XCTAssertTrue(row.exists)
-        return (row.frame.height, button.frame.height)
+        return (row.frame.height, button.frame.size)
     }
 
-    private func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {
+    func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {
+        let coverage = try timerAccentCoverage(of: button).whole
+        XCTAssertTrue(
+            expectedCoverage.contains(coverage),
+            "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
+        )
+    }
+
+    func assertRunningTimerAccent(_ button: XCUIElement) throws {
+        let coverage = try timerAccentCoverage(of: button)
+        XCTAssertGreaterThan(coverage.rim, 0.5, "\(button.identifier): the progress ring should have the focus color")
+        XCTAssertLessThan(coverage.center, 0.3, "\(button.identifier): the glass around the waveform should stay neutral")
+    }
+
+    private struct TimerAccentCoverage {
+        let whole: Double
+        let center: Double
+        let rim: Double
+    }
+
+    private func timerAccentCoverage(of button: XCUIElement) throws -> TimerAccentCoverage {
         let screenshot = button.screenshot().image
         #if os(macOS)
         let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
         #else
         let image = try XCTUnwrap(screenshot.cgImage)
         #endif
-        // A terracotta glyph occupies a small fraction of the button. A filled surface occupies most of it.
         let width = image.width
         let height = image.height
         let bitmap = try XCTUnwrap(CGContext(
@@ -293,17 +309,31 @@ extension YishiTaskFirstUITests {
         ))
         bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         let pixels = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
-        let accentCount = (0..<(width * height)).count { pixel in
+        var accentCount = 0
+        var center = (accent: 0, total: 0)
+        var rim = (accent: 0, total: 0)
+        for pixel in 0..<(width * height) {
             let offset = pixel * 4
             let red = Int(pixels[offset])
             let green = Int(pixels[offset + 1])
             let blue = Int(pixels[offset + 2])
-            return red - green > 35 && red - blue > 35
+            let accent = red - green > 35 && red - blue > 35 ? 1 : 0
+            accentCount += accent
+            let x = (Double(pixel % width) + 0.5) / Double(width) - 0.5
+            let y = (Double(pixel / width) + 0.5) / Double(height) - 0.5
+            let radius = hypot(x, y)
+            if radius <= 0.3 {
+                center.accent += accent
+                center.total += 1
+            } else if (0.37...0.49).contains(radius) {
+                rim.accent += accent
+                rim.total += 1
+            }
         }
-        let coverage = Double(accentCount) / Double(width * height)
-        XCTAssertTrue(
-            expectedCoverage.contains(coverage),
-            "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
+        return TimerAccentCoverage(
+            whole: Double(accentCount) / Double(width * height),
+            center: Double(center.accent) / Double(center.total),
+            rim: Double(rim.accent) / Double(rim.total)
         )
     }
 
@@ -316,64 +346,6 @@ extension YishiTaskFirstUITests {
         #else
         tap(toggle)
         #endif
-    }
-
-    private func assertTimerRow(
-        _ row: XCUIElement, button: XCUIElement, idle: (row: CGFloat, button: CGFloat), in app: XCUIApplication
-    ) throws {
-        try assertTimerAccent(button, within: 0...0.2)
-        XCTAssertEqual(row.frame.height, idle.row, accuracy: 1)
-        let bounds = button.frame
-        XCTAssertEqual(bounds.height, idle.button, accuracy: 1)
-
-        // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
-        #if os(macOS)
-        let surface = app.mainTestWindow
-        let timeBeforeCapture = button.value as? String
-        #else
-        let surface = app.windows.firstMatch
-        #endif
-        let frame = surface.frame
-        let screenshot = surface.screenshot().image
-        #if os(macOS)
-        let expectedTimes = [timeBeforeCapture, button.value as? String].compactMap { $0 }
-        let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
-        #else
-        let image = try XCTUnwrap(screenshot.cgImage)
-        #endif
-        let region = bounds.insetBy(dx: -24, dy: -4).intersection(frame)
-        let xScale = CGFloat(image.width) / frame.width
-        let yScale = CGFloat(image.height) / frame.height
-        let pixels = CGRect(
-            x: (region.minX - frame.minX) * xScale, y: (region.minY - frame.minY) * yScale,
-            width: region.width * xScale, height: region.height * yScale
-        )
-        let cropped = try XCTUnwrap(image.cropping(to: pixels))
-        #if os(macOS)
-        let label = try XCTUnwrap(
-            VNRecognizedTextObservation.countdownLabel(in: cropped, matching: expectedTimes),
-            "No countdown matching \(expectedTimes) near \(bounds)"
-        )
-        #else
-        let request = VNRecognizeTextRequest()
-        request.usesLanguageCorrection = false
-        request.recognitionLevel = .accurate
-        try VNImageRequestHandler(cgImage: cropped).perform([request])
-        let observation = request.results?.first {
-            $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
-        }
-        let label = try XCTUnwrap(observation, "No countdown detected near \(bounds)")
-        #endif
-        let labelBounds = imageFrame(label.boundingBox, in: region)
-        XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
-    }
-
-    private func imageFrame(_ normalized: CGRect, in surface: CGRect) -> CGRect {
-        CGRect(
-            x: surface.minX + normalized.minX * surface.width,
-            y: surface.minY + (1 - normalized.maxY) * surface.height,
-            width: normalized.width * surface.width, height: normalized.height * surface.height
-        )
     }
 
     private func setReminder(in app: XCUIApplication) {
@@ -435,22 +407,47 @@ extension YishiTaskFirstUITests {
         return app
     }
 
-    private func turnDial(_ dial: XCUIElement, in app: XCUIApplication) {
+    private func adjustUnstartedTimer(
+        _ button: XCUIElement, dial: XCUIElement, collapse: XCUIElement, in app: XCUIApplication
+    ) -> String {
+        activate(button)
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        let preset = String(describing: dial.value)
+        XCTAssertTrue(preset.contains("25"), preset)
+        capture("02 Timer preset", app)
         #if os(iOS)
-        let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.09))
-        let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.24))
+        let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.26))
+        let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.76))
         start.press(forDuration: 0.05, thenDragTo: end)
         #else
         app.typeKey(.leftArrow, modifierFlags: [])
         #endif
+        XCTAssertTrue(collapse.isHittable)
+        XCTAssertNotEqual(String(describing: dial.value), preset)
+        capture("03 Dial adjusted", app)
+        collapseTimer(collapse, in: app, swipe: true)
+        return preset
     }
 
-    private func collapseTimer(_ button: XCUIElement, in app: XCUIApplication, swipe: Bool = false) {
+    private func captureRunningTimerAndCollapse(_ button: XCUIElement, in app: XCUIApplication) {
+        let time = app.descendants(matching: .any)["focus-time"].firstMatch
+        XCTAssertTrue(time.exists)
+        XCTAssertFalse((time.value as? String ?? "").hasPrefix("00:00"))
+        capture("04 Running timer", app)
+        #if os(iOS)
+        XCTContext.runActivity(named: "Mid-swipe timer collapse") { _ in
+            dragTimer(in: app, from: 0.48, to: 0.93, velocity: .default)
+        }
+        XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+        #else
+        collapseTimer(button, in: app)
+        #endif
+    }
+
+    func collapseTimer(_ button: XCUIElement, in app: XCUIApplication, swipe: Bool = false) {
         #if os(iOS)
         if swipe {
-            let start = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let end = start.withOffset(CGVector(dx: 0, dy: 145))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            dragTimer(in: app, from: 0.17, to: 0.52)
         } else {
             tap(button)
         }

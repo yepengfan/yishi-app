@@ -9,6 +9,10 @@ extension YishiTaskFirstUITests {
     func completeAndUndo(in app: XCUIApplication) {
         tap(app.buttons["focus-complete"])
         let undo = app.buttons["task-completion-undo"]
+        undoCompletion(using: undo)
+    }
+
+    private func undoCompletion(using undo: XCUIElement) {
         XCTAssertTrue(undo.waitForExistence(timeout: 2))
         #if os(macOS)
         undo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
@@ -101,9 +105,9 @@ extension YishiTaskFirstUITests {
 
     func testInspectorTitlePastesMultilineTextOnOneLine() throws {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false)
-        // Use "Review and submit expense receipts" so spellcheck does not replace the edit menu.
-        let details = app.buttons["task-details-66666666-6666-6666-6666-666666666666"]
+        // Use the same-day fixture and a plain-word title for the system edit menu.
+        let app = launch(language: "en", dark: false, arguments: ["--demo-task-title=Review and submit expense receipts"])
+        let details = app.buttons["task-details-\(report)"]
         show(details, in: app)
         tap(details)
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
@@ -293,7 +297,8 @@ private extension YishiTaskFirstUITests {
 
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        tap(undo)
+        undoCompletion(using: undo)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
         reachRecurrenceControl(complete, in: app)
         tap(complete)
         // The completion banner can cover a successor row that XCTest reports as hittable.
@@ -357,7 +362,8 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(complete, in: app)
         tap(complete)
         XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
-        tap(undo)
+        undoCompletion(using: undo)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
     }
 
     func expandLaterForSuccessor(titled title: String, chinese: Bool, in app: XCUIApplication) {
