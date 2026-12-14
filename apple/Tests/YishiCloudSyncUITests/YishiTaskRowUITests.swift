@@ -185,7 +185,8 @@ extension YishiTaskFirstUITests {
         let lower = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
         let upper = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         (towardEnd ? lower : upper).press(
-            forDuration: 0.1, thenDragTo: towardEnd ? upper : lower, withVelocity: .slow, thenHoldForDuration: 0.2
+            forDuration: 0.1, thenDragTo: towardEnd ? upper : lower,
+            withVelocity: towardEnd ? .slow : .fast, thenHoldForDuration: 0
         )
     }
     #endif
