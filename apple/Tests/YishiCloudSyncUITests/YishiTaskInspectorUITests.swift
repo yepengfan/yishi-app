@@ -9,6 +9,10 @@ extension YishiTaskFirstUITests {
     func completeAndUndo(in app: XCUIApplication) {
         tap(app.buttons["focus-complete"])
         let undo = app.buttons["task-completion-undo"]
+        undoCompletion(using: undo)
+    }
+
+    private func undoCompletion(using undo: XCUIElement) {
         XCTAssertTrue(undo.waitForExistence(timeout: 2))
         #if os(macOS)
         undo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
@@ -293,7 +297,8 @@ private extension YishiTaskFirstUITests {
 
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        tap(undo)
+        undoCompletion(using: undo)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
         reachRecurrenceControl(complete, in: app)
         tap(complete)
         // The completion banner can cover a successor row that XCTest reports as hittable.
@@ -357,7 +362,8 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(complete, in: app)
         tap(complete)
         XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
-        tap(undo)
+        undoCompletion(using: undo)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
     }
 
     func expandLaterForSuccessor(titled title: String, chinese: Bool, in app: XCUIApplication) {
