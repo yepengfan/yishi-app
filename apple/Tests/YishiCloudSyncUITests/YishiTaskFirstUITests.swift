@@ -326,12 +326,14 @@ extension YishiTaskFirstUITests {
         // SwiftUI exposes the time as the button's accessibility value, so measure the rendered label.
         #if os(macOS)
         let surface = app.mainTestWindow
+        let timeBeforeCapture = button.value as? String
         #else
         let surface = app.windows.firstMatch
         #endif
         let frame = surface.frame
         let screenshot = surface.screenshot().image
         #if os(macOS)
+        let expectedTimes = [timeBeforeCapture, button.value as? String].compactMap { $0 }
         let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
         #else
         let image = try XCTUnwrap(screenshot.cgImage)
@@ -344,24 +346,22 @@ extension YishiTaskFirstUITests {
             width: region.width * xScale, height: region.height * yScale
         )
         let cropped = try XCTUnwrap(image.cropping(to: pixels))
+        #if os(macOS)
+        let label = try XCTUnwrap(
+            VNRecognizedTextObservation.countdownLabel(in: cropped, matching: expectedTimes),
+            "No countdown matching \(expectedTimes) near \(bounds)"
+        )
+        #else
         let request = VNRecognizeTextRequest()
         request.usesLanguageCorrection = false
-        #if os(macOS)
-        try request.recognizeMacScreenshot(cropped)
-        #else
         request.recognitionLevel = .accurate
         try VNImageRequestHandler(cgImage: cropped).perform([request])
-        #endif
-        let label = request.results?.first {
-            #if os(macOS)
-            $0.topCandidates(3).contains { candidate in
-                candidate.string.filter { !$0.isWhitespace }.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil
-            }
-            #else
+        let observation = request.results?.first {
             $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
-            #endif
         }
-        let labelBounds = imageFrame(try XCTUnwrap(label, "No countdown detected near \(bounds)").boundingBox, in: region)
+        let label = try XCTUnwrap(observation, "No countdown detected near \(bounds)")
+        #endif
+        let labelBounds = imageFrame(label.boundingBox, in: region)
         XCTAssertTrue(bounds.insetBy(dx: 3, dy: 0).contains(labelBounds), "\(bounds), \(labelBounds)")
     }
 
