@@ -104,6 +104,8 @@ extension YishiTaskFirstUITests {
         let app = launch(language: "en", dark: false)
         // Use "Review and submit expense receipts" so spellcheck does not replace the edit menu.
         let details = app.buttons["task-details-66666666-6666-6666-6666-666666666666"]
+        // The fixture's due time can fall tomorrow. Radar reveals it in either list section.
+        tap(app.buttons["Radar point: Review and submit expense receipts"])
         show(details, in: app)
         tap(details)
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
