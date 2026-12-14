@@ -127,8 +127,7 @@ public struct FocusScreenView: View {
                         engine: engine,
                         now: now,
                         inspection: inspection,
-                        busyEvents: busyEvents,
-                        animates: overrideNow == nil
+                        busyEvents: busyEvents
                     )
                     .scaleEffect(diameter / FocusDialArtwork.size)
                     .frame(width: diameter, height: diameter)

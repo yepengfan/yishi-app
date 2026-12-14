@@ -11,7 +11,6 @@ struct FocusDialView: View {
     let now: Date
     let inspection: RibbonInspection
     let busyEvents: [CalendarEvent]
-    let animates: Bool
 
     @State private var drag: FocusDial.Drag?
     @GestureState private var dragging = false
@@ -23,9 +22,6 @@ struct FocusDialView: View {
 
     private var phase: PomodoroPhase { engine.effectivePhase(at: now) }
     private var isReady: Bool { phase == .ready }
-    private var isAnimating: Bool {
-        animates && (phase == .focusing || phase == .overrun || phase == .breakTime)
-    }
 
     var body: some View {
         Group {
@@ -70,8 +66,9 @@ struct FocusDialView: View {
     }
 
     private var dialContent: some View {
-        TimelineView(.animation(paused: !isAnimating)) { _ in
-            dial(at: isAnimating ? engine.currentDate : now)
+        // FocusScreenView supplies the one-second ticks while a session or break is running.
+        TimelineView(.animation(paused: !dragging)) { _ in
+            dial(at: now)
         }
         .frame(width: FocusDialArtwork.size, height: FocusDialArtwork.size)
         .contentShape(Circle())
