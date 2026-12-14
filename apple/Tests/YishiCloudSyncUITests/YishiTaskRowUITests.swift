@@ -170,8 +170,10 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
         collapseTimer(collapse, in: app)
         scrollTasks(in: app, towardEnd: false)
+        let queue = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Queue", "队列"])).firstMatch
+        let settings = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "设置"])).firstMatch
         let expanded = NSPredicate { _, _ in
-            bar.buttons.count == 3 && selectedTab.frame.midY - mini.frame.midY > 28
+            selectedTab.frame.midY - mini.frame.midY > 28 && queue.isHittable && settings.isHittable
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: nil)], timeout: 5),
                        .completed)
