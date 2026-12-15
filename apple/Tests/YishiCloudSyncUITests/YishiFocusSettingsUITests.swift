@@ -18,8 +18,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         let focusTimeout: TimeInterval = 30
         openTasks(in: app)
         #else
-        let app = launchWithNotifications()
-        allowFixtureNotifications()
+        let app = launch(language: "en", dark: false, short: true)
         let focusMinutes = 1
         let focusTimeout: TimeInterval = 13
         #endif
@@ -308,10 +307,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         capture("\(locale) settings unselected", in: app)
         #endif
         openSettings(in: app, language: language, rootCapture: "\(locale) settings root")
-        #if os(macOS)
-        XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
-        #endif
-        capture("\(locale) focus settings", in: app)
+        verifyTimerAlertSwitch(language: language, appearance: locale, in: app)
     }
 
     private func openSettings(
@@ -415,4 +411,43 @@ final class YishiFocusSettingsUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+}
+
+@MainActor
+private extension YishiFocusSettingsUITests {
+    func verifyTimerAlertSwitch(language: String, appearance: String, in app: XCUIApplication) {
+        let toggle = app.switches["timer-alerts-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(toggle.label, language == "en" ? "Time's Up Alerts" : "到点提醒")
+        #if os(macOS)
+        XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
+        let footer = language == "en" ? "Shows a notification when a focus block or break ends." : "专注到点和休息结束时发通知。"
+        #else
+        let footer = language == "en"
+            ? "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode."
+            : "专注到点和休息结束时提醒。iPhone 静音时只震动。"
+        #endif
+        XCTAssertTrue(app.staticTexts[footer].exists, app.debugDescription)
+        assertSwitch("1", on: toggle)
+        capture("\(appearance) focus settings", in: app)
+        flipSwitch(toggle)
+        assertSwitch("0", on: toggle)
+        flipSwitch(toggle)
+        assertSwitch("1", on: toggle)
+    }
+
+    private func assertSwitch(_ value: String, on toggle: XCUIElement) {
+        let predicate = NSPredicate { _, _ in String(describing: toggle.value ?? "") == value }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, toggle.debugDescription)
+    }
+
+    private func flipSwitch(_ toggle: XCUIElement) {
+        #if os(macOS)
+        activate(toggle)
+        #else
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        #endif
+    }
+
 }

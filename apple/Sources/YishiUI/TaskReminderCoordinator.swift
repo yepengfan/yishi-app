@@ -14,7 +14,7 @@ struct TaskReminderReveal: Equatable {
 public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDelegate {
     private nonisolated static let categoryID = "yishi.task-reminder"
     private nonisolated static let mergedCategoryID = "yishi.task-reminder.merged"
-    private nonisolated static let breakCategoryID = "yishi.break-over"
+    private nonisolated static let breakCategoryID = TimerAlertRequest.Kind.breakEnd.rawValue
     private nonisolated static let startID = "yishi.reminder.start"
     private nonisolated static let completeID = "yishi.reminder.complete"
     private nonisolated static let taskIDKey = "taskID"
@@ -32,7 +32,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private let center: UNUserNotificationCenter
     private var needsReconciliation = false
     private var reconciling = false
-    private var pendingBreak: BreakContext?
     private var revealedRequestID: UUID?
 
     public init(engine: PomodoroEngine) {
@@ -55,7 +54,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             UNNotificationCategory(identifier: Self.breakCategoryID, actions: [], intentIdentifiers: [])
         ])
         observeTasks()
-        observeBreak()
+        observeTimer()
     }
 
     public func clearOpenRequest() {
@@ -87,64 +86,52 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         reconcile()
     }
 
-    private func observeBreak() {
+    private func observeTimer() {
         withObservationTracking {
+            _ = engine.settings.timerAlertsEnabled
             _ = engine.phase
+            _ = engine.activeSession
             _ = engine.breakContext
-            _ = engine.scheduledBreak
         } onChange: { [weak self] in
-            Task { @MainActor in self?.observeBreak() }
+            Task { @MainActor in self?.observeTimer() }
         }
         reconcile()
     }
 
-    private var desiredBreak: BreakContext? {
-        engine.scheduledBreak ?? (engine.phase == .breakTime ? engine.breakContext : nil)
-    }
-
-    private func reconcileBreak() async {
-        let next = desiredBreak
-        if let previous = pendingBreak, previous != next {
-            let id = Self.breakNotificationID(for: previous)
-            let finishedNaturally = engine.phase == .breakOver && engine.breakContext?.sessionID == previous.sessionID
-                && engine.currentDate >= previous.endsAt
-            if !finishedNaturally {
-                center.removePendingNotificationRequests(withIdentifiers: [id])
-                center.removeDeliveredNotifications(withIdentifiers: [id])
-                pendingBreak = nil
-            }
-        }
-        guard let next, next != pendingBreak else { return }
-        let delay = engine.delay(until: next.endsAt)
-        guard delay > 0 else { return }
-        let notification = Self.breakOverContent(sessionID: next.sessionID, taskTitle: next.taskTitle)
-        let request = UNNotificationRequest(
-            identifier: Self.breakNotificationID(for: next),
-            content: notification,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+    private nonisolated static func timerAlert(from request: UNNotificationRequest) -> TimerAlertRequest? {
+        let content = request.content
+        guard let kind = TimerAlertRequest.Kind(rawValue: content.categoryIdentifier),
+              let sessionID = (content.userInfo[taskIDKey] as? String).flatMap(UUID.init(uuidString:)),
+              let seconds = content.userInfo[fireDateKey] as? Double else { return nil }
+        let alert = TimerAlertRequest(
+            kind: kind, sessionID: sessionID, taskTitle: content.body, fireDate: Date(timeIntervalSinceReferenceDate: seconds)
         )
-        do {
-            try await center.add(request)
-            pendingBreak = next
-        } catch {
-            // Try again on the next authorization or timer change.
+        guard request.identifier == alert.id, content.title == timerAlertTitle(for: kind) else { return nil }
+        return alert
+    }
+
+    private nonisolated static func timerAlertTitle(for kind: TimerAlertRequest.Kind, bundle: Bundle = .module) -> String {
+        switch kind {
+        case .focusEnd: String(localized: "Focus time's up", bundle: bundle)
+        case .breakEnd: String(localized: "Break over", bundle: bundle)
         }
     }
 
-    static func breakOverContent(
-        sessionID: UUID, taskTitle: String, bundle: Bundle = .module
-    ) -> UNMutableNotificationContent {
+    nonisolated static func notification(
+        for alert: TimerAlertRequest, delay: TimeInterval, bundle: Bundle = .module
+    ) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Break over", bundle: bundle)
-        content.categoryIdentifier = breakCategoryID
-        content.body = taskTitle
+        content.title = timerAlertTitle(for: alert.kind, bundle: bundle)
+        content.body = alert.taskTitle
         content.sound = .default
-        content.userInfo = [taskIDKey: sessionID.uuidString]
-        return content
-    }
-
-    private static func breakNotificationID(for rest: BreakContext) -> String {
-        "\(breakCategoryID).\(rest.sessionID.uuidString)"
+        content.interruptionLevel = .active
+        content.categoryIdentifier = alert.kind.rawValue
+        content.userInfo = [taskIDKey: alert.sessionID.uuidString, fireDateKey: alert.fireDate.timeIntervalSinceReferenceDate]
+        return UNNotificationRequest(
+            identifier: alert.id,
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+        )
     }
 
     private func reconcile() {
@@ -163,7 +150,8 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private func reconcileOnce() async {
         var authorization = await center.notificationSettings().authorizationStatus
         if authorization == .notDetermined,
-           desiredBreak != nil || engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
+           !engine.timerAlertChanges(pending: [:]).schedule.isEmpty
+               || engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
            !UserDefaults.standard.bool(forKey: Self.permissionRequestedKey) {
             do {
                 _ = try await center.requestAuthorization(options: [.alert, .sound])
@@ -175,9 +163,15 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         }
         authorizationDenied = authorization == .denied
         let canSchedule = authorization == .authorized || authorization == .provisional
+        let requests = await center.pendingNotificationRequests()
+        let timerRequests = requests.filter { TimerAlertRequest.Kind(rawValue: $0.content.categoryIdentifier) != nil }
+        let pendingTimers = Dictionary(uniqueKeysWithValues: timerRequests.compactMap(Self.timerAlert).map { ($0.id, $0) })
+        let timers = engine.timerAlertChanges(pending: pendingTimers)
+        let timerIDs = Set(timerRequests.map(\.identifier))
+        let obsoleteTimerIDs = timers.cancel + timerIDs.filter { pendingTimers[$0] == nil }
+        center.removePendingNotificationRequests(withIdentifiers: obsoleteTimerIDs)
         guard canSchedule else { return }
         let delivered = await center.deliveredNotifications().compactMap { Self.reminderRequest($0.request) }
-        let requests = await center.pendingNotificationRequests()
         let decoded = requests.compactMap { notification in
             Self.reminderRequest(notification).map { (notification: notification, request: $0) }
         }
@@ -189,14 +183,14 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         )
         let changes = TaskReminderChanges(
             desired: desired, pending: pending,
-            otherPendingIDs: requests.map(\.identifier).filter { !knownIDs.contains($0) },
-            hasPendingBreak: requests.contains { $0.content.categoryIdentifier == Self.breakCategoryID }
+            otherPendingIDs: requests.map(\.identifier).filter { !knownIDs.contains($0) && !timerIDs.contains($0) },
+            reservedSlots: max(1, timers.requiredSlots)
         )
         center.removePendingNotificationRequests(withIdentifiers: changes.cancel)
         let taskByID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let obsolete = delivered.filter { !$0.hasCurrentMember(in: taskByID) }
         center.removeDeliveredNotifications(withIdentifiers: obsolete.map(\.id))
-        await reconcileBreak()
+        await scheduleTimerAlerts(timers.schedule)
         for request in changes.schedule where request.fireDate > engine.currentDate {
             guard !needsReconciliation else { return }
             do {
@@ -204,6 +198,22 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             } catch {
                 // The reminder remains in the task and is retried on the next reconciliation.
                 continue
+            }
+        }
+    }
+
+    private func scheduleTimerAlerts(_ alerts: [TimerAlertRequest]) async {
+        for alert in alerts {
+            guard !needsReconciliation else { return }
+            let delay = engine.delay(until: alert.fireDate)
+            guard delay > 0 else { continue }
+            do {
+                try await center.add(Self.notification(for: alert, delay: delay))
+                if needsReconciliation && !engine.isCurrentTimerAlert(alert) {
+                    center.removePendingNotificationRequests(withIdentifiers: [alert.id])
+                }
+            } catch {
+                center.removePendingNotificationRequests(withIdentifiers: [alert.id])
             }
         }
     }
@@ -265,8 +275,10 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        let content = notification.request.content
-        switch content.categoryIdentifier {
+        if let alert = Self.timerAlert(from: notification.request), await engine.isCurrentTimerAlert(alert) {
+            return [.banner, .list, .sound]
+        }
+        switch notification.request.content.categoryIdentifier {
         case Self.categoryID, Self.mergedCategoryID:
             await reconcile()
             return [.banner, .list, .sound]

@@ -155,11 +155,11 @@ public struct TaskReminderChanges: Sendable {
 
     public init(
         desired: [TaskReminderRequest], pending: [TaskReminderRequest], otherPendingIDs: [String] = [],
-        hasPendingBreak: Bool = false
+        reservedSlots: Int = 1
     ) {
         let unreadableReminders = otherPendingIDs.filter(TaskReminderRequest.owns(identifier:))
         let occupied = otherPendingIDs.count - unreadableReminders.count
-        let available = max(0, 64 - occupied - (hasPendingBreak ? 0 : 1))
+        let available = max(0, 64 - occupied - reservedSlots)
         let nearest = desired.sorted { $0.fireDate < $1.fireDate }.prefix(available)
         let desiredIDs = Set(nearest.map(\.id))
         let pendingByID = Dictionary(pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

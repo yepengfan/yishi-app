@@ -840,6 +840,23 @@
         }
       }
     },
+    "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode.": {
+      "comment": "Focus settings footer on iPhone",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注到点和休息结束时提醒。iPhone 静音时只震动。"
+          }
+        }
+      }
+    },
     "All day": {
       "comment": "Subtitle for a task with a date and no specific time in the menu bar.",
       "localizations": {
@@ -2474,6 +2491,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "专注时长"
+          }
+        }
+      }
+    },
+    "Focus time's up": {
+      "comment": "Local notification title when a focus timer reaches its deadline",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus time's up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时间到"
           }
         }
       }
@@ -4435,6 +4469,23 @@
         }
       }
     },
+    "Shows a notification when a focus block or break ends.": {
+      "comment": "Focus settings footer on Mac",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a notification when a focus block or break ends."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注到点和休息结束时发通知。"
+          }
+        }
+      }
+    },
     "Skip Break": {
       "comment": "Focus screen accessibility description. Mac menu bar controls",
       "localizations": {
@@ -4890,6 +4941,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标题"
+          }
+        }
+      }
+    },
+    "Time's Up Alerts": {
+      "comment": "Focus settings switch for focus-end and break-over notifications",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time's Up Alerts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到点提醒"
           }
         }
       }

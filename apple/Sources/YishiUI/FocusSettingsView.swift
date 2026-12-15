@@ -68,6 +68,19 @@ private struct FocusPreferencesView: View {
             #else
             behaviorPicker
             #endif
+            Section {
+                Toggle(isOn: timerAlerts) {
+                    Text("Time's Up Alerts", bundle: .module)
+                }
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("timer-alerts-toggle")
+            } footer: {
+                #if os(iOS)
+                Text("Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode.", bundle: .module)
+                #else
+                Text("Shows a notification when a focus block or break ends.", bundle: .module)
+                #endif
+            }
             #if os(iOS)
             if let recorder = engine.mindfulBreakRecorder {
                 MindfulBreakSettingsSection(engine: engine, recorder: recorder)
@@ -124,7 +137,8 @@ private struct FocusPreferencesView: View {
     private var focusLength: Binding<Int> {
         Binding { engine.settings.focusMinutes } set: { newValue in
             engine.settings = FocusSettings(
-                focusMinutes: newValue, breakMinutes: engine.settings.breakMinutes, endBehavior: engine.settings.endBehavior
+                focusMinutes: newValue, breakMinutes: engine.settings.breakMinutes, endBehavior: engine.settings.endBehavior,
+                timerAlertsEnabled: engine.settings.timerAlertsEnabled
             )
         }
     }
@@ -132,7 +146,8 @@ private struct FocusPreferencesView: View {
     private var breakLength: Binding<Int> {
         Binding { engine.settings.breakMinutes } set: { newValue in
             engine.settings = FocusSettings(
-                focusMinutes: engine.settings.focusMinutes, breakMinutes: newValue, endBehavior: engine.settings.endBehavior
+                focusMinutes: engine.settings.focusMinutes, breakMinutes: newValue, endBehavior: engine.settings.endBehavior,
+                timerAlertsEnabled: engine.settings.timerAlertsEnabled
             )
         }
     }
@@ -140,8 +155,13 @@ private struct FocusPreferencesView: View {
     private var endBehavior: Binding<FocusEndBehavior> {
         Binding { engine.settings.endBehavior } set: { newValue in
             engine.settings = FocusSettings(
-                focusMinutes: engine.settings.focusMinutes, breakMinutes: engine.settings.breakMinutes, endBehavior: newValue
+                focusMinutes: engine.settings.focusMinutes, breakMinutes: engine.settings.breakMinutes, endBehavior: newValue,
+                timerAlertsEnabled: engine.settings.timerAlertsEnabled
             )
         }
+    }
+
+    private var timerAlerts: Binding<Bool> {
+        Binding { engine.settings.timerAlertsEnabled } set: { engine.settings.timerAlertsEnabled = $0 }
     }
 }
