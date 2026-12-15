@@ -23,14 +23,9 @@ Feature: Record iPhone breaks as Apple Health Mindful Minutes
     When the timer next runs after the break deadline
     Then no mindful session is pending
 
-  Scenario: A recently finished break can show a Health confirmation banner
+  Scenario: An opted-in iPhone displays the regular break alert
     Given a timer on an iPhone opted in to Apple Health
     And a one-minute focus and five-minute break are started
-    When the app confirms the recording 30 seconds after the break ends
-    Then the confirmation can show a banner
-
-  Scenario: A late Health confirmation appears only in Notification Center
-    Given a timer on an iPhone opted in to Apple Health
-    And a one-minute focus and five-minute break are started
-    When the app confirms the recording 120 seconds after the break ends
-    Then the confirmation is list only
+    When the timer next runs after the break deadline
+    Then one mindful session of 300 seconds is pending
+    And the break alert body is the task name

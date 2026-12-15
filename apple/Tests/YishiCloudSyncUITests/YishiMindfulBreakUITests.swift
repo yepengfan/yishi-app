@@ -95,7 +95,10 @@ final class YishiMindfulBreakUITests: XCTestCase {
 
     private func captureAllowed(language: String, dark: Bool) async throws {
         continueAfterFailure = false
-        let app = launch(language: language, dark: dark, arguments: ["--demo-settings-notifications"])
+        let taskTitle = language == "en" ? "Plan the week" : "规划本周"
+        let app = launch(
+            language: language, dark: dark, arguments: ["--demo-settings-notifications", "--demo-task-title=\(taskTitle)"]
+        )
         let toggle = openFocusSettings(in: app, language: language)
         if toggle.value as? String == "1" { flip(toggle) }
         assertValue("0", of: toggle)
@@ -109,17 +112,23 @@ final class YishiMindfulBreakUITests: XCTestCase {
         allowNotifications()
         let skipBreak = skip(in: app)
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
+        XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let prefix = language == "en" ? "Recorded in Health" : "已记入健康"
-        let banner = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@", prefix)
-        ).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 48), springboard.debugDescription)
-        XCTAssertTrue(banner.label.contains(language == "en" ? "5 mindful minutes" : "正念 5 分钟"), banner.label)
+        let elements = springboard.descendants(matching: .any)
+        let title = language == "en" ? "Break over" : "休息结束"
+        let titleElement = elements.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        XCTAssertTrue(titleElement.waitForExistence(timeout: 48), springboard.debugDescription)
         // SpringBoard exposes the banner to accessibility before its entrance animation finishes.
         try await Task.sleep(for: .milliseconds(700))
-        XCTAssertTrue(banner.exists)
+        XCTAssertTrue(titleElement.exists)
+        XCTAssertTrue(elements.matching(NSPredicate(format: "label == %@", taskTitle)).firstMatch.exists,
+                      springboard.debugDescription)
         capture("\(appearance(language, dark))-break-over-banner", XCUIScreen.main.screenshot())
+        let healthCopy = elements.matching(NSPredicate(
+            format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            language == "en" ? "Recorded in Health" : "已记入健康", language == "en" ? "mindful minutes" : "正念"
+        )).firstMatch
+        XCTAssertFalse(healthCopy.exists, springboard.debugDescription)
     }
 
     private func enableHealth(in app: XCUIApplication) {
@@ -134,9 +143,13 @@ final class YishiMindfulBreakUITests: XCTestCase {
     private func authorize(_ allow: Bool, in app: XCUIApplication) {
         let permission = app.buttons["UIA.Health.Allow.Button"].firstMatch
         guard permission.waitForExistence(timeout: 5) else { return }
-        let mindfulMinutes = app.switches["UIA.Health.Write.MindfulMinutes.SwitchCell.Switch"]
-        if allow, mindfulMinutes.exists, mindfulMinutes.value as? String == "0" { flip(mindfulMinutes) }
         if allow {
+            // Health localizes the data type inside the identifier. We request only one write permission.
+            let mindfulMinutes = app.switches.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "UIA.Health.Write.", ".SwitchCell.Switch"
+            )).firstMatch
+            XCTAssertTrue(mindfulMinutes.exists, app.debugDescription)
+            if mindfulMinutes.value as? String == "0" { flip(mindfulMinutes) }
             permission.tap()
         } else {
             app.buttons["UIA.Health.DoNotAllow.Button"].tap()

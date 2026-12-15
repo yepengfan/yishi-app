@@ -4163,41 +4163,6 @@
         }
       }
     },
-    "Recorded in Health · %lld mindful minutes": {
-      "comment": "Break-over banner after the HealthKit write succeeds. The integer is the rounded number of minutes.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Recorded in Health · %lld mindful minute"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Recorded in Health · %lld mindful minutes"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "已记入健康 · 正念 %lld 分钟"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Release to set %@ (%@ · Horizontal axis fixed)": {
       "comment": "Planning radar. Placeholders in English order: tier, raw value",
       "localizations": {

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum MindfulBreakBDDSteps {
@@ -39,13 +40,12 @@ enum MindfulBreakBDDSteps {
         try registry.register("no mindful session is pending") { world, _ in
             #expect(world.mindfulBreakRecorder?.pendingSamples.isEmpty ?? true)
         }
-        try registry.register(#"the app confirms the recording ([0-9]+) seconds after the break ends"#) { world, values in
-            world.clock.advance(by: 360 + (try #require(Double(values[0]))))
-            world.engine.tick()
-        }
-        try registry.register("the confirmation (can show a banner|is list only)") { world, values in
-            let sample = try #require(world.mindfulBreakRecorder?.pendingSamples.first)
-            #expect(world.engine.shouldPresentMindfulBreakBanner(for: sample) == (values[0] == "can show a banner"))
+        try registry.register("the break alert body is the task name") { world, _ in
+            let rest = try #require(world.engine.breakContext)
+            let content = TaskReminderCoordinator.breakOverContent(
+                sessionID: rest.sessionID, taskTitle: rest.taskTitle
+            )
+            #expect(content.body == "Plan")
         }
     }
 }

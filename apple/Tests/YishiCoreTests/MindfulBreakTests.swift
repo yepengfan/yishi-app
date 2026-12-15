@@ -4,19 +4,6 @@ import Testing
 
 @MainActor
 @Suite struct MindfulBreakTests {
-    @Test(arguments: [0, 60, 61, 3_600])
-    func onlyRecentlyEndedBreaksCanPresentABanner(secondsSinceEnd: Int) async throws {
-        let fixture = try MindfulBreakFixture()
-        await fixture.enable()
-        fixture.startFocus()
-        fixture.clock.advance(by: 360 + Double(secondsSinceEnd))
-        fixture.engine.tick()
-        await fixture.recorder.flush()
-
-        let sample = try #require(fixture.writer.samples.first)
-        #expect(fixture.engine.shouldPresentMindfulBreakBanner(for: sample) == (secondsSinceEnd <= 60))
-    }
-
     @Test func disabledRecorderDefersHealthAuthorizationUntilSettingsAreOpened() async throws {
         let fixture = try MindfulBreakFixture()
         fixture.writer.authorization = .denied
@@ -85,6 +72,7 @@ import Testing
         await fixture.enable()
         fixture.startFocus()
         let breakID = try #require(fixture.engine.scheduledBreak?.sessionID)
+        #expect(fixture.writer.samples.isEmpty)
         fixture.clock.advance(by: 500)
         let restored = MindfulBreakRecorder(writer: fixture.writer, defaults: fixture.defaults)
         let engine = PomodoroEngine(clock: fixture.clock, store: InMemoryFocusStore())
@@ -92,6 +80,12 @@ import Testing
         await restored.flush()
         #expect(fixture.writer.samples.map(\.id) == [breakID])
         #expect(fixture.writer.samples.map(\.duration) == [300])
+
+        let relaunched = MindfulBreakRecorder(writer: fixture.writer, defaults: fixture.defaults)
+        let relaunchedEngine = PomodoroEngine(clock: fixture.clock, store: InMemoryFocusStore())
+        relaunchedEngine.attachMindfulBreakRecorder(relaunched)
+        await relaunchedEngine.refreshMindfulBreaks()
+        #expect(fixture.writer.samples.map(\.id) == [breakID])
     }
 
     @Test func pauseCancelsScheduledBreak() async throws {
@@ -123,6 +117,22 @@ import Testing
         fixture.recorder.refreshAuthorization()
         #expect(!fixture.recorder.isEnabled)
         await fixture.recorder.flush()
+        #expect(fixture.writer.samples.isEmpty)
+    }
+
+    @Test func permissionRevokedBeforeRelaunchDiscardsTheFinishedBreak() async throws {
+        let fixture = try MindfulBreakFixture()
+        await fixture.enable()
+        fixture.startFocus()
+        fixture.clock.advance(by: 500)
+        fixture.writer.authorization = .denied
+
+        let restored = MindfulBreakRecorder(writer: fixture.writer, defaults: fixture.defaults)
+        let engine = PomodoroEngine(clock: fixture.clock, store: InMemoryFocusStore())
+        engine.attachMindfulBreakRecorder(restored)
+        await engine.refreshMindfulBreaks()
+        #expect(restored.authorization == .denied)
+        #expect(restored.pendingSamples.isEmpty)
         #expect(fixture.writer.samples.isEmpty)
     }
 }

@@ -34,10 +34,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private var reconciling = false
     private var pendingBreak: BreakContext?
     private var revealedRequestID: UUID?
-    #if os(iOS)
-    private nonisolated static let recordedBreakKey = "mindfulBreakRecorded"
-    private var announcedMindfulBreakID: UUID?
-    #endif
 
     public init(engine: PomodoroEngine) {
         self.engine = engine
@@ -96,9 +92,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             _ = engine.phase
             _ = engine.breakContext
             _ = engine.scheduledBreak
-            #if os(iOS)
-            _ = engine.mindfulBreakRecorder?.lastRecorded
-            #endif
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeBreak() }
         }
@@ -124,12 +117,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         guard let next, next != pendingBreak else { return }
         let delay = engine.delay(until: next.endsAt)
         guard delay > 0 else { return }
-        let notification = UNMutableNotificationContent()
-        notification.title = String(localized: "Break over", bundle: .module)
-        notification.body = next.taskTitle
-        notification.sound = .default
-        notification.categoryIdentifier = Self.breakCategoryID
-        notification.userInfo = [Self.taskIDKey: next.sessionID.uuidString]
+        let notification = Self.breakOverContent(sessionID: next.sessionID, taskTitle: next.taskTitle)
         let request = UNNotificationRequest(
             identifier: Self.breakNotificationID(for: next),
             content: notification,
@@ -141,6 +129,18 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         } catch {
             // Try again on the next authorization or timer change.
         }
+    }
+
+    static func breakOverContent(
+        sessionID: UUID, taskTitle: String, bundle: Bundle = .module
+    ) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Break over", bundle: bundle)
+        content.categoryIdentifier = breakCategoryID
+        content.body = taskTitle
+        content.sound = .default
+        content.userInfo = [taskIDKey: sessionID.uuidString]
+        return content
     }
 
     private static func breakNotificationID(for rest: BreakContext) -> String {
@@ -197,9 +197,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         let obsolete = delivered.filter { !$0.hasCurrentMember(in: taskByID) }
         center.removeDeliveredNotifications(withIdentifiers: obsolete.map(\.id))
         await reconcileBreak()
-        #if os(iOS)
-        await announceRecordedMindfulBreak()
-        #endif
         for request in changes.schedule where request.fireDate > engine.currentDate {
             guard !needsReconciliation else { return }
             do {
@@ -210,28 +207,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             }
         }
     }
-
-    #if os(iOS)
-    private func announceRecordedMindfulBreak() async {
-        guard let sample = engine.mindfulBreakRecorder?.lastRecorded,
-              sample.id != announcedMindfulBreakID else { return }
-        let baseID = "\(Self.breakCategoryID).\(sample.id.uuidString)"
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "Break over", bundle: .module)
-        content.body = String(localized: "Recorded in Health · \(sample.roundedMinutes) mindful minutes", bundle: .module)
-        content.categoryIdentifier = Self.breakCategoryID
-        content.userInfo = [Self.taskIDKey: sample.id.uuidString, Self.recordedBreakKey: true]
-        content.interruptionLevel = engine.shouldPresentMindfulBreakBanner(for: sample) ? .active : .passive
-        do {
-            try await center.add(UNNotificationRequest(identifier: "\(baseID).mindful", content: content, trigger: nil))
-            center.removePendingNotificationRequests(withIdentifiers: [baseID])
-            center.removeDeliveredNotifications(withIdentifiers: [baseID])
-            announcedMindfulBreakID = sample.id
-        } catch {
-            // Retry on the next reconciliation.
-        }
-    }
-    #endif
 
     private nonisolated static func notification(for request: TaskReminderRequest) throws -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
@@ -291,11 +266,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let content = notification.request.content
-        #if os(iOS)
-        if content.categoryIdentifier == Self.breakCategoryID, content.userInfo[Self.recordedBreakKey] as? Bool == true {
-            return content.interruptionLevel == .passive ? [.list] : [.banner, .list]
-        }
-        #endif
         switch content.categoryIdentifier {
         case Self.categoryID, Self.mergedCategoryID:
             await reconcile()
