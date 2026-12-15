@@ -126,21 +126,12 @@ final class YishiMacSidebarUITests: XCTestCase {
         defer { app.terminate() }
 
         let row = app.taskSidebarRow
-        let window = app.mainTestWindow
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        let viewMenu = app.menuBars.menuBarItems["View"]
-        let menu = viewMenu.menus.firstMatch
-        let command = menu.menuItems["toggleSidebar:"]
-        openMenu(viewMenu, above: window)
-        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
-        try captureViewMenu(menu, title: "Hide Sidebar", name: "en-view-menu-hide-sidebar")
-        command.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        try selectSidebarCommand(in: app, title: "Hide Sidebar", captureName: "en-view-menu-hide-sidebar")
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
 
-        openMenu(viewMenu, above: window)
-        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
-        try captureViewMenu(menu, title: "Show Sidebar", name: "en-view-menu-show-sidebar")
-        command.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        try selectSidebarCommand(in: app, title: "Show Sidebar", captureName: "en-view-menu-show-sidebar")
+        XCTAssertTrue(app.mainTestWindow.exists, "Show Sidebar should leave the main window open.")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         app.typeKey("s", modifierFlags: [.control, .command])
@@ -162,14 +153,23 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertTrue(text.contains { $0.hasPrefix(title) }, "View menu reads \(text)")
     }
 
-    private func openMenu(_ item: XCUIElement, above window: XCUIElement) {
+    private func selectSidebarCommand(in app: XCUIApplication, title: String, captureName: String) throws {
+        let window = app.mainTestWindow
         // A Mac with an auto-hidden menu bar exposes menu items with zero-sized frames.
         window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: 0, dy: -window.frame.minY))
             .hover()
-        let isHittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in item.isHittable }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [isHittable], timeout: 5), .completed, item.debugDescription)
-        item.click()
+        let viewMenu = app.menuBars.menuBarItems["View"]
+        let isHittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in viewMenu.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isHittable], timeout: 5), .completed, viewMenu.debugDescription)
+        viewMenu.click()
+
+        let menu = viewMenu.menus.firstMatch
+        let command = menu.menuItems["toggleSidebar:"]
+        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
+        XCTAssertTrue(command.isEnabled, command.debugDescription)
+        try captureViewMenu(menu, title: title, name: captureName)
+        command.click()
     }
 
     func testTimerTemporarilyHidesSidebarAndRestoresItOnClose() {
