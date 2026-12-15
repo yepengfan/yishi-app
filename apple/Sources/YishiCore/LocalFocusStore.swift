@@ -1,5 +1,11 @@
 import Foundation
 
+/// Device-local timer state saved atomically with the completed session history.
+enum StoredFocusTimer: Codable, Equatable, Sendable {
+    case active(ActiveSessionContext, phase: PomodoroPhase, settings: FocusSettings)
+    case rest(BreakContext, phase: PomodoroPhase)
+}
+
 /// Serializable snapshot of local tasks, budgeted queues, focus sessions, and user preferences.
 public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
     public var tasks: [TaskItem]
@@ -10,6 +16,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
     public var selectedQueueItemID: UUID?
     public var selectedPresetMinutes: Int
     public var hiddenCalendarIDs: Set<String>
+    var timer: StoredFocusTimer?
 
     public init(
         tasks: [TaskItem] = [],
@@ -40,6 +47,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         case selectedQueueItemID
         case selectedPresetMinutes
         case hiddenCalendarIDs
+        case timer
     }
 
     public init(from decoder: any Decoder) throws {
@@ -54,6 +62,9 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
             ?? FocusPreset.classic.minutes
         let decodedHidden = try container.decodeIfPresent([String].self, forKey: .hiddenCalendarIDs) ?? []
         self.hiddenCalendarIDs = Set(decodedHidden)
+        if let data = try? container.decodeIfPresent(Data.self, forKey: .timer) {
+            self.timer = try? JSONDecoder().decode(StoredFocusTimer.self, from: data)
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -66,6 +77,8 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         try container.encodeIfPresent(selectedQueueItemID, forKey: .selectedQueueItemID)
         try container.encode(selectedPresetMinutes, forKey: .selectedPresetMinutes)
         try container.encode(hiddenCalendarIDs.sorted(), forKey: .hiddenCalendarIDs)
+        // Timer deadlines retain subsecond precision independently of the history date format.
+        if let timer { try container.encode(JSONEncoder().encode(timer), forKey: .timer) }
     }
 }
 

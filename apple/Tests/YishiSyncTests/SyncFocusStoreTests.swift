@@ -6,6 +6,47 @@ import YishiCore
 
 @MainActor
 struct SyncFocusStoreTests {
+    @Test func activeTimerStaysInTheLocalSnapshotOutsideTheReplica() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ManualFocusClock(initialDate: now)
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let store = try SyncFocusStore(fileURL: path, clock: clock)
+        let phone = PomodoroEngine(clock: clock, store: store)
+        let task = try #require(phone.addTask(title: "Local"))
+        let idleSnapshot = try #require(store.load())
+        let idleOutbox = store.pending
+
+        phone.openTimer(for: .task(task.id))
+        phone.startFocus()
+        let active = try #require(phone.activeSession)
+        let activeSnapshot = try #require(store.load())
+        #expect(activeSnapshot != idleSnapshot)
+        #expect(store.pending == idleOutbox)
+
+        let idleReplica = SyncReplica(legacy: idleSnapshot)
+        let activeReplica = SyncReplica(legacy: activeSnapshot)
+        #expect(activeReplica.pending.map(\.key) == idleReplica.pending.map(\.key))
+        #expect(activeReplica.pending.map(\.payload) == idleReplica.pending.map(\.payload))
+
+        let remote = TaskItem(title: "Remote", createdAt: now)
+        let inbound = SyncReplica(legacy: FocusStoreSnapshot(tasks: [remote])).pending
+        #expect(try store.receive(inbound))
+        let reopenedStore = try SyncFocusStore(fileURL: path, clock: clock)
+        let reopenedPhone = PomodoroEngine(clock: clock, store: reopenedStore)
+        #expect(reopenedPhone.tasks.contains(remote))
+        #expect(reopenedPhone.activeSession == active)
+
+        let emptySnapshot = FocusStoreSnapshot()
+        var otherReplica = SyncReplica(legacy: emptySnapshot)
+        for change in activeReplica.pending { otherReplica.receive(change) }
+        let otherStore = InMemoryFocusStore(initialSnapshot: otherReplica.project(onto: emptySnapshot))
+        let otherDevice = PomodoroEngine(clock: clock, store: otherStore)
+        #expect(otherDevice.tasks == [task])
+        #expect(otherDevice.activeSession == nil)
+        #expect(otherDevice.phase == .ready)
+    }
+
     @Test func snapshotMigrationAndOutboxSurviveRelaunch() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let clock = ManualFocusClock(initialDate: now)

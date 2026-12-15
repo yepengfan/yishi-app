@@ -1,11 +1,11 @@
 import Foundation
 
-public enum FocusEndBehavior: String, CaseIterable, Sendable {
+public enum FocusEndBehavior: String, CaseIterable, Codable, Sendable {
     case automaticBreak
     case keepCounting
 }
 
-public struct FocusSettings: Equatable, Sendable {
+public struct FocusSettings: Codable, Equatable, Sendable {
     public static let focusRange = PomodoroEngine.minFocusDurationMinutes...PomodoroEngine.maxFocusDurationMinutes
     public static let breakRange = 1...30
 

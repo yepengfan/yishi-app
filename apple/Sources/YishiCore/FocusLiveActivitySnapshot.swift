@@ -207,13 +207,14 @@ public extension PomodoroEngine {
     /// Deterministic projection of engine state into a Live Activity snapshot.
     func liveActivitySnapshot(at now: Date? = nil) -> FocusLiveActivitySnapshot? {
         let reference = now ?? currentDate
-        let currentPhase = effectivePhase(at: reference)
+        let projection = timerProjection(at: reference)
+        let currentPhase = projection.phase
 
         if currentPhase == .breakTime || currentPhase == .breakOver,
-           let rest = breakContext ?? scheduledBreak {
+           let rest = projection.rest {
             let taskID = activeSession?.taskID ?? sessions.last(where: { $0.id == rest.sessionID })?.taskID
             let task = tasks.first { $0.id == taskID }
-            let completedCount = taskID.map { completedPomodoroCount(for: $0) } ?? 0
+            let completedCount = taskID.map { projectedCompletedPomodoroCount(for: $0, in: projection) } ?? 0
             return FocusLiveActivitySnapshot(
                 sessionID: rest.sessionID,
                 target: rest.target ?? taskID.map(TimerTarget.task),
@@ -221,14 +222,14 @@ public extension PomodoroEngine {
                 mode: currentPhase == .breakTime ? .breakTime : .breakOver,
                 startedAt: rest.startedAt,
                 plannedEndAt: rest.endsAt,
-                completedPomodoros: completedCount + (activeSession == nil ? 0 : 1),
+                completedPomodoros: completedCount,
                 estimatedPomodoros: task?.estimatedPomodoros
             )
         }
         guard let activeSession else { return nil }
 
         let task = tasks.first(where: { $0.id == activeSession.taskID })
-        let completedCount = completedPomodoroCount(for: activeSession.taskID)
+        let completedCount = projectedCompletedPomodoroCount(for: activeSession.taskID, in: projection)
         let estimatedCount = task?.estimatedPomodoros
 
         switch currentPhase {

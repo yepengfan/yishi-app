@@ -18,7 +18,7 @@ struct PlanningTaskRow: View {
         Group {
             if isNext {
                 PlanningNextHeroRow(
-                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
+                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task),
                     isSelected: isSelected, now: now, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
                 )
             } else {
