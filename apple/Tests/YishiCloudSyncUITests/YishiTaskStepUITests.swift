@@ -32,8 +32,7 @@ extension YishiTaskFirstUITests {
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
         tap(current)
-        let undo = app.buttons["task-step-undo"]
-        tap(undo)
+        app.buttons["task-step-undo"].pressCompletionUndo()
         XCTAssertTrue(current.label.contains("Draft"))
         XCTAssertTrue(pause.exists)
         capture("Task steps timer", app)
@@ -53,7 +52,7 @@ extension YishiTaskFirstUITests {
         capture("Task steps completion confirmation", app)
         tap(answer)
         if complete {
-            tap(app.buttons["task-completion-undo"])
+            app.buttons["task-completion-undo"].pressCompletionUndo()
         } else {
             XCTAssertTrue(pause.exists)
             XCTAssertTrue(current.waitForNonExistence(timeout: 5))
