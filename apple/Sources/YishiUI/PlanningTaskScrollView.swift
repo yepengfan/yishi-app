@@ -133,14 +133,14 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
                     #if os(iOS)
                     .padding(.horizontal, 16)
                     .padding(.top, 2)
-                    .padding(.bottom, 96)
                     #else
                     .padding(.trailing, 4)
-                    .padding(.bottom, 64)
                     #endif
                 }
                 .coordinateSpace(name: PlanningLaterRowPosition.coordinateSpace)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollPosition($position)
             .onScrollGeometryChange(
                 for: ScrollExtent.self,

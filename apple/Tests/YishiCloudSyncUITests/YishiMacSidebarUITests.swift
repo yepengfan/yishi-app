@@ -136,21 +136,22 @@ final class YishiMacSidebarUITests: XCTestCase {
         app.launchMacUITest()
         defer { app.terminate() }
 
+        let window = app.mainTestWindow
         let row = app.taskSidebarRow
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         try selectSidebarCommand(in: app, title: "Hide Sidebar", captureName: "en-view-menu-hide-sidebar")
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
 
         try selectSidebarCommand(in: app, title: "Show Sidebar", captureName: "en-view-menu-show-sidebar")
-        XCTAssertTrue(app.mainTestWindow.exists, "Show Sidebar should leave the main window open.")
+        XCTAssertTrue(window.exists, "Show Sidebar should leave the main window open.")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
-        app.typeKey("s", modifierFlags: [.control, .command])
+        window.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-        capture("en-shortcut-sidebar-hidden", element: app.mainTestWindow)
-        app.typeKey("s", modifierFlags: [.control, .command])
+        capture("en-shortcut-sidebar-hidden", element: window)
+        window.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        capture("en-shortcut-sidebar-shown", element: app.mainTestWindow)
+        capture("en-shortcut-sidebar-shown", element: window)
     }
 
     private func captureViewMenu(_ menu: XCUIElement, title: String, name: String) throws {

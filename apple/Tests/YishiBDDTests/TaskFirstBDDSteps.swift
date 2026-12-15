@@ -99,6 +99,12 @@ enum TaskFirstBDDSteps {
             let target = try #require(world.engine.presentedTimerTarget)
             #expect(world.engine.openTimer(for: target) == .opened)
         }
+        let runningRowStep = #"the "([^"]+)" card shows an active effort pip and stays at the top of the priority order"#
+        try registry.register(runningRowStep) { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.rankedPlan().first?.id == task.id)
+            #expect(world.engine.effortPips(for: task).contains { $0.kind == .active })
+        }
         try registry.register("I stop the active timer") { world, _ in
             world.engine.stopFocusSession()
         }
