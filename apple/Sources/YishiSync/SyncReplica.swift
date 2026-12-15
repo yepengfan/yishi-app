@@ -204,7 +204,7 @@ package struct SyncReplica: Codable, Sendable {
             header.steps = []
             result[RecordKey(.task, task.id)] = .task(header)
             for step in task.steps {
-                result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(taskID: task.id, step: step))
+                result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(step, taskID: task.id))
             }
         }
         for session in snapshot.sessions { result[RecordKey(.focusSession, session.id)] = .focusSession(session) }

@@ -31,7 +31,7 @@ enum SyncPayload: Codable, Equatable, Sendable {
     var id: UUID {
         switch self {
         case .task(let task): task.id
-        case .taskStep(let entry): entry.step.id
+        case .taskStep(let entry): entry.id
         case .queue(let queue): queue.id
         case .queueItem(let item): item.id
         case .focusSession(let session): session.id
@@ -51,8 +51,23 @@ enum SyncPayload: Codable, Equatable, Sendable {
 }
 
 struct TaskStepEntry: Codable, Equatable, Sendable {
+    let id: UUID
     let taskID: UUID
-    let step: TaskStep
+    let title: String
+    let isDone: Bool
+    let order: Double
+
+    init(_ step: TaskStep, taskID: UUID) {
+        id = step.id
+        self.taskID = taskID
+        title = step.title
+        isDone = step.isDone
+        order = step.order
+    }
+
+    var step: TaskStep {
+        TaskStep(id: id, title: title, isDone: isDone, order: order)
+    }
 }
 
 struct QueueHeader: Codable, Equatable, Sendable {

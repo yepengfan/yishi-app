@@ -30,6 +30,12 @@ struct TaskStepSyncTests {
         let macRecord = try CloudRecordMapper.makeRecord(macChange, zone: zone)
         let parent = try #require(phoneRecord["task"] as? CKRecord.Reference)
         #expect(parent.recordID.recordName == RecordKey(.task, task.id).name)
+        let payload = try #require(phoneRecord["payload"] as? Data)
+        let fields = try #require(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        #expect(fields["id"] as? String == task.steps[0].id.uuidString)
+        #expect(fields["title"] as? String == "Draft")
+        #expect(fields["isDone"] as? Bool == true)
+        #expect(fields["order"] as? Double == 0)
         mac.receive(try CloudRecordMapper.entity(from: phoneRecord))
         phone.receive(try CloudRecordMapper.entity(from: macRecord))
         checked.tasks[0].steps[1].title = "Proofread"

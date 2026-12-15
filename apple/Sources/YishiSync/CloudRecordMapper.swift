@@ -84,7 +84,7 @@ enum CloudRecordMapper {
              "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder", "notes", "recurrence",
              "recurrenceSeriesID", "recurrencePredecessorID", "recurrenceUndo"]
         case .taskStep:
-            ["taskID", "step", "recurrenceUndo"]
+            ["id", "taskID", "title", "isDone", "order", "recurrenceUndo"]
         case .queue:
             ["id", "name", "cadence", "accent", "createdAt"]
         case .queueItem:
