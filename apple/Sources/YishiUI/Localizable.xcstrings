@@ -2393,23 +2393,6 @@
         }
       }
     },
-    "Expand Sidebar": {
-      "comment": "Mac sidebar. Mac sidebar accessibility description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expand Sidebar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "展开边栏"
-          }
-        }
-      }
-    },
     "Expanded": {
       "comment": "Planning task row accessibility description",
       "localizations": {
@@ -2678,23 +2661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%1$@」没有写入正念分钟的权限。可在 设置 › 健康 › 数据访问与设备 › %1$@ 里打开。"
-          }
-        }
-      }
-    },
-    "Hide Sidebar": {
-      "comment": "Mac sidebar",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide Sidebar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏边栏"
           }
         }
       }
@@ -3037,23 +3003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "标记完成"
-          }
-        }
-      }
-    },
-    "Minimize Sidebar": {
-      "comment": "Mac sidebar. Mac sidebar accessibility description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimize Sidebar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最小化边栏"
           }
         }
       }
@@ -4517,23 +4466,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置…"
-          }
-        }
-      }
-    },
-    "Show Sidebar": {
-      "comment": "Mac sidebar",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Sidebar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示边栏"
           }
         }
       }

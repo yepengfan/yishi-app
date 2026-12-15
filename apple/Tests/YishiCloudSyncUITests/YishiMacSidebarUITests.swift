@@ -40,6 +40,15 @@ extension VNRecognizedTextObservation {
 extension XCUIApplication {
     var mainTestWindow: XCUIElement { windows["next-main"] }
 
+    var taskSidebarRow: XCUIElement { mainTestWindow.descendants(matching: .any)["sidebar-tasks"].firstMatch }
+
+    var sidebarToolbarButton: XCUIElement {
+        mainTestWindow.toolbars.buttons.matching(NSPredicate(
+            format: "identifier CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS %@",
+            "sidebar", "sidebar", "边栏"
+        )).firstMatch
+    }
+
     func launchMacUITest(startWithSidebarHidden: Bool = false) {
         launchArguments += ["--mac-ui-test", "--mac-ui-test-reset", "-NSQuitAlwaysKeepsWindows", "NO"]
         if startWithSidebarHidden { launchArguments.append("--mac-ui-test-sidebar-hidden") }
@@ -109,6 +118,101 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertEqual(app.windows.matching(identifier: "next-main").count, 1)
     }
 
+    func testViewMenuAndShortcutToggleSidebar() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--seed-demo", "-AppleLanguages", "(en)", "--mac-ui-test-window-width=1100"]
+        app.launchMacUITest()
+        defer { app.terminate() }
+
+        let row = app.taskSidebarRow
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        try selectSidebarCommand(in: app, title: "Hide Sidebar", captureName: "en-view-menu-hide-sidebar")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+
+        try selectSidebarCommand(in: app, title: "Show Sidebar", captureName: "en-view-menu-show-sidebar")
+        XCTAssertTrue(app.mainTestWindow.exists, "Show Sidebar should leave the main window open.")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        capture("en-shortcut-sidebar-hidden", element: app.mainTestWindow)
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        capture("en-shortcut-sidebar-shown", element: app.mainTestWindow)
+    }
+
+    private func captureViewMenu(_ menu: XCUIElement, title: String, name: String) throws {
+        let screenshot = menu.screenshot()
+        capture(name, screenshot: screenshot)
+        // AppKit can draw the updated title while XCTest still reports the original menu item title.
+        let image = try XCTUnwrap(screenshot.image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let request = VNRecognizeTextRequest()
+        try request.recognizeMacScreenshot(image)
+        let text = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+        XCTAssertTrue(text.contains { $0.hasPrefix(title) }, "View menu reads \(text)")
+    }
+
+    private func selectSidebarCommand(in app: XCUIApplication, title: String, captureName: String) throws {
+        let window = app.mainTestWindow
+        // A Mac with an auto-hidden menu bar exposes menu items with zero-sized frames.
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 0, dy: -window.frame.minY))
+            .hover()
+        let viewMenu = app.menuBars.menuBarItems["View"]
+        let isHittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in viewMenu.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isHittable], timeout: 5), .completed, viewMenu.debugDescription)
+        viewMenu.click()
+
+        let menu = viewMenu.menus.firstMatch
+        let command = menu.menuItems["toggleSidebar:"]
+        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
+        XCTAssertTrue(command.isEnabled, command.debugDescription)
+        try captureViewMenu(menu, title: title, name: captureName)
+        command.click()
+    }
+
+    func testTimerTemporarilyHidesSidebarAndRestoresItOnClose() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--seed-demo", "--demo-task-first-today", "-AppleLanguages", "(en)"]
+        app.launchMacUITest()
+        defer { app.terminate() }
+
+        let row = app.taskSidebarRow
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let timer = app.buttons["task-timer-11111111-1111-1111-1111-111111111111"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        timer.click()
+        let close = app.buttons["collapse-timer"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        close.click()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    func testUserChoicePersistsAcrossRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--seed-demo", "-AppleLanguages", "(en)"]
+        app.launchMacUITest()
+        defer { app.terminate() }
+
+        let row = app.taskSidebarRow
+        let toggle = app.sidebarToolbarButton
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        app.relaunchMacUITest()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        app.relaunchMacUITest()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
     private func verifySidebar(language: String, dark: Bool) {
         continueAfterFailure = false
         verifySidebar(language: language, dark: dark, width: 1100)
@@ -126,37 +230,35 @@ final class YishiMacSidebarUITests: XCTestCase {
 
         let window = app.mainTestWindow
         let english = language == "en"
-        let show = window.buttons[english ? "Show Sidebar" : "显示边栏"].firstMatch
-        let hide = window.buttons[english ? "Hide Sidebar" : "隐藏边栏"].firstMatch
-        let sidebar = window.buttons[english ? "Minimize Sidebar" : "最小化边栏"].firstMatch
-        guard show.waitForExistence(timeout: 5) else {
-            return XCTFail("The toolbar should offer to show the sidebar.")
-        }
+        let toggle = app.sidebarToolbarButton
+        let row = app.taskSidebarRow
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), window.debugDescription)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         let initialFrame = window.frame
         XCTAssertEqual(initialFrame.width, CGFloat(width), accuracy: 1)
         let compact = width == 780
         let label = "\(language)-\(dark ? "dark" : "light")-\(compact ? "minimum" : "medium")"
         let list = window.descendants(matching: .any)["planning-list"].firstMatch
         XCTAssertTrue(list.exists)
+        let radar = window.descendants(matching: .any)["planning-radar"].firstMatch
+        XCTAssertTrue(radar.exists)
+        let hiddenRadarLeading = radar.frame.minX
         let hiddenListWidth = list.frame.width
-        capture("\(label)-hidden", window: window)
-        show.click()
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-        capture("\(label)-shown", window: window)
+        capture("\(label)-hidden", element: window)
+        toggle.click()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // The detail's leading edge moves by the sidebar and its one-point divider.
+        XCTAssertEqual(radar.frame.minX - hiddenRadarLeading, 219, accuracy: 1)
+        let footerLabels = ["Minimize Sidebar", "Expand Sidebar", "最小化边栏", "展开边栏"]
+        XCTAssertFalse(window.buttons.matching(NSPredicate(format: "label IN %@", footerLabels)).firstMatch.exists)
+        capture("\(label)-shown", element: window)
         if english { assertPlanningMetadata(in: window, compact: compact) }
         assertFrame(window, equals: initialFrame, label: "\(label) toolbar show")
         XCTAssertLessThan(list.frame.width, hiddenListWidth)
-        hide.click()
-        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
+        toggle.click()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         assertFrame(window, equals: initialFrame, label: "\(label) toolbar hide")
         XCTAssertEqual(list.frame.width, hiddenListWidth, accuracy: 1)
-
-        app.typeKey("s", modifierFlags: [.control, .command])
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-        assertFrame(window, equals: initialFrame, label: "\(label) shortcut show")
-        app.typeKey("s", modifierFlags: [.control, .command])
-        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
-        assertFrame(window, equals: initialFrame, label: "\(label) shortcut hide")
     }
 
     private func assertPlanningMetadata(in window: XCUIElement, compact: Bool) {
@@ -180,8 +282,12 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertEqual(actual, expected, label)
     }
 
-    private func capture(_ name: String, window: XCUIElement) {
-        let attachment = XCTAttachment(screenshot: window.screenshot())
+    private func capture(_ name: String, element: XCUIElement) {
+        capture(name, screenshot: element.screenshot())
+    }
+
+    private func capture(_ name: String, screenshot: XCUIScreenshot) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

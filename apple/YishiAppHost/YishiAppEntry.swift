@@ -63,7 +63,7 @@ struct YishiAppEntry: App {
         if args.contains("--mac-ui-test-reset") {
             defaults.removePersistentDomain(forName: suite)
             if args.contains("--mac-ui-test-sidebar-hidden") {
-                defaults.set(MacSidebarState.hiddenFull.rawValue, forKey: MacSidebarState.devicePreferenceKey)
+                defaults.set(MacSidebarState.hidden.rawValue, forKey: MacSidebarState.devicePreferenceKey)
             }
         }
         return defaults

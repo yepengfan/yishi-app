@@ -44,8 +44,7 @@ extension YishiTaskFirstUITests {
         #if os(macOS)
         let window = app.mainTestWindow
         let cancel = app.buttons[language == "en" ? "Cancel" : "取消"].firstMatch
-        let showSidebar = app.buttons[language == "en" ? "Show Sidebar" : "显示边栏"].firstMatch
-        if showSidebar.exists { tap(showSidebar) }
+        if !app.taskSidebarRow.exists { tap(app.sidebarToolbarButton) }
         resize(window, to: 720)
         activate(details)
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
@@ -136,8 +135,8 @@ extension YishiTaskFirstUITests {
         continueAfterFailure = false
         let app = launch(language: "en", dark: true, arguments: ["--mac-ui-test-window-width=780"])
         let window = app.mainTestWindow
-        let sidebar = app.buttons["Hide Sidebar"].firstMatch
-        if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
+        let sidebar = app.taskSidebarRow
+        if !sidebar.exists { tap(app.sidebarToolbarButton) }
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
         XCTAssertTrue(sidebar.exists)
         capture("Inspector narrow before opening", app)
@@ -146,14 +145,14 @@ extension YishiTaskFirstUITests {
         tap(details)
         XCTAssertTrue(app.buttons["task-detail-save"].waitForExistence(timeout: 5))
         capture("Inspector narrow en-dark", app)
-        XCTAssertFalse(sidebar.exists)
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(window.frame.width, 862)
         assertPlanningIsVisible(in: app)
         tap(app.buttons["Cancel"].firstMatch)
         XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
         capture("Inspector closed sidebar restored", app)
         app.typeKey("s", modifierFlags: [.control, .command])
-        XCTAssertTrue(app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
         app.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
     }
@@ -162,8 +161,8 @@ extension YishiTaskFirstUITests {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
         let window = app.mainTestWindow
-        let sidebar = app.buttons["Hide Sidebar"].firstMatch
-        if !sidebar.exists { tap(app.buttons["Show Sidebar"].firstMatch) }
+        let sidebar = app.taskSidebarRow
+        if !sidebar.exists { tap(app.sidebarToolbarButton) }
         resize(window, to: 1250)
         XCTAssertGreaterThanOrEqual(window.frame.width, 1200)
         tap(app.buttons["task-details-\(report)"])
@@ -176,7 +175,7 @@ extension YishiTaskFirstUITests {
             .withOffset(CGVector(dx: frame.width - 310, dy: frame.height / 2))
         divider.click(forDuration: 0.1, thenDragTo: divider.withOffset(CGVector(dx: -100, dy: 0)))
         resize(window, to: 700)
-        XCTAssertFalse(sidebar.exists)
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 5))
         assertPlanningIsVisible(in: app)
     }
 

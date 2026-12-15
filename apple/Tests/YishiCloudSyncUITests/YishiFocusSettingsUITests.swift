@@ -72,22 +72,17 @@ final class YishiFocusSettingsUITests: XCTestCase {
         openTasks(in: app)
         let tasks = app.outlineRows.containing(.any, identifier: "sidebar-tasks").firstMatch
         let settings = app.outlineRows.containing(.any, identifier: "sidebar-settings").firstMatch
-        let railToggle = app.buttons["Minimize Sidebar"]
         XCTAssertGreaterThan(tasks.frame.height, 32)
-        assertSettingsRowVisible(settings, above: railToggle)
+        assertSettingsRowVisible(settings, in: app.mainTestWindow)
         capture("Large sidebar rows", in: app)
         activate(settings.descendants(matching: .any)["sidebar-settings"].firstMatch)
         XCTAssertTrue(app.descendants(matching: .any)["focus-settings-link"].firstMatch.waitForExistence(timeout: 5))
-        activate(railToggle)
-        assertSettingsRowVisible(settings, above: app.buttons["Expand Sidebar"])
-        capture("Large sidebar rows in the rail", in: app)
     }
 
-    private func assertSettingsRowVisible(_ settings: XCUIElement, above railToggle: XCUIElement) {
-        XCTAssertTrue(railToggle.waitForExistence(timeout: 5))
+    private func assertSettingsRowVisible(_ settings: XCUIElement, in window: XCUIElement) {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         let pinned = NSPredicate { _, _ in
-            let gap = railToggle.frame.minY - settings.frame.maxY
+            let gap = window.frame.maxY - settings.frame.maxY
             return (0...34).contains(gap) && settings.descendants(matching: .any)["sidebar-settings"].firstMatch.isHittable
         }
         let expectation = XCTNSPredicateExpectation(predicate: pinned, object: nil)
@@ -385,8 +380,8 @@ final class YishiFocusSettingsUITests: XCTestCase {
         if !row.exists {
             let back = app.toolbars.buttons["chevron.backward"].firstMatch
             if back.exists { activate(back) }
-            let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "显示边栏"])).firstMatch
-            if !row.exists, show.exists { activate(show) }
+            let toggle = app.sidebarToolbarButton
+            if !row.exists, toggle.exists { activate(toggle) }
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
         return row
