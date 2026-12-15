@@ -77,6 +77,15 @@ extension YishiTaskFirstUITests {
         tap(review)
         review.typeKey("a", modifierFlags: .command)
         #else
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, review.frame.maxY > keyboard.frame.minY - 64 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -136)),
+                withVelocity: .slow, thenHoldForDuration: 0.15
+            )
+        }
+        tap(review)
         review.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).doubleTap()
         #endif
         review.typeText("Proofread\n")
