@@ -54,6 +54,12 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         public let endsAt: Date?
     }
 
+    public struct QuadrantBucket: Sendable {
+        public let visible: [TaskWidgetItem]
+        public let total: Int
+        public var overflow: Int { total - visible.count }
+    }
+
     public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
 
     public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
@@ -72,12 +78,9 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         )
     }
 
-    public func tasks(in quadrant: EisenhowerQuadrant) -> [TaskWidgetItem] {
-        tasks.filter { $0.quadrant == quadrant }
-    }
-
-    public func overflow(in quadrant: EisenhowerQuadrant, limit: Int) -> Int {
-        max(0, tasks(in: quadrant).count - limit)
+    public func quadrantBuckets(at date: Date, calendar: Calendar, limit: Int) -> [EisenhowerQuadrant: QuadrantBucket] {
+        Dictionary(grouping: nextTasks(at: date, calendar: calendar), by: \.quadrant)
+            .mapValues { QuadrantBucket(visible: Array($0.prefix(max(0, limit))), total: $0.count) }
     }
 
     public func focus(at date: Date) -> Focus? {

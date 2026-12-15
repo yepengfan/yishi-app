@@ -4,11 +4,11 @@ import YishiCore
 import YishiUI
 
 struct TaskWidgetQuadrants: View {
-    let snapshot: TaskWidgetSnapshot
+    let buckets: [EisenhowerQuadrant: TaskWidgetSnapshot.QuadrantBucket]
     let nextID: UUID?
     let focusID: UUID?
     let canStart: Bool
-    let limit: Int
+    let isCompact: Bool
     let usesColor: Bool
 
     var body: some View {
@@ -28,11 +28,12 @@ struct TaskWidgetQuadrants: View {
     }
 
     private func cell(_ quadrant: EisenhowerQuadrant) -> some View {
-        let tasks = snapshot.tasks(in: quadrant)
+        let bucket = buckets[quadrant]
+        let tasks = bucket?.visible ?? []
         let destination = TaskWidgetLink.tasks()
         return VStack(alignment: .leading, spacing: 1) {
             if let destination {
-                Link(destination: destination) { header(quadrant, count: tasks.count) }
+                Link(destination: destination) { header(quadrant, count: bucket?.total ?? 0) }
                     .buttonStyle(.plain)
             }
             if tasks.isEmpty {
@@ -42,13 +43,13 @@ struct TaskWidgetQuadrants: View {
                     .padding(.leading, 4)
                     .accessibilityHidden(true)
             }
-            ForEach(tasks.prefix(limit)) { task in
+            ForEach(tasks) { task in
                 TaskWidgetRow(
                     task: task, destination: destination, focused: focusID == task.id, isNext: nextID == task.id,
                     allowStart: canStart, showsQuadrant: false, compact: true, usesColor: usesColor
                 )
             }
-            let overflow = snapshot.overflow(in: quadrant, limit: limit)
+            let overflow = bucket?.overflow ?? 0
             if overflow > 0 {
                 Text("\(overflow) more", bundle: .module)
                     .font(.caption2)
@@ -59,7 +60,7 @@ struct TaskWidgetQuadrants: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(limit == 1 ? 5 : 8)
+        .padding(isCompact ? 5 : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             RoundedRectangle(cornerRadius: 10)

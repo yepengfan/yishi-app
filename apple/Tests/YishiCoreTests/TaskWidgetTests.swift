@@ -48,6 +48,23 @@ struct TaskWidgetTests {
         #expect(refreshed.tasks.first?.radarY == live.radarY)
     }
 
+    @Test func mediumQuadrantsKeepsNextVisibleWhenALaterTaskRanksAheadInTheRadar() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let today = try #require(engine.addTask(title: "Undated", importanceScore: 0.6))
+        let later = try #require(engine.addTask(
+            title: "Later", importanceScore: 0.95, deadline: clock.now().addingTimeInterval(72 * 3_600)
+        ))
+        #expect(engine.rankedPlan().first?.id == later.id)
+        let snapshot = engine.taskWidgetSnapshot()
+        #expect(snapshot.nextTasks(at: clock.now(), calendar: calendar).first?.id == today.id)
+        let bucket = try #require(snapshot.quadrantBuckets(at: clock.now(), calendar: calendar, limit: 1)[.q2])
+        #expect(bucket.visible.map(\.id) == [today.id])
+        #expect(bucket.total == 2)
+        #expect(bucket.overflow == 1)
+    }
+
     @Test func publishesAfterRemoteApplyAndTimerTransitions() throws {
         let engine = PomodoroEngine(clock: clock, store: store)
         var published: [TaskWidgetSnapshot] = []
@@ -89,6 +106,5 @@ struct TaskWidgetTests {
         #expect(snapshot.today(at: midnight, calendar: calendar).total == 1)
         #expect(snapshot.refreshDates(after: clock.now(), calendar: calendar)
             == [midnight.addingTimeInterval(-60), midnight])
-        #expect(snapshot.overflow(in: .q1, limit: 1) == max(0, snapshot.tasks(in: .q1).count - 1))
     }
 }

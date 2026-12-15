@@ -107,16 +107,18 @@ private extension TaskWidgetTestHost {
     func renderMatrix(directory: URL) async throws -> Int {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let locale = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_LANGUAGE"].map(Locale.init(identifier:)) ?? .current
-        let date = engine.currentDate
-        let normal = engine.taskWidgetSnapshot()
-        let focusEngine = PomodoroEngine(
+        let calendar = Calendar.current
+        let now = engine.currentDate
+        let date = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now
+        let renderEngine = PomodoroEngine(
             clock: ManualFocusClock(initialDate: date),
-            store: InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: engine.tasks, sessions: engine.sessions))
+            store: InMemoryFocusStore(initialSnapshot: FocusSeedData.makeInitialSnapshot(now: date))
         )
-        if let task = normal.nextTasks(at: date, calendar: .current).first {
-            focusEngine.startWidgetTask(task.id)
+        let normal = renderEngine.taskWidgetSnapshot()
+        if let task = normal.nextTasks(at: date, calendar: calendar).first {
+            renderEngine.startWidgetTask(task.id)
         }
-        let states = [("normal", normal), ("timing", focusEngine.taskWidgetSnapshot()), ("empty", .empty)]
+        let states = [("normal", normal), ("timing", renderEngine.taskWidgetSnapshot()), ("empty", .empty)]
         var count = 0
         for (state, snapshot) in states {
             for appearance in Appearance.allCases {

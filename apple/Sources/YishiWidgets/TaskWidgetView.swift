@@ -76,7 +76,7 @@ public struct TaskWidgetView: View {
             case .nextLarge:
                 VStack(alignment: .leading, spacing: 8) {
                     TaskWidgetRadar(tasks: snapshot.tasks, nextID: next.id, usesColor: usesColor)
-                        .frame(maxHeight: 86)
+                        .frame(maxHeight: 110)
                     nextBlock(next, horizontalActions: true)
                     if tasks.count > 1 {
                         Divider()
@@ -159,12 +159,13 @@ public struct TaskWidgetView: View {
     }
 
     private func nextRows(_ tasks: ArraySlice<TaskWidgetItem>) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: layout == .nextLarge ? 5 : 3) {
             ForEach(tasks) { task in
                 TaskWidgetRow(
                     task: task, destination: TaskWidgetLink.tasks(task.id), focused: focus?.taskID == task.id,
                     isNext: false, allowStart: false, showsQuadrant: true, compact: false, usesColor: usesColor
                 )
+                .frame(minHeight: layout == .nextLarge ? 23 : 18)
             }
         }
         .frame(maxWidth: .infinity)
@@ -175,9 +176,11 @@ public struct TaskWidgetView: View {
         if snapshot.tasks.isEmpty {
             TaskWidgetEmptyState()
         } else {
+            let limit = layout == .quadrantsLarge ? 4 : 1
             TaskWidgetQuadrants(
-                snapshot: snapshot, nextID: nextTasks.first?.id, focusID: focus?.taskID,
-                canStart: canStart, limit: layout == .quadrantsLarge ? 4 : 1, usesColor: usesColor
+                buckets: snapshot.quadrantBuckets(at: date, calendar: calendar, limit: limit),
+                nextID: nextTasks.first?.id, focusID: focus?.taskID, canStart: canStart,
+                isCompact: limit == 1, usesColor: usesColor
             )
         }
     }
