@@ -12,8 +12,8 @@ public struct TaskEffortDots: View {
     let highlightsActive: Bool
 
     public init(
-        pips: [EffortPip], ink: Color = .primary, activeInk: Color = YishiPalette.focus,
-        remainingInk: Color = .secondary.opacity(0.6), diameter: CGFloat = 12,
+        pips: [EffortPip], ink: Color = YishiPalette.taskEffortInk, activeInk: Color = YishiPalette.focus,
+        remainingInk: Color = YishiPalette.taskEffortRemainingInk, diameter: CGFloat = 12,
         spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false
     ) {
         self.pips = pips

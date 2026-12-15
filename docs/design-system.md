@@ -98,7 +98,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 ## 4. Effort Pips & Quiet Overridable AI
 
 - **Effort pips**: represent task progress graphically in the Focus capsule, task rows, Mac inspector, and Live Activity.
-  - Completed block: a solid circle. The Focus capsule uses `YishiPalette.focus` and task rows use `.primary`.
+  - Completed block: a solid circle. The Focus capsule uses `YishiPalette.focus`. Task rows and the inspector use the adaptive neutral `YishiPalette.taskEffortInk`.
   - Interrupted block: outside the Focus capsule, each recorded interruption at one minute or longer gets an outlined circle after the completed blocks, in chronological order. A sector fills clockwise from 12 o'clock for the fraction of a standard 25-minute block, capped at 99.9%.
   - Active block: `circle.inset.filled` in the Focus capsule and a solid circle in task rows, both tinted with `YishiPalette.focus`.
   - Remaining estimate: dashed circles, with one slot deducted for each displayed block. Interrupted and remaining circles use the same outline weight.
