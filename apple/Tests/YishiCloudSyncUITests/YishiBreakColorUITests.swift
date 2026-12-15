@@ -36,6 +36,10 @@ final class YishiBreakColorUITests: XCTestCase {
         capture("\(variant)-focus-running", window: window)
 
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 25))
+        // The break control appears before the 0.5-second accent transition finishes.
+        let accentSettled = expectation(description: "Break accent transition has settled")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { accentSettled.fulfill() }
+        wait(for: [accentSettled], timeout: 3)
         capture("\(variant)-break-running", window: window)
         activate(collapse)
         XCTAssertTrue(miniTimer.waitForExistence(timeout: 8))
