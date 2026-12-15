@@ -116,8 +116,11 @@ public struct TaskWidgetView: View {
             } else {
                 nextHeading(task)
                 Spacer(minLength: 2)
-                TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
-                widgetActions(task)
+                HStack(spacing: 5) {
+                    TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
+                    Spacer(minLength: 0)
+                    widgetActions(task)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -139,6 +142,7 @@ public struct TaskWidgetView: View {
             Text(verbatim: task.title)
                 .font(.headline)
                 .lineLimit(2)
+                .minimumScaleFactor(0.86)
                 .privacySensitive()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,7 +151,6 @@ public struct TaskWidgetView: View {
 
     private func widgetActions(_ task: TaskWidgetItem) -> some View {
         HStack(spacing: 7) {
-            if layout != .nextLarge { Spacer(minLength: 0) }
             TaskWidgetCompleteButton(task: task, compact: false)
             if canStart {
                 TaskWidgetStartButton(task: task, compact: false, usesColor: usesColor)
@@ -235,13 +238,20 @@ public struct TaskWidgetView: View {
         return Gauge(value: Double(today.completed), in: 0...Double(max(1, today.total))) {
             Text("Today", bundle: .module)
         } currentValueLabel: {
-            if snapshot.tasks.isEmpty && today.total == 0 {
-                Image(systemName: "checkmark")
-                    .accessibilityLabel(Text("All done", bundle: .module))
-            } else {
-                Text("\(today.completed)/\(today.total)", bundle: .module)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.55)
+            VStack(spacing: 1) {
+                if snapshot.tasks.isEmpty && today.total == 0 {
+                    Image(systemName: "checkmark")
+                        .accessibilityLabel(Text("All done", bundle: .module))
+                } else {
+                    Text("\(today.completed)/\(today.total)", bundle: .module)
+                        .font(.system(size: 15, weight: .semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                }
+                Text("Today", bundle: .module)
+                    .font(.system(size: 8))
+                    .accessibilityHidden(true)
             }
         }
         .gaugeStyle(.accessoryCircularCapacity)

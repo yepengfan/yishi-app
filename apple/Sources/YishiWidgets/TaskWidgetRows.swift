@@ -119,29 +119,32 @@ struct TaskWidgetRow: View {
             } else {
                 title
             }
+            if isNext && allowStart && !focused {
+                TaskWidgetStartButton(task: task, compact: true, usesColor: usesColor)
+            }
+        }
+    }
+
+    private var title: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: task.title)
+                .font((compact ? Font.caption2 : .caption).weight(isNext ? .semibold : .regular))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .privacySensitive()
             if focused {
                 Image(systemName: "scope")
                     .font(.caption2)
                     .foregroundStyle(usesColor ? YishiPalette.focus : .primary)
                     .widgetAccentable()
                     .accessibilityLabel(Text("Focusing", bundle: .module))
-            } else if isNext && allowStart {
-                TaskWidgetStartButton(task: task, compact: true, usesColor: usesColor)
             }
             if showsQuadrant {
                 TaskWidgetQuadrantDot(quadrant: task.quadrant, usesColor: usesColor)
             }
         }
-    }
-
-    private var title: some View {
-        Text(verbatim: task.title)
-            .font((compact ? Font.caption2 : .caption).weight(isNext ? .semibold : .regular))
-            .foregroundStyle(.primary)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .privacySensitive()
+        .contentShape(Rectangle())
     }
 }
 
@@ -154,6 +157,7 @@ struct TaskWidgetEffort: View {
         ViewThatFits(in: .horizontal) {
             pips(limit: 12)
             pips(limit: 6)
+            pips(limit: 3)
         }
         .accessibilityLabel(Text("Pomodoros", bundle: .module))
         .accessibilityValue(Text("\(completed) of \(task.effort.count)", bundle: .module))
