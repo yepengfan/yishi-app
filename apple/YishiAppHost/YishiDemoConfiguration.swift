@@ -34,29 +34,14 @@ extension YishiAppEntry {
             snapshot.tasks[0].title = String(titleArgument.dropFirst("--demo-task-title=".count))
         }
         if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
-        if args.contains("--demo-stopped-effort") {
-            snapshot.tasks[0].userOverrideMinutes = 75
-            let taskID = snapshot.tasks[0].id
-            snapshot.sessions.removeAll { $0.taskID == taskID }
-        }
+        if args.contains("--demo-stopped-effort") { setStoppedEffort(in: &snapshot) }
         if args.contains("--demo-recurring") {
             snapshot.tasks[0].reminder = .atTime
         }
         if args.contains("--demo-short-priority-list") { setShortPriorityList(in: &snapshot, now: now) }
-        if args.contains("--demo-reminders") {
-            for (index, seconds) in [20, 80].enumerated() {
-                snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
-                snapshot.tasks[index].reminder = .atTime
-            }
-        }
+        if args.contains("--demo-reminders") { setUpcomingReminders(in: &snapshot, now: now) }
         if args.contains("--demo-merged-reminders") {
-            var tasks = FocusSeedData.makeReminderProofTasks(now: now)
-            if args.contains("--demo-reminder-browsing"), let index = tasks.indices.last, let due = tasks[index].deadline {
-                tasks[index].deadline = Calendar.current.date(byAdding: .day, value: 1, to: due)
-                tasks[index].reminder = .oneDayBefore
-                tasks.append(contentsOf: snapshot.tasks.filter { !$0.isCompleted && $0.deadline == nil })
-            }
-            snapshot.tasks = tasks
+            setMergedReminders(in: &snapshot, now: now, includeBrowsing: args.contains("--demo-reminder-browsing"))
         }
         if let presetArg = args.first(where: { $0.hasPrefix("--demo-preset=") }),
            let minutes = Int(presetArg.replacingOccurrences(of: "--demo-preset=", with: "")) {
@@ -83,6 +68,29 @@ extension YishiAppEntry {
                 endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
             )
         }
+    }
+
+    private static func setStoppedEffort(in snapshot: inout FocusStoreSnapshot) {
+        snapshot.tasks[0].userOverrideMinutes = 75
+        let taskID = snapshot.tasks[0].id
+        snapshot.sessions.removeAll { $0.taskID == taskID }
+    }
+
+    private static func setUpcomingReminders(in snapshot: inout FocusStoreSnapshot, now: Date) {
+        for (index, seconds) in [20, 80].enumerated() {
+            snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
+            snapshot.tasks[index].reminder = .atTime
+        }
+    }
+
+    private static func setMergedReminders(in snapshot: inout FocusStoreSnapshot, now: Date, includeBrowsing: Bool) {
+        var tasks = FocusSeedData.makeReminderProofTasks(now: now)
+        if includeBrowsing, let index = tasks.indices.last, let due = tasks[index].deadline {
+            tasks[index].deadline = Calendar.current.date(byAdding: .day, value: 1, to: due)
+            tasks[index].reminder = .oneDayBefore
+            tasks.append(contentsOf: snapshot.tasks.filter { !$0.isCompleted && $0.deadline == nil })
+        }
+        snapshot.tasks = tasks
     }
 
     private static func setShortPriorityList(in snapshot: inout FocusStoreSnapshot, now: Date) {
