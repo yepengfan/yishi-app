@@ -118,7 +118,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertEqual(app.windows.matching(identifier: "next-main").count, 1)
     }
 
-    func testViewMenuAndShortcutToggleSidebar() {
+    func testViewMenuAndShortcutToggleSidebar() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--seed-demo", "-AppleLanguages", "(en)", "--mac-ui-test-window-width=1100"]
@@ -129,19 +129,18 @@ final class YishiMacSidebarUITests: XCTestCase {
         let window = app.mainTestWindow
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let viewMenu = app.menuBars.menuBarItems["View"]
-        openMenu(viewMenu, above: window)
-        let hide = viewMenu.menuItems["Hide Sidebar"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
         let menu = viewMenu.menus.firstMatch
-        capture("en-view-menu-hide-sidebar", element: menu)
-        hide.click()
+        let command = menu.menuItems["toggleSidebar:"]
+        openMenu(viewMenu, above: window)
+        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
+        try captureViewMenu(menu, title: "Hide Sidebar", name: "en-view-menu-hide-sidebar")
+        command.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
 
         openMenu(viewMenu, above: window)
-        let show = viewMenu.menuItems["Show Sidebar"]
-        XCTAssertTrue(show.waitForExistence(timeout: 5))
-        capture("en-view-menu-show-sidebar", element: menu)
-        show.click()
+        XCTAssertTrue(command.waitForExistence(timeout: 5), viewMenu.debugDescription)
+        try captureViewMenu(menu, title: "Show Sidebar", name: "en-view-menu-show-sidebar")
+        command.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         app.typeKey("s", modifierFlags: [.control, .command])
@@ -150,6 +149,17 @@ final class YishiMacSidebarUITests: XCTestCase {
         app.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         capture("en-shortcut-sidebar-shown", element: app.mainTestWindow)
+    }
+
+    private func captureViewMenu(_ menu: XCUIElement, title: String, name: String) throws {
+        let screenshot = menu.screenshot()
+        capture(name, screenshot: screenshot)
+        // AppKit can draw the updated title while XCTest still reports the original menu item title.
+        let image = try XCTUnwrap(screenshot.image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let request = VNRecognizeTextRequest()
+        try request.recognizeMacScreenshot(image)
+        let text = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+        XCTAssertTrue(text.contains { $0.hasPrefix(title) }, "View menu reads \(text)")
     }
 
     private func openMenu(_ item: XCUIElement, above window: XCUIElement) {
@@ -273,7 +283,11 @@ final class YishiMacSidebarUITests: XCTestCase {
     }
 
     private func capture(_ name: String, element: XCUIElement) {
-        let attachment = XCTAttachment(screenshot: element.screenshot())
+        capture(name, screenshot: element.screenshot())
+    }
+
+    private func capture(_ name: String, screenshot: XCUIScreenshot) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
