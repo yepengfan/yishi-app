@@ -32,12 +32,6 @@ typealias TaskWidgetStartIntent = LiveActivityIntent
 typealias TaskWidgetStartIntent = AppIntent
 #endif
 
-private enum WidgetIntentExecution {
-    // Export both modes for OS 26, which uses dynamic continuation to route to the app.
-    // The actions run in the background and never request foreground continuation.
-    static let backgroundModes: IntentModes = [.background, .foreground(.dynamic)]
-}
-
 struct StartWidgetTaskIntent: TaskWidgetStartIntent {
     static var title: LocalizedStringResource {
         LocalizedStringResource("Start focus", table: "WidgetIntents")
@@ -46,7 +40,7 @@ struct StartWidgetTaskIntent: TaskWidgetStartIntent {
     #if os(iOS)
     static let supportedModes: IntentModes = .background
     #else
-    static let supportedModes = WidgetIntentExecution.backgroundModes
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
     #endif
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
@@ -72,7 +66,9 @@ struct CompleteWidgetTaskIntent: AppIntent {
         LocalizedStringResource("Complete task", table: "WidgetIntents")
     }
     static let isDiscoverable = false
-    static let supportedModes = WidgetIntentExecution.backgroundModes
+    // Dynamic continuation allows OS 26 to route the background action to the app.
+    // Neither action requests a foreground transition.
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
