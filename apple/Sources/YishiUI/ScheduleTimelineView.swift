@@ -44,8 +44,11 @@ struct ScheduleTimelineView: View {
             .overlay(alignment: .topLeading) {
                 HStack(alignment: .top, spacing: Self.columnGap) {
                     track(model.events, interval: \.interval, block: calendarBlock)
-                    Divider().overlay(.quaternary)
                     track(model.focus, interval: \.interval, block: focusBlock)
+                }
+                .overlay {
+                    Rectangle().fill(.quaternary).frame(width: 1)
+                        .allowsHitTesting(false)
                 }
                 .padding(.leading, Self.gutter)
                 .padding(.top, topPadding)
@@ -189,6 +192,7 @@ struct ScheduleTimelineView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .frame(width: Self.gutter - 4, alignment: .leading)
+                .background(YishiPalette.canvasBackground)
             Circle().fill(YishiPalette.focus).frame(width: 8, height: 8)
             Rectangle().fill(YishiPalette.focus).frame(height: 1)
         }

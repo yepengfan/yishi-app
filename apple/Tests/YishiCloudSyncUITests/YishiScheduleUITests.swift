@@ -30,6 +30,8 @@ final class YishiScheduleUITests: XCTestCase {
         capture("02 Session detail", app)
         activate(app.buttons["schedule-open-task"].firstMatch)
         XCTAssertTrue(element("task-new", in: app).waitForExistence(timeout: 5))
+        let revealed = app.buttons["task-details-11111111-1111-1111-1111-111111111111"].firstMatch
+        waitForSelection(of: revealed)
 
         openSchedule(in: app, language: language)
         exerciseBreakdown(in: app)
@@ -57,9 +59,7 @@ final class YishiScheduleUITests: XCTestCase {
         activate(app.buttons["schedule-breakdown-done"].firstMatch)
         #endif
         let running = app.buttons["schedule-focus-running"].firstMatch
-        let selected = NSPredicate(format: "selected == true")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: running)], timeout: 4),
-                       .completed)
+        waitForSelection(of: running)
         #if os(iOS)
         activate(app.buttons["schedule-timed"].firstMatch)
         #endif
@@ -79,7 +79,10 @@ final class YishiScheduleUITests: XCTestCase {
 
     private func openSchedule(in app: XCUIApplication, language: String) {
         #if os(macOS)
-        activate(element("sidebar-schedule", in: app))
+        let schedule = element("sidebar-schedule", in: app)
+        let tasks = element("sidebar-tasks", in: app)
+        XCTAssertLessThan(schedule.frame.minY, tasks.frame.minY)
+        activate(schedule)
         #else
         let title = language == "en" ? "Schedule" : "日程"
         let tab = app.tabBars.buttons[title]
@@ -87,6 +90,12 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.element(boundBy: 0).label, title)
         activate(tab)
         #endif
+    }
+
+    private func waitForSelection(of element: XCUIElement) {
+        let selected = NSPredicate { _, _ in element.exists && element.isSelected }
+        let expectation = XCTNSPredicateExpectation(predicate: selected, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed)
     }
 
     private func activate(_ element: XCUIElement) {
