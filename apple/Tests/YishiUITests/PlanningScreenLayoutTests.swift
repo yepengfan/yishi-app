@@ -7,6 +7,37 @@ import YishiCore
 
 @MainActor
 struct PlanningScreenLayoutTests {
+    @Test(arguments: [CGFloat(230), CGFloat(350)])
+    func listUsesOnlyItsContentHeight(contentHeight: CGFloat) throws {
+        let viewport = CGRect(x: 0, y: 0, width: 340, height: 280)
+        let list = PlanningTaskScrollView(
+            target: .constant(nil),
+            onUserInteraction: {},
+            header: { EmptyView() },
+            rows: { Color.clear.frame(height: contentHeight) },
+            footer: { EmptyView() }
+        )
+        let controller = NSHostingController(rootView: list.frame(width: viewport.width, height: viewport.height))
+        let window = NSWindow(
+            contentRect: viewport, styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.contentViewController = controller
+        controller.view.frame = viewport
+        controller.view.layoutSubtreeIfNeeded()
+        let scrollView = try #require(nativeScrollView(in: controller.view))
+        let document = try #require(scrollView.documentView)
+        let visibleHeight = scrollView.documentVisibleRect.height
+        try #require(visibleHeight == viewport.height)
+        let actualScrollTravel = max(0, document.frame.height - visibleHeight)
+        let expectedScrollTravel = max(0, contentHeight - visibleHeight)
+        #expect(abs(actualScrollTravel - expectedScrollTravel) <= 1, "Document: \(document.frame), viewport: \(visibleHeight)")
+    }
+
+    private func nativeScrollView(in view: NSView) -> NSScrollView? {
+        if let scrollView = view as? NSScrollView { return scrollView }
+        return view.subviews.lazy.compactMap { nativeScrollView(in: $0) }.first
+    }
+
     @Test func longPlanFitsTheDefaultMacWindow() throws {
         let now = Date(timeIntervalSince1970: 1_765_171_200)
         let store = InMemoryFocusStore(initialSnapshot: FocusSeedData.makeInitialSnapshot(now: now))

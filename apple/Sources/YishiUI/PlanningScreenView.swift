@@ -175,6 +175,7 @@ public struct PlanningScreenView: View {
         now: Date,
         width: CGFloat = 0
     ) -> some View {
+        let list = taskScrollList(plan: plan, main: main, later: later, now: now)
         #if os(macOS)
         let padding: CGFloat = 16
         let spacing: CGFloat = 16
@@ -189,56 +190,42 @@ public struct PlanningScreenView: View {
                 .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
                 #endif
 
-            VStack(spacing: 10) {
-                listHeader(plan: main)
-                taskScrollList(plan: plan, main: main, later: later, now: now)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("planning-list")
-            #if DEBUG
-            .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.list: $0] }
-            #endif
-            .overlay(alignment: .bottom) {
-                undoToastOverlay
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 10)
-            }
+            list
+                .safeAreaBar(edge: .top, spacing: 10) { listHeader(plan: main) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("planning-list")
+                #if DEBUG
+                .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.list: $0] }
+                #endif
         }
         .padding(padding)
         #else
-        VStack(spacing: 10) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                compactPlanningHeader(plan: plan, main: main, now: now)
-            }
+        if dynamicTypeSize.isAccessibilitySize {
+            list
+        } else {
+            VStack(spacing: 10) {
+                compactPlanningRadar(plan: plan, nextID: main.first?.id, now: now)
 
-            taskScrollList(plan: plan, main: main, later: later, now: now)
-        }
-        .overlay(alignment: .bottom) {
-            undoToastOverlay
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
+                list.safeAreaBar(edge: .top, spacing: 10) {
+                    listHeader(plan: main)
+                        .padding(.horizontal, 20)
+                }
+            }
         }
         #endif
     }
 
     #if os(iOS)
-    private func compactPlanningHeader(
-        plan: [PlannedTaskEvaluation], main: [PlannedTaskEvaluation], now: Date
-    ) -> some View {
-        VStack(spacing: 10) {
-            radarSection(plan: plan, nextID: main.first?.id, now: now, isCompact: true)
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-
-            listHeader(plan: main)
-                .padding(.horizontal, 20)
-        }
+    private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
+        radarSection(plan: plan, nextID: nextID, now: now, isCompact: true)
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
     }
     #endif
 
     @ViewBuilder
-    private var undoToastOverlay: some View {
+    private var undoToast: some View {
         let referenceNow = overrideNow ?? engine.currentDate
         if let notice = engine.activeUndoCompletion(at: referenceNow) {
             PlanningUndoToastPill(notice: notice, now: referenceNow) {
@@ -246,6 +233,13 @@ public struct PlanningScreenView: View {
                     _ = engine.undoTaskCompletion()
                 }
             }
+            #if os(iOS)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
+            #else
+            .padding(.horizontal, 4)
+            .padding(.bottom, 10)
+            #endif
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -310,8 +304,12 @@ public struct PlanningScreenView: View {
         return PlanningTaskScrollView(target: $scrollTarget, onUserInteraction: onUserInteraction) {
             #if os(iOS)
             if dynamicTypeSize.isAccessibilitySize {
-                compactPlanningHeader(plan: plan, main: main, now: now)
-                    .padding(.bottom, 10)
+                VStack(spacing: 10) {
+                    compactPlanningRadar(plan: plan, nextID: main.first?.id, now: now)
+                    listHeader(plan: main)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 10)
             }
             #endif
         } rows: {
@@ -347,6 +345,7 @@ public struct PlanningScreenView: View {
                 completedSection(completedTasks: completed, now: now)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { undoToast }
         .onAppear {
             if initialDemoScrollToCandidates {
                 scrollTarget = .candidates

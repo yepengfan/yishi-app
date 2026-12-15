@@ -33,6 +33,7 @@ extension YishiAppEntry {
         if args.contains("--demo-recurring") {
             snapshot.tasks[0].reminder = .atTime
         }
+        if args.contains("--demo-short-priority-list") { setShortPriorityList(in: &snapshot, now: now) }
         if args.contains("--demo-reminders") {
             for (index, seconds) in [20, 80].enumerated() {
                 snapshot.tasks[index].deadline = now.addingTimeInterval(TimeInterval(seconds))
@@ -72,6 +73,32 @@ extension YishiAppEntry {
                 breakMinutes: 2,
                 endBehavior: args.contains("--demo-keep-counting") ? .keepCounting : .automaticBreak
             )
+        }
+    }
+
+    private static func setShortPriorityList(in snapshot: inout FocusStoreSnapshot, now: Date) {
+        let calendar = Calendar.current
+        let deadline = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: now) ?? now
+        var task = snapshot.tasks[0]
+        task.title = "Skill"
+        task.deadline = deadline
+        task.reminder = .atTime
+        task.userOverrideMinutes = 101
+        task.recurrenceSeriesID = task.id
+        task.recurrence = TaskRecurrenceSchedule(rule: TaskRepeatRule(.daily), anchor: deadline, calendar: calendar)
+        let later = snapshot.tasks[1...4].map { task in
+            var task = task
+            task.deadline = calendar.date(byAdding: .day, value: 1, to: deadline)
+            return task
+        }
+        snapshot.tasks = [task] + later + snapshot.tasks.filter(\.isCompleted)
+        snapshot.sessions.removeAll { $0.taskID == task.id }
+        for block in 1...4 {
+            let started = now.addingTimeInterval(-Double(block) * 3_600)
+            snapshot.sessions.append(FocusSession(
+                taskID: task.id, taskTitle: task.title, startedAt: started, endedAt: started.addingTimeInterval(1_500),
+                plannedSeconds: 1_500, actualSeconds: 1_500, outcome: .completed
+            ))
         }
     }
 
