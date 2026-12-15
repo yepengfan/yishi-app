@@ -154,7 +154,7 @@ struct ScheduleScreenView: View {
     private func dayTimeline(_ model: ScheduleDay, bounds: DateInterval, now: Date, isToday: Bool) -> some View {
         let scrollReady = isToday || loadedDay?.interval == bounds
         return ScrollViewReader { proxy in
-            ScrollView {
+            let scroll = ScrollView {
                 let grid = ScheduleTimelineView(
                     model: model, bounds: bounds, now: isToday ? now : nil, calendar: calendar,
                     selection: highlightedTask, detail: $detail, detailContent: { detailContent($0, in: model) }
@@ -173,13 +173,17 @@ struct ScheduleScreenView: View {
                 }
                 #endif
             }
-            #if os(iOS)
-            .safeAreaBar(edge: .top, spacing: 0) {
-                header(model, bounds: bounds, isToday: isToday)
-            }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            #endif
             .accessibilityIdentifier("schedule-scroll")
+            Group {
+                #if os(iOS)
+                VStack(spacing: 0) {
+                    header(model, bounds: bounds, isToday: isToday)
+                    scroll
+                }
+                #else
+                scroll
+                #endif
+            }
             .task(id: scrollReady ? bounds.start : nil) {
                 guard scrollReady, scrollDay != bounds.start else { return }
                 // Give the new day's tick anchors a layout pass before positioning the view.
