@@ -418,11 +418,13 @@ private extension YishiFocusSettingsUITests {
     func verifyTimerAlertSwitch(language: String, appearance: String, in app: XCUIApplication) {
         let toggle = app.switches["timer-alerts-toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(toggle.label, language == "en" ? "Time's Up Alerts" : "到点提醒")
+        let title = language == "en" ? "Time's Up Alerts" : "到点提醒"
         #if os(macOS)
+        XCTAssertTrue(app.staticTexts[title].exists, app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
         let footer = language == "en" ? "Shows a notification when a focus block or break ends." : "专注到点和休息结束时发通知。"
         #else
+        XCTAssertEqual(toggle.label, title)
         let footer = language == "en"
             ? "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode."
             : "专注到点和休息结束时提醒。iPhone 静音时只震动。"
