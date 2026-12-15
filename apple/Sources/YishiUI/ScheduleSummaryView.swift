@@ -102,11 +102,14 @@ enum ScheduleFormatting {
         return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated))
     }
 
-    static func timeRange(_ start: Date, _ end: Date) -> String {
-        let interval = start..<end
-        if Calendar.current.isDate(start, inSameDayAs: end) {
-            return interval.formatted(.interval.hour().minute())
+    static func timeRange(_ start: Date, _ end: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
+        if calendar.isDate(start, inSameDayAs: end) {
+            return FocusText.timeRange(start, end, calendar: calendar)
         }
-        return interval.formatted(.interval.month(.abbreviated).day().hour().minute())
+        var style = Date.IntervalFormatStyle().month(.abbreviated).day().hour().minute()
+        style.locale = calendar.locale ?? .autoupdatingCurrent
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        return style.format(start..<end)
     }
 }

@@ -204,7 +204,11 @@ struct ScheduleScreenView: View {
                 dayButton(
                     String(localized: "Previous Day", bundle: .module), symbol: "chevron.backward", offset: -1, bounds: bounds
                 )
-                Text(bounds.start, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                Text(
+                    bounds.start,
+                    format: Date.FormatStyle(calendar: calendar, timeZone: timeZone)
+                        .weekday(.abbreviated).month(.abbreviated).day()
+                )
                     .font(.headline.monospacedDigit())
                     .accessibilityIdentifier("schedule-date")
                 dayButton(String(localized: "Next Day", bundle: .module), symbol: "chevron.forward", offset: 1, bounds: bounds)

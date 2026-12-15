@@ -68,12 +68,13 @@ struct ScheduleTimelineView: View {
                 let date = min(bounds.end, bounds.start.addingTimeInterval(Double(hour) * Self.secondsPerHour))
                 ZStack(alignment: .topLeading) {
                     HStack(alignment: .center, spacing: 6) {
-                        Text(date, format: .dateTime.hour().minute())
+                        Text(FocusText.time(date, calendar: calendar))
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                             .frame(width: Self.gutter - 6, alignment: .leading)
+                            .accessibilityHidden(true)
                         Rectangle().fill(.quaternary).frame(height: 1)
                     }
                     .frame(height: topPadding * 2)
@@ -82,7 +83,6 @@ struct ScheduleTimelineView: View {
                 .id(hour)
             }
         }
-        .accessibilityHidden(true)
     }
 
     private func tickHeight(_ hour: Int) -> CGFloat {
@@ -125,7 +125,7 @@ struct ScheduleTimelineView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(event.title)
-        .accessibilityValue(ScheduleFormatting.timeRange(event.startDate, event.endDate))
+        .accessibilityValue(ScheduleFormatting.timeRange(event.startDate, event.endDate, calendar: calendar))
         .accessibilityIdentifier("schedule-event-\(event.id)")
         .schedulePopover(for: target.id, selection: $detail, content: detailContent)
     }
@@ -169,7 +169,7 @@ struct ScheduleTimelineView: View {
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
             if height >= 40 {
-                Text(ScheduleFormatting.timeRange(interval.start, interval.end))
+                Text(ScheduleFormatting.timeRange(interval.start, interval.end, calendar: calendar))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -186,7 +186,7 @@ struct ScheduleTimelineView: View {
 
     private func nowLine(_ now: Date) -> some View {
         HStack(spacing: 0) {
-            Text(now, format: .dateTime.hour().minute())
+            Text(FocusText.time(now, calendar: calendar))
                 .font(.caption2.weight(.semibold).monospacedDigit())
                 .foregroundStyle(YishiPalette.focus)
                 .lineLimit(1)
@@ -198,7 +198,7 @@ struct ScheduleTimelineView: View {
         }
         .frame(height: 14)
         .accessibilityLabel(Text("Now", bundle: .module))
-        .accessibilityValue(now.formatted(date: .omitted, time: .shortened))
+        .accessibilityValue(FocusText.time(now, calendar: calendar))
         .accessibilityIdentifier("schedule-now-line")
     }
 
