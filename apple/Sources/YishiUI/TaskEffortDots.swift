@@ -59,10 +59,11 @@ public struct TaskEffortDots: View {
     }
 
     var accessibleSummary: some View {
-        accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Task effort", bundle: .module))
-            .accessibilityValue(effortAccessibilityValue)
-            .accessibilityIdentifier("task-effort-summary")
+        accessibilityRepresentation {
+            Text("Task effort", bundle: .module)
+                .accessibilityValue(effortAccessibilityValue)
+                .accessibilityIdentifier("task-effort-summary")
+        }
     }
 
     @ViewBuilder
