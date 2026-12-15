@@ -45,14 +45,18 @@ final class YishiScheduleUITests: XCTestCase {
         let app = launchScheduleFixture(language: "en", dark: false)
         openSchedule(in: app, language: "en")
         let timer = app.buttons["mini-timer-open"].firstMatch
-        let settings = app.tabBars.buttons["Settings"].firstMatch
+        let tab = app.tabBars.buttons["Schedule"].firstMatch
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
-        XCTAssertTrue(settings.isHittable)
+        XCTAssertGreaterThan(tab.frame.midY - timer.frame.midY, 28)
 
         let scroll = app.scrollViews["schedule-scroll"].firstMatch
         XCTAssertTrue(scroll.waitForExistence(timeout: 4))
-        scroll.swipeUp()
-        let collapsed = NSPredicate { _, _ in timer.exists && timer.isHittable && !settings.isHittable }
+        let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
+        let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        lower.press(forDuration: 0.1, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0)
+        let collapsed = NSPredicate { _, _ in
+            tab.isHittable && timer.isHittable && abs(tab.frame.midY - timer.frame.midY) < 20
+        }
         let expectation = XCTNSPredicateExpectation(predicate: collapsed, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
         capture("06 Timer accessory with minimized tab bar", app)

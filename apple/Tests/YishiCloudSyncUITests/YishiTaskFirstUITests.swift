@@ -212,7 +212,7 @@ extension YishiTaskFirstUITests {
         let idleLayout = timerRowHeights(row, button: first)
         XCTAssertFalse(collapse.exists)
         #if os(iOS)
-        XCTAssertEqual(app.tabBars.buttons.count, 3)
+        XCTAssertEqual(app.tabBars.buttons.count, 4)
         #endif
         capture("01 Tasks", app)
         try assertTimerAccent(first, within: 0.4...1)
