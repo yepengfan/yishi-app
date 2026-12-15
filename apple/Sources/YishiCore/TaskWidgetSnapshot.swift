@@ -1,0 +1,145 @@
+import Foundation
+
+public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let title: String
+    public let deadline: Date?
+    public let isDueAllDay: Bool
+    public let quadrant: EisenhowerQuadrant
+    public let radarX: Double
+    public let radarY: Double
+    public let effort: [EffortPip.Kind]
+    private let createdAt: Date
+    private let importance: Double
+    private let estimate: DurationEstimate
+
+    init(evaluation: PlannedTaskEvaluation, effort: [EffortPip.Kind]) {
+        let task = evaluation.task
+        id = task.id
+        title = task.title
+        deadline = task.deadline
+        isDueAllDay = task.isDueAllDay
+        quadrant = evaluation.quadrant
+        radarX = evaluation.radarX
+        radarY = evaluation.radarY
+        self.effort = effort
+        createdAt = task.createdAt
+        importance = task.importanceScore
+        estimate = evaluation.estimate
+    }
+
+    func evaluate(at date: Date, calendar: Calendar) -> PlannedTaskEvaluation {
+        let task = TaskItem(
+            id: id, title: title, importanceScore: importance, deadline: deadline, isDueAllDay: isDueAllDay,
+            createdAt: createdAt
+        )
+        return PlanningEngine.evaluateSingle(task: task, estimate: estimate, now: date, calendar: calendar)
+    }
+
+    public func displayDeadline(calendar: Calendar) -> Date? {
+        guard let deadline, isDueAllDay else { return deadline }
+        return TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar)
+    }
+}
+
+public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
+    public let tasks: [TaskWidgetItem]
+    public let completionDates: [Date]
+    public let focus: Focus?
+    public let breakEndsAt: Date?
+
+    public struct Focus: Codable, Equatable, Sendable {
+        public let taskID: UUID?
+        public let title: String
+        public let endsAt: Date?
+    }
+
+    public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
+
+    public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
+        let groups = PlanningTaskGroups.partition(tasks, now: date, calendar: calendar) {
+            $0.displayDeadline(calendar: calendar)
+        }
+        return groups.main + groups.later
+    }
+
+    public func recalculated(at date: Date, calendar: Calendar) -> Self {
+        let evaluated = tasks.map { (evaluation: $0.evaluate(at: date, calendar: calendar), effort: $0.effort) }
+        let ranked = evaluated.sorted { PlanningEngine.ranksBefore($0.evaluation, $1.evaluation) }
+        return Self(
+            tasks: ranked.map { TaskWidgetItem(evaluation: $0.evaluation, effort: $0.effort) },
+            completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt
+        )
+    }
+
+    public func tasks(in quadrant: EisenhowerQuadrant) -> [TaskWidgetItem] {
+        tasks.filter { $0.quadrant == quadrant }
+    }
+
+    public func overflow(in quadrant: EisenhowerQuadrant, limit: Int) -> Int {
+        max(0, tasks(in: quadrant).count - limit)
+    }
+
+    public func focus(at date: Date) -> Focus? {
+        guard let focus, date < (focus.endsAt ?? .distantFuture) else { return nil }
+        return focus
+    }
+
+    public func canStart(at date: Date) -> Bool {
+        focus(at: date) == nil && date >= (breakEndsAt ?? .distantPast)
+    }
+
+    public func today(at date: Date, calendar: Calendar) -> (completed: Int, total: Int) {
+        let completed = completionDates.count { calendar.isDate($0, inSameDayAs: date) }
+        let due = tasks.count { item in
+            guard let deadline = item.displayDeadline(calendar: calendar) else { return false }
+            return calendar.isDate(deadline, inSameDayAs: date)
+        }
+        return (completed, completed + due)
+    }
+
+    public func refreshDates(after date: Date, calendar: Calendar) -> [Date] {
+        guard let midnight = calendar.dateInterval(of: .day, for: date)?.end else { return [] }
+        let dueDates = tasks.compactMap { item in item.isDueAllDay ? nil : item.deadline }
+        let boundaries = dueDates + [focus?.endsAt, breakEndsAt].compactMap { $0 }
+        return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + [midnight])).sorted()
+    }
+}
+
+extension PomodoroEngine {
+    public func taskWidgetSnapshot() -> TaskWidgetSnapshot {
+        let now = currentDate
+        let projection = timerProjection(at: now)
+        let items = rankedPlan(at: now).map { evaluation in
+            TaskWidgetItem(evaluation: evaluation, effort: effortPips(for: evaluation.task, at: now).map(\.kind))
+        }
+        let focus: TaskWidgetSnapshot.Focus?
+        switch projection.phase {
+        case .focusing, .paused, .overrun:
+            focus = activeSession.map {
+                TaskWidgetSnapshot.Focus(
+                    taskID: $0.queueID == nil ? $0.taskID : nil, title: $0.taskTitle,
+                    endsAt: scheduledBreak.map { systemDate(for: $0.startedAt) }
+                )
+            }
+        case .ready, .breakTime, .breakOver:
+            focus = nil
+        }
+        return TaskWidgetSnapshot(
+            tasks: items, completionDates: completedTasksSortedByRecency.compactMap(\.completedAt), focus: focus,
+            breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) }
+        )
+    }
+
+    public func startWidgetTask(_ id: UUID) {
+        tick()
+        guard phase == .ready || phase == .breakOver else { return }
+        startMenuBarTimer(for: id)
+    }
+
+    public func completeWidgetTask(_ id: UUID) {
+        tick()
+        guard completeTask(id) != nil, let undo = pendingUndoCompletion, undo.taskID == id else { return }
+        dismissPendingUndoCompletion(id: undo.id)
+    }
+}

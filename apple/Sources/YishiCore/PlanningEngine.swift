@@ -170,13 +170,23 @@ public enum PlanningEngine {
         now: Date,
         dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> PlannedTaskEvaluation {
-        let capacity = max(0.5, dailyFocusCapacityHours)
         let estimate = DurationEstimator.estimate(for: task, allTasks: allTasks, sessions: sessions)
+        return evaluateSingle(task: task, estimate: estimate, now: now, dailyFocusCapacityHours: dailyFocusCapacityHours)
+    }
+
+    static func evaluateSingle(
+        task: TaskItem,
+        estimate: DurationEstimate,
+        now: Date,
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours,
+        calendar: Calendar = .current
+    ) -> PlannedTaskEvaluation {
+        let capacity = max(0.5, dailyFocusCapacityHours)
         let spread = deterministicSpread(for: task.id)
         let radarY = min(1.0, max(0.0, 1.0 - task.importanceScore))
 
         let slackResult = computeSlack(
-            deadline: task.effectiveDeadline(),
+            deadline: task.effectiveDeadline(calendar: calendar),
             remainingMinutes: estimate.remainingMinutes,
             now: now,
             dailyFocusCapacityHours: capacity,
@@ -301,7 +311,7 @@ public enum PlanningEngine {
 
     // MARK: - Anti-Slip Comparator
 
-    private static func ranksBefore(
+    static func ranksBefore(
         _ lhs: PlannedTaskEvaluation,
         _ rhs: PlannedTaskEvaluation
     ) -> Bool {

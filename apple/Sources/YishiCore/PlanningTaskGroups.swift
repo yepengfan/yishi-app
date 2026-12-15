@@ -8,17 +8,25 @@ public struct PlanningTaskGroups: Sendable {
     public init(tasks: [TaskItem], now: Date, calendar: Calendar, timeZone: TimeZone) {
         var calendar = calendar
         calendar.timeZone = timeZone
+        let groups = Self.partition(tasks.filter(\.isOpenForPlanning), now: now, calendar: calendar) {
+            $0.displayDeadline(calendar: calendar)
+        }
+        self.main = groups.main
+        self.later = groups.later
+    }
+
+    static func partition<Item>(_ items: [Item], now: Date, calendar: Calendar, deadline: (Item) -> Date?)
+        -> (main: [Item], later: [Item]) {
         let today = calendar.startOfDay(for: now)
-        var main: [TaskItem] = []
-        var future: [(task: TaskItem, due: Date)] = []
-        for task in tasks where task.isOpenForPlanning {
-            if let due = task.displayDeadline(calendar: calendar), calendar.startOfDay(for: due) > today {
+        var main: [Item] = []
+        var future: [(task: Item, due: Date)] = []
+        for task in items {
+            if let due = deadline(task), calendar.startOfDay(for: due) > today {
                 future.append((task, due))
             } else {
                 main.append(task)
             }
         }
-        self.main = main
-        self.later = future.sorted { $0.due < $1.due }.map(\.task)
+        return (main, future.sorted { $0.due < $1.due }.map(\.task))
     }
 }

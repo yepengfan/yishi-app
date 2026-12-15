@@ -26,6 +26,10 @@ let package = Package(
             name: "YishiSync",
             targets: ["YishiSync"]
         ),
+        .library(
+            name: "YishiWidgets",
+            targets: ["YishiWidgets"]
+        ),
         .executable(
             name: "YishiApp",
             targets: ["YishiApp"]
@@ -47,6 +51,11 @@ let package = Package(
         .target(
             name: "YishiSync",
             dependencies: ["YishiCore"]
+        ),
+        .target(
+            name: "YishiWidgets",
+            dependencies: ["YishiCore", "YishiUI"],
+            resources: [.process("Localizable.xcstrings")]
         ),
         .executableTarget(
             name: "YishiApp",

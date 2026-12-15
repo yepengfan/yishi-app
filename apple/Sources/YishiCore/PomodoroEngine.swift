@@ -84,9 +84,15 @@ public final class PomodoroEngine {
         }
     }
     @ObservationIgnored private var settingsChanged: ((FocusSettings) -> Void)?
+    @ObservationIgnored private var taskWidgetChanged: ((TaskWidgetSnapshot) -> Void)?
 
     public func observeSettingsChanges(_ onChange: @escaping (FocusSettings) -> Void) {
         settingsChanged = onChange
+    }
+
+    public func observeTaskWidgetChanges(_ onChange: @escaping (TaskWidgetSnapshot) -> Void) {
+        taskWidgetChanged = onChange
+        onChange(taskWidgetSnapshot())
     }
     internal var runningSettings: FocusSettings
 
@@ -439,7 +445,11 @@ public final class PomodoroEngine {
         let discardedBreak = discardUnavailableBreak()
         let repaired = reconcileLegacyRecurringCompletions()
         reconcileLocalSelection()
-        if repaired || discardedBreak { persist() }
+        if repaired || discardedBreak {
+            persist()
+        } else {
+            publishTaskWidgetSnapshot()
+        }
     }
 
     private func reconcileLocalSelection() {
@@ -485,8 +495,13 @@ public final class PomodoroEngine {
         do {
             try store.save(snapshot)
             lastPersistenceError = nil
+            publishTaskWidgetSnapshot()
         } catch {
             lastPersistenceError = error.localizedDescription
         }
+    }
+
+    private func publishTaskWidgetSnapshot() {
+        taskWidgetChanged?(taskWidgetSnapshot())
     }
 }

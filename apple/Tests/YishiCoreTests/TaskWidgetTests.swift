@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+@testable import YishiCore
+
+@MainActor
+struct TaskWidgetTests {
+    private let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
+    private let store = InMemoryFocusStore()
+
+    @Test func ignoresCompletedTargetsAndCompletesThroughRecurrence() throws {
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let first = try #require(engine.addTask(
+            title: "Repeat", deadline: clock.now().addingTimeInterval(-60), repeatRule: TaskRepeatRule(.daily)
+        ))
+        let second = try #require(engine.addTask(title: "Undated"))
+        let previous = try #require(engine.addTask(title: "Previous"))
+        engine.completeTask(previous.id)
+        engine.startWidgetTask(previous.id)
+        #expect(engine.activeSession == nil)
+        engine.startWidgetTask(first.id)
+        #expect(engine.activeSession?.taskID == first.id)
+        engine.startWidgetTask(second.id)
+        #expect(engine.activeSession?.taskID == first.id)
+        engine.completeWidgetTask(first.id)
+        engine.completeWidgetTask(first.id)
+        let stored = try store.load()
+        let saved = try #require(stored)
+        #expect(saved.sessions.count == 1)
+        #expect(saved.tasks.filter { $0.recurrencePredecessorID == first.id }.count == 1)
+        #expect(engine.pendingUndoCompletion == nil)
+    }
+
+    @Test func refreshRecalculatesRankAndRadarWithoutAnAppWrite() throws {
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let deadline = clock.now().addingTimeInterval(24 * 3_600)
+        let task = try #require(engine.addTask(title: "Timed", deadline: deadline, userOverrideMinutes: 5))
+        let before = engine.taskWidgetSnapshot()
+        #expect(before.tasks.first?.quadrant == .q2)
+        clock.set(deadline)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let refreshed = before.recalculated(at: deadline, calendar: calendar)
+        let live = try #require(engine.rankedPlan().first)
+        #expect(refreshed.tasks.map(\.id) == [task.id])
+        #expect(refreshed.tasks.first?.quadrant == .q1)
+        #expect(refreshed.tasks.first?.radarX == live.radarX)
+        #expect(refreshed.tasks.first?.radarY == live.radarY)
+    }
+
+    @Test func publishesAfterRemoteApplyAndTimerTransitions() throws {
+        let engine = PomodoroEngine(clock: clock, store: store)
+        var published: [TaskWidgetSnapshot] = []
+        engine.observeTaskWidgetChanges { published.append($0) }
+        #expect(published.last?.tasks.isEmpty == true)
+
+        let task = TaskItem(title: "Remote", createdAt: clock.now())
+        var remote = FocusStoreSnapshot()
+        remote.tasks = [task]
+        try store.save(remote)
+        try engine.reloadStoredEntities()
+        #expect(published.last?.tasks.map(\.id) == [task.id])
+
+        engine.startWidgetTask(task.id)
+        #expect(published.last?.canStart(at: clock.now()) == false)
+        engine.completeWidgetTask(task.id)
+        #expect(published.last?.canStart(at: clock.now()) == true)
+        #expect(published.last?.tasks.isEmpty == true)
+    }
+
+    @Test func groupsAndCountsDueDatesInTheWidgetCalendar() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Australia/Brisbane"))
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let midnight = try #require(calendar.dateInterval(of: .day, for: clock.now())).end
+        let done = try #require(engine.addTask(title: "Done"))
+        engine.completeWidgetTask(done.id)
+        engine.addTask(title: "Overdue", deadline: midnight.addingTimeInterval(-86_401))
+        engine.addTask(title: "Timed", deadline: midnight.addingTimeInterval(-60))
+        engine.addTask(
+            title: "All day", deadline: TaskItem.encodedAllDayDeadline(for: clock.now(), calendar: calendar),
+            isDueAllDay: true
+        )
+        engine.addTask(title: "Later", deadline: midnight)
+        let snapshot = engine.taskWidgetSnapshot()
+        #expect(snapshot.today(at: clock.now(), calendar: calendar).completed == 1)
+        #expect(snapshot.today(at: clock.now(), calendar: calendar).total == 3)
+        #expect(snapshot.today(at: midnight, calendar: calendar).completed == 0)
+        #expect(snapshot.today(at: midnight, calendar: calendar).total == 1)
+        #expect(snapshot.refreshDates(after: clock.now(), calendar: calendar)
+            == [midnight.addingTimeInterval(-60), midnight])
+        #expect(snapshot.overflow(in: .q1, limit: 1) == max(0, snapshot.tasks(in: .q1).count - 1))
+    }
+}
