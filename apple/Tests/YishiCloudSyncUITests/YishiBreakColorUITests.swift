@@ -1,0 +1,74 @@
+import XCTest
+
+@MainActor
+final class YishiBreakColorUITests: XCTestCase {
+    func testEnglishLight() { captureTimerStates(language: "en", dark: false) }
+    func testEnglishDark() { captureTimerStates(language: "en", dark: true) }
+    func testChineseLight() { captureTimerStates(language: "zh-Hans", dark: false) }
+    func testChineseDark() { captureTimerStates(language: "zh-Hans", dark: true) }
+
+    private func captureTimerStates(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--demo-settings", "--demo-tab=focus", "--demo-preset=2", "--demo-no-live-activity",
+            dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+        ]
+        #if os(macOS)
+        app.launchMacUITest()
+        let window = app.mainTestWindow
+        #else
+        app.launch()
+        let window = app.windows.firstMatch
+        #endif
+        let variant = "\(language)-\(dark ? "dark" : "light")"
+        let play = app.buttons["focus-control-play.fill"].firstMatch
+        let pause = app.buttons["focus-control-pause.fill"].firstMatch
+        let skipBreak = app.buttons["focus-control-forward.end"].firstMatch
+        let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
+        let collapse = app.buttons["collapse-timer"].firstMatch
+        let miniTimer = app.buttons["mini-timer-open"].firstMatch
+        let miniToggle = app.buttons["mini-timer-toggle"].firstMatch
+
+        activate(play)
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        capture("\(variant)-focus-running", window: window)
+
+        XCTAssertTrue(skipBreak.waitForExistence(timeout: 25))
+        capture("\(variant)-break-running", window: window)
+        activate(collapse)
+        XCTAssertTrue(miniTimer.waitForExistence(timeout: 8))
+        let isCountingDown = NSPredicate(format: "value MATCHES %@", "[0-9]+:[0-9]{2}")
+        XCTAssertTrue(isCountingDown.evaluate(with: miniTimer), miniTimer.debugDescription)
+        XCTAssertFalse(miniToggle.exists)
+        capture("\(variant)-break-mini", window: window)
+        activate(miniTimer)
+
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 50))
+        capture("\(variant)-break-over", window: window)
+        activate(play)
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        capture("\(variant)-next-focus", window: window)
+        activate(collapse)
+        XCTAssertTrue(miniToggle.waitForExistence(timeout: 8))
+        capture("\(variant)-next-focus-mini", window: window)
+    }
+
+    private func activate(_ button: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 8), button.debugDescription)
+        #if os(macOS)
+        XCUIApplication().activate()
+        button.click()
+        #else
+        button.tap()
+        #endif
+    }
+
+    private func capture(_ name: String, window: XCUIElement) {
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

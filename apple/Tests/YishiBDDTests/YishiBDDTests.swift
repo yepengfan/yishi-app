@@ -435,6 +435,11 @@ struct YishiBDDTests {
     }
 
     private static func registerFocusAssertionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the timer accent should be (terracotta|slate)") { world, captures in
+            let expected: FocusTimerAccent = captures[0] == "terracotta" ? .terracotta : .slate
+            #expect(world.engine.timerAccent(at: world.clock.now()) == expected)
+        }
+
         try registry.register("the active focus task should be \"([^\"]+)\"") { world, captures in
             let task = try world.task(titled: captures[0])
             #expect(world.engine.selectedTaskID == task.id)

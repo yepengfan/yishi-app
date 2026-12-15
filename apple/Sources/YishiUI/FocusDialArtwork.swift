@@ -14,12 +14,13 @@ struct FocusDialArtwork: View {
     let arcs: [ClosedRange<Double>]
     let accent: Color
 
-    private var ink: Color { face.isOverrun ? YishiPalette.overrun : accent }
-
     var body: some View {
         ZStack {
-            Canvas { context, _ in
-                drawFace(in: context)
+            ZStack {
+                band
+                Canvas { context, _ in
+                    drawTicks(in: context)
+                }
             }
             .rotationEffect(.degrees(face.rotation))
 
@@ -30,30 +31,34 @@ struct FocusDialArtwork: View {
                 .rotationEffect(.degrees(meetingRotation))
             }
 
-            Canvas { context, _ in
-                let index = Path { path in
-                    path.move(to: CGPoint(x: Self.size / 2 - 7, y: 3))
-                    path.addLine(to: CGPoint(x: Self.size / 2 + 7, y: 3))
-                    path.addLine(to: CGPoint(x: Self.size / 2, y: 17))
-                    path.closeSubpath()
-                }
-                context.fill(index, with: .color(ink))
+            Path { path in
+                path.move(to: CGPoint(x: Self.size / 2 - 7, y: 3))
+                path.addLine(to: CGPoint(x: Self.size / 2 + 7, y: 3))
+                path.addLine(to: CGPoint(x: Self.size / 2, y: 17))
+                path.closeSubpath()
             }
+            .fill(accent)
+            .animation(YishiPalette.timerAccentAnimation, value: accent)
         }
         .frame(width: Self.size, height: Self.size)
         .allowsHitTesting(false)
     }
 
-    private func drawFace(in context: GraphicsContext) {
-        context.stroke(Path(ellipseIn: circle(radius: Self.tickRadius + 1)), with: .color(.secondary.opacity(0.15)))
+    @ViewBuilder private var band: some View {
         let angles = face.bandAngles
         if angles.upperBound > angles.lowerBound {
-            let band = sector(inner: Self.bandInnerRadius, outer: Self.tickRadius - 2, angles: angles)
-            context.fill(band, with: .color(ink.opacity(face.isOverrun ? 0.24 : 0.15)))
-            let edge = arc(radius: Self.tickRadius - 2, angles: angles)
-            context.stroke(edge, with: .color(ink), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            ZStack {
+                sector(inner: Self.bandInnerRadius, outer: Self.tickRadius - 2, angles: angles)
+                    .fill(accent.opacity(face.isOverrun ? 0.24 : 0.15))
+                arc(radius: Self.tickRadius - 2, angles: angles)
+                    .stroke(accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+            .animation(YishiPalette.timerAccentAnimation, value: accent)
         }
+    }
 
+    private func drawTicks(in context: GraphicsContext) {
+        context.stroke(Path(ellipseIn: circle(radius: Self.tickRadius + 1)), with: .color(.secondary.opacity(0.15)))
         for value in face.tickValues {
             let angle = FocusDial.angle(for: Double(value))
             let isMajor = value.isMultiple(of: 5)

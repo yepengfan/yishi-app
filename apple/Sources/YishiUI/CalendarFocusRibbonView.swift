@@ -26,6 +26,7 @@ public struct CalendarFocusRibbonView: View {
     private let ribbonEvents: [CalendarEvent]
     private let inspection: RibbonInspection
     private let calendarAuthorized: Bool
+    private let nowMarkerColor: Color
     private let onOpenCalendarSheet: () -> Void
     private let onCollapse: (() -> Void)?
 
@@ -53,6 +54,7 @@ public struct CalendarFocusRibbonView: View {
         inspectStart: Binding<Date>,
         inspection: RibbonInspection,
         calendarAuthorized: Bool,
+        nowMarkerColor: Color = YishiPalette.focus,
         onCollapse: (() -> Void)? = nil,
         onOpenCalendarSheet: @escaping () -> Void
     ) {
@@ -63,6 +65,7 @@ public struct CalendarFocusRibbonView: View {
         self._inspectStart = inspectStart
         self.inspection = inspection
         self.calendarAuthorized = calendarAuthorized
+        self.nowMarkerColor = nowMarkerColor
         self.onOpenCalendarSheet = onOpenCalendarSheet
         self.onCollapse = onCollapse
 
@@ -234,6 +237,7 @@ public struct CalendarFocusRibbonView: View {
     private func timelineContent(layout: DayTimelineEngine.RibbonScrollLayout) -> some View {
         let track = CalendarRibbonTrack(
             now: now,
+            nowMarkerColor: nowMarkerColor,
             dayBounds: dayBounds,
             segments: allDaySegments,
             events: ribbonEvents,

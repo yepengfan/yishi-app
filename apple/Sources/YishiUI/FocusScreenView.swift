@@ -107,6 +107,7 @@ public struct FocusScreenView: View {
     @ViewBuilder
     private func focusContent(at now: Date) -> some View {
         let phase = engine.effectivePhase(at: now)
+        let accent = YishiPalette.timerAccent(for: engine.timerAccent(at: now))
         let segments = engine.ribbonSegments(at: now)
         let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
         let plannedDuration = engine.activeSession?.plannedSeconds ?? engine.selectedDurationSeconds
@@ -131,6 +132,7 @@ public struct FocusScreenView: View {
                 ),
                 inspection: inspection,
                 calendarAuthorized: calendarController.authorizationState == .fullAccess,
+                nowMarkerColor: accent,
                 onCollapse: onCollapse,
                 onOpenCalendarSheet: {
                     showingCalendarSheet = true
@@ -153,6 +155,7 @@ public struct FocusScreenView: View {
                     FocusDialView(
                         engine: engine,
                         now: now,
+                        accent: accent,
                         inspection: inspection,
                         busyEvents: busyEvents
                     )
@@ -162,7 +165,7 @@ public struct FocusScreenView: View {
                     focusTargetSection(target: focusTarget, at: now)
                         .padding(.horizontal, 24)
 
-                    actionControls(phase: phase, focusTarget: focusTarget)
+                    actionControls(phase: phase, focusTarget: focusTarget, accent: accent)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.bottom, min(30, space.size.height * 0.06))
@@ -326,39 +329,12 @@ public struct FocusScreenView: View {
 
 extension FocusScreenView {
     @ViewBuilder
-    private func actionControls(phase: PomodoroPhase, focusTarget: FocusTarget?) -> some View {
-        let canStartFocus = focusTarget != nil
+    private func actionControls(phase: PomodoroPhase, focusTarget: FocusTarget?, accent: Color) -> some View {
         let isQueueTarget = focusTarget?.isQueueItem == true
 
         GlassEffectContainer(spacing: 20) {
             HStack(spacing: 20) {
-                switch phase {
-                case .ready:
-                    prominentCircleButton(
-                        systemImage: "play.fill",
-                        label: String(localized: "Start Focus", bundle: .module),
-                        action: { engine.startFocus() }
-                    )
-                    .disabled(!canStartFocus)
-                    .opacity(canStartFocus ? 1.0 : 0.4)
-
-                case .focusing:
-                    prominentCircleButton(
-                        systemImage: "pause.fill",
-                        label: String(localized: "Pause Focus", bundle: .module),
-                        action: { engine.pauseFocus() }
-                    )
-                    stopFocusButton(isQueueTarget: isQueueTarget)
-
-                case .paused:
-                    prominentCircleButton(
-                        systemImage: "play.fill",
-                        label: String(localized: "Resume Focus", bundle: .module),
-                        action: { engine.resumeFocus() }
-                    )
-                    stopFocusButton(isQueueTarget: isQueueTarget)
-
-                case .overrun:
+                if phase == .overrun {
                     secondaryCircleButton(
                         systemImage: "cup.and.saucer",
                         label: String(
@@ -373,30 +349,41 @@ extension FocusScreenView {
                         label: String(localized: "Log & Continue Focus", bundle: .module),
                         action: { engine.logAndContinueFocus() }
                     )
-
-                case .breakTime:
-                    secondaryCircleButton(
-                        systemImage: "forward.end",
-                        label: String(localized: "Skip Break", bundle: .module),
-                        action: { engine.skipBreak() }
+                    .tint(accent)
+                    .animation(YishiPalette.timerAccentAnimation, value: accent)
+                } else if let control = primaryTimerControl(for: phase) {
+                    if phase == .breakTime {
+                        secondaryCircleButton(
+                            systemImage: "forward.end",
+                            label: String(localized: "Skip Break", bundle: .module),
+                            action: { engine.skipBreak() }
+                        )
+                    }
+                    let isActiveFocus = phase == .focusing || phase == .paused
+                    let enabled = isActiveFocus || focusTarget != nil
+                    prominentCircleButton(
+                        systemImage: phase == .focusing ? "pause.fill" : "play.fill",
+                        label: control.label,
+                        tint: accent,
+                        action: control.action
                     )
-                    nextBlockButton(enabled: canStartFocus)
-
-                case .breakOver:
-                    nextBlockButton(enabled: canStartFocus)
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1.0 : 0.4)
+                    if isActiveFocus { stopFocusButton(isQueueTarget: isQueueTarget) }
                 }
             }
         }
     }
 
-    private func nextBlockButton(enabled: Bool) -> some View {
-        prominentCircleButton(
-            systemImage: "play.fill",
-            label: String(localized: "Start Next Focus", bundle: .module),
-            action: engine.startFocus
-        )
-        .disabled(!enabled)
-        .opacity(enabled ? 1.0 : 0.4)
+    private func primaryTimerControl(for phase: PomodoroPhase) -> (label: String, action: () -> Void)? {
+        switch phase {
+        case .ready: (String(localized: "Start Focus", bundle: .module), engine.startFocus)
+        case .focusing: (String(localized: "Pause Focus", bundle: .module), engine.pauseFocus)
+        case .paused: (String(localized: "Resume Focus", bundle: .module), engine.resumeFocus)
+        case .breakTime, .breakOver:
+            (String(localized: "Start Next Focus", bundle: .module), engine.startFocus)
+        case .overrun: nil
+        }
     }
 
     private func completeFocusButton(isQueueTarget: Bool) -> some View {
@@ -434,6 +421,7 @@ extension FocusScreenView {
     private func prominentCircleButton(
         systemImage: String,
         label: String,
+        tint: Color = YishiPalette.focus,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -444,7 +432,8 @@ extension FocusScreenView {
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
-        .tint(YishiPalette.focus)
+        .tint(tint)
+        .animation(YishiPalette.timerAccentAnimation, value: tint)
         .accessibilityLabel(label)
         .accessibilityIdentifier("focus-control-\(systemImage)")
     }

@@ -216,6 +216,15 @@ public enum YishiPalette {
         }
     }
 
+    static func timerAccent(for accent: FocusTimerAccent) -> Color {
+        switch accent {
+        case .terracotta: focus
+        case .slate: overrun
+        }
+    }
+
+    static let timerAccentAnimation = Animation.easeInOut(duration: 0.5)
+
     // MARK: - Neutral System Surfaces & Controls
 
     /// Native Apple grouped/window canvas background.
