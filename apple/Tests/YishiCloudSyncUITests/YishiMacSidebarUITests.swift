@@ -75,6 +75,19 @@ extension XCUIApplication {
         XCTAssertTrue(wait(for: .runningForeground, timeout: 10), "Test app did not become active.")
     }
 }
+
+@MainActor
+extension XCTestCase {
+    func runningMacUITestApplication() throws -> NSRunningApplication {
+        let testBundleID = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
+        let appBundleID = String(testBundleID.dropLast(".uitests".count))
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID)
+        return try XCTUnwrap(apps.first { app in
+            guard app.isActive, let bundleURL = app.bundleURL else { return false }
+            return (try? bundleURL.checkResourceIsReachable()) == true
+        }, "The active QA application does not have a reachable bundle.")
+    }
+}
 #endif
 
 #if DEBUG && os(macOS)
@@ -102,9 +115,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         app.launchArguments = ["--seed-demo"]
         app.launchMacUITest()
         defer { app.terminate() }
-        let testBundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
-        let appBundleID = String(testBundleID.dropLast(".uitests".count))
-        let running = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID).first)
+        let running = try runningMacUITestApplication()
         let appURL = try XCTUnwrap(running.bundleURL)
 
         app.typeKey("w", modifierFlags: .command)

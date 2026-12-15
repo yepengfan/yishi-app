@@ -110,7 +110,7 @@ struct TaskReminderTests {
         #expect(TaskReminderChanges(desired: none, pending: one).cancel == one.map(\.id))
     }
 
-    @Test func relaunchKeepsNearestRequestsAndReservesSpaceForBreaks() throws {
+    @Test func relaunchKeepsNearestRequestsAndReservesSpaceForTimerAlerts() throws {
         let due = try date(2026, 3, 8, 9)
         let now = due.addingTimeInterval(-60)
         let tasks = (0..<70).map { minute in
@@ -122,11 +122,11 @@ struct TaskReminderTests {
         let relaunched = TaskReminderChanges(desired: desired, pending: Array(first.schedule.reversed()))
         #expect(relaunched.schedule.isEmpty)
         #expect(relaunched.cancel.isEmpty)
-        let withBreak = TaskReminderChanges(
-            desired: desired, pending: first.schedule, otherPendingIDs: ["yishi.break-over.example"], hasPendingBreak: true
+        let withTimer = TaskReminderChanges(
+            desired: desired, pending: first.schedule, reservedSlots: 2
         )
-        #expect(withBreak.schedule.isEmpty)
-        #expect(withBreak.cancel.isEmpty)
+        #expect(withTimer.schedule.isEmpty)
+        #expect(withTimer.cancel == [desired[62].id])
     }
 
     @Test func changingTitlePriorityAndTimeReconcilesExistingRequests() throws {

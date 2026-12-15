@@ -50,6 +50,7 @@ public final class FocusSettingsSync {
     }
 
     private func key(_ field: Field) -> String { prefix + field.rawValue }
+    private var timerAlertsKey: String { prefix + "timerAlertsEnabled" }
 
     private func value(for field: Field) -> Any? {
         cloud?.object(forKey: key(field)) ?? defaults.object(forKey: key(field))
@@ -60,7 +61,8 @@ public final class FocusSettingsSync {
         settings = FocusSettings(
             focusMinutes: value(for: .focusMinutes) as? Int ?? defaults.focusMinutes,
             breakMinutes: value(for: .breakMinutes) as? Int ?? defaults.breakMinutes,
-            endBehavior: (value(for: .endBehavior) as? String).flatMap(FocusEndBehavior.init(rawValue:)) ?? defaults.endBehavior
+            endBehavior: (value(for: .endBehavior) as? String).flatMap(FocusEndBehavior.init(rawValue:)) ?? defaults.endBehavior,
+            timerAlertsEnabled: self.defaults.object(forKey: timerAlertsKey) as? Bool ?? defaults.timerAlertsEnabled
         )
         engine?.settings = settings
         write(settings.focusMinutes, for: .focusMinutes, toCloud: false)
@@ -77,6 +79,9 @@ public final class FocusSettingsSync {
         }
         if newSettings.endBehavior != settings.endBehavior {
             write(newSettings.endBehavior.rawValue, for: .endBehavior)
+        }
+        if newSettings.timerAlertsEnabled != settings.timerAlertsEnabled {
+            defaults.set(newSettings.timerAlertsEnabled, forKey: timerAlertsKey)
         }
         settings = newSettings
     }

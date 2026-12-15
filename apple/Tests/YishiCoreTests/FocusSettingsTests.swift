@@ -4,6 +4,13 @@ import Testing
 
 @MainActor
 struct FocusSettingsTests {
+    @Test func legacyFocusSettingsDecodeWithTimerAlertsEnabled() throws {
+        let priorSettings = Data(#"{"focusMinutes":32,"breakMinutes":7,"endBehavior":"keepCounting"}"#.utf8)
+        let decoded = try JSONDecoder().decode(FocusSettings.self, from: priorSettings)
+        #expect(decoded == FocusSettings(focusMinutes: 32, breakMinutes: 7, endBehavior: .keepCounting, timerAlertsEnabled: true))
+        #expect(decoded.timerAlertsEnabled)
+    }
+
     private let date = Date(timeIntervalSinceReferenceDate: 0)
 
     @Test func runningFocusAnchorSurvivesReopeningAndExcludesPausedTime() throws {

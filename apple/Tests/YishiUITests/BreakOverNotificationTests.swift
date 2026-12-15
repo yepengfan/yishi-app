@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import YishiCore
 @testable import YishiUI
 
 @MainActor
@@ -8,9 +9,8 @@ struct BreakOverNotificationTests {
     func breakAlertContainsOnlyTheTimerTitleAndTaskName(language: String, expectedTitle: String) throws {
         let url = try #require(Bundle.module.url(forResource: language, withExtension: "lproj"))
         let bundle = try #require(Bundle(url: url))
-        let content = TaskReminderCoordinator.breakOverContent(
-            sessionID: UUID(), taskTitle: "Plan", bundle: bundle
-        )
+        let alert = TimerAlertRequest(kind: .breakEnd, sessionID: UUID(), taskTitle: "Plan", fireDate: .distantFuture)
+        let content = TaskReminderCoordinator.notification(for: alert, delay: 60, bundle: bundle).content
         #expect(content.title == expectedTitle)
         #expect(content.body == "Plan")
     }

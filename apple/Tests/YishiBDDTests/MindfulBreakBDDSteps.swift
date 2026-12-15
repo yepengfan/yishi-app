@@ -42,9 +42,10 @@ enum MindfulBreakBDDSteps {
         }
         try registry.register("the break alert body is the task name") { world, _ in
             let rest = try #require(world.engine.breakContext)
-            let content = TaskReminderCoordinator.breakOverContent(
-                sessionID: rest.sessionID, taskTitle: rest.taskTitle
+            let alert = TimerAlertRequest(
+                kind: .breakEnd, sessionID: rest.sessionID, taskTitle: rest.taskTitle, fireDate: rest.endsAt
             )
+            let content = TaskReminderCoordinator.notification(for: alert, delay: 60).content
             #expect(content.body == "Plan")
         }
     }
