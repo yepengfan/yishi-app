@@ -68,6 +68,16 @@ struct TaskStepsSection: View {
                 insertNextStep(after: step.id)
             }
             .submitScope()
+            #if os(macOS)
+            .onKeyPress(.return) {
+                commitTitle(step.id)
+                insertNextStep(after: step.id)
+                return .handled
+            }
+            .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
+                moveSelection(step.id, press: press, focusesTitle: true)
+            }
+            #endif
 
             Image(systemName: "line.3.horizontal")
                 .font(.caption)
@@ -112,7 +122,7 @@ struct TaskStepsSection: View {
         .focusable()
         .focused($focused, equals: .toggle(step.id))
         .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
-            moveSelection(step.id, down: press.key == .downArrow, reorders: press.modifiers == .command)
+            moveSelection(step.id, press: press, focusesTitle: false)
         }
         .onDeleteCommand { delete(step.id) }
         .onKeyPress(.return) {
@@ -141,6 +151,12 @@ struct TaskStepsSection: View {
                 .accessibilityIdentifier("task-step-add")
                 .onSubmit(addTitle)
                 .submitScope()
+                #if os(macOS)
+                .onKeyPress(.return) {
+                    addTitle()
+                    return .handled
+                }
+                #endif
                 .onChange(of: newTitle) { previous, updated in
                     guard updated.contains(where: \.isNewline) else { return }
                     let insertions = updated.difference(from: previous).insertions
@@ -175,14 +191,15 @@ struct TaskStepsSection: View {
     }
 
     #if os(macOS)
-    private func moveSelection(_ id: UUID, down: Bool, reorders: Bool) -> KeyPress.Result {
+    private func moveSelection(_ id: UUID, press: KeyPress, focusesTitle: Bool) -> KeyPress.Result {
         guard let from = steps.firstIndex(where: { $0.id == id }) else { return .ignored }
+        let down = press.key == .downArrow
         let to = from + (down ? 1 : -1)
         guard steps.indices.contains(to) else { return .handled }
-        if reorders {
+        if press.modifiers.contains(.command) {
             steps.moveSteps(from: IndexSet(integer: from), to: down ? to + 1 : to)
         } else {
-            focused = .toggle(steps[to].id)
+            focused = focusesTitle ? .title(steps[to].id) : .toggle(steps[to].id)
         }
         return .handled
     }
