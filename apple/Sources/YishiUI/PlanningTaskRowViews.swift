@@ -23,7 +23,8 @@ struct PlanningTaskRow: View {
                 )
             } else {
                 PlanningStandardTaskRow(
-                    engine: engine, evaluation: evaluation, isSelected: isSelected, now: now,
+                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
+                    isSelected: isSelected, now: now,
                     showsCalendarDate: showsCalendarDate, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
                 )
             }
@@ -73,7 +74,7 @@ struct PlanningNextHeroRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-
+        let effort = TaskEffortDots(pips: pips)
         PlanningTaskRowLayout {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
@@ -98,13 +99,14 @@ struct PlanningNextHeroRow: View {
                         estimatedMinutes: evaluation.estimate.activeEstimateMinutes
                     )
                     .font(.caption2)
-                    EffortPipsStrip(pips: pips)
+                    effort.accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
+            .accessibilityValue(effort.effortAccessibilityValue)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
@@ -135,6 +137,7 @@ struct PlanningNextHeroRow: View {
 struct PlanningStandardTaskRow: View {
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
+    let pips: [EffortPip]
     let isSelected: Bool
     let now: Date
     let showsCalendarDate: Bool
@@ -146,6 +149,7 @@ struct PlanningStandardTaskRow: View {
         let borderColor: Color = isSelected
             ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
+        let effort = TaskEffortDots(pips: pips)
 
         PlanningTaskRowLayout {
             Button(action: onComplete) {
@@ -174,12 +178,14 @@ struct PlanningStandardTaskRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.caption2.monospacedDigit())
+                    effort.accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
+            .accessibilityValue(effort.effortAccessibilityValue)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
@@ -218,33 +224,6 @@ private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
         layout {
             HStack(spacing: 10, content: details)
             timer()
-        }
-    }
-}
-
-private struct EffortPipsStrip: View {
-    let pips: [EffortPip]
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(pips.prefix(8)) { pip in
-                Image(systemName: pip.kind == .remaining ? "circle.dashed" : "circle.fill")
-                    .font(.system(size: 7, weight: .semibold))
-                    .foregroundStyle(pipColor(for: pip.kind))
-            }
-            if pips.count > 8 {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 7, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func pipColor(for kind: EffortPip.Kind) -> Color {
-        switch kind {
-        case .completed: .primary
-        case .active: YishiPalette.focus
-        case .remaining: .secondary.opacity(0.6)
         }
     }
 }

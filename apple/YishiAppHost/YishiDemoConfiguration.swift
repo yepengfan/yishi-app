@@ -6,6 +6,10 @@ import YishiUI
 extension YishiAppEntry {
     static func makeDemoClock(fixedTime: Bool, args: [String]) -> (Date, any FocusClock) {
         let launchDate = Date()
+        if args.contains("--demo-stopped-effort") {
+            let morning = Calendar.current.startOfDay(for: launchDate).addingTimeInterval(10 * 3_600)
+            return (morning, ManualFocusClock(initialDate: morning))
+        }
         let demoMorning = args.contains("--demo-morning")
         if fixedTime || demoMorning {
             let morning = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: launchDate) ?? launchDate
@@ -30,6 +34,11 @@ extension YishiAppEntry {
             snapshot.tasks[0].title = String(titleArgument.dropFirst("--demo-task-title=".count))
         }
         if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
+        if args.contains("--demo-stopped-effort") {
+            snapshot.tasks[0].userOverrideMinutes = 75
+            let taskID = snapshot.tasks[0].id
+            snapshot.sessions.removeAll { $0.taskID == taskID }
+        }
         if args.contains("--demo-recurring") {
             snapshot.tasks[0].reminder = .atTime
         }

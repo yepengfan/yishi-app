@@ -41,6 +41,12 @@ public enum YishiPalette {
     public static let liveActivityFocusInk = fixedColor(RGB(208, 122, 99))
     public static let liveActivitySlateInk = fixedColor(RGB(143, 166, 192))
 
+    /// Neutral ink for completed and partially filled task effort dots.
+    public static let taskEffortInk = adaptiveColor(light: RGB(28, 28, 30), dark: RGB(242, 242, 247))
+
+    /// Neutral dashed outline for remaining task effort.
+    public static let taskEffortRemainingInk = adaptiveColor(light: RGB(199, 199, 204), dark: RGB(99, 99, 102))
+
     // MARK: - Calendar Timeline Ribbon Tokens
 
     /// Subtle Cool Slate Blue fill for busy calendar blocks on the focus ribbon.

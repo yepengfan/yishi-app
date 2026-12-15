@@ -9,6 +9,11 @@ final class YishiFocusSettingsUITests: XCTestCase {
     func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureSettings(language: "zh-Hans", dark: true) }
 
+    func testStoppedEffortEnglishLight() { captureStoppedEffort(language: "en", dark: false) }
+    func testStoppedEffortEnglishDark() { captureStoppedEffort(language: "en", dark: true) }
+    func testStoppedEffortChineseLight() { captureStoppedEffort(language: "zh-Hans", dark: false) }
+    func testStoppedEffortChineseDark() { captureStoppedEffort(language: "zh-Hans", dark: true) }
+
     func testAutomaticBreakAndKeepCounting() {
         continueAfterFailure = false
         #if os(macOS)
@@ -291,7 +296,8 @@ final class YishiFocusSettingsUITests: XCTestCase {
             app.launchArguments.append("--demo-no-live-activity")
         }
         app.launch()
-        let readyID = arguments.contains("--demo-tab=focus") ? "collapse-timer" : Self.seededTimerID
+        let showsTimer = arguments.contains("--demo-tab=focus") || arguments.contains("--demo-stopped-effort")
+        let readyID = showsTimer ? "collapse-timer" : Self.seededTimerID
         XCTAssertTrue(app.buttons[readyID].waitForExistence(timeout: 8), app.debugDescription)
         #endif
         return app
@@ -452,4 +458,26 @@ private extension YishiFocusSettingsUITests {
         #endif
     }
 
+}
+
+private extension YishiFocusSettingsUITests {
+    func captureStoppedEffort(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: dark, arguments: ["--demo-stopped-effort"])
+        activate(app.buttons["focus-control-stop.fill"])
+        let row = app.buttons["task-details-11111111-1111-1111-1111-111111111111"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8), app.debugDescription)
+        let expected = language == "en"
+            ? "1 completed block, 10 partial minutes, 1 remaining block"
+            : "已完成 1 个专注时段，提前停止累计 10 分钟，还剩 1 个专注时段"
+        XCTAssertEqual(row.value as? String, expected, row.debugDescription)
+        capture("Stopped effort \(language) \(dark ? "dark" : "light")", in: app)
+        #if os(macOS)
+        activate(row)
+        let effort = app.descendants(matching: .any)["task-effort-summary"].firstMatch
+        XCTAssertTrue(effort.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(effort.value as? String, expected, effort.debugDescription)
+        capture("Stopped effort inspector \(language) \(dark ? "dark" : "light")", in: app)
+        #endif
+    }
 }

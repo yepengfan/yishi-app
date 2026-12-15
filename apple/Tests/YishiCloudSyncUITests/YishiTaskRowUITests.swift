@@ -442,7 +442,14 @@ extension YishiTaskFirstUITests {
 
         tap(mini)
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
-        dragTimer(in: app, from: 0.71, to: 0.96, velocity: .fast)
+        let effort = app.buttons["Task effort"].firstMatch
+        XCTAssertTrue(effort.waitForExistence(timeout: 5))
+        let screen = app.frame
+        let effortFrame = effort.frame
+        // Start beside the effort button so the system dismissal gesture receives the touch.
+        let lowerStart = (effortFrame.midY - screen.minY) / screen.height
+        let besideEffort = (effortFrame.minX - screen.minX - 24) / screen.width
+        dragTimer(in: app, from: lowerStart, to: 0.96, horizontalPosition: besideEffort, velocity: .fast)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
 
@@ -453,9 +460,12 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(mini.isHittable)
     }
 
-    func dragTimer(in app: XCUIApplication, from startY: Double, to endY: Double, velocity: XCUIGestureVelocity = .slow) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: startY))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: endY))
+    func dragTimer(
+        in app: XCUIApplication, from startY: Double, to endY: Double,
+        horizontalPosition: Double = 0.52, velocity: XCUIGestureVelocity = .slow
+    ) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: horizontalPosition, dy: startY))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: horizontalPosition, dy: endY))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: velocity, thenHoldForDuration: 0)
     }
 

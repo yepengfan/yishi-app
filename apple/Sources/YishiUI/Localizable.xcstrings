@@ -1,6 +1,128 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld completed blocks": {
+      "comment": "VoiceOver task effort. The number of completed focus blocks.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld completed block"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld completed blocks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已完成 %lld 个专注时段"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld partial minutes": {
+      "comment": "VoiceOver task effort. Total whole minutes from interrupted blocks shown as partial dots.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld partial minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld partial minutes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "提前停止累计 %lld 分钟"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld remaining blocks": {
+      "comment": "VoiceOver task effort. The number of estimated focus blocks left.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld remaining block"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld remaining blocks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "还剩 %lld 个专注时段"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@, %@, %@": {
+      "comment": "VoiceOver task effort. The phrases are completed blocks, minutes from interrupted blocks, and remaining blocks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@，%3$@"
+          }
+        }
+      }
+    },
     "#%lld": {
       "comment": "Queue detail. Placeholders in English order: index + 1",
       "localizations": {

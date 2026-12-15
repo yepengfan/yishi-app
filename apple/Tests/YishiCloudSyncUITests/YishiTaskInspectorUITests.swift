@@ -347,7 +347,18 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(repeating, in: app)
         tap(repeating)
         let delete = app.buttons["task-detail-delete"].firstMatch
+        #if os(macOS)
+        let form = app.descendants(matching: .any)["task-detail-form"].firstMatch
+        let cancel = app.buttons["task-detail-cancel"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        // Delete is the final form row. Move it clear of the pinned inspector footer
+        // before clicking: AppKit can report the button as hittable under the footer.
+        form.scroll(byDeltaX: 0, deltaY: -form.frame.height)
+        #endif
         reachRecurrenceControl(delete, in: app, editor: true)
+        #if os(macOS)
+        XCTAssertLessThanOrEqual(delete.frame.maxY, cancel.frame.minY)
+        #endif
         tap(delete)
         let confirm = app.buttons.matching(NSPredicate(
             format: "identifier == %@ OR label == %@", "task-confirm-delete", chinese ? "删除" : "Delete"
