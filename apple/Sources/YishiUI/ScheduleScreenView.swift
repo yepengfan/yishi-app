@@ -152,19 +152,30 @@ struct ScheduleScreenView: View {
         let scrollReady = isToday || loadedDay?.interval == bounds
         return ScrollViewReader { proxy in
             ScrollView {
+                let grid = ScheduleTimelineView(
+                    model: model, bounds: bounds, now: isToday ? now : nil, calendar: calendar,
+                    selection: highlightedTask, detail: $detail, detailContent: { detailContent($0, in: model) }
+                )
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
+                #if os(iOS)
+                grid
+                #else
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                     Section {
-                        ScheduleTimelineView(
-                            model: model, bounds: bounds, now: isToday ? now : nil, calendar: calendar,
-                            selection: highlightedTask, detail: $detail, detailContent: { detailContent($0, in: model) }
-                        )
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 20)
+                        grid
                     } header: {
                         header(model, bounds: bounds, isToday: isToday)
                     }
                 }
+                #endif
             }
+            #if os(iOS)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                header(model, bounds: bounds, isToday: isToday)
+            }
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            #endif
             .accessibilityIdentifier("schedule-scroll")
             .task(id: scrollReady ? bounds.start : nil) {
                 guard scrollReady, scrollDay != bounds.start else { return }
