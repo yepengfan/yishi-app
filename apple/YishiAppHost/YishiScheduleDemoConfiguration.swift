@@ -12,7 +12,13 @@ extension YishiAppEntry {
         let settings = FocusSettings(endBehavior: .keepCounting)
         let startingEngine = PomodoroEngine(clock: ManualFocusClock(initialDate: startedAt), store: store, settings: settings)
         if let task = startingEngine.selectedTask { startingEngine.launchFocus(on: task.id) }
-        let engine = PomodoroEngine(clock: AcceleratedFocusClock(start: now, rate: 1), store: store, settings: settings)
+        // Keep presentation stable while XCUITest waits for the Mac event loop to idle.
+        let clock: any FocusClock = if args.contains("--mac-ui-test") {
+            ManualFocusClock(initialDate: now)
+        } else {
+            AcceleratedFocusClock(start: now, rate: 1)
+        }
+        let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
         return LaunchState(
             engine: engine,
             reminders: nil,
