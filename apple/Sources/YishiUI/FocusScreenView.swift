@@ -295,26 +295,15 @@ public struct FocusScreenView: View {
     }
 
     private func effortPipsButton(for task: TaskItem, at now: Date) -> some View {
-        let pips = engine.effortPips(for: task, at: now, includingInterruptedSessions: false)
+        let pips = engine.effortPips(for: task, at: now)
         let completedCount = pips.filter { $0.kind == .completed }.count
-        let displayedPips = Array(pips.prefix(10))
-        let overflowCount = max(0, pips.count - displayedPips.count)
 
         return Button {
             showingEffortPopover = true
         } label: {
-            HStack(spacing: 6) {
-                ForEach(displayedPips) { pip in
-                    Image(systemName: Self.pipSymbol(for: pip.kind))
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Self.pipColor(for: pip.kind))
-                }
-                if overflowCount > 0 {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
+            TaskEffortDots(
+                pips: pips, activeInk: CompactTimerStyle.accent(for: engine, at: now), diameter: 9, limit: 10
+            )
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
@@ -472,25 +461,6 @@ extension FocusScreenView {
         .accessibilityIdentifier("focus-control-\(systemImage)")
     }
 
-    static func pipSymbol(for kind: EffortPip.Kind) -> String {
-        switch kind {
-        case .completed:
-            return "circle.fill"
-        case .active:
-            return "circle.inset.filled"
-        case .partial, .remaining:
-            return "circle.dashed"
-        }
-    }
-
-    static func pipColor(for kind: EffortPip.Kind) -> Color {
-        switch kind {
-        case .completed, .active:
-            return YishiPalette.focus
-        case .partial, .remaining:
-            return .secondary.opacity(0.65)
-        }
-    }
 }
 
 private struct EffortSummaryPopover: View {

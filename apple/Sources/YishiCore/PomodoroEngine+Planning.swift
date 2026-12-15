@@ -28,6 +28,24 @@ extension PomodoroEngine {
         ).first
     }
 
+    /// Preserve the timed task's slot when a completed block changes its remaining estimate.
+    public func planningListOrder(for plan: [PlannedTaskEvaluation]) -> [TaskItem] {
+        var ordered = plan.map(\.task)
+        guard case .task(let id) = presentedTimerTarget,
+              let currentIndex = ordered.firstIndex(where: { $0.id == id }),
+              let startedAt = activeSession?.startedAt ?? sessions.first(where: { $0.id == breakContext?.sessionID })?.startedAt
+        else { return ordered }
+
+        let originalPlan = PlanningEngine.evaluate(
+            tasks: tasks, sessions: sessions.filter { $0.endedAt <= startedAt }, now: startedAt
+        )
+        if let originalIndex = originalPlan.firstIndex(where: { $0.id == id }), originalIndex != currentIndex {
+            let runningTask = ordered.remove(at: currentIndex)
+            ordered.insert(runningTask, at: min(originalIndex, ordered.count))
+        }
+        return ordered
+    }
+
     public var completedTasksSortedByRecency: [TaskItem] {
         tasks
             .filter { $0.isCompleted || $0.completedAt != nil }
@@ -369,17 +387,20 @@ extension PomodoroEngine {
         let projection = timerProjection(at: reference)
         let completed = projectedCompletedPomodoroCount(for: task.id, in: projection)
         let phaseNow = projection.phase
-        let isFocusingTask = activeSession.map { active in
-            active.taskID == task.id &&
-                (phaseNow == .focusing || phaseNow == .paused || phaseNow == .overrun) &&
-                !sessions.contains(where: { $0.id == active.sessionID })
-        } ?? false
+        let activeFill = activeSession.flatMap { active -> Double? in
+            guard active.taskID == task.id,
+                  phaseNow == .focusing || phaseNow == .paused || phaseNow == .overrun,
+                  !sessions.contains(where: { $0.id == active.sessionID }) else { return nil }
+            let elapsed = active.elapsedActiveSeconds(at: reference)
+            return min(1, elapsed / max(1, active.plannedSeconds))
+        }
 
         return EffortPip.project(
             completed: completed,
             partialSeconds: includingInterruptedSessions ? partialFocusSeconds(for: task.id) : [],
-            isActive: isFocusingTask,
-            estimated: estimatedEffortPipCount(for: task)
+            isActive: activeFill != nil,
+            estimated: estimatedEffortPipCount(for: task),
+            activeFillFraction: activeFill
         )
     }
 

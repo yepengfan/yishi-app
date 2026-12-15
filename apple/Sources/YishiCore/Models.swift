@@ -323,25 +323,36 @@ public struct EffortPip: Identifiable, Equatable, Sendable {
 
     public let id: Int
     public let kind: Kind
+    private let activeFillFraction: Double?
 
-    public init(id: Int, kind: Kind) {
+    public init(id: Int, kind: Kind, activeFillFraction: Double? = nil) {
         self.id = id
         self.kind = kind
+        self.activeFillFraction = activeFillFraction
     }
 
     public var partialFillFraction: Double? {
-        guard case .partial(let seconds) = kind else { return nil }
-        return min(seconds / (Double(TaskItem.standardPomodoroMinutes) * 60), 0.999)
+        switch kind {
+        case .partial(let seconds):
+            min(seconds / (Double(TaskItem.standardPomodoroMinutes) * 60), 0.999)
+        case .active:
+            activeFillFraction
+        case .completed, .remaining:
+            nil
+        }
     }
 
     static func project(
-        completed: Int, partialSeconds: [TimeInterval], isActive: Bool, estimated: Int
+        completed: Int, partialSeconds: [TimeInterval], isActive: Bool, estimated: Int,
+        activeFillFraction: Double? = nil
     ) -> [Self] {
         var kinds = Array(repeating: Kind.completed, count: completed)
         kinds += partialSeconds.map { .partial(actualSeconds: $0) }
         if isActive { kinds.append(.active) }
         kinds += Array(repeating: .remaining, count: max(0, estimated - kinds.count))
-        return kinds.enumerated().map { Self(id: $0.offset, kind: $0.element) }
+        return kinds.enumerated().map { index, kind in
+            Self(id: index, kind: kind, activeFillFraction: kind == .active ? activeFillFraction : nil)
+        }
     }
 }
 

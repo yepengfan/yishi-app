@@ -321,63 +321,21 @@ extension YishiTaskFirstUITests {
 }
 
 extension YishiTaskFirstUITests {
-    func assertTimerRow(
-        _ row: XCUIElement, button: XCUIElement, idle: (row: CGFloat, button: CGSize), in app: XCUIApplication,
-        language: String = "en"
-    ) throws {
-        XCTAssertEqual(row.frame.height, idle.row, accuracy: 1)
-        let bounds = button.frame
-        XCTAssertEqual(bounds.height, idle.button.height, accuracy: 1)
-        XCTAssertEqual(bounds.width, idle.button.width, accuracy: 1)
-        XCTAssertTrue(button.label.contains(language == "en" ? ", timing, " : "计时中"))
-        if language == "en" { XCTAssertTrue(button.label.hasPrefix("Finalize DynamoDB single-table design")) }
-        XCTAssertTrue(button.label.contains(language == "en" ? "minutes left" : "分钟"))
-        XCTAssertEqual(button.value as? String ?? "", "")
-        try assertRunningTimerAccent(button)
-
-        // Check the rendered button independently of its accessibility label.
-        #if os(macOS)
-        let surface = app.mainTestWindow
-        #else
-        let surface = app.windows.firstMatch
-        #endif
-        let frame = surface.frame
-        let screenshot = surface.screenshot().image
-        #if os(macOS)
-        let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
-        #else
-        let image = try XCTUnwrap(screenshot.cgImage)
-        #endif
-        let region = bounds.insetBy(dx: -2, dy: -2).intersection(frame)
-        let xScale = CGFloat(image.width) / frame.width
-        let yScale = CGFloat(image.height) / frame.height
-        let pixels = CGRect(
-            x: (region.minX - frame.minX) * xScale, y: (region.minY - frame.minY) * yScale,
-            width: region.width * xScale, height: region.height * yScale
-        )
-        let cropped = try XCTUnwrap(image.cropping(to: pixels))
-        let request = VNRecognizeTextRequest()
-        request.usesLanguageCorrection = false
-        #if os(macOS)
-        try request.recognizeMacScreenshot(cropped)
-        #else
-        request.recognitionLevel = .accurate
-        try VNImageRequestHandler(cgImage: cropped).perform([request])
-        #endif
-        let label = request.results?.first {
-            #if os(macOS)
-            $0.topCandidates(3).contains { candidate in
-                candidate.string.filter { !$0.isWhitespace }.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil
-            }
-            #else
-            $0.topCandidates(1).contains { $0.string.wholeMatch(of: /[0-9]{1,3}:[0-9]{2}(:[0-9]{2})?/) != nil }
-            #endif
+    #if os(iOS)
+    func assertMiniTimerHasNoTaskTitle(_ mini: XCUIElement, title: String) {
+        guard let image = mini.screenshot().image.cgImage else {
+            XCTFail("Unable to read the mini timer screenshot")
+            return
         }
-        XCTAssertNil(label, "The timer row shows a countdown in \(bounds)")
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        XCTAssertNoThrow(try VNImageRequestHandler(cgImage: image).perform([request]))
+        let characters = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
+        let titleWords = title.split(separator: " ").filter { $0.count > 4 }
+        XCTAssertFalse(titleWords.contains { characters.localizedCaseInsensitiveContains(String($0)) }, characters)
     }
 
-    #if os(iOS)
-    func assertTabBarMinimizes(in app: XCUIApplication, mini: XCUIElement, collapse: XCUIElement) {
+    func minimizeTabBar(in app: XCUIApplication, mini: XCUIElement) {
         let bar = app.tabBars.firstMatch
         let selectedTab = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Tasks", "任务"])).firstMatch
         let expandedY = selectedTab.frame.midY
@@ -388,12 +346,18 @@ extension YishiTaskFirstUITests {
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: inline, object: nil)], timeout: 5),
                        .completed)
+    }
+
+    func assertTabBarMinimizes(in app: XCUIApplication, mini: XCUIElement, collapse: XCUIElement) {
+        minimizeTabBar(in: app, mini: mini)
         capture("24 Running Tasks with minimized timer bar", app)
         tap(mini)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
         collapseTimer(collapse, in: app)
         scrollTasks(in: app, towardEnd: false)
         capture("25 Tab bar after the return scroll", app)
+        let bar = app.tabBars.firstMatch
+        let selectedTab = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Tasks", "任务"])).firstMatch
         tap(selectedTab)
         let queue = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Queue", "队列"])).firstMatch
         let settings = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "设置"])).firstMatch
@@ -427,8 +391,8 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 4)
         XCTAssertFalse(mini.exists)
         scrollTasks(in: app, towardEnd: false)
-        show(rowTimer, in: app)
-        tap(rowTimer)
+        XCTAssertFalse(rowTimer.exists)
+        tap(mini)
         assertCalendarRibbonScrolls(in: app, collapse: collapse)
         tap(app.buttons["focus-control-play.fill"])
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
@@ -480,6 +444,73 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(collapse.isHittable)
         tap(returnToNow)
         XCTAssertTrue(returnToNow.waitForNonExistence(timeout: 5))
+    }
+    #endif
+}
+
+extension YishiTaskFirstUITests {
+    #if DEBUG
+    func testRunningOnceEnglishLight() { checkRunningOnceFixture(language: "en", dark: false) }
+    func testRunningOnceEnglishDark() { checkRunningOnceFixture(language: "en", dark: true) }
+    func testRunningOnceChineseLight() { checkRunningOnceFixture(language: "zh-Hans", dark: false) }
+    func testRunningOnceChineseDark() { checkRunningOnceFixture(language: "zh-Hans", dark: true) }
+    #endif
+
+    func testRunningLaterTaskKeepsItsRow() {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
+        let laterTimer = app.buttons["task-timer-\(nextTask)"]
+        show(laterTimer, in: app)
+        tap(laterTimer)
+        tap(app.buttons["focus-control-play.fill"])
+        collapseTimer(app.buttons["collapse-timer"], in: app)
+
+        let later = app.buttons["task-details-\(nextTask)"]
+        show(later, in: app)
+        let first = app.buttons["task-details-\(report)"]
+        XCTAssertTrue(first.label.localizedCaseInsensitiveContains("Next #1"), first.debugDescription)
+        XCTAssertTrue(later.label.contains("In progress"), later.debugDescription)
+        XCTAssertLessThan(first.frame.midY, later.frame.midY)
+        #if os(macOS)
+        XCTAssertNotNil(laterTimer.value as? String)
+        XCTAssertTrue(app.buttons["task-timer-\(nextTask)-toggle"].exists)
+        #else
+        XCTAssertFalse(laterTimer.exists)
+        #endif
+        capture("Running task keeps its later row", app)
+    }
+
+    #if DEBUG
+    private func checkRunningOnceFixture(language: String, dark: Bool) {
+        let breakOver = language == "en" ? "Break over" : "休息结束"
+        for (phase, expectedTime) in [("focus", "15:00"), ("break", "04:00"), ("break-over", breakOver)] {
+            let app = launch(language: language, dark: dark, arguments: ["--demo-running-once=\(phase)"])
+            let suffix = "\(language)-\(dark ? "dark" : "light")"
+            let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
+            let details = row.buttons["task-details-\(report)"]
+            show(details, in: app)
+            XCTAssertTrue(details.label.contains(language == "en" ? "In progress" : "进行中"))
+            let mini = app.buttons["mini-timer-open"].firstMatch
+            #if os(macOS)
+            let control = row.buttons["task-timer-\(report)"]
+            let toggle = row.buttons["task-timer-\(report)-toggle"]
+            XCTAssertFalse(mini.exists)
+            #else
+            let control = mini
+            let toggle = app.buttons["mini-timer-toggle"].firstMatch
+            XCTAssertFalse(row.buttons["task-timer-\(report)"].exists)
+            #endif
+            XCTAssertTrue(control.waitForExistence(timeout: 5))
+            XCTAssertEqual(control.label, language == "en" ? "Open timer" : "打开计时器")
+            XCTAssertEqual(control.value as? String, expectedTime)
+            XCTAssertEqual(toggle.exists, phase == "focus")
+            capture("Running once \(phase) \(suffix)", app)
+            #if os(iOS)
+            if phase == "break" {
+                minimizeTabBar(in: app, mini: mini)
+                capture("Running once break inline \(suffix)", app)
+            }
+            #endif
+        }
     }
     #endif
 }

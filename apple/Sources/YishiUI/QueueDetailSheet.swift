@@ -154,8 +154,8 @@ public struct QueueDetailSheet: View {
         }
     }
 
-    private func launchFocus() {
-        guard let item = currentQueue?.headItem else { return }
+    private func launchFocus(on item: QueueItem? = nil) {
+        guard let item = item ?? currentQueue?.headItem else { return }
         onLaunchFocus?(.queueItem(queueID: queueID, itemID: item.id))
         if !embedded { dismiss() }
     }
@@ -321,6 +321,7 @@ private extension QueueDetailSheet {
         index: Int
     ) -> some View {
         let isHead = index == 0
+        let target = TimerTarget.queueItem(queueID: queue.id, itemID: item.id)
 
         return HStack(spacing: 10) {
             Button {
@@ -338,7 +339,12 @@ private extension QueueDetailSheet {
 
             openItemDetails(item, index: index)
 
-            if isHead {
+            if engine.presentedTimerTarget == target {
+                TimerRowButton(
+                    engine: engine, target: target, title: item.title, identifier: "queue-item-timer-\(item.id)",
+                    onOpen: { launchFocus(on: item) }
+                )
+            } else if isHead {
                 RowPlayButton(label: Text("Start focusing on \(item.title)", bundle: .module)) {
                     launchFocus()
                 }
@@ -387,22 +393,30 @@ private extension QueueDetailSheet {
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(isHead
-                        ? String(localized: "Up Next", bundle: .module)
-                        : String(localized: "#\(index + 1)", bundle: .module))
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(badgeColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(
-                            isHead && !isSelected ? YishiPalette.focusTrack : YishiPalette.subtleFill,
-                            in: Capsule()
-                        )
+                    if isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
+                        InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                    } else {
+                        Text(isHead
+                            ? String(localized: "Up Next", bundle: .module)
+                            : String(localized: "#\(index + 1)", bundle: .module))
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(badgeColor)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(
+                                isHead && !isSelected ? YishiPalette.focusTrack : YishiPalette.subtleFill,
+                                in: Capsule()
+                            )
+                    }
 
                     Text(item.title)
                         .font(.subheadline.weight(isHead ? .semibold : .regular))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if !isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
+                    InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
                 }
 
                 Text(QueueFormatting.itemSpentLabel(for: item))

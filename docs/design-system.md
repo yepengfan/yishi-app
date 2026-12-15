@@ -99,11 +99,12 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 ## 4. Effort Pips & Quiet Overridable AI
 
 - **Effort pips**: represent task progress graphically in the Focus capsule, task rows, Mac inspector, and Live Activity.
-  - Completed block: a solid circle. The Focus capsule uses `YishiPalette.focus`. Task rows and the inspector use the adaptive neutral `YishiPalette.taskEffortInk`.
-  - Interrupted block: outside the Focus capsule, each recorded interruption at one minute or longer gets an outlined circle after the completed blocks, in chronological order. A sector fills clockwise from 12 o'clock for the fraction of a standard 25-minute block, capped at 99.9%.
-  - Active block: `circle.inset.filled` in the Focus capsule and a solid circle in task rows, both tinted with `YishiPalette.focus`.
+  - Completed block: a solid circle in `YishiPalette.focus` in the Focus capsule, task rows, and the inspector.
+  - Interrupted block: each recorded interruption of at least one minute gets a terracotta outlined circle after the completed blocks, in chronological order. Its sector fills clockwise from 12 o'clock for the fraction of a standard 25-minute block, capped at 99.9%.
+  - Active block: an outlined circle in the timer accent, with a sector filled by elapsed active time divided by the planned block duration. The fill freezes on pause and caps at one full circle in overrun.
   - Remaining estimate: dashed circles, with one slot deducted for each displayed block. Interrupted and remaining circles use the same outline weight.
   - Cap visible inline pips (10 on Focus screen, 8 in task rows) with an `ellipsis` symbol when exceeded.
+- **Running task placement**. Keep the task in its list and show In progress in the hero kicker or on its row. On iPhone, the native tab bar accessory owns the countdown and pause/resume. Its dial uses a sector and fixed pointer, sized for expanded or inline placement. On Mac, the card or row owns the countdown and pause/resume, and the menu bar still shows the system timer.
 - **Native detail popover**: tapping the pips opens a native `.popover` showing actual minutes, session count, and estimate details (`P50` / `P80` and concise rationale once Phase 4 AI estimation lands) with a direct one-tap user override.
 - **Quiet, overridable AI aesthetic**:
   - **No purple/magenta AI gradients, no sparkle icons (`sparkles`), no pulsing glow halos, and no conversational assistant chrome**.

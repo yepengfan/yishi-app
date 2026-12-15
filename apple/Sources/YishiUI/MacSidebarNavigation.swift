@@ -31,7 +31,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
     let engine: PomodoroEngine
     let isTimerPresented: Bool
     let isTaskInspectorPresented: Bool
-    let onReturnToTimer: () -> Void
     @ViewBuilder let page: () -> PageContent
 
     init(
@@ -39,14 +38,12 @@ struct MacSidebarNavigation<PageContent: View>: View {
         destination: Binding<MacSidebarDestination>,
         isTimerPresented: Bool,
         isTaskInspectorPresented: Bool,
-        onReturnToTimer: @escaping () -> Void,
         @ViewBuilder page: @escaping () -> PageContent
     ) {
         self.engine = engine
         self._destination = destination
         self.isTimerPresented = isTimerPresented
         self.isTaskInspectorPresented = isTaskInspectorPresented
-        self.onReturnToTimer = onReturnToTimer
         self.page = page
     }
 
@@ -130,12 +127,6 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             Button(YishiTab.queue.title, systemImage: "chevron.backward") {
                                 destination = .queueOverview
                             }
-                        }
-                    }
-                    if !isTimerPresented && engine.presentedTimerTarget != nil {
-                        ToolbarItem(placement: .automatic) {
-                            MiniTimerBar(engine: engine, onOpen: onReturnToTimer)
-                                .glassEffect(.regular, in: Capsule())
                         }
                     }
                 }

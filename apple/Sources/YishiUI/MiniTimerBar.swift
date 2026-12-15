@@ -1,105 +1,71 @@
 import SwiftUI
 import YishiCore
 
+#if os(iOS)
 struct MiniTimerBar: View {
     let engine: PomodoroEngine
     let onOpen: () -> Void
 
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
     var body: some View {
+        let inline = placement == .inline
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            if let title = engine.activeSession?.taskTitle ?? engine.breakContext?.taskTitle {
+            if engine.presentedTimerTarget != nil {
                 let now = engine.currentDate
                 let phase = engine.effectivePhase(at: now)
-                let paused = phase == .paused
-                let overrun = phase == .overrun || (paused && engine.overrunSeconds(at: now) > 0)
-                let isBreak = phase == .breakTime || phase == .breakOver
-                #if os(iOS)
-                let color = YishiPalette.timerAccent(for: engine.timerAccent(at: now))
-                #else
-                let color = overrun || isBreak ? YishiPalette.overrun : YishiPalette.focus
-                #endif
-                let time = phase == .breakOver
-                    ? String(localized: "Break over", bundle: .module) : engine.displayTimeText(at: now)
-                HStack(spacing: 4) {
-                    Button(action: onOpen) {
-                        HStack(spacing: 9) {
-                            progressRing(at: now, overrun: overrun, isBreak: isBreak)
-                            Text(title)
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
-                            Text(time)
-                                .monospacedDigit()
-                                .foregroundStyle(color)
-                                #if os(iOS)
-                                .animation(YishiPalette.timerAccentAnimation, value: color)
-                                #endif
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Open timer for \(title)", bundle: .module))
-                    .accessibilityValue(time)
-                    .accessibilityIdentifier("mini-timer-open")
-
-                    if !isBreak {
-                        Button {
-                            if paused { engine.resumeFocus() } else { engine.pauseFocus() }
-                        } label: {
-                            Image(systemName: paused ? "play.fill" : "pause.fill")
-                                .frame(width: 30, height: 30)
-                                .contentShape(Rectangle())
-                        }
-                        #if os(iOS)
-                        .buttonStyle(.borderless)
-                        .tint(color)
-                        .animation(YishiPalette.timerAccentAnimation, value: color)
-                        #else
-                        .buttonStyle(.plain)
-                        #endif
-                        .accessibilityLabel(paused
-                            ? String(localized: "Resume", bundle: .module)
-                            : String(localized: "Pause", bundle: .module))
-                        .accessibilityIdentifier("mini-timer-toggle")
-                    }
+                let overrun = phase == .overrun || (phase == .paused && engine.overrunSeconds(at: now) > 0)
+                CompactTimerControls(engine: engine, now: now, identifier: "mini-timer-open",
+                                     toggleIdentifier: "mini-timer-toggle", onOpen: onOpen) {
+                    MiniTimerDial(
+                        fraction: overrun ? engine.overrunProgress(at: now) : engine.ringProgress(at: now),
+                        color: CompactTimerStyle.accent(for: engine, at: now)
+                    )
+                    .frame(width: inline ? 24 : 34, height: inline ? 24 : 34)
+                    .accessibilityHidden(true)
                 }
-                .font(.subheadline)
-                .padding(.leading, 10)
-                .padding(.trailing, 5)
-                #if os(macOS)
-                .frame(maxWidth: 260)
-                #endif
+                .font(inline ? .subheadline.weight(.medium) : .body.weight(.medium))
+                .padding(.leading, inline ? 6 : 8)
+                .padding(.trailing, 4)
             }
         }
     }
+}
+private struct MiniTimerDial: View {
+    let fraction: Double
+    let color: Color
 
-    private func progressRing(at now: Date, overrun: Bool, isBreak: Bool) -> some View {
-        ZStack {
-            Circle().stroke(YishiPalette.focusTrack, lineWidth: 2)
-            Circle().trim(from: 0, to: overrun ? 1 : engine.ringProgress(at: now))
-                .stroke(isBreak ? YishiPalette.overrun : YishiPalette.focus, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            if overrun {
-                Circle().trim(from: 0, to: engine.overrunProgress(at: now))
-                    .stroke(YishiPalette.overrun, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            }
+    var body: some View {
+        ZStack(alignment: .top) {
+            Circle().strokeBorder(.secondary.opacity(0.25), lineWidth: 1)
+            EffortSector(fraction: fraction)
+                .fill(color)
+                .padding(2)
+                .animation(YishiPalette.timerAccentAnimation, value: color)
+            MiniTimerPointer()
+                .fill(.primary)
+                .frame(width: 6, height: 5)
         }
-        .rotationEffect(.degrees(-90))
-        .frame(width: 17, height: 17)
-        .accessibilityHidden(true)
     }
 }
 
-struct RowPlayButton: View {
-    struct Timing {
-        let progress: Double
-        let animates: Bool
+private struct MiniTimerPointer: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
+}
+#endif
 
+struct RowPlayButton: View {
     let label: Text
     var isProminent = false
-    var timing: Timing?
     let action: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption) private var labelSize = 24.0
 
     var body: some View {
@@ -110,100 +76,16 @@ struct RowPlayButton: View {
                 button.buttonStyle(.glass).tint(nil as Color?)
             }
         }
-        .overlay {
-            if let timing {
-                GeometryReader { bounds in
-                    // Fit the accessory style's intrinsic ring inside the platform's glass button.
-                    let diameter = min(bounds.size.width, bounds.size.height)
-                    Gauge(value: timing.progress) { EmptyView() }
-                        .gaugeStyle(.accessoryCircularCapacity)
-                        .tint(YishiPalette.focus)
-                        .frame(width: 60, height: 60)
-                        .scaleEffect(diameter / 60)
-                        .position(x: bounds.size.width / 2, y: bounds.size.height / 2)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
     }
 
     private var button: some View {
         Button(action: action) {
-            Image(systemName: timing == nil ? "play.fill" : "waveform")
+            Image(systemName: "play.fill")
                 .font(.caption.weight(.semibold))
                 .foregroundColor(isProminent ? nil : YishiPalette.focus)
-                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: timing?.animates == true && !reduceMotion)
                 .frame(width: labelSize, height: labelSize)
         }
         .buttonBorderShape(.circle)
         .accessibilityLabel(label)
-        .accessibilityActions {
-            if timing != nil {
-                Button(action: action) { Text("Open timer", bundle: .module) }
-            }
-        }
-    }
-}
-
-struct TimerRowButton: View {
-    let engine: PomodoroEngine
-    let target: TimerTarget
-    let title: String
-    var isNextTask = false
-    let onOpen: () -> Void
-
-    #if os(iOS)
-    @Environment(\.timerZoomNamespace) private var timerZoomNamespace
-    #endif
-
-    @ViewBuilder
-    var body: some View {
-        #if os(iOS)
-        if let timerZoomNamespace {
-            rowButton.matchedTransitionSource(id: TimerZoomSource.row(target), in: timerZoomNamespace)
-        } else {
-            rowButton
-        }
-        #else
-        rowButton
-        #endif
-    }
-
-    private var rowButton: some View {
-        Group {
-            if engine.activeTimerTarget == target {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let now = engine.currentDate
-                    let phase = engine.effectivePhase(at: now)
-                    let minutes = Int(ceil(engine.remainingFocusSeconds(at: now) / 60))
-                    RowPlayButton(
-                        label: timingLabel(paused: phase == .paused, minutes: minutes),
-                        timing: .init(
-                            progress: minutes > 0 ? engine.ringProgress(at: now) : 0,
-                            animates: phase == .focusing || phase == .overrun
-                        ),
-                        action: onOpen
-                    )
-                }
-            } else {
-                RowPlayButton(
-                    label: Text("Open timer for \(title)", bundle: .module), isProminent: isNextTask, action: onOpen
-                )
-            }
-        }
-        // An inherited tint colors even regular glass surfaces on macOS.
-        .tint(nil as Color?)
-        .fixedSize()
-    }
-
-    private func timingLabel(paused: Bool, minutes: Int) -> Text {
-        if paused {
-            Text("\(title), paused, \(minutes) minutes left", bundle: .module)
-        } else if minutes == 0 {
-            Text("\(title), timing, over planned time", bundle: .module)
-        } else {
-            Text("\(title), timing, \(minutes) minutes left", bundle: .module)
-        }
     }
 }

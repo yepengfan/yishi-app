@@ -8,6 +8,7 @@ enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
+        try registerRunningRowSteps(on: registry)
         try registerReminderSteps(on: registry)
     }
 
@@ -107,6 +108,28 @@ enum TaskFirstBDDSteps {
         }
         try registry.register("I stop the active timer") { world, _ in
             world.engine.stopFocusSession()
+        }
+    }
+
+    private static func registerRunningRowSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the priority order remains "([^"]+)" then "([^"]+)""#) { world, captures in
+            #expect(world.engine.planningListOrder(for: world.engine.rankedPlan()).map(\.title) == captures)
+        }
+        let liveStep = #"the "([^"]+)" row shows a solid dot, a half-filled live dot, and a dashed dot"#
+        try registry.register(liveStep) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let pips = world.engine.effortPips(for: task)
+            #expect(world.engine.presentedTimerTarget == .task(task.id))
+            #expect(pips.map(\.kind) == [.completed, .active, .remaining])
+            #expect(pips.compactMap(\.partialFillFraction) == [0.5])
+        }
+        try registry.register(#"I complete "([^"]+)" from its row"#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            world.engine.completeTask(task.id)
+        }
+        try registry.register(#"the priority order contains only "([^"]+)""#) { world, captures in
+            #expect(world.engine.planningListOrder(for: world.engine.rankedPlan()).map(\.title) == captures)
+            #expect(world.engine.presentedTimerTarget == nil)
         }
     }
 
