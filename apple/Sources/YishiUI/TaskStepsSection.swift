@@ -145,8 +145,7 @@ struct TaskStepsSection: View {
         })) {
             TaskCompletionCircle(completed: step.isDone)
         }
-        .toggleStyle(.button)
-        .buttonStyle(.plain)
+        .toggleStyle(TaskStepCircleToggleStyle())
         .accessibilityLabel(step.title)
         .accessibilityIdentifier("task-step-toggle")
         #if os(macOS)
@@ -243,4 +242,19 @@ struct TaskStepsSection: View {
         return .handled
     }
     #endif
+}
+
+private struct TaskStepCircleToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+        }
+    }
 }
