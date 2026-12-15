@@ -68,7 +68,8 @@ final class YishiTaskWidgetUITests: XCTestCase {
 
     @MainActor
     private func textValue(_ element: XCUIElement) -> String {
-        (element.value as? String) ?? element.label
+        if let value = element.value as? String, !value.isEmpty { return value }
+        return element.label
     }
 
     @MainActor
