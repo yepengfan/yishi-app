@@ -495,24 +495,20 @@ private extension YishiTaskFirstUITests {
         #if os(macOS)
         reachMacRecurrenceControl(element, in: app, towardTop: towardTop, editor: editor)
         #else
+        if editor {
+            app.revealTaskEditorControl(element)
+            return
+        }
         for _ in 0..<6 {
             if element.exists && element.isHittable { return }
-            if editor {
-                let form = app.collectionViews["task-detail-form"].firstMatch
-                let target = form.exists ? form : app
-                let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.54))
-                let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.22))
-                start.press(forDuration: 0.05, thenDragTo: end)
-            } else {
-                let list = app.scrollViews["task-planning-scroll"].firstMatch
-                let target = list.exists ? list : app
-                let frame = target.frame
-                let needsEarlierRows = element.exists ? element.frame.minY < frame.minY : towardTop
-                let direction: CGFloat = needsEarlierRows ? 1 : -1
-                let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                let distance = frame.height * 0.3
-                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
-            }
+            let list = app.scrollViews["task-planning-scroll"].firstMatch
+            let target = list.exists ? list : app
+            let frame = target.frame
+            let needsEarlierRows = element.exists ? element.frame.minY < frame.minY : towardTop
+            let direction: CGFloat = needsEarlierRows ? 1 : -1
+            let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let distance = frame.height * 0.3
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
         }
         if !element.exists || !element.isHittable {
             XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
