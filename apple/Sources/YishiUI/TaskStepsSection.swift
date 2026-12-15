@@ -12,6 +12,7 @@ struct TaskStepsSection: View {
     @Binding var newTitle: String
     let onAllDone: () -> Void
     @FocusState private var focused: Field?
+    @State private var editingCheckedStepID: UUID?
 
     var body: some View {
         Section {
@@ -38,7 +39,10 @@ struct TaskStepsSection: View {
             }
         }
         .onChange(of: focused) { previous, _ in
-            if case .title(let id) = previous { commitTitle(id) }
+            if case .title(let id) = previous {
+                commitTitle(id)
+                if editingCheckedStepID == id { editingCheckedStepID = nil }
+            }
             if previous == .add { addTitle() }
         }
     }
@@ -46,38 +50,7 @@ struct TaskStepsSection: View {
     private func stepRow(_ step: TaskStep) -> some View {
         HStack(spacing: 8) {
             stepToggle(step)
-            TextField(
-                String(localized: "Step title", bundle: .module),
-                text: Binding(get: { steps.first { $0.id == step.id }?.title ?? step.title }, set: { title in
-                    if let index = steps.firstIndex(where: { $0.id == step.id }) { steps[index].title = title }
-                }),
-                axis: .vertical
-            )
-            .lineLimit(1)
-            .focused($focused, equals: .title(step.id))
-            .strikethrough(step.isDone)
-            .foregroundStyle(step.isDone ? .secondary : .primary)
-            .accessibilityIdentifier("task-step-title")
-            .onChange(of: step.title) { _, value in
-                guard value.contains(where: \.isNewline) else { return }
-                steps.editStepTitle(step.id, title: value.split(whereSeparator: \.isNewline).joined(separator: " "))
-                insertNextStep(after: step.id)
-            }
-            .onSubmit {
-                commitTitle(step.id)
-                insertNextStep(after: step.id)
-            }
-            .submitScope()
-            #if os(macOS)
-            .onKeyPress(.return) {
-                commitTitle(step.id)
-                insertNextStep(after: step.id)
-                return .handled
-            }
-            .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
-                moveSelection(step.id, press: press, focusesTitle: true)
-            }
-            #endif
+            stepTitle(step)
 
             Image(systemName: "line.3.horizontal")
                 .font(.caption)
@@ -99,6 +72,64 @@ struct TaskStepsSection: View {
                 Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }
         }
+    }
+
+    @ViewBuilder
+    private func stepTitle(_ step: TaskStep) -> some View {
+        if step.isDone && editingCheckedStepID != step.id {
+            Button {
+                editingCheckedStepID = step.id
+            } label: {
+                Text(step.title)
+                    .strikethrough()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("task-step-completed-title")
+        } else {
+            stepTitleField(step)
+        }
+    }
+
+    private func stepTitleField(_ step: TaskStep) -> some View {
+        let prompt = Text("Step title", bundle: .module)
+        let title = Binding(get: { steps.first { $0.id == step.id }?.title ?? step.title }, set: { value in
+            if let index = steps.firstIndex(where: { $0.id == step.id }) { steps[index].title = value }
+        })
+        return TextField(text: title, prompt: prompt, axis: .vertical) { EmptyView() }
+            .labelsHidden()
+            .multilineTextAlignment(.leading)
+            .lineLimit(1)
+            .focused($focused, equals: .title(step.id))
+            .foregroundStyle(step.isDone ? .secondary : .primary)
+            .accessibilityLabel(prompt)
+            .accessibilityIdentifier("task-step-title")
+            .onAppear {
+                if editingCheckedStepID == step.id { focused = .title(step.id) }
+            }
+            .onChange(of: step.title) { _, value in
+                guard value.contains(where: \.isNewline) else { return }
+                steps.editStepTitle(step.id, title: value.split(whereSeparator: \.isNewline).joined(separator: " "))
+                insertNextStep(after: step.id)
+            }
+            .onSubmit {
+                commitTitle(step.id)
+                insertNextStep(after: step.id)
+            }
+            .submitScope()
+            #if os(macOS)
+            .onKeyPress(.return) {
+                commitTitle(step.id)
+                insertNextStep(after: step.id)
+                return .handled
+            }
+            .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
+                moveSelection(step.id, press: press, focusesTitle: true)
+            }
+            #endif
     }
 
     private func stepToggle(_ step: TaskStep) -> some View {
@@ -133,7 +164,8 @@ struct TaskStepsSection: View {
     }
 
     private var addRow: some View {
-        HStack(spacing: 8) {
+        let prompt = Text("Add Step", bundle: .module)
+        return HStack(spacing: 8) {
             Button {
                 addTitle()
                 focused = .add
@@ -145,9 +177,12 @@ struct TaskStepsSection: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Add Step", bundle: .module))
 
-            TextField(String(localized: "Add Step", bundle: .module), text: $newTitle, axis: .vertical)
+            TextField(text: $newTitle, prompt: prompt, axis: .vertical) { EmptyView() }
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
                 .lineLimit(1)
                 .focused($focused, equals: .add)
+                .accessibilityLabel(prompt)
                 .accessibilityIdentifier("task-step-add")
                 .onSubmit(addTitle)
                 .submitScope()
@@ -198,8 +233,12 @@ struct TaskStepsSection: View {
         guard steps.indices.contains(to) else { return .handled }
         if press.modifiers.contains(.command) {
             steps.moveSteps(from: IndexSet(integer: from), to: down ? to + 1 : to)
+        } else if focusesTitle {
+            let step = steps[to]
+            if step.isDone { editingCheckedStepID = step.id }
+            focused = .title(step.id)
         } else {
-            focused = focusesTitle ? .title(steps[to].id) : .toggle(steps[to].id)
+            focused = .toggle(steps[to].id)
         }
         return .handled
     }

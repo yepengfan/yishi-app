@@ -37,7 +37,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(pause.exists)
         capture("Task steps timer", app)
         tap(current)
-        XCTAssertTrue(current.label.contains("proof"))
+        XCTAssertTrue(current.label.contains("Proofread"))
         tap(current)
 
         let confirmation = language == "en" ? "All steps done" : "步骤都做完了"
@@ -73,16 +73,19 @@ extension YishiTaskFirstUITests {
         let fields = app.descendants(matching: .any).matching(identifier: "task-step-title")
         XCTAssertEqual(fields.count, 3)
         let review = fields.element(boundBy: 2)
-        let endOfTitle = review.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
         #if os(macOS)
-        endOfTitle.click()
+        tap(review)
+        review.typeKey("a", modifierFlags: .command)
         #else
-        endOfTitle.tap()
+        review.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).doubleTap()
         #endif
-        review.typeText(" proof\n")
+        review.typeText("Proofread\n")
 
         let toggle = app.descendants(matching: .any).matching(identifier: "task-step-toggle").firstMatch
         tap(toggle)
+        let checked = app.buttons["task-step-completed-title"].firstMatch
+        XCTAssertTrue(checked.waitForExistence(timeout: 3))
+        XCTAssertEqual(checked.label, "Outline")
         #if os(iOS)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
         app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
