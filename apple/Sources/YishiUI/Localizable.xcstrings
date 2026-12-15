@@ -123,6 +123,40 @@
         }
       }
     },
+    "Checked": {
+      "comment": "Accessibility value for a checked task step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已勾选"
+          }
+        }
+      }
+    },
+    "Unchecked": {
+      "comment": "Accessibility value for an unchecked task step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchecked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未勾选"
+          }
+        }
+      }
+    },
     "Steps": {
       "comment": "Checklist section header.",
       "localizations": {

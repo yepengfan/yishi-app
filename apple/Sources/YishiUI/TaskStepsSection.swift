@@ -250,11 +250,12 @@ private struct TaskStepCircleToggleStyle: ToggleStyle {
             configuration.isOn.toggle()
         } label: {
             configuration.label
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-                .toggleStyle(.switch)
-        }
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn
+            ? Text("Checked", bundle: .module)
+            : Text("Unchecked", bundle: .module))
     }
 }
