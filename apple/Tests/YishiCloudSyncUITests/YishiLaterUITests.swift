@@ -46,8 +46,7 @@ final class YishiLaterUITests: XCTestCase {
         let undo = app.buttons["task-completion-undo"]
         makeVisible(complete, in: app, towardTop: true)
         activate(complete)
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        activate(undo)
+        undo.pressCompletionUndo()
         XCTAssertTrue(original.waitForExistence(timeout: 3))
         activate(complete)
         XCTAssertTrue(successor.waitForExistence(timeout: 5))

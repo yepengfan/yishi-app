@@ -5,20 +5,23 @@ import UIKit
 #endif
 
 @MainActor
+extension XCUIElement {
+    func pressCompletionUndo() {
+        XCTAssertTrue(waitForExistence(timeout: 2))
+        #if os(macOS)
+        // XCTest can see the button in the inset without resolving its hit point.
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        #else
+        tap()
+        #endif
+    }
+}
+
+@MainActor
 extension YishiTaskFirstUITests {
     func completeAndUndo(in app: XCUIApplication) {
         tap(app.buttons["focus-complete"])
-        let undo = app.buttons["task-completion-undo"]
-        undoCompletion(using: undo)
-    }
-
-    private func undoCompletion(using undo: XCUIElement) {
-        XCTAssertTrue(undo.waitForExistence(timeout: 2))
-        #if os(macOS)
-        undo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        #else
-        undo.tap()
-        #endif
+        app.buttons["task-completion-undo"].pressCompletionUndo()
     }
 
     func testRecurringTasksEnglishLight() { runRecurringTaskFlow(language: "en", dark: false) }
@@ -296,7 +299,7 @@ private extension YishiTaskFirstUITests {
 
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        undoCompletion(using: undo)
+        undo.pressCompletionUndo()
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
         reachRecurrenceControl(complete, in: app)
         tap(complete)
@@ -361,7 +364,7 @@ private extension YishiTaskFirstUITests {
         reachRecurrenceControl(complete, in: app)
         tap(complete)
         XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
-        undoCompletion(using: undo)
+        undo.pressCompletionUndo()
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
     }
 
