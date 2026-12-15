@@ -32,9 +32,10 @@ enum TaskWidgetBDDSteps {
             for quadrant in EisenhowerQuadrant.allCases {
                 let expected = world.engine.rankedPlan().filter { $0.quadrant == quadrant }
                 let actual = buckets[quadrant]
+                let visibleIDs = Set(actual?.visible.map(\.id) ?? [])
                 #expect((actual?.total ?? 0) == expected.count)
                 #expect((actual?.visible.count ?? 0) == min(expected.count, 4))
-                #expect(Set(actual?.visible.map(\.id) ?? []).isSubset(of: Set(expected.map(\.id))))
+                #expect(visibleIDs.isSubset(of: Set(expected.map(\.id))))
             }
         }
         try registry.register("a task due today in the widget") { world, _ in
