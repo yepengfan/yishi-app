@@ -36,7 +36,7 @@ extension YishiAppEntry {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
         snapshot.sessions = [
             scheduleDemoSession(task: tasks[0], end: now.addingTimeInterval(-25 * 60), minutes: 25),
-            scheduleDemoSession(task: tasks[1], end: now.addingTimeInterval(-17 * 60), minutes: 12),
+            scheduleDemoSession(task: tasks[1], end: now.addingTimeInterval(-13 * 60), minutes: 12),
             scheduleDemoSession(task: tasks[0], end: yesterday.addingTimeInterval(3 * 60), minutes: 40)
         ]
         return snapshot

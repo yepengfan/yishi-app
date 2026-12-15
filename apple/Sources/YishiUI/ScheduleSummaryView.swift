@@ -18,7 +18,10 @@ struct ScheduleSummaryView: View {
                 },
                 disclosure: false
             )
-            if !isFuture {
+            if isFuture {
+                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity)
+            } else {
                 if showsBreakdownButton {
                     Button(action: onBreakdown) {
                         spent

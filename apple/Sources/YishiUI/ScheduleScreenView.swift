@@ -65,7 +65,7 @@ struct ScheduleScreenView: View {
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(YishiTab.schedule.title)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         #endif
         .task {
             guard !controller.isDemoMode else { return }
@@ -194,12 +194,10 @@ struct ScheduleScreenView: View {
 
     private func header(_ model: ScheduleDay, bounds: DateInterval, isToday: Bool) -> some View {
         VStack(spacing: 12) {
-            #if os(macOS)
             Text("Schedule", bundle: .module)
                 .font(.largeTitle.bold())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            #endif
             HStack {
                 dayButton(
                     String(localized: "Previous Day", bundle: .module), symbol: "chevron.backward", offset: -1, bounds: bounds

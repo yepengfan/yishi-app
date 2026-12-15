@@ -9,16 +9,7 @@ final class YishiScheduleUITests: XCTestCase {
 
     private func exerciseSchedule(language: String, dark: Bool) {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "--seed-demo", "--demo-schedule", "--demo-no-live-activity", dark ? "--demo-dark" : "--demo-light",
-            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
-        ]
-        #if os(macOS)
-        app.launchMacUITest()
-        #else
-        app.launch()
-        #endif
+        let app = launchScheduleFixture(language: language, dark: dark)
         XCTAssertTrue(element("task-new", in: app).waitForExistence(timeout: 8))
         openSchedule(in: app, language: language)
 
@@ -46,6 +37,40 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["schedule-event-tomorrow"].firstMatch.waitForExistence(timeout: 4))
         XCTAssertFalse(running.exists)
         capture("05 Future day", app)
+    }
+
+    #if os(iOS)
+    func testTimelineMinimizesTabBarWithTimerAccessory() {
+        continueAfterFailure = false
+        let app = launchScheduleFixture(language: "en", dark: false)
+        openSchedule(in: app, language: "en")
+        let timer = app.buttons["mini-timer-open"].firstMatch
+        let settings = app.tabBars.buttons["Settings"].firstMatch
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.isHittable)
+
+        let scroll = app.scrollViews["schedule-scroll"].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 4))
+        scroll.swipeUp()
+        let collapsed = NSPredicate { _, _ in timer.exists && timer.isHittable && !settings.isHittable }
+        let expectation = XCTNSPredicateExpectation(predicate: collapsed, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+        capture("06 Timer accessory with minimized tab bar", app)
+    }
+    #endif
+
+    private func launchScheduleFixture(language: String, dark: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-schedule", "--demo-no-live-activity", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
+        ]
+        #if os(macOS)
+        app.launchMacUITest()
+        #else
+        app.launch()
+        #endif
+        return app
     }
 
     private func exerciseBreakdown(in app: XCUIApplication) {
