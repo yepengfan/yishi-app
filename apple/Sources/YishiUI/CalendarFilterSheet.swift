@@ -108,7 +108,7 @@ public struct CalendarFilterSheet: View {
                 .padding(.horizontal, 16)
 
             Button {
-                openSystemSettings()
+                Self.openSystemSettings()
             } label: {
                 Text("Open Settings", bundle: .module)
                     .font(.subheadline.weight(.semibold))
@@ -190,7 +190,7 @@ public struct CalendarFilterSheet: View {
         }
     }
 
-    private func openSystemSettings() {
+    static func openSystemSettings() {
         #if os(iOS)
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)

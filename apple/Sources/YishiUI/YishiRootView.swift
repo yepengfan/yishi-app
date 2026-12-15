@@ -15,6 +15,7 @@ extension EnvironmentValues {
 
 /// Top-level navigation is shared across iOS and macOS.
 public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case schedule
     case tasks
     case queue
     case settings
@@ -23,6 +24,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
+        case .schedule: String(localized: "Schedule", bundle: .module)
         case .tasks: String(localized: "Tasks", bundle: .module)
         case .queue: String(localized: "Queue", bundle: .module)
         case .settings: String(localized: "Settings", bundle: .module)
@@ -32,6 +34,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
     #if os(macOS)
     var sidebarDestination: MacSidebarDestination {
         switch self {
+        case .schedule: .schedule
         case .tasks: .planning
         case .queue: .queueOverview
         case .settings: .settings
@@ -41,6 +44,7 @@ public enum YishiTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var systemImage: String {
         switch self {
+        case .schedule: "calendar"
         case .tasks: "square.grid.2x2"
         case .queue: "line.3.horizontal.decrease"
         case .settings: "gear"
@@ -62,6 +66,7 @@ public struct YishiRootView: View {
     @State private var switchTarget: TimerTarget?
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
+    @State private var scheduleTaskToReveal: UUID?
     @State private var reminderPresentation = PlanningReminderPresentation()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
@@ -192,6 +197,9 @@ public struct YishiRootView: View {
 
     private var tabs: some View {
         TabView(selection: $selectedTab) {
+            Tab(YishiTab.schedule.title, systemImage: YishiTab.schedule.systemImage, value: YishiTab.schedule) {
+                NavigationStack { schedule }
+            }
             Tab(YishiTab.tasks.title, systemImage: YishiTab.tasks.systemImage, value: YishiTab.tasks) {
                 NavigationStack { planning }
             }
@@ -225,6 +233,8 @@ public struct YishiRootView: View {
                 focusScreen
             } else {
                 switch destination {
+                case .schedule:
+                    schedule
                 case .planning:
                     planning
                 case .queueOverview:
@@ -258,6 +268,13 @@ public struct YishiRootView: View {
     }
     #endif
 
+    private var schedule: some View {
+        ScheduleScreenView(engine: engine, calendarController: calendarController) { taskID in
+            scheduleTaskToReveal = taskID
+            returnFromTimer(to: .tasks)
+        }
+    }
+
     private var planning: some View {
         PlanningScreenView(
             engine: engine,
@@ -267,6 +284,7 @@ public struct YishiRootView: View {
             onLaunchFocus: requestTimer
         )
         .environment(\.planningReminderPresentation, $reminderPresentation)
+        .environment(\.scheduleTaskToReveal, $scheduleTaskToReveal)
     }
 
     private var queues: some View {

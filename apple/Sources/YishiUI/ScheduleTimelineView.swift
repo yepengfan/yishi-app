@@ -1,0 +1,240 @@
+import SwiftUI
+import YishiCore
+
+struct ScheduleTimelineView: View {
+    @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
+
+    let model: ScheduleDay
+    let bounds: DateInterval
+    let now: Date?
+    let calendar: Calendar
+    let selection: UUID?
+    @Binding var detail: ScheduleDetail?
+    let detailContent: (ScheduleDetail) -> ScheduleDetailView
+
+    private static let gutter: CGFloat = 58
+    private static let columnGap: CGFloat = 10
+    private static let secondsPerHour: TimeInterval = 3600
+    private let topPadding: CGFloat = 11
+
+    static var columnHeaders: some View {
+        HStack(spacing: columnGap) {
+            columnTitle(Text("Calendar", bundle: .module))
+            columnTitle(Text("Timed", bundle: .module))
+        }
+        .font(.subheadline.weight(.semibold))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.secondary)
+        .padding(.leading, gutter)
+    }
+
+    private static func columnTitle(_ title: Text) -> some View {
+        title.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    static func hourIndex(of date: Date, in bounds: DateInterval) -> Int {
+        Int(max(0, date.timeIntervalSince(bounds.start)) / secondsPerHour)
+    }
+
+    var body: some View {
+        let hours = Int(ceil(bounds.duration / Self.secondsPerHour))
+        ticks(hours: hours)
+            .overlay(alignment: .topLeading) {
+                HStack(alignment: .top, spacing: Self.columnGap) {
+                    track(model.events, interval: \.interval, block: calendarBlock)
+                    Divider().overlay(.quaternary)
+                    track(model.focus, interval: \.interval, block: focusBlock)
+                }
+                .padding(.leading, Self.gutter)
+                .padding(.top, topPadding)
+            }
+            .overlay(alignment: .topLeading) {
+                if let now {
+                    nowLine(now)
+                        .offset(y: topPadding + position(now) - 7)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+
+    private func ticks(hours: Int) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0...hours, id: \.self) { hour in
+                let date = min(bounds.end, bounds.start.addingTimeInterval(Double(hour) * Self.secondsPerHour))
+                ZStack(alignment: .topLeading) {
+                    HStack(alignment: .center, spacing: 6) {
+                        Text(date, format: .dateTime.hour().minute())
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                            .frame(width: Self.gutter - 6, alignment: .leading)
+                        Rectangle().fill(.quaternary).frame(height: 1)
+                    }
+                    .frame(height: topPadding * 2)
+                }
+                .frame(height: hour == hours ? topPadding * 2 : tickHeight(hour), alignment: .top)
+                .id(hour)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func tickHeight(_ hour: Int) -> CGFloat {
+        min(Self.secondsPerHour, bounds.duration - Double(hour) * Self.secondsPerHour) / Self.secondsPerHour * pointsPerHour
+    }
+
+    private func track<Item: Identifiable, Block: View>(
+        _ items: [Item], interval: KeyPath<Item, DateInterval>, @ViewBuilder block: @escaping (Item, CGFloat) -> Block
+    ) -> some View {
+        let layout = ScheduleTrackLayout.positions(items, interval: interval)
+        return GeometryReader { geometry in
+            ZStack(alignment: .topLeading) {
+                ForEach(layout) { slot in
+                    let inset: CGFloat = 2
+                    let width = geometry.size.width / Double(slot.laneCount)
+                    let horizontalOffset = width * Double(slot.lane)
+                    let range = slot.item[keyPath: interval]
+                    let height = max(1, position(range.end) - position(range.start))
+                    block(slot.item, height)
+                        .frame(width: max(1, width - inset), height: height)
+                        .offset(x: layoutDirection == .leftToRight ? horizontalOffset : -horizontalOffset,
+                                y: position(range.start))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func calendarBlock(_ item: ScheduleDay.Event, height: CGFloat) -> some View {
+        let event = item.event
+        let tint = YishiPalette.scheduleCalendarTint(event)
+        let target = ScheduleDetail.event(event, inInspector: false)
+        return Button { detail = target } label: {
+            blockLabel(event.title, interval: item.interval, height: height)
+                .background(item.isFree ? Color.clear : tint.opacity(0.23), in: .rect(cornerRadius: 5))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 5)
+                        .strokeBorder(tint.opacity(item.isFree ? 0.8 : 0.48), lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(event.title)
+        .accessibilityValue(ScheduleFormatting.timeRange(event.startDate, event.endDate))
+        .accessibilityIdentifier("schedule-event-\(event.id)")
+        .schedulePopover(for: target.id, selection: $detail, content: detailContent)
+    }
+
+    private func focusBlock(_ item: ScheduleDay.Focus, height: CGFloat) -> some View {
+        let target = ScheduleDetail.focus(item)
+        let highlighted = selection == item.taskID
+        let fill = RoundedRectangle(cornerRadius: 5)
+        return Button { detail = target } label: {
+            blockLabel(item.title, interval: item.interval, height: height)
+                .background {
+                    focusTint(item, height: height)
+                        .clipShape(fill)
+                }
+                .overlay {
+                    fill.strokeBorder(YishiPalette.focus.opacity(highlighted ? 1 : 0.6), lineWidth: highlighted ? 2 : 1)
+                }
+                .opacity(selection == nil || highlighted ? 1 : 0.27)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.title)
+        .accessibilityValue(ScheduleDetailView.label(for: item.status))
+        .accessibilityAddTraits(highlighted ? .isSelected : [])
+        .accessibilityIdentifier("schedule-focus-\(item.status)")
+        .schedulePopover(for: target.id, selection: $detail, content: detailContent)
+    }
+
+    private func focusTint(_ item: ScheduleDay.Focus, height: CGFloat) -> some View {
+        let regularHeight = item.overrunStart.map {
+            min(height, max(0, position($0) - position(item.interval.start)))
+        } ?? height
+        return VStack(spacing: 0) {
+            YishiPalette.focus.opacity(0.25).frame(height: regularHeight)
+            YishiPalette.overrun.opacity(0.3).frame(height: height - regularHeight)
+        }
+    }
+
+    private func blockLabel(_ title: String, interval: DateInterval, height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+            if height >= 40 {
+                Text(ScheduleFormatting.timeRange(interval.start, interval.end))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, height >= 24 ? 4 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height >= 24 ? .topLeading : .leading)
+        .opacity(height < 12 ? 0 : 1)
+        .clipped()
+        .contentShape(Rectangle())
+    }
+
+    private func nowLine(_ now: Date) -> some View {
+        HStack(spacing: 0) {
+            Text(now, format: .dateTime.hour().minute())
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(YishiPalette.focus)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .frame(width: Self.gutter - 4, alignment: .leading)
+            Circle().fill(YishiPalette.focus).frame(width: 8, height: 8)
+            Rectangle().fill(YishiPalette.focus).frame(height: 1)
+        }
+        .frame(height: 14)
+        .accessibilityLabel(Text("Now", bundle: .module))
+        .accessibilityValue(now.formatted(date: .omitted, time: .shortened))
+        .accessibilityIdentifier("schedule-now-line")
+    }
+
+    private func position(_ date: Date) -> CGFloat {
+        date.timeIntervalSince(bounds.start) / Self.secondsPerHour * pointsPerHour
+    }
+}
+
+private enum ScheduleTrackLayout {
+    struct Slot<Item: Identifiable>: Identifiable {
+        let item: Item
+        let lane: Int
+        var laneCount: Int
+        var id: Item.ID { item.id }
+    }
+
+    static func positions<Item: Identifiable>(_ items: [Item], interval: KeyPath<Item, DateInterval>) -> [Slot<Item>] {
+        var slots: [Slot<Item>] = []
+        var groupStart = 0
+        var laneEnds: [Date] = []
+        for item in items {
+            let range = item[keyPath: interval]
+            if laneEnds.allSatisfy({ $0 <= range.start }) {
+                finish(&slots, from: groupStart, laneCount: laneEnds.count)
+                groupStart = slots.count
+                laneEnds.removeAll(keepingCapacity: true)
+            }
+            let lane = laneEnds.firstIndex { $0 <= range.start } ?? laneEnds.count
+            if lane == laneEnds.count {
+                laneEnds.append(range.end)
+            } else {
+                laneEnds[lane] = range.end
+            }
+            slots.append(Slot(item: item, lane: lane, laneCount: 1))
+        }
+        finish(&slots, from: groupStart, laneCount: laneEnds.count)
+        return slots
+    }
+
+    private static func finish<Item>(_ slots: inout [Slot<Item>], from start: Int, laneCount: Int) {
+        for index in start..<slots.count { slots[index].laneCount = laneCount }
+    }
+}

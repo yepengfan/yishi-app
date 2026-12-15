@@ -1,10 +1,15 @@
 import SwiftUI
 import YishiCore
 
+extension EnvironmentValues {
+    @Entry var scheduleTaskToReveal: Binding<UUID?>?
+}
+
 /// Planning screen combining the label-free 2D quadrant slack radar with the bidirectional anti-slip Next list.
 public struct PlanningScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
 
+    @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -224,26 +229,6 @@ public struct PlanningScreenView: View {
     }
     #endif
 
-    @ViewBuilder
-    private var undoToast: some View {
-        let referenceNow = overrideNow ?? engine.currentDate
-        if let notice = engine.activeUndoCompletion(at: referenceNow) {
-            PlanningUndoToastPill(notice: notice, now: referenceNow) {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.undoTaskCompletion()
-                }
-            }
-            #if os(iOS)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
-            #else
-            .padding(.horizontal, 4)
-            .padding(.bottom, 10)
-            #endif
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-
     private func radarSection(
         plan: [PlannedTaskEvaluation],
         nextID: UUID?,
@@ -345,13 +330,20 @@ public struct PlanningScreenView: View {
                 completedSection(completedTasks: completed, now: now)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { undoToast }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PlanningUndoCompletion(engine: engine, referenceNow: overrideNow ?? engine.currentDate)
+        }
         .onAppear {
             if initialDemoScrollToCandidates {
                 scrollTarget = .candidates
             } else if let id = engine.inspectedTaskID {
                 revealTask(id)
             }
+        }
+        .onChange(of: scheduleTaskToReveal?.wrappedValue, initial: true) { _, target in
+            guard let target else { return }
+            scheduleTaskToReveal?.wrappedValue = nil
+            revealScheduleTask(target)
         }
         .onChange(of: engine.inspectedTaskID) { _, target in
             guard scrollTarget == nil, let target else { return }
@@ -465,6 +457,19 @@ private extension PlanningScreenView {
             isLaterExpanded = true
         }
         scrollTarget = isLater ? .laterTask(id) : .task(id)
+    }
+
+    private func revealScheduleTask(_ id: UUID) {
+        guard let task = engine.tasks.first(where: { $0.id == id }) else { return }
+        if task.isCompleted || task.completedAt != nil {
+            engine.clearPlanningInspection()
+            isCompletedExpanded = true
+            openTaskDetails(task)
+            scrollTarget = .completedTask(id)
+        } else {
+            engine.inspectPlanningTask(id)
+            revealTask(id)
+        }
     }
 
     func taskSaved(_ id: UUID) {

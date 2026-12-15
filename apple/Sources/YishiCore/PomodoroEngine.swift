@@ -298,6 +298,7 @@ public final class PomodoroEngine {
         guard phase == .focusing || phase == .overrun, var active = activeSession else { return }
         active.accumulatedActiveSeconds = active.elapsedActiveSeconds(at: now)
         active.lastResumedAt = nil
+        active.lastPausedAt = now
         activeSession = active
         phase = .paused
         syncMindfulBreakTracking()
@@ -308,6 +309,7 @@ public final class PomodoroEngine {
         let now = clock.now()
         guard phase == .paused, var active = activeSession else { return }
         active.lastResumedAt = now
+        active.lastPausedAt = nil
         activeSession = active
         phase = active.accumulatedActiveSeconds >= active.plannedSeconds ? .overrun : .focusing
         syncMindfulBreakTracking()

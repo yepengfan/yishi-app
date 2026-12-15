@@ -286,6 +286,29 @@ struct PlanningCompletedTaskRow: View {
 }
 
 /// Lightweight 3.5-second frosted undo toast shown after completing a task.
+struct PlanningUndoCompletion: View {
+    let engine: PomodoroEngine
+    let referenceNow: Date
+
+    var body: some View {
+        if let notice = engine.activeUndoCompletion(at: referenceNow) {
+            PlanningUndoToastPill(notice: notice, now: referenceNow) {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    _ = engine.undoTaskCompletion()
+                }
+            }
+            #if os(iOS)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
+            #else
+            .padding(.horizontal, 4)
+            .padding(.bottom, 10)
+            #endif
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
 struct PlanningUndoToastPill: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -387,6 +410,7 @@ struct PlanningCompletedDisclosureSection: View {
                 onRestore: { onRestore(task.id) },
                 onInspect: { onInspect(task) }
             )
+            .id(PlanningScrollTarget.completedTask(task.id))
             .contextMenu {
                 Button {
                     onRestore(task.id)
