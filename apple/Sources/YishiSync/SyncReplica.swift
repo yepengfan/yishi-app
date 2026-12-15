@@ -3,6 +3,7 @@ import YishiCore
 
 package enum RecordKind: String, Codable, Sendable {
     case task = "Task"
+    case taskStep = "TaskStep"
     case queue = "Queue"
     case queueItem = "QueueItem"
     case focusSession = "FocusSession"
@@ -80,12 +81,17 @@ package struct SyncReplica: Codable, Sendable {
         let before = Self.flatten(old, baselines: baselines)
         let after = Self.flatten(new, baselines: baselines)
         let restored = Set(new.tasks.filter { !$0.isCompleted && $0.recurrence != nil }.map(\.id))
+        let undoneSuccessors = Set(old.tasks.compactMap { task -> UUID? in
+            guard let predecessor = task.recurrencePredecessorID, restored.contains(predecessor),
+                  after[RecordKey(.task, task.id)] == nil else { return nil }
+            return task.id
+        })
         let revision = UUID()
         for key in Set(before.keys).union(after.keys) where before[key] != after[key] {
             if let current = entities[key], current.payload == nil, current.isRecurrenceUndo != true { continue }
             let previous = entities[key]?.modifiedAt.nextUp ?? -.infinity
             let timestamp = max(now.timeIntervalSince1970, previous)
-            let isUndo = Self.isRecurrenceUndo(before[key], after: after[key], restored: restored)
+            let isUndo = after[key] == nil && Self.belongsToUndoneOccurrence(before[key], ids: undoneSuccessors)
             entities[key] = SyncEntity(
                 key: key, modifiedAt: timestamp, revision: revision, payload: after[key],
                 isRecurrenceUndo: isUndo ? true : nil
@@ -94,10 +100,12 @@ package struct SyncReplica: Codable, Sendable {
         }
     }
 
-    private static func isRecurrenceUndo(_ before: SyncPayload?, after: SyncPayload?, restored: Set<UUID>) -> Bool {
-        guard after == nil, case .task(let task) = before,
-              let predecessor = task.recurrencePredecessorID else { return false }
-        return restored.contains(predecessor)
+    private static func belongsToUndoneOccurrence(_ payload: SyncPayload?, ids: Set<UUID>) -> Bool {
+        switch payload {
+        case .task(let task): ids.contains(task.id)
+        case .taskStep(let entry): ids.contains(entry.taskID)
+        default: false
+        }
     }
 
     package mutating func receive(_ incoming: SyncEntity) {
@@ -106,7 +114,24 @@ package struct SyncReplica: Codable, Sendable {
         } else {
             entities[incoming.key] = incoming
             unsent.remove(incoming.key)
+            discardStepsForDeletedTask(changed: incoming)
         }
+    }
+
+    private mutating func discardStepsForDeletedTask(changed entity: SyncEntity) {
+        if case .taskStep(let entry) = entity.payload,
+           let task = entities[RecordKey(.task, entry.taskID)], task.payload == nil, task.isRecurrenceUndo != true {
+            tombstoneStep(entity)
+        } else if entity.key.kind == .task, entity.payload == nil, entity.isRecurrenceUndo != true {
+            for child in entities.values {
+                if case .taskStep(let entry) = child.payload, entry.taskID == entity.key.id { tombstoneStep(child) }
+            }
+        }
+    }
+
+    private mutating func tombstoneStep(_ entity: SyncEntity) {
+        entities[entity.key] = SyncEntity(key: entity.key, modifiedAt: entity.modifiedAt.nextUp, payload: nil)
+        unsent.insert(entity.key)
     }
 
     mutating func acknowledge(_ saved: SyncEntity) {
@@ -116,8 +141,10 @@ package struct SyncReplica: Codable, Sendable {
     }
 
     mutating func receiveDeletion(_ key: RecordKey) {
-        entities[key] = SyncEntity(key: key, modifiedAt: entities[key]?.modifiedAt ?? 0, payload: nil)
+        let tombstone = SyncEntity(key: key, modifiedAt: entities[key]?.modifiedAt ?? 0, payload: nil)
+        entities[key] = tombstone
         unsent.remove(key)
+        discardStepsForDeletedTask(changed: tombstone)
     }
 
     mutating func requeueAll() {
@@ -146,8 +173,15 @@ package struct SyncReplica: Codable, Sendable {
     }
 
     private static func projectTasks(_ payloads: [SyncPayload]) -> [TaskItem] {
+        let steps = payloads.compactMap { if case .taskStep(let value) = $0 { value } else { nil } }
+        let stepsByTask = Dictionary(grouping: steps, by: \.taskID)
         let tasks = payloads.compactMap { if case .task(let value) = $0 { value } else { nil } }
             .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+            .map { task in
+                var task = task
+                task.steps = stepsByTask[task.id, default: []].map(\.step).orderedSteps()
+                return task
+            }
         let openSeries = Dictionary(uniqueKeysWithValues: tasks.compactMap { task -> (UUID, UUID)? in
             guard !task.isCompleted, let series = task.recurrenceSeriesID else { return nil }
             return (task.id, series)
@@ -165,7 +199,14 @@ package struct SyncReplica: Codable, Sendable {
         _ snapshot: FocusStoreSnapshot, baselines: [UUID: Double]
     ) -> [RecordKey: SyncPayload] {
         var result: [RecordKey: SyncPayload] = [:]
-        for task in snapshot.tasks { result[RecordKey(.task, task.id)] = .task(task) }
+        for task in snapshot.tasks {
+            var header = task
+            header.steps = []
+            result[RecordKey(.task, task.id)] = .task(header)
+            for step in task.steps {
+                result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(taskID: task.id, step: step))
+            }
+        }
         for session in snapshot.sessions { result[RecordKey(.focusSession, session.id)] = .focusSession(session) }
         for queue in snapshot.queues {
             result[RecordKey(.queue, queue.id)] = .queue(QueueHeader(queue))

@@ -25,6 +25,10 @@ public struct NewTaskSheet: View {
 
     @State private var title: String
     @State private var notes: String
+    @State private var steps: [TaskStep]
+    @State private var originalSteps: [TaskStep]
+    @State private var newStepTitle = ""
+    @State private var confirmingStepCompletion = false
     @State private var repeatRule: TaskRepeatRule
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
@@ -60,6 +64,8 @@ public struct NewTaskSheet: View {
         _dueTime = State(initialValue: editingTask?.isDueAllDay == false ? editingTask?.deadline ?? defaultTime : defaultTime)
         _reminder = State(initialValue: editingTask?.reminder)
         _notes = State(initialValue: editingTask?.notes ?? "")
+        _steps = State(initialValue: editingTask?.steps ?? [])
+        _originalSteps = State(initialValue: editingTask?.steps ?? [])
         _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
 
         if let task = editingTask {
@@ -191,6 +197,12 @@ public struct NewTaskSheet: View {
                 TaskNotesField(notes: $notes)
             }
 
+            TaskStepsSection(steps: $steps, newTitle: $newStepTitle) {
+                if editingTask?.isCompleted != true, !trimmedTitle.isEmpty {
+                    confirmingStepCompletion = true
+                }
+            }
+
             Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
                 importanceChips
             }
@@ -247,6 +259,9 @@ public struct NewTaskSheet: View {
             #endif
         }
         .task { await reminders?.refreshAuthorization() }
+        .confirmTaskStepCompletion(trimmedTitle, isPresented: $confirmingStepCompletion) {
+            submit(completing: true)
+        }
     }
 
     private var titleField: some View {
@@ -430,8 +445,18 @@ private extension NewTaskSheet {
     }
 
     func submit() {
+        submit(completing: false)
+    }
+
+    func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
+        var edited = steps
+        for step in steps { edited.editStepTitle(step.id, title: step.title) }
+        edited.appendStepTitles([newStepTitle])
+
+        let savedID: UUID
         if let existing = editingTask {
+            guard let latest = engine.tasks.first(where: { $0.id == existing.id }) else { return }
             engine.updateTask(
                 existing.id,
                 title: trimmedTitle,
@@ -442,23 +467,28 @@ private extension NewTaskSheet {
                 reminder: resolvedReminder,
                 notes: notes,
                 repeatRule: repeatRule,
-                calendar: calendar
+                calendar: calendar,
+                steps: latest.steps.applyingStepEdits(from: originalSteps, to: edited)
             )
-            onSaved?(existing.id)
-        } else if let created = engine.addTask(
-            title: trimmedTitle,
-            importanceScore: importanceScore,
-            deadline: resolvedDeadline,
-            isDueAllDay: !hasDueTime,
-            reminder: resolvedReminder,
-            userOverrideMinutes: resolvedOverrideMinutes,
-            select: false,
-            notes: notes,
-            repeatRule: repeatRule,
-            calendar: calendar
-        ) {
-            onSaved?(created.id)
+            savedID = existing.id
+        } else {
+            guard let created = engine.addTask(
+                title: trimmedTitle,
+                importanceScore: importanceScore,
+                deadline: resolvedDeadline,
+                isDueAllDay: !hasDueTime,
+                reminder: resolvedReminder,
+                userOverrideMinutes: resolvedOverrideMinutes,
+                select: false,
+                notes: notes,
+                repeatRule: repeatRule,
+                calendar: calendar,
+                steps: edited
+            ) else { return }
+            savedID = created.id
         }
+        onSaved?(savedID)
+        if completing { engine.completeTaskWithDoneSteps(savedID) }
         close()
     }
 
@@ -495,45 +525,6 @@ private extension NewTaskSheet {
     func delete(_ id: UUID) {
         engine.deleteTask(id)
         close()
-    }
-}
-
-/// Packs native buttons at their intrinsic widths, wrapping at the available form width.
-private struct DurationChipLayout: Layout {
-    let spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = chipFrames(in: proposal.width ?? .infinity, subviews: subviews)
-        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (chip, frame) in zip(subviews, chipFrames(in: bounds.width, subviews: subviews)) {
-            chip.place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(frame.size)
-            )
-        }
-    }
-
-    private func chipFrames(in width: CGFloat, subviews: Subviews) -> [CGRect] {
-        var rowTop: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        var nextX: CGFloat = 0
-        return subviews.map { chip in
-            let idealWidth = chip.sizeThatFits(.unspecified).width
-            let size = chip.sizeThatFits(ProposedViewSize(width: min(idealWidth, width), height: nil))
-            if nextX > 0, nextX + size.width > width {
-                rowTop += rowHeight + spacing
-                rowHeight = 0
-                nextX = 0
-            }
-            let frame = CGRect(origin: CGPoint(x: nextX, y: rowTop), size: size)
-            nextX = frame.maxX + spacing
-            rowHeight = max(rowHeight, size.height)
-            return frame
-        }
     }
 }
 

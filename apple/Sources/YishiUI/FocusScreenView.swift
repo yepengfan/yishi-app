@@ -19,6 +19,8 @@ public struct FocusScreenView: View {
     @State private var showingCalendarSheet: Bool = false
     @State private var appliedDemoSheet: Bool = false
     @State private var inspectStart: Date?
+    @State private var confirmingStepCompletion = false
+    @State private var stepCompletionTask: TaskItem?
     #if os(iOS)
     @State private var focusTickAnchor = Self.tickAnchor
     #endif
@@ -94,6 +96,12 @@ public struct FocusScreenView: View {
                 controller: calendarController
             )
         }
+        .modifier(TaskStepUndoOverlay(engine: engine))
+        .confirmTaskStepCompletion(stepCompletionTask?.title ?? "", isPresented: $confirmingStepCompletion) {
+            if let id = stepCompletionTask?.id, engine.completeTaskWithDoneSteps(id) != nil {
+                onReturnToPlanning?()
+            }
+        }
     }
 
     @ViewBuilder
@@ -139,7 +147,8 @@ public struct FocusScreenView: View {
                     FocusDialArtwork.size
                     #endif
                 }()
-                let diameter = max(1, min(maxDiameter, space.size.width - 32, space.size.height - 138))
+                let stepSpace: CGFloat = if case .task(let task) = focusTarget, task.nextStep != nil { 38 } else { 0 }
+                let diameter = max(1, min(maxDiameter, space.size.width - 32, space.size.height - 138 - stepSpace))
                 VStack(spacing: 12) {
                     FocusDialView(
                         engine: engine,
@@ -168,6 +177,14 @@ public struct FocusScreenView: View {
         case .task(let task):
             VStack(spacing: 10) {
                 taskTitleRow(selectedTask: task)
+                if let step = task.nextStep, !task.isCompleted {
+                    TaskTimerStepButton(task: task, step: step) {
+                        if engine.checkTaskStep(step.id, in: task.id, offersUndo: true) {
+                            stepCompletionTask = task
+                            confirmingStepCompletion = true
+                        }
+                    }
+                }
                 effortPipsButton(for: task, at: now)
             }
         case .queueItem(let queue, let item):

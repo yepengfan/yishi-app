@@ -80,7 +80,8 @@ extension PomodoroEngine {
         select: Bool = true,
         notes: String? = nil,
         repeatRule: TaskRepeatRule? = nil,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        steps: [TaskStep] = []
     ) -> TaskItem? {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
@@ -94,7 +95,8 @@ extension PomodoroEngine {
             userOverrideMinutes: userOverrideMinutes,
             isCompleted: false,
             createdAt: currentDate,
-            notes: notes.flatMap { $0.isEmpty ? nil : $0 }
+            notes: notes.flatMap { $0.isEmpty ? nil : $0 },
+            steps: steps
         )
         setRecurrence(on: &task, rule: repeatRule, calendar: calendar)
         tasks.insert(task, at: 0)
@@ -116,7 +118,8 @@ extension PomodoroEngine {
         reminder: TaskReminder? = nil,
         notes: String? = nil,
         repeatRule: TaskRepeatRule? = nil,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        steps: [TaskStep]? = nil
     ) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
@@ -129,6 +132,7 @@ extension PomodoroEngine {
         task.reminder = deadline == nil ? nil : reminder
         task.userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
         task.notes = notes.flatMap { $0.isEmpty ? nil : $0 }
+        if let steps { task.steps = steps.orderedSteps() }
         setRecurrence(on: &task, rule: repeatRule, calendar: calendar, previous: tasks[index])
         tasks[index] = task
         if var active = activeSession, active.taskID == taskID {

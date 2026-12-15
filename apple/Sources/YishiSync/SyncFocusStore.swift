@@ -128,13 +128,17 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     private struct Document: Codable {
+        private static let recordTypeVersion = 1
+
         var snapshot: FocusStoreSnapshot
         var replica: SyncReplica
         var account: String?
         var state: CKSyncEngine.State.Serialization?
         var catchUpCursor: CloudCatchUpCursor?
 
-        private enum CodingKeys: String, CodingKey { case cloudReplica, cloudAccount, cloudState, cloudCatchUpCursor }
+        private enum CodingKeys: String, CodingKey {
+            case cloudReplica, cloudAccount, cloudState, cloudCatchUpCursor, cloudRecordTypeVersion
+        }
 
         init(snapshot: FocusStoreSnapshot) {
             replica = SyncReplica(legacy: snapshot)
@@ -151,8 +155,12 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             }
             snapshot = replica.project(onto: local)
             account = try fields.decodeIfPresent(String.self, forKey: .cloudAccount)
-            state = try fields.decodeIfPresent(CKSyncEngine.State.Serialization.self, forKey: .cloudState)
-            catchUpCursor = try fields.decodeIfPresent(CloudCatchUpCursor.self, forKey: .cloudCatchUpCursor)
+            let receivedVersion = try fields.decodeIfPresent(Int.self, forKey: .cloudRecordTypeVersion) ?? 0
+            // Older clients can advance past TaskStep records they don't recognize.
+            if receivedVersion >= Self.recordTypeVersion {
+                state = try fields.decodeIfPresent(CKSyncEngine.State.Serialization.self, forKey: .cloudState)
+                catchUpCursor = try fields.decodeIfPresent(CloudCatchUpCursor.self, forKey: .cloudCatchUpCursor)
+            }
         }
 
         func encode(to encoder: any Encoder) throws {
@@ -162,6 +170,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             try fields.encodeIfPresent(account, forKey: .cloudAccount)
             try fields.encodeIfPresent(state, forKey: .cloudState)
             try fields.encodeIfPresent(catchUpCursor, forKey: .cloudCatchUpCursor)
+            try fields.encode(Self.recordTypeVersion, forKey: .cloudRecordTypeVersion)
         }
     }
 }

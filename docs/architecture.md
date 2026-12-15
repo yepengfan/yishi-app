@@ -119,8 +119,10 @@ flowchart LR
     sync <-->|"Incremental record and zone changes"| cloud[("CloudKit [External]<br/>Private database / Yishi zone")]
 ```
 
-The `Yishi` custom zone holds four record types. Stable, type-prefixed UUIDs identify records
-across upgrades and retries. A `Task` has planning and completion fields. A `Queue` stores
+The `Yishi` custom zone holds five record types. Stable, type-prefixed UUIDs identify records
+across upgrades and retries. A `Task` has planning and completion fields. Each `TaskStep` stores
+a task reference, title, completion flag, and order. Checklist writes sync independently, and
+deleting a task tombstones its steps. A `Queue` stores
 its configuration. Each `QueueItem` stores its queue ID, order, title, notes, completion,
 and any carried-over time. A `FocusSession` stores the immutable settled interval, actual
 duration, and task or queue item IDs. Active sessions, selection, dial adjustments,

@@ -63,6 +63,7 @@ public final class PomodoroEngine {
     public internal(set) var selectedQueueItemID: UUID?
     public internal(set) var inspectedTaskID: UUID?
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
+    package internal(set) var pendingStepUndo: TaskStepUndoNotice?
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
     public internal(set) var hiddenCalendarIDs: Set<String>
     private var storedDurationMinutes: Int

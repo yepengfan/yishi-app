@@ -38,3 +38,42 @@ struct TaskNotesField: View {
         .frame(height: editorHeight)
     }
 }
+
+/// Packs native buttons at their intrinsic widths, wrapping at the available form width.
+struct DurationChipLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = chipFrames(in: proposal.width ?? .infinity, subviews: subviews)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (chip, frame) in zip(subviews, chipFrames(in: bounds.width, subviews: subviews)) {
+            chip.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func chipFrames(in width: CGFloat, subviews: Subviews) -> [CGRect] {
+        var rowTop: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var nextX: CGFloat = 0
+        return subviews.map { chip in
+            let idealWidth = chip.sizeThatFits(.unspecified).width
+            let size = chip.sizeThatFits(ProposedViewSize(width: min(idealWidth, width), height: nil))
+            if nextX > 0, nextX + size.width > width {
+                rowTop += rowHeight + spacing
+                rowHeight = 0
+                nextX = 0
+            }
+            let frame = CGRect(origin: CGPoint(x: nextX, y: rowTop), size: size)
+            nextX = frame.maxX + spacing
+            rowHeight = max(rowHeight, size.height)
+            return frame
+        }
+    }
+}

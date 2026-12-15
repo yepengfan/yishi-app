@@ -6,6 +6,26 @@ import YishiCore
 
 @MainActor
 struct SyncFocusStoreTests {
+    @Test func checklistUpgradeResetsCursorsAndPreservesTheExistingOutbox() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let task = TaskItem(title: "Awaiting upload", createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let snapshot = FocusStoreSnapshot(tasks: [task])
+        let store = try SyncFocusStore(fileURL: path)
+        try store.save(snapshot)
+        let pending = store.pending
+        let cursor = CloudCatchUpCursor(database: Data([1]), zone: Data([2]))
+        _ = try store.receive([], catchUpCursor: cursor)
+        var fields = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: Any])
+        fields.removeValue(forKey: "cloudRecordTypeVersion")
+        try JSONSerialization.data(withJSONObject: fields).write(to: path)
+
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.load() == snapshot)
+        #expect(reopened.pending == pending)
+        #expect(reopened.catchUpCursor == CloudCatchUpCursor())
+    }
+
     @Test func activeTimerStaysInTheLocalSnapshotOutsideTheReplica() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let clock = ManualFocusClock(initialDate: now)
