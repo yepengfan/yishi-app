@@ -22,3 +22,9 @@ Feature: Task widgets
     Then the widget refreshes at its timed deadline and at midnight
     When I rename the task in the app
     Then the widget publishes the changed title
+
+  Scenario: An interrupted focus block appears as a partial effort dot
+    Given a task due today in the widget
+    When I start that task from the widget
+    And I interrupt the widget task's timer after ten minutes
+    Then the widget shows the ten minutes as a partial effort dot

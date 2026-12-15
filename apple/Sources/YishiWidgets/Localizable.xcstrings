@@ -88,23 +88,6 @@
         }
       }
     },
-    "%lld of %lld": {
-      "comment": "VoiceOver value for completed Pomodoros out of estimated total Pomodoros.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%2$lld 个中已完成 %1$lld 个"
-          }
-        }
-      }
-    },
     "%lld/%lld": {
       "comment": "Daily gauge reading for completed tasks over completed plus still due today.",
       "localizations": {
@@ -118,23 +101,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld/%lld"
-          }
-        }
-      }
-    },
-    "+%lld": {
-      "comment": "Number of additional effort indicators outside the available widget space.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld"
           }
         }
       }

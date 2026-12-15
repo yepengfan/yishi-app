@@ -110,10 +110,16 @@ private extension TaskWidgetTestHost {
         let calendar = Calendar.current
         let now = engine.currentDate
         let date = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now
+        let clock = ManualFocusClock(initialDate: date.addingTimeInterval(-600))
         let renderEngine = PomodoroEngine(
-            clock: ManualFocusClock(initialDate: date),
+            clock: clock,
             store: InMemoryFocusStore(initialSnapshot: FocusSeedData.makeInitialSnapshot(now: date))
         )
+        if let task = renderEngine.taskWidgetSnapshot().nextTasks(at: date, calendar: calendar).first {
+            renderEngine.startWidgetTask(task.id)
+            clock.set(date)
+            renderEngine.stopFocusSession()
+        }
         let normal = renderEngine.taskWidgetSnapshot()
         if let task = normal.nextTasks(at: date, calendar: calendar).first {
             renderEngine.startWidgetTask(task.id)

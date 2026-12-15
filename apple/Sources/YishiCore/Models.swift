@@ -311,7 +311,7 @@ public struct BreakContext: Codable, Equatable, Sendable {
 
 /// Visual pip state used under the active task title.
 public struct EffortPip: Identifiable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable {
+    public enum Kind: Codable, Equatable, Sendable {
         case completed
         case partial(actualSeconds: TimeInterval)
         case active

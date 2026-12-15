@@ -91,5 +91,14 @@ enum TaskWidgetBDDSteps {
             #expect(world.engine.taskWidgetSnapshot().focus(at: world.clock.now()) == nil)
             #expect(world.engine.sessions.first?.actualSeconds == 60)
         }
+        try registry.register("I interrupt the widget task's timer after ten minutes") { world, _ in
+            world.clock.advance(by: 10 * 60)
+            world.engine.stopFocusSession()
+        }
+        try registry.register("the widget shows the ten minutes as a partial effort dot") { world, _ in
+            let snapshot = world.engine.taskWidgetSnapshot()
+            #expect(snapshot.tasks.first?.effort.first == .partial(actualSeconds: 600))
+            #expect(snapshot.canStart(at: world.clock.now()))
+        }
     }
 }

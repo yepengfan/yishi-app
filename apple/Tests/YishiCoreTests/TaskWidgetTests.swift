@@ -7,6 +7,19 @@ struct TaskWidgetTests {
     private let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
     private let store = InMemoryFocusStore()
 
+    @Test func interruptedEffortSurvivesSnapshotStorageAndTimelineRefresh() throws {
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let task = try #require(engine.addTask(title: "Partial work", userOverrideMinutes: 50))
+        engine.startWidgetTask(task.id)
+        clock.advance(by: 10 * 60)
+        engine.stopFocusSession()
+
+        let saved = try JSONEncoder().encode(engine.taskWidgetSnapshot())
+        let loaded = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: saved)
+        let refreshed = loaded.recalculated(at: clock.now(), calendar: .current)
+        #expect(refreshed.tasks.first?.effort == [.partial(actualSeconds: 600), .remaining])
+    }
+
     @Test func ignoresCompletedTargetsAndCompletesThroughRecurrence() throws {
         let engine = PomodoroEngine(clock: clock, store: store)
         let first = try #require(engine.addTask(

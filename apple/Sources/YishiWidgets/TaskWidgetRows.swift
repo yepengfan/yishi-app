@@ -154,46 +154,27 @@ struct TaskWidgetEffort: View {
     let usesColor: Bool
 
     var body: some View {
+        let pips = task.effort.enumerated().map { index, kind in
+            EffortPip(id: index, kind: kind == .active && !focusing ? .completed : kind)
+        }
+        let regular = dots(pips, diameter: 6, spacing: 4, limit: 12)
         ViewThatFits(in: .horizontal) {
-            pips(limit: 12)
-            pips(limit: 6)
-            pips(limit: 3)
+            regular
+            dots(pips, diameter: 5, spacing: 2, limit: 8)
+            dots(pips, diameter: 5, spacing: 2, limit: 4)
         }
-        .accessibilityLabel(Text("Pomodoros", bundle: .module))
-        .accessibilityValue(Text("\(completed) of \(task.effort.count)", bundle: .module))
+        .accessibilityRepresentation {
+            Text("Pomodoros", bundle: .module)
+                .accessibilityValue(regular.effortAccessibilityValue)
+        }
     }
 
-    private var completed: Int {
-        task.effort.count { $0 == .completed || ($0 == .active && !focusing) }
-    }
-
-    private func pips(limit: Int) -> some View {
-        let displayed = Array(task.effort.prefix(limit))
-        return HStack(spacing: 4) {
-            ForEach(displayed.indices, id: \.self) { index in
-                pip(displayed[index]).frame(width: 6, height: 6)
-            }
-            if task.effort.count > limit {
-                Text("+\(task.effort.count - limit)", bundle: .module)
-                    .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-    }
-
-    @ViewBuilder
-    private func pip(_ kind: EffortPip.Kind) -> some View {
-        switch kind {
-        case .completed:
-            Circle().fill(.primary)
-        case .active:
-            Circle()
-                .fill(focusing && usesColor ? YishiPalette.focus : .primary)
-                .widgetAccentable(focusing)
-        case .remaining:
-            Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [1.5, 1]))
-        }
+    private func dots(_ pips: [EffortPip], diameter: CGFloat, spacing: CGFloat, limit: Int) -> TaskEffortDots {
+        TaskEffortDots(
+            pips: pips, ink: usesColor ? YishiPalette.taskEffortInk : .primary,
+            activeInk: usesColor ? YishiPalette.focus : .primary,
+            remainingInk: usesColor ? YishiPalette.taskEffortRemainingInk : .secondary,
+            diameter: diameter, spacing: spacing, limit: limit
+        )
     }
 }
