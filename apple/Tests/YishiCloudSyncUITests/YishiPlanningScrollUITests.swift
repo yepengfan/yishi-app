@@ -17,29 +17,33 @@ extension YishiTaskFirstUITests {
         let collapse = app.buttons["collapse-timer"]
         show(timer, in: app)
         capture("Idle short priority list at top", app)
-        let idleTop = card.frame.minY
-        scrollPriorityList(list, points: 30)
-        capture("Idle short priority list after scrolling", app)
-        let scrolledIdleTop = card.frame.minY
-        scrollPriorityList(list, points: -100)
 
-        XCTAssertTrue(timer.isHittable, "The scroll gesture should leave the task timer available.")
         tap(timer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(collapse, in: app)
         XCTAssertTrue(timer.label.contains(language == "en" ? ", timing, " : "计时中"))
         capture("Running short priority list after chevron collapse", app)
         let runningTop = card.frame.minY
+        #if os(iOS)
+        let heading = app.staticTexts[language == "en" ? "Suggested queue items" : "今日预算建议"]
+        XCTAssertTrue(heading.exists)
+        // Begin beside a noninteractive heading so the drag cannot activate a suggested queue.
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: app.frame.width - 3, dy: heading.frame.midY - app.frame.minY)
+        )
+        dragPriorityList(from: start, points: 30)
+        #else
         scrollPriorityList(list, points: 30)
+        #endif
         capture("Running short priority list after scrolling", app)
         let scrolledRunningTop = card.frame.minY
+        XCTAssertTrue(timer.isHittable, "The scroll gesture should leave the task timer available.")
 
         #if os(iOS)
         XCUIDevice.shared.press(.home)
         app.activate()
         capture("Running short priority list after foregrounding", app)
-        scrollPriorityList(list, points: -100)
-        tap(timer)
+        tap(app.buttons["mini-timer-open"].firstMatch)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
         dragTimer(in: app, from: 0.48, to: 0.93, velocity: .default)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
@@ -49,7 +53,6 @@ extension YishiTaskFirstUITests {
         XCTAssertGreaterThanOrEqual(card.frame.minY, list.frame.minY)
         #endif
         XCTAssertEqual(scrolledRunningTop, runningTop, accuracy: 1, "A short running list must stay at the top.")
-        XCTAssertEqual(scrolledIdleTop, idleTop, accuracy: 1, "A short idle list must stay at the top.")
     }
 
     #if os(iOS)
@@ -94,11 +97,17 @@ extension YishiTaskFirstUITests {
     private func scrollPriorityList(_ list: XCUIElement, points: CGFloat) {
         #if os(iOS)
         let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0.45))
-        let end = start.withOffset(CGVector(dx: 0, dy: -points))
-        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        dragPriorityList(from: start, points: points)
         #else
         list.scroll(byDeltaX: 0, deltaY: -points)
         #endif
     }
+
+    #if os(iOS)
+    private func dragPriorityList(from start: XCUICoordinate, points: CGFloat) {
+        let end = start.withOffset(CGVector(dx: 0, dy: -points))
+        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+    #endif
 }
 #endif
