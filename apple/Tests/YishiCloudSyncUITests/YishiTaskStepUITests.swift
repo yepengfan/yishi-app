@@ -8,7 +8,8 @@ extension YishiTaskFirstUITests {
     func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: false) }
 
     private func runTaskSteps(language: String, dark: Bool, complete: Bool) {
-        let app = launch(language: language, dark: dark)
+        let taskTitle = language == "en" ? "Quarterly report" : "季度复盘报告"
+        let app = launch(language: language, dark: dark, arguments: ["--demo-task-title=\(taskTitle)"])
         let detail = app.buttons["task-details-\(report)"]
         let timer = app.buttons["task-timer-\(report)"]
         let nextLabel = language == "en" ? "Next step: Draft, 1 of 3 done" : "下一步：Draft，已完成 1 项，共 3 项"
@@ -25,16 +26,17 @@ extension YishiTaskFirstUITests {
 
         tap(timer)
         tap(app.buttons["focus-control-play.fill"])
+        respondToPermissionPrompt()
         let pause = app.buttons["focus-control-pause.fill"]
         XCTAssertTrue(pause.exists)
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
-        capture("Task steps timer", app)
         tap(current)
         let undo = app.buttons["task-step-undo"]
         tap(undo)
         XCTAssertTrue(current.label.contains("Draft"))
         XCTAssertTrue(pause.exists)
+        capture("Task steps timer", app)
         tap(current)
         XCTAssertTrue(current.label.contains("proof"))
         tap(current)
@@ -72,16 +74,19 @@ extension YishiTaskFirstUITests {
         let fields = app.descendants(matching: .any).matching(identifier: "task-step-title")
         XCTAssertEqual(fields.count, 3)
         let review = fields.element(boundBy: 2)
-        tap(review)
+        let endOfTitle = review.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+        #if os(macOS)
+        endOfTitle.click()
+        #else
+        endOfTitle.tap()
+        #endif
         review.typeText(" proof\n")
 
         let toggle = app.descendants(matching: .any).matching(identifier: "task-step-toggle").firstMatch
         tap(toggle)
         #if os(iOS)
-        if app.keyboards.firstMatch.exists {
-            let header = app.staticTexts.matching(NSPredicate(format: "label == %@ OR label == %@", "Steps", "步骤")).firstMatch
-            if header.isHittable { activate(header) }
-        }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
         #endif
         capture("Task steps detail", app)
         tap(app.buttons["task-detail-save"].firstMatch)
