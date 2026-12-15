@@ -25,19 +25,29 @@ public final class TaskWidgetActions {
     }
 }
 
-// LiveActivityIntent keeps iOS interactions in the app process even when the app is suspended.
+// Starting an iOS Live Activity from a widget requires an intent that runs in the app process.
 #if os(iOS)
-typealias TaskWidgetIntent = LiveActivityIntent
+typealias TaskWidgetStartIntent = LiveActivityIntent
 #else
-typealias TaskWidgetIntent = AppIntent
+typealias TaskWidgetStartIntent = AppIntent
 #endif
 
-struct StartWidgetTaskIntent: TaskWidgetIntent {
+private enum WidgetIntentExecution {
+    // Export both modes for OS 26, which uses dynamic continuation to route to the app.
+    // The actions run in the background and never request foreground continuation.
+    static let backgroundModes: IntentModes = [.background, .foreground(.dynamic)]
+}
+
+struct StartWidgetTaskIntent: TaskWidgetStartIntent {
     static var title: LocalizedStringResource {
         LocalizedStringResource("Start focus", table: "WidgetIntents")
     }
     static let isDiscoverable = false
-    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    #if os(iOS)
+    static let supportedModes: IntentModes = .background
+    #else
+    static let supportedModes = WidgetIntentExecution.backgroundModes
+    #endif
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
@@ -57,12 +67,12 @@ struct StartWidgetTaskIntent: TaskWidgetIntent {
     }
 }
 
-struct CompleteWidgetTaskIntent: TaskWidgetIntent {
+struct CompleteWidgetTaskIntent: AppIntent {
     static var title: LocalizedStringResource {
         LocalizedStringResource("Complete task", table: "WidgetIntents")
     }
     static let isDiscoverable = false
-    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    static let supportedModes = WidgetIntentExecution.backgroundModes
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
