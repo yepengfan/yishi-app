@@ -5,20 +5,23 @@ struct ScheduleBreakdown: View {
     let model: ScheduleDay
     @Binding var selection: UUID?
     @Binding var detail: ScheduleDetail?
+    let showsTasks: Bool
     let showsEvents: Bool
     let detailContent: (ScheduleDetail) -> ScheduleDetailView
 
     var body: some View {
         List {
-            Section {
-                if model.tasks.isEmpty {
-                    Text("No Timed Sessions", bundle: .module)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(model.tasks, content: taskRow)
-            } header: {
-                if showsEvents {
-                    Text("Time by Task", bundle: .module)
+            if showsTasks {
+                Section {
+                    if model.tasks.isEmpty {
+                        Text("No Timed Sessions", bundle: .module)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(model.tasks, content: taskRow)
+                } header: {
+                    if showsEvents {
+                        Text("Time by Task", bundle: .module)
+                    }
                 }
             }
             if showsEvents {

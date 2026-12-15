@@ -66,6 +66,8 @@ struct ScheduleScreenView: View {
         .navigationTitle(YishiTab.schedule.title)
         #if os(iOS)
         .toolbarVisibility(.hidden, for: .navigationBar)
+        #else
+        .toolbar(removing: .title)
         #endif
         .task {
             guard !controller.isDemoMode else { return }
@@ -96,7 +98,8 @@ struct ScheduleScreenView: View {
     private func dayContent(_ model: ScheduleDay, bounds: DateInterval, now: Date) -> some View {
         let isToday = calendar.isDate(bounds.start, inSameDayAs: now)
         let breakdown = ScheduleBreakdown(
-            model: model, selection: $highlightedTask, detail: $detail, showsEvents: Self.showsInspector,
+            model: model, selection: $highlightedTask, detail: $detail,
+            showsTasks: bounds.start <= now, showsEvents: Self.showsInspector,
             detailContent: { detailContent($0, in: model) }
         )
         let timeline = dayTimeline(model, bounds: bounds, now: now, isToday: isToday)
