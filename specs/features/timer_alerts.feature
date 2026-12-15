@@ -34,6 +34,16 @@ Feature: Time's Up Alerts
     When I start the alert test timer
     Then the focus alert is due at second 180
 
+  Scenario: The next block uses the adjusted dial and replaces the old requests
+    Given a two-minute task timer with automatic break is running
+    When I reconcile pending timer alerts
+    And I end the timer early by stopping
+    And I reopen the same timer with a three-minute dial
+    And I start the alert test timer
+    Then the focus alert is due at second 195
+    And the break alert is due at second 255
+    And the previous session's pending alert identifiers are cancelled
+
   Scenario: Stopping early cancels the session alerts
     Given a two-minute task timer with automatic break is running
     When I reconcile pending timer alerts
@@ -81,6 +91,12 @@ Feature: Time's Up Alerts
     And I reconcile pending timer alerts
     And I skip the break for the alert test
     Then all pending timer alerts are cancelled
+
+  Scenario: Taking a break after flow overtime schedules only the break alert
+    Given a two-minute task timer with keep counting is running
+    When I start a manual break after 30 seconds of flow overtime
+    Then no focus alert is due
+    And the break alert is due at second 210
 
   Scenario: A changed task title replaces its pending alert
     Given a two-minute task timer with keep counting is running

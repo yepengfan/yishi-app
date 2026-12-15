@@ -43,6 +43,11 @@ enum TimerAlertBDDSteps {
                 world.engine.completeTask(try #require(world.engine.activeSession?.taskID))
             }
         }
+        try registry.register("I reopen the same timer with a three-minute dial") { world, _ in
+            let task = try world.task(titled: "Draft")
+            world.engine.openTimer(for: .task(task.id))
+            world.engine.selectDuration(minutes: 3)
+        }
         try registry.register("I reopen the alert test engine") { world, _ in world.reloadEngineFromStore() }
         try registry.register("I replace the running task timer") { world, _ in
             let task = try #require(world.engine.addTask(title: "Review", select: false))
@@ -57,6 +62,11 @@ enum TimerAlertBDDSteps {
             world.engine.tick()
         }
         try registry.register("I skip the break for the alert test") { world, _ in world.engine.skipBreak() }
+        try registry.register("I start a manual break after 30 seconds of flow overtime") { world, _ in
+            world.clock.advance(by: 150)
+            world.engine.tick()
+            world.engine.logAndStartBreak()
+        }
     }
 
     private static func registerAlertSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -83,6 +93,11 @@ enum TimerAlertBDDSteps {
             #expect(!world.pendingTimerAlerts.isEmpty)
             #expect(Set(changes.cancel) == Set(world.pendingTimerAlerts.keys))
             #expect(changes.schedule.isEmpty)
+        }
+        try registry.register("the previous session's pending alert identifiers are cancelled") { world, _ in
+            let changes = world.engine.timerAlertChanges(pending: world.pendingTimerAlerts)
+            #expect(Set(changes.cancel) == Set(world.pendingTimerAlerts.keys))
+            #expect(changes.schedule.count == 2)
         }
         try registry.register("the focus alert keeps its original identifier") { world, _ in
             let alert = try #require(world.engine.timerAlertChanges(pending: world.pendingTimerAlerts)
