@@ -9,14 +9,15 @@ final class YishiTaskWidgetUITests: XCTestCase {
         let start = app.buttons["widget-task-start"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 8))
         let history = app.staticTexts["widget-focus-history"]
-        let oldHistory = history.label
+        let oldHistory = textValue(history)
         activate(start)
 
         let timedTask = app.staticTexts["widget-timed-task"]
-        let running = NSPredicate(format: "label != 'Ready'")
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: running, evaluatedWith: timedTask)], timeout: 8), .completed)
-        let title = timedTask.label
-        XCTAssertEqual(app.staticTexts["widget-timed-seconds"].label, "1500")
+        let scheduled = matchingText("widget-timed-seconds", in: app, equalTo: "1500")
+        XCTAssertTrue(scheduled.waitForExistence(timeout: 8))
+        let title = textValue(timedTask)
+        XCTAssertFalse(title.isEmpty)
+        XCTAssertNotEqual(title, "Ready")
         XCTAssertFalse(start.exists)
         #if os(iOS)
         XCTAssertTrue(app.images["widget-live-activity"].waitForExistence(timeout: 10))
@@ -26,17 +27,17 @@ final class YishiTaskWidgetUITests: XCTestCase {
         let complete = app.buttons["widget-task-complete"].firstMatch
         XCTAssertTrue(complete.exists)
         activate(complete)
-        let completed = app.staticTexts["widget-completed-tasks"]
-        let updated = NSPredicate(format: "label CONTAINS %@", title)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: updated, evaluatedWith: completed)], timeout: 8), .completed)
+        let completed = app.staticTexts.matching(identifier: "widget-completed-tasks")
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", title, title)).firstMatch
+        XCTAssertTrue(completed.waitForExistence(timeout: 8))
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertEqual(timedTask.label, "Ready")
-        XCTAssertNotEqual(history.label, oldHistory)
+        XCTAssertEqual(textValue(timedTask), "Ready")
+        XCTAssertNotEqual(textValue(history), oldHistory)
 
         app.terminate()
         app.launch()
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: updated, evaluatedWith: completed)], timeout: 8), .completed)
-        XCTAssertTrue(history.label.contains(title))
+        XCTAssertTrue(completed.waitForExistence(timeout: 8))
+        XCTAssertTrue(textValue(history).contains(title))
         capture("Widget completion persisted after relaunch", app: app)
     }
 
@@ -51,11 +52,8 @@ final class YishiTaskWidgetUITests: XCTestCase {
             app.launchEnvironment["YISHI_WIDGET_RENDER_DIRECTORY"] = renders.path
             app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
             app.launch()
-            let result = app.staticTexts["widget-render-result"]
-            let written = NSPredicate(format: "label == '72'")
-            XCTAssertEqual(
-                XCTWaiter.wait(for: [expectation(for: written, evaluatedWith: result)], timeout: 25), .completed, result.label
-            )
+            let written = matchingText("widget-render-result", in: app, equalTo: "72")
+            XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
             let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
             XCTAssertEqual(files.count, 72)
             XCTAssertTrue(try files.allSatisfy { try Data(contentsOf: $0).count > 500 })
@@ -67,6 +65,17 @@ final class YishiTaskWidgetUITests: XCTestCase {
         add(evidence)
     }
     #endif
+
+    @MainActor
+    private func textValue(_ element: XCUIElement) -> String {
+        (element.value as? String) ?? element.label
+    }
+
+    @MainActor
+    private func matchingText(_ id: String, in app: XCUIApplication, equalTo value: String) -> XCUIElement {
+        app.staticTexts.matching(identifier: id)
+            .matching(NSPredicate(format: "label == %@ OR value == %@", value, value)).firstMatch
+    }
 
     @MainActor
     private func widgetApp(language: String) -> XCUIApplication {
