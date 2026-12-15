@@ -10,11 +10,12 @@ public struct TaskEffortDots: View {
     let spacing: CGFloat
     let limit: Int
     let highlightsActive: Bool
+    let hasMore: Bool
 
     public init(
         pips: [EffortPip], ink: Color = YishiPalette.taskEffortInk, activeInk: Color = YishiPalette.focus,
         remainingInk: Color = YishiPalette.taskEffortRemainingInk, diameter: CGFloat = 12,
-        spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false
+        spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false, hasMore: Bool = false
     ) {
         self.pips = pips
         self.ink = ink
@@ -24,6 +25,7 @@ public struct TaskEffortDots: View {
         self.spacing = spacing
         self.limit = limit
         self.highlightsActive = highlightsActive
+        self.hasMore = hasMore
     }
 
     public var body: some View {
@@ -31,7 +33,7 @@ public struct TaskEffortDots: View {
             ForEach(pips.prefix(limit)) { pip in
                 dot(pip).frame(width: diameter, height: diameter)
             }
-            if pips.count > limit {
+            if hasMore || pips.count > limit {
                 Image(systemName: "ellipsis")
                     .font(.system(size: diameter, weight: .semibold))
                     .foregroundStyle(remainingInk)
@@ -51,6 +53,10 @@ public struct TaskEffortDots: View {
             case .active: break
             }
         }
+        return Self.effortAccessibilityValue(completed: completed, partialSeconds: partialSeconds, remaining: remaining)
+    }
+
+    public static func effortAccessibilityValue(completed: Int, partialSeconds: TimeInterval, remaining: Int) -> Text {
         let minutes = Int(partialSeconds / 60)
         let completedText = String(localized: "\(completed) completed blocks", bundle: .module)
         let partialText = String(localized: "\(minutes) partial minutes", bundle: .module)

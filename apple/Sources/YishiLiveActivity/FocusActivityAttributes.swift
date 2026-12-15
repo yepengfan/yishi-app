@@ -15,7 +15,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
         public var pausedRemainingSeconds: TimeInterval?
         public var pausedOverrunSeconds: TimeInterval?
         public var completedPomodoros: Int
-        public var partialFocusSeconds: [TimeInterval]?
+        public var partialEffort: FocusLiveActivitySnapshot.PartialEffort?
         public var estimatedPomodoros: Int?
 
         public init(
@@ -28,7 +28,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             pausedRemainingSeconds: TimeInterval? = nil,
             pausedOverrunSeconds: TimeInterval? = nil,
             completedPomodoros: Int,
-            partialFocusSeconds: [TimeInterval]? = nil,
+            partialEffort: FocusLiveActivitySnapshot.PartialEffort? = nil,
             estimatedPomodoros: Int?
         ) {
             self.target = target
@@ -40,7 +40,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             self.pausedRemainingSeconds = pausedRemainingSeconds
             self.pausedOverrunSeconds = pausedOverrunSeconds
             self.completedPomodoros = completedPomodoros
-            self.partialFocusSeconds = partialFocusSeconds
+            self.partialEffort = partialEffort
             self.estimatedPomodoros = estimatedPomodoros
         }
 
@@ -54,7 +54,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             self.pausedRemainingSeconds = snapshot.pausedRemainingSeconds
             self.pausedOverrunSeconds = snapshot.pausedOverrunSeconds
             self.completedPomodoros = snapshot.completedPomodoros
-            self.partialFocusSeconds = snapshot.partialFocusSeconds
+            self.partialEffort = snapshot.partialEffort
             self.estimatedPomodoros = snapshot.estimatedPomodoros
         }
     }
@@ -77,7 +77,7 @@ public struct FocusActivityAttributes: ActivityAttributes, Sendable {
             pausedRemainingSeconds: state.pausedRemainingSeconds,
             pausedOverrunSeconds: state.pausedOverrunSeconds,
             completedPomodoros: state.completedPomodoros,
-            partialFocusSeconds: state.partialFocusSeconds,
+            partialEffort: state.partialEffort,
             estimatedPomodoros: state.estimatedPomodoros
         )
     }

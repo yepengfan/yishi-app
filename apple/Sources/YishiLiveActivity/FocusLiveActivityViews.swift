@@ -60,14 +60,20 @@ public struct FocusLiveActivityCard: View {
         .padding(.horizontal, isLockScreen ? 18 : 10)
         .padding(.vertical, isLockScreen ? 14 : 3)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(effortDots.effortAccessibilityValue)
+        .accessibilityValue(TaskEffortDots.effortAccessibilityValue(
+            completed: snapshot.completedPomodoros,
+            partialSeconds: snapshot.partialEffort?.totalSeconds ?? 0,
+            remaining: snapshot.remainingEffortDotCount
+        ))
         .accessibilityIdentifier(isLockScreen ? "focus-activity-lock-screen" : "focus-activity-expanded")
     }
 
     private var effortDots: TaskEffortDots {
         TaskEffortDots(
             pips: snapshot.effortPips, ink: .white, activeInk: accent,
-            remainingInk: .white.opacity(0.55), diameter: 6, spacing: 4, limit: 6, highlightsActive: isLockScreen
+            remainingInk: .white.opacity(0.55), diameter: 6, spacing: 4,
+            limit: FocusLiveActivitySnapshot.effortDotLimit, highlightsActive: isLockScreen,
+            hasMore: snapshot.hasMoreEffortDots
         )
     }
 

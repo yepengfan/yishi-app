@@ -221,6 +221,37 @@ struct FocusLiveActivitySnapshotTests {
         #expect(focusing?.rendered(isStale: true, at: baseDate).tint == .slate)
     }
 
+    @Test("A long interrupted history fits in the Live Activity payload")
+    func interruptedHistoryPayload() throws {
+        let durations = (0..<800).map { 600 + TimeInterval($0) / 100 }
+        let snapshot = FocusLiveActivitySnapshot(
+            sessionID: UUID(), taskTitle: "Deep focus block", mode: .focusing,
+            startedAt: baseDate, plannedEndAt: baseDate.addingTimeInterval(1_500),
+            automaticBreakEndAt: baseDate.addingTimeInterval(1_800),
+            completedPomodoros: 2, partialEffort: .init(durations: durations, completed: 2), estimatedPomodoros: 804
+        )
+        let data = try JSONEncoder().encode(snapshot)
+        let decoded = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: data)
+        #expect(data.count < 4_096)
+        #expect(decoded.partialEffort?.visibleSeconds == Array(durations.prefix(4)))
+        #expect(decoded.partialEffort?.count == 800)
+        #expect(decoded.partialEffort?.totalSeconds == durations.reduce(0, +))
+        #expect(decoded.effortPips.map(\.kind) == [.completed, .completed] + durations.prefix(4).map {
+            .partial(actualSeconds: $0)
+        })
+        #expect(decoded.remainingEffortDotCount == 1)
+        #expect(decoded.hasMoreEffortDots)
+
+        let onBreak = decoded.rendered(isStale: true, at: baseDate.addingTimeInterval(1_500))
+        #expect(onBreak.mode == .breakTime)
+        #expect(onBreak.effortPips.map(\.kind) == Array(repeating: .completed, count: 3) + durations.prefix(3).map {
+            .partial(actualSeconds: $0)
+        })
+        #expect(onBreak.partialEffort == decoded.partialEffort)
+        #expect(onBreak.remainingEffortDotCount == 1)
+        #expect(onBreak.hasMoreEffortDots)
+    }
+
     @Test("Completing or interrupting returns nil and continuing focus updates sessionID and pips")
     func finishInterruptAndContinueTransitions() {
         let (engine, clock) = makeEngine()
