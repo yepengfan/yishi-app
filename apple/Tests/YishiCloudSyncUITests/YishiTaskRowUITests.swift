@@ -43,9 +43,7 @@ extension YishiTaskFirstUITests {
         field.typeText(title)
         XCTAssertEqual(field.value as? String, title)
 
-        let testBundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
-        let appBundleID = String(testBundleID.dropLast(".uitests".count))
-        let running = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID).first)
+        let running = try runningMacUITestApplication()
         let appURL = try XCTUnwrap(running.bundleURL)
         let bundle = try XCTUnwrap(Bundle(url: appURL))
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac") as? Bool, true)
