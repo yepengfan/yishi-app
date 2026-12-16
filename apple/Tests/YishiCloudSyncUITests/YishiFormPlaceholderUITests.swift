@@ -134,8 +134,13 @@ extension XCUIApplication {
     func revealTaskEditorControl(_ control: XCUIElement) {
         let form = descendants(matching: .any)["task-detail-form"].firstMatch
         XCTAssertTrue(form.waitForExistence(timeout: 5))
+        #if os(macOS)
+        let windowFrame = mainTestWindow.frame
+        #else
+        let windowFrame = frame
+        #endif
         for _ in 0..<6 {
-            var viewport = form.frame.intersection(frame)
+            var viewport = form.frame.intersection(windowFrame)
             #if os(iOS)
             let keyboard = keyboards.firstMatch
             if keyboard.exists {
@@ -153,13 +158,13 @@ extension XCUIApplication {
             let startY = towardTop ? viewport.minY : viewport.maxY
             let endY = towardTop ? viewport.maxY : viewport.minY
             let origin = coordinate(withNormalizedOffset: .zero)
-            let start = origin.withOffset(CGVector(dx: viewport.midX - frame.minX, dy: startY - frame.minY))
+            let start = origin.withOffset(CGVector(dx: viewport.midX - windowFrame.minX, dy: startY - windowFrame.minY))
             start.press(
                 forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: endY - startY)),
                 withVelocity: .slow, thenHoldForDuration: 0.15
             )
             #endif
         }
-        XCTFail("Unable to scroll \(control) into the task editor viewport")
+        XCTFail("Unable to scroll \(control) at \(control.frame) into form \(form.frame) in \(windowFrame)")
     }
 }
