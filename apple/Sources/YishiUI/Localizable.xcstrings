@@ -2692,6 +2692,23 @@
         }
       }
     },
+    "Event Unavailable": {
+      "comment": "Alert shown when a Calendar occurrence no longer resolves.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event Unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "事件不可用"
+          }
+        }
+      }
+    },
     "Every": {
       "comment": "Label for the numeric interval control in the custom repeat editor.",
       "localizations": {
@@ -3101,6 +3118,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "例如：读书、论文精读、英语精听"
+          }
+        }
+      }
+    },
+    "Free": {
+      "comment": "Calendar availability. This event does not block focus time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空闲"
           }
         }
       }
@@ -3736,6 +3770,23 @@
         }
       }
     },
+    "Next Day": {
+      "comment": "Accessibility label for the next day button on Schedule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后一天"
+          }
+        }
+      }
+    },
     "Next task": {
       "comment": "Caption for the highest ranked due task in the Mac menu bar panel.",
       "localizations": {
@@ -3753,6 +3804,23 @@
         }
       }
     },
+    "No Calendar Events": {
+      "comment": "Empty state for the calendar events list in the Schedule inspector.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Calendar Events"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有日历事件"
+          }
+        }
+      }
+    },
     "No Calendars Available": {
       "comment": "Calendar permissions and filters",
       "localizations": {
@@ -3766,6 +3834,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂无可用日历"
+          }
+        }
+      }
+    },
+    "No Timed Sessions": {
+      "comment": "Empty state for the task breakdown on Schedule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Timed Sessions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有计时记录"
           }
         }
       }
@@ -3974,6 +4059,23 @@
         }
       }
     },
+    "OK": {
+      "comment": "Dismiss a Schedule information alert.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
+        }
+      }
+    },
     "On Date": {
       "comment": "End the series on a chosen date.",
       "localizations": {
@@ -4093,6 +4195,23 @@
         }
       }
     },
+    "Open Calendar": {
+      "comment": "Open the system Calendar app on macOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开日历"
+          }
+        }
+      }
+    },
     "Open Next": {
       "comment": "Menu bar command to open the main Tasks window. Next is the app name.",
       "localizations": {
@@ -4123,6 +4242,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "前往系统设置"
+          }
+        }
+      }
+    },
+    "Open Task": {
+      "comment": "Navigate to the task associated with a recorded focus session.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开任务"
+          }
+        }
+      }
+    },
+    "Open in Calendar": {
+      "comment": "Open the read-only system event viewer on iOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Calendar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在日历中打开"
           }
         }
       }
@@ -4246,6 +4399,23 @@
         }
       }
     },
+    "Overrun": {
+      "comment": "Status of a focus session that went beyond its planned duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overrun"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超时"
+          }
+        }
+      }
+    },
     "Overtime": {
       "comment": "Timer state label next to the elapsed overtime in the Mac menu bar.",
       "localizations": {
@@ -4327,6 +4497,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "待推进 · %lld 项"
+          }
+        }
+      }
+    },
+    "Previous Day": {
+      "comment": "Accessibility label for the previous day button on Schedule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一天"
           }
         }
       }
@@ -4875,6 +5062,23 @@
         }
       }
     },
+    "Running": {
+      "comment": "Status of the running Schedule focus session.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
+          }
+        }
+      }
+    },
     "Sage": {
       "comment": "Queue budget summary",
       "localizations": {
@@ -4905,6 +5109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存"
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "comment": "Schedule page and tab title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日程"
           }
         }
       }
@@ -4973,6 +5194,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置…"
+          }
+        }
+      }
+    },
+    "Show Breakdown": {
+      "comment": "Mac toolbar button that toggles the Schedule inspector.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Breakdown"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示时间明细"
           }
         }
       }
@@ -5160,6 +5398,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "为 %@ 开始计时"
+          }
+        }
+      }
+    },
+    "Stopped Early": {
+      "comment": "Status of a focus session interrupted before its planned duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped Early"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前停止"
           }
         }
       }
@@ -5419,6 +5674,23 @@
         }
       }
     },
+    "Timed": {
+      "comment": "Focus time summary and timeline column title on Schedule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计时"
+          }
+        }
+      }
+    },
     "Timer progress": {
       "comment": "Accessibility label for the elapsed timer progress indicator in the Mac menu bar panel.",
       "localizations": {
@@ -5449,6 +5721,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标题"
+          }
+        }
+      }
+    },
+    "Time by Task": {
+      "comment": "Title for the day's focus breakdown by task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time by Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各任务用时"
           }
         }
       }
@@ -5551,6 +5840,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "顶部"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "comment": "Calendar duration when Next cannot access calendar events.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可用"
           }
         }
       }

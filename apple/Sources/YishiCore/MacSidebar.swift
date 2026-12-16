@@ -32,6 +32,7 @@ public enum MacSidebarState: String, CaseIterable, Sendable {
 }
 
 public enum MacSidebarDestination: Hashable, Sendable {
+    case schedule
     case planning
     case queueOverview
     case settings

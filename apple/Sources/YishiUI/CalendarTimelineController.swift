@@ -40,6 +40,19 @@ public final class CalendarTimelineController {
         await refresh(for: referenceDate)
     }
 
+    var scheduleAuthorization: CalendarAuthorizationState { primaryProvider.authorizationState }
+
+    func loadScheduleEvents(in interval: DateInterval) async -> [CalendarEvent] {
+        guard scheduleAuthorization == .fullAccess else { return [] }
+        return await aggregator.fetchEvents(in: interval.start...interval.end)
+    }
+
+    #if os(iOS)
+    func scheduleOccurrence(_ event: CalendarEvent) -> EKEvent? {
+        (primaryProvider as? EventKitCalendarProvider)?.resolveOccurrence(event)
+    }
+    #endif
+
     /// Refreshes calendars and day events for the local day containing `referenceDate`.
     public func refresh(for referenceDate: Date = Date(), calendar: Calendar = .current) async {
         authorizationState = primaryProvider.authorizationState

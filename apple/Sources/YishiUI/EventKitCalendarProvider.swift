@@ -1,3 +1,4 @@
+import CoreGraphics
 import EventKit
 import Foundation
 import YishiCore
@@ -75,6 +76,21 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
             }
         }
     }
+
+    #if os(iOS)
+    func resolveOccurrence(_ event: CalendarEvent) -> EKEvent? {
+        guard authorizationState == .fullAccess else { return nil }
+        return lock.withLock {
+            let predicate = store.predicateForEvents(
+                withStart: event.startDate, end: event.endDate, calendars: nil
+            )
+            return store.events(matching: predicate).first {
+                $0.calendar?.calendarIdentifier == event.calendarID &&
+                    $0.eventIdentifier == event.id && $0.startDate == event.startDate
+            }
+        }
+    }
+    #endif
 
     static func shouldImport(status: EKEventStatus) -> Bool {
         status != .canceled
@@ -163,8 +179,16 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
             calendarID: calendar.calendarIdentifier,
             calendarTitle: calendar.title,
             accountName: accountName,
-            sourceKind: sourceKind
+            sourceKind: sourceKind,
+            tint: calendarTint(calendar)
         )
+    }
+
+    private static func calendarTint(_ calendar: EKCalendar) -> CalendarTint? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let color = calendar.cgColor?.converted(to: space, intent: .defaultIntent, options: nil),
+              let components = color.components, components.count >= 3 else { return nil }
+        return CalendarTint(red: components[0], green: components[1], blue: components[2])
     }
 
     private static func mapAvailability(_ availability: EKEventAvailability) -> CalendarAvailability {

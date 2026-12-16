@@ -379,7 +379,7 @@ extension YishiTaskFirstUITests {
     #if os(iOS)
     func assertTabBarMinimizes(in app: XCUIApplication, mini: XCUIElement, collapse: XCUIElement) {
         let bar = app.tabBars.firstMatch
-        let selectedTab = bar.buttons.element(boundBy: 0)
+        let selectedTab = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Tasks", "任务"])).firstMatch
         let expandedY = selectedTab.frame.midY
         XCTAssertGreaterThan(expandedY - mini.frame.midY, 28)
         scrollTasks(in: app, towardEnd: true)
@@ -424,7 +424,7 @@ extension YishiTaskFirstUITests {
         let collapse = app.buttons["collapse-timer"]
         let pause = app.buttons["focus-control-pause.fill"]
         scrollTasks(in: app, towardEnd: true)
-        XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 3)
+        XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 4)
         XCTAssertFalse(mini.exists)
         scrollTasks(in: app, towardEnd: false)
         show(rowTimer, in: app)

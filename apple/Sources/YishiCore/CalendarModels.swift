@@ -70,6 +70,7 @@ public struct CalendarEvent: Identifiable, Codable, Sendable, Equatable, Hashabl
     public let title: String
     public let startDate: Date
     public let endDate: Date
+    public let tint: CalendarTint?
     public let isAllDay: Bool
     public let availability: CalendarAvailability
     public let participationStatus: CalendarParticipationStatus
@@ -90,13 +91,15 @@ public struct CalendarEvent: Identifiable, Codable, Sendable, Equatable, Hashabl
         calendarID: String,
         calendarTitle: String,
         accountName: String,
-        sourceKind: CalendarSourceKind
+        sourceKind: CalendarSourceKind,
+        tint: CalendarTint? = nil
     ) {
         self.id = id
         self.externalUID = externalUID
         self.title = title
         self.startDate = startDate
         self.endDate = endDate
+        self.tint = tint
         self.isAllDay = isAllDay
         self.availability = availability
         self.participationStatus = participationStatus
@@ -104,6 +107,19 @@ public struct CalendarEvent: Identifiable, Codable, Sendable, Equatable, Hashabl
         self.calendarTitle = calendarTitle
         self.accountName = accountName
         self.sourceKind = sourceKind
+    }
+}
+
+/// sRGB components for the calendar's source color.
+public struct CalendarTint: Codable, Sendable, Hashable {
+    public let red: Double
+    public let green: Double
+    public let blue: Double
+
+    public init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
     }
 }
 

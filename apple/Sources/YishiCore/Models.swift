@@ -247,6 +247,7 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
     public let plannedSeconds: TimeInterval
     public var accumulatedActiveSeconds: TimeInterval
     public var lastResumedAt: Date?
+    public var lastPausedAt: Date?
 
     public init(
         sessionID: UUID = UUID(),
@@ -258,7 +259,8 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         startedAt: Date,
         plannedSeconds: TimeInterval,
         accumulatedActiveSeconds: TimeInterval = 0,
-        lastResumedAt: Date? = nil
+        lastResumedAt: Date? = nil,
+        lastPausedAt: Date? = nil
     ) {
         self.sessionID = sessionID
         self.taskID = taskID
@@ -270,6 +272,7 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         self.plannedSeconds = plannedSeconds
         self.accumulatedActiveSeconds = max(0, accumulatedActiveSeconds)
         self.lastResumedAt = lastResumedAt
+        self.lastPausedAt = lastPausedAt
     }
 
     public var countdownEnd: Date? {

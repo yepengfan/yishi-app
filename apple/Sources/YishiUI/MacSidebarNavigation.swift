@@ -182,7 +182,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 let viewportHeight = viewport.height
                 let spacing = max(0, viewportHeight - (settingsBottomWithoutSpacing ?? viewportHeight) - 16)
                 List(selection: selection) {
-                    ForEach([YishiTab.tasks, .queue]) { tab in
+                    ForEach([YishiTab.schedule, .tasks, .queue]) { tab in
                         sidebarRow(tab, summary: summary)
                             .tag(tab.sidebarDestination)
                     }
@@ -214,7 +214,11 @@ struct MacSidebarNavigation<PageContent: View>: View {
     }
 
     private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
-        let badge = tab == .tasks ? engine.sidebarPlanningBadge : summary?.sidebarBudgetText
+        let badge: String? = switch tab {
+        case .tasks: engine.sidebarPlanningBadge
+        case .queue: summary?.sidebarBudgetText
+        case .schedule, .settings: nil
+        }
         let symbol = tab == .settings ? "gearshape" : tab.systemImage
         return HStack {
             Label(tab.title, systemImage: symbol)

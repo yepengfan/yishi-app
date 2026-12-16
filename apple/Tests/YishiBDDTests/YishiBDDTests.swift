@@ -148,6 +148,7 @@ struct YishiBDDTests {
         try registerCompletedTaskAssertionSteps(on: registry)
         try registerFocusAssertionSteps(on: registry)
         try CalendarTimelineBDDSteps.register(on: registry)
+        try ScheduleBDDSteps.register(on: registry)
         try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)

@@ -94,7 +94,7 @@ struct YishiAppEntry: App {
     }
     #endif
 
-    private struct LaunchState {
+    struct LaunchState {
         let engine: PomodoroEngine
         let reminders: TaskReminderCoordinator?
         let calendarController: CalendarTimelineController
@@ -114,6 +114,9 @@ struct YishiAppEntry: App {
     private static func makeLaunchState() -> LaunchState {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--seed-demo"), args.contains("--demo-schedule") {
+            return makeScheduleDemoLaunchState(from: args)
+        }
         if args.contains("--demo-later") {
             if args.contains("--demo-later-reset"), !args.contains("--mac-ui-test") {
                 UserDefaults.standard.removeObject(forKey: "planning.laterExpanded")

@@ -49,6 +49,17 @@ public enum YishiPalette {
 
     // MARK: - Calendar Timeline Ribbon Tokens
 
+    static func scheduleCalendarTint(_ event: CalendarEvent) -> Color {
+        if let tint = event.tint {
+            return Color(.sRGB, red: tint.red, green: tint.green, blue: tint.blue)
+        }
+        switch event.sourceKind {
+        case .apple: return quadrantQ2Accent
+        case .google: return overrun
+        case .other: return .secondary
+        }
+    }
+
     /// Subtle Cool Slate Blue fill for busy calendar blocks on the focus ribbon.
     public static let calendarBusyFill = adaptiveColor(
         light: RGB(75, 95, 117, alpha: 0.14),
