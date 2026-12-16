@@ -456,7 +456,10 @@ private extension NewTaskSheet {
 
         let savedID: UUID
         if let existing = editingTask {
-            guard let latest = engine.tasks.first(where: { $0.id == existing.id }) else { return }
+            guard let latest = engine.tasks.first(where: { $0.id == existing.id }) else {
+                close()
+                return
+            }
             engine.updateTask(
                 existing.id,
                 title: trimmedTitle,

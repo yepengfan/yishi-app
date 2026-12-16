@@ -7,6 +7,25 @@ extension YishiTaskFirstUITests {
     func testTaskStepsChineseLight() { runTaskSteps(language: "zh-Hans", dark: false, complete: true) }
     func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: false) }
 
+    #if os(macOS)
+    func testSavingAfterTaskDeletionClosesEditor() {
+        let app = launch(language: "en", dark: false)
+        let id = "22222222-2222-2222-2222-222222222222"
+        let detail = app.buttons["task-details-\(id)"]
+        tap(detail)
+        let save = app.buttons["task-detail-save"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+
+        detail.rightClick()
+        let delete = app.menuItems["trash"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), app.debugDescription)
+        delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+        tap(save)
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+    }
+    #endif
+
     private func runTaskSteps(language: String, dark: Bool, complete: Bool) {
         let taskTitle = language == "en" ? "Quarterly report" : "季度复盘报告"
         let app = launch(language: language, dark: dark, arguments: ["--demo-task-title=\(taskTitle)"])
