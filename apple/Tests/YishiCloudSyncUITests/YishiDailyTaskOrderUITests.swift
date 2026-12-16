@@ -67,7 +67,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
 
         addTaskDueToday(newTaskTitle, in: app)
         assertRows([dueToday, overdue, newTask, undated])
-        XCTAssertTrue(newTask.label.contains(language == "en" ? "Today" : unicodeTodayTitle))
+        XCTAssertTrue(newTask.label.contains(language == "en" ? "Today" : unicodeTodayTitle), newTask.label)
         capture("\(evidence)-new-task-appended", in: app)
 
         activate(restore)
@@ -149,10 +149,9 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         let calendar = app.dialogs.firstMatch
         let dateInput = calendar.datePickers.element(boundBy: 1)
         XCTAssertTrue(dateInput.waitForExistence(timeout: 5), calendar.debugDescription)
-        // The compact picker opens with December 17. Move to the day component and step back once.
-        let towardDay: XCUIKeyboardKey = app.launchArguments.contains("(zh-Hans)") ? .rightArrow : .leftArrow
-        dateInput.typeKey(towardDay, modifierFlags: [])
-        dateInput.typeKey(towardDay, modifierFlags: [])
+        // The lane's native date picker keeps day/month/year order in both app languages.
+        dateInput.typeKey(.leftArrow, modifierFlags: [])
+        dateInput.typeKey(.leftArrow, modifierFlags: [])
         dateInput.typeKey(.downArrow, modifierFlags: [])
         dateInput.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
