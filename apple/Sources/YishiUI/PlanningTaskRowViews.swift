@@ -200,7 +200,8 @@ struct PlanningStandardTaskRow: View {
                             .foregroundStyle(quadrantColor(evaluation.quadrant))
                         TaskDueSubtitle(
                             task: evaluation.task, now: now, urgent: evaluation.isUrgent,
-                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, showsCalendarDate: showsCalendarDate
+                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, showsCalendarDate: showsCalendarDate,
+                            showsOverdue: evaluation.slackStatus == .overdue
                         )
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -11,10 +11,13 @@ enum DailyTaskOrderBDDSteps {
     }
 
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
-        try registry.register("(?:I add )?a task \"([^\"]+)\" due today estimated at ([0-9]+) minutes") { world, captures in
-            let minutes = try #require(Int(captures[1]))
+        let taskExample = "(?:I add )?a task \"([^\"]+)\" due (today|yesterday) estimated at ([0-9]+) minutes"
+        try registry.register(taskExample) { world, captures in
+            let minutes = try #require(Int(captures[2]))
+            let offset = captures[1] == "today" ? 0 : -1
+            let due = try #require(calendar.date(byAdding: .day, value: offset, to: world.clock.now()))
             _ = try #require(world.engine.addTask(
-                title: captures[0], deadline: world.clock.now(), userOverrideMinutes: minutes
+                title: captures[0], deadline: due, userOverrideMinutes: minutes
             ))
         }
         try registry.register("I set today's task order to \"([^\"]+)\"") { world, captures in

@@ -32,9 +32,27 @@ public extension EnvironmentValues {
 struct PlanningTestClockToolbar: ToolbarContent {
     @Environment(\.calendar) private var calendar
     @Environment(\.planningTestClock) private var clock
+    let engine: PomodoroEngine
 
     var body: some ToolbarContent {
         if let clock {
+            if ProcessInfo.processInfo.arguments.contains("--demo-today-order") {
+                ToolbarItem {
+                    Button {
+                        let now = clock.now()
+                        let seed = FocusSeedData.makeInitialSnapshot(now: now).tasks[5]
+                        _ = engine.addTask(
+                            title: seed.title, deadline: now.addingTimeInterval(-60),
+                            userOverrideMinutes: 90,
+                            select: false
+                        )
+                    } label: {
+                        Image(systemName: "calendar.badge.plus")
+                    }
+                    .accessibilityLabel(Text("New Task", bundle: .module))
+                    .accessibilityIdentifier("task-test-add-due")
+                }
+            }
             ToolbarItem {
                 Button {
                     if let midnight = calendar.dateInterval(of: .day, for: clock.now())?.end {

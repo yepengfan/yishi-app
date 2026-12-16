@@ -117,11 +117,11 @@ struct YishiAppEntry: App {
         if args.contains("--seed-demo"), args.contains("--demo-schedule") {
             return makeScheduleDemoLaunchState(from: args)
         }
-        if args.contains("--demo-later") {
+        if args.contains("--demo-later") || args.contains("--demo-today-order") {
             if args.contains("--demo-later-reset"), !args.contains("--mac-ui-test") {
                 UserDefaults.standard.removeObject(forKey: "planning.laterExpanded")
             }
-            return makeLaterDemoLaunchState(from: args)
+            return makePlanningDemoLaunchState(from: args)
         }
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
         let requestsDemo = args.contains("--seed-demo") || args.contains("--demo-settings")
@@ -155,61 +155,15 @@ struct YishiAppEntry: App {
     }
 
     #if DEBUG
-    private static func makeLaterDemoLaunchState(from args: [String]) -> LaunchState {
+    private static func makePlanningDemoLaunchState(from args: [String]) -> LaunchState {
         let calendar = Calendar.current
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 12)) ?? Date()
         let clock = ManualFocusClock(initialDate: now)
         let seeded = FocusSeedData.makeInitialSnapshot(now: now).tasks
-        var repeating = seeded[0]
-        repeating.deadline = now.addingTimeInterval(3_600)
-        repeating.recurrence = repeating.deadline.map {
-            TaskRecurrenceSchedule(rule: TaskRepeatRule(.daily), anchor: $0, calendar: calendar)
-        }
-        repeating.recurrenceSeriesID = UUID()
-        if args.contains("--demo-radar-large-text") {
-            repeating.deadline = now.addingTimeInterval(7 * 3_600)
-            repeating.recurrence = nil
-            repeating.recurrenceSeriesID = nil
-            repeating.userOverrideMinutes = 10
-            repeating.importanceScore = 0.5
-        }
-        var future = seeded[1]
-        future.deadline = calendar.date(byAdding: .day, value: 3, to: now)
-        future.importanceScore = TaskImportancePreset.normal.score
-        let testsCalloutFallback = args.contains("--demo-radar-crowded")
-        let testsCalloutPlacement = args.contains("--demo-radar-overlap") || testsCalloutFallback
-        if testsCalloutPlacement {
-            repeating.importanceScore = 0.60
-            future.deadline = repeating.deadline
-            #if os(macOS)
-            future.importanceScore = 0.53
-            #else
-            future.importanceScore = 0.36
-            #endif
-        }
-        var tasks = [repeating, future, seeded[2]] + seeded.filter(\.isCompleted).prefix(1)
-        if testsCalloutPlacement {
-            tasks.removeAll { $0.id == seeded[2].id }
-        }
-        if testsCalloutFallback {
-            var above = seeded[2]
-            above.deadline = repeating.deadline
-            above.userOverrideMinutes = repeating.userOverrideMinutes
-            above.importanceScore = 2 * repeating.importanceScore - future.importanceScore
-            var beside = seeded[3]
-            beside.deadline = nil
-            beside.importanceScore = repeating.importanceScore
-            tasks += [above, beside]
-        }
-        if args.contains("--demo-later-long-list") {
-            tasks += seeded[3...8].map { task in
-                var task = task
-                task.deadline = calendar.date(byAdding: .day, value: 1, to: now)
-                task.importanceScore = TaskImportancePreset.important.score
-                return task
-            }
-        }
-        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: repeating.id))
+        let tasks = args.contains("--demo-today-order")
+            ? todayOrderDemoTasks(seeded, now: now, calendar: calendar)
+            : laterDemoTasks(seeded, now: now, calendar: calendar, args: args)
+        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id))
         return LaunchState(
             engine: PomodoroEngine(clock: clock, store: store),
             reminders: nil,

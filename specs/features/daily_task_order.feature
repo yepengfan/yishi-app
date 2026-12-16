@@ -1,7 +1,7 @@
 Feature: Manual order for tasks due today
   Scenario: A manual order persists and newly due tasks append until automatic order is restored
     Given a task "First" due today estimated at 50 minutes
-    And a task "Second" due today estimated at 30 minutes
+    And a task "Second" due yesterday estimated at 30 minutes
     When I set today's task order to "Second, First"
     And I reopen the focus store
     And I add a task "New" due today estimated at 75 minutes

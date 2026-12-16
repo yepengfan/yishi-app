@@ -14,7 +14,7 @@ struct DailyTaskOrderPosition: Codable, Hashable, Sendable {
 }
 
 extension PomodoroEngine {
-    /// Saves a complete permutation of the open tasks due on the current local day.
+    /// Saves a complete permutation of the open tasks due today or overdue.
     @discardableResult
     public func setTodayTaskOrder(_ taskIDs: [UUID], calendar: Calendar = .current) -> Bool {
         let now = currentDate

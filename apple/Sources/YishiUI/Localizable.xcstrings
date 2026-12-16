@@ -4907,6 +4907,23 @@
         }
       }
     },
+    "Restore automatic order": {
+      "comment": "Button that clears the manual order of the Today task group",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore automatic order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复自动排序"
+          }
+        }
+      }
+    },
     "Restore task %@": {
       "comment": "Planning task row accessibility description. Placeholders in English order: title",
       "localizations": {
@@ -5719,6 +5736,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %@"
+          }
+        }
+      }
+    },
+    "Today · %lld": {
+      "comment": "Tasks section header with the number of tasks due today or overdue",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 · %lld 项"
           }
         }
       }
