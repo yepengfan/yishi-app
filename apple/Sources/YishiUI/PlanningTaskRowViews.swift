@@ -7,6 +7,7 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let showsCalendarDate: Bool
+    var allowsReorder = false
     var isReminderHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
@@ -47,6 +48,12 @@ struct PlanningTaskRow: View {
                 }
             }
         }
+        .overlay(alignment: .trailing) {
+            if allowsReorder {
+                PlanningTaskDragHandle(taskID: evaluation.id)
+                    .padding(.trailing, 7)
+            }
+        }
     }
 
     @ViewBuilder
@@ -56,13 +63,13 @@ struct PlanningTaskRow: View {
         if isNext {
             PlanningNextHeroRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
-                isSelected: isSelected, now: date, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                isSelected: isSelected, now: date, allowsReorder: allowsReorder, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         } else {
             PlanningStandardTaskRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
                 isSelected: isSelected, now: date,
-                showsCalendarDate: showsCalendarDate, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                showsCalendarDate: showsCalendarDate, allowsReorder: allowsReorder, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         }
     }
@@ -87,13 +94,14 @@ struct PlanningNextHeroRow: View {
     let runningAccent: Color?
     let isSelected: Bool
     let now: Date
+    let allowsReorder: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
-        PlanningTaskRowLayout {
+        PlanningTaskRowLayout(allowsReorder: allowsReorder) {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -164,6 +172,7 @@ struct PlanningStandardTaskRow: View {
     let isSelected: Bool
     let now: Date
     let showsCalendarDate: Bool
+    let allowsReorder: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
@@ -174,7 +183,7 @@ struct PlanningStandardTaskRow: View {
             : YishiPalette.hairline
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
 
-        PlanningTaskRowLayout {
+        PlanningTaskRowLayout(allowsReorder: allowsReorder) {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -243,6 +252,7 @@ struct PlanningStandardTaskRow: View {
 
 private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let allowsReorder: Bool
     @ViewBuilder let details: () -> Details
     @ViewBuilder let timer: () -> Timer
 
@@ -254,6 +264,7 @@ private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
             HStack(spacing: 10, content: details)
             timer()
         }
+        .padding(.trailing, allowsReorder ? 26 : 0)
     }
 }
 

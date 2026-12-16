@@ -27,7 +27,7 @@ struct PlanningPriorityRows<Row: View>: View {
 
     let engine: PomodoroEngine
     let groups: PlanningVisibleTaskGroups
-    @ViewBuilder let row: (PlannedTaskEvaluation, Bool) -> Row
+    @ViewBuilder let row: (PlannedTaskEvaluation, Bool, Bool) -> Row
 
     var body: some View {
         if !groups.today.isEmpty {
@@ -52,21 +52,15 @@ struct PlanningPriorityRows<Row: View>: View {
             .padding(.horizontal, 2)
 
             ForEach(groups.today) { evaluation in
-                let content = row(evaluation, evaluation.id == groups.nextID)
-                if groups.today.count > 1 {
-                    content
-                        .draggable(TodayTaskDrag(taskID: evaluation.id))
-                        .dropDestination(for: TodayTaskDrag.self) { payloads, _ in
-                            guard payloads.count == 1, let payload = payloads.first else { return }
-                            move(payload.taskID, to: evaluation.id)
-                        }
-                } else {
-                    content
-                }
+                row(evaluation, evaluation.id == groups.nextID, groups.today.count > 1)
+                    .dropDestination(for: TodayTaskDrag.self, isEnabled: groups.today.count > 1) { payloads, _ in
+                        guard payloads.count == 1, let payload = payloads.first else { return }
+                        move(payload.taskID, to: evaluation.id)
+                    }
             }
         }
         ForEach(groups.undated) { evaluation in
-            row(evaluation, evaluation.id == groups.nextID)
+            row(evaluation, evaluation.id == groups.nextID, false)
         }
     }
 
@@ -84,6 +78,21 @@ struct PlanningPriorityRows<Row: View>: View {
         var calendar = calendar
         calendar.timeZone = timeZone
         return calendar
+    }
+}
+
+struct PlanningTaskDragHandle: View {
+    let taskID: UUID
+
+    var body: some View {
+        Image(systemName: "line.3.horizontal")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel(Text("Reorder task", bundle: .module))
+            .accessibilityIdentifier("task-reorder-\(taskID)")
+            .draggable(TodayTaskDrag(taskID: taskID))
     }
 }
 

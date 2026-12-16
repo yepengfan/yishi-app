@@ -13,6 +13,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         let app = launch(language: language, dark: dark)
         let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
         let dueToday = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
+        let handle = app.descendants(matching: .any)["task-reorder-22222222-2222-2222-2222-222222222222"].firstMatch
         let undated = app.buttons["task-details-33333333-3333-3333-3333-333333333333"]
         let dueTomorrow = app.buttons["task-details-44444444-4444-4444-4444-444444444444"]
         let restore = app.buttons["task-restore-automatic-order"].firstMatch
@@ -27,8 +28,10 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertRows([overdue, dueToday, undated])
         capture("\(evidence)-automatic", in: app)
 
-        drag(dueToday, onto: overdue)
-        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        drag(handle, onto: overdue)
+        let didReorder = restore.waitForExistence(timeout: 5)
+        if !didReorder { capture("\(evidence)-drop-failed", in: app) }
+        XCTAssertTrue(didReorder, "Dropping the Today task onto the overdue row should enable restore.")
         XCTAssertEqual(restore.label, language == "en" ? "Restore automatic order" : unicodeRestoreTitle)
         assertHero(dueToday)
         assertRows([dueToday, overdue, undated])
@@ -43,7 +46,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertHero(newTask)
         capture("\(evidence)-restored", in: app)
 
-        drag(dueToday, onto: newTask)
+        drag(handle, onto: newTask)
         XCTAssertTrue(restore.waitForExistence(timeout: 5))
         assertHero(dueToday)
         activate(app.buttons["task-test-advance-day"].firstMatch)

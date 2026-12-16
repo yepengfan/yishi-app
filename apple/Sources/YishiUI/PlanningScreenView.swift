@@ -292,8 +292,8 @@ public struct PlanningScreenView: View {
             }
             #endif
         } rows: {
-            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext in
-                taskRow(for: evaluation, now: now, isNext: isNext)
+            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext, allowsReorder in
+                taskRow(for: evaluation, now: now, isNext: isNext, allowsReorder: allowsReorder)
             }
             if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true } }
         } footer: {
@@ -376,10 +376,12 @@ public struct PlanningScreenView: View {
     }
 
     private func taskRow(
-        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, showsCalendarDate: Bool = false
+        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false,
+        showsCalendarDate: Bool = false, allowsReorder: Bool = false
     ) -> some View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
+            allowsReorder: allowsReorder,
             isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
