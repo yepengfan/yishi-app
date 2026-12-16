@@ -13,20 +13,26 @@ struct MiniTimerBar: View {
                 let paused = phase == .paused
                 let overrun = phase == .overrun || (paused && engine.overrunSeconds(at: now) > 0)
                 let isBreak = phase == .breakTime || phase == .breakOver
+                #if os(iOS)
                 let color = YishiPalette.timerAccent(for: engine.timerAccent(at: now))
+                #else
+                let color = overrun || isBreak ? YishiPalette.overrun : YishiPalette.focus
+                #endif
                 let time = phase == .breakOver
                     ? String(localized: "Break over", bundle: .module) : engine.displayTimeText(at: now)
                 HStack(spacing: 4) {
                     Button(action: onOpen) {
                         HStack(spacing: 9) {
-                            progressRing(at: now, overrun: overrun, accent: color)
+                            progressRing(at: now, overrun: overrun, isBreak: isBreak)
                             Text(title)
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             Text(time)
                                 .monospacedDigit()
                                 .foregroundStyle(color)
+                                #if os(iOS)
                                 .animation(YishiPalette.timerAccentAnimation, value: color)
+                                #endif
                         }
                         .contentShape(Rectangle())
                     }
@@ -43,9 +49,13 @@ struct MiniTimerBar: View {
                                 .frame(width: 30, height: 30)
                                 .contentShape(Rectangle())
                         }
+                        #if os(iOS)
                         .buttonStyle(.borderless)
                         .tint(color)
                         .animation(YishiPalette.timerAccentAnimation, value: color)
+                        #else
+                        .buttonStyle(.plain)
+                        #endif
                         .accessibilityLabel(paused
                             ? String(localized: "Resume", bundle: .module)
                             : String(localized: "Pause", bundle: .module))
@@ -62,17 +72,16 @@ struct MiniTimerBar: View {
         }
     }
 
-    private func progressRing(at now: Date, overrun: Bool, accent: Color) -> some View {
+    private func progressRing(at now: Date, overrun: Bool, isBreak: Bool) -> some View {
         ZStack {
             Circle().stroke(YishiPalette.focusTrack, lineWidth: 2)
             Circle().trim(from: 0, to: overrun ? 1 : engine.ringProgress(at: now))
-                .stroke(overrun ? YishiPalette.focus : accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(isBreak ? YishiPalette.overrun : YishiPalette.focus, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             if overrun {
                 Circle().trim(from: 0, to: engine.overrunProgress(at: now))
-                    .stroke(accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(YishiPalette.overrun, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             }
         }
-        .animation(YishiPalette.timerAccentAnimation, value: accent)
         .rotationEffect(.degrees(-90))
         .frame(width: 17, height: 17)
         .accessibilityHidden(true)

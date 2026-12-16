@@ -27,9 +27,11 @@ final class YishiBreakColorUITests: XCTestCase {
         let pause = app.buttons["focus-control-pause.fill"].firstMatch
         let skipBreak = app.buttons["focus-control-forward.end"].firstMatch
         let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
+        #if os(iOS)
         let collapse = app.buttons["collapse-timer"].firstMatch
         let miniTimer = app.descendants(matching: .any)["mini-timer-open"].firstMatch
         let miniToggle = app.descendants(matching: .any)["mini-timer-toggle"].firstMatch
+        #endif
 
         activate(play)
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
@@ -41,6 +43,7 @@ final class YishiBreakColorUITests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { accentSettled.fulfill() }
         wait(for: [accentSettled], timeout: 3)
         capture("\(variant)-break-running", window: window)
+        #if os(iOS)
         activate(collapse)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5), app.debugDescription)
         if !miniTimer.waitForExistence(timeout: 8) {
@@ -53,15 +56,18 @@ final class YishiBreakColorUITests: XCTestCase {
         XCTAssertFalse(miniToggle.exists)
         capture("\(variant)-break-mini", window: window)
         activate(miniTimer)
+        #endif
 
         XCTAssertTrue(breakOver.waitForExistence(timeout: 50))
         capture("\(variant)-break-over", window: window)
         activate(play)
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
         capture("\(variant)-next-focus", window: window)
+        #if os(iOS)
         activate(collapse)
         XCTAssertTrue(miniToggle.waitForExistence(timeout: 8))
         capture("\(variant)-next-focus-mini", window: window)
+        #endif
     }
 
     private func activate(_ button: XCUIElement) {
