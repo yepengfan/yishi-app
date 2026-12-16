@@ -21,6 +21,54 @@ struct PlanningVisibleTaskGroups {
     }
 }
 
+struct PlanningPriorityHeader: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+
+    let groups: PlanningVisibleTaskGroups
+    let engine: PomodoroEngine
+    let onBackToNext: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if groups.today.isEmpty {
+                    Text("Priority order · \(groups.main.count)", bundle: .module)
+                } else {
+                    Text("Today · \(groups.today.count)", bundle: .module)
+                }
+            }
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 0)
+            if engine.inspectedTaskID != nil && engine.inspectedTaskID != groups.nextID {
+                Button(String(localized: "Back to Next", bundle: .module), action: onBackToNext)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(YishiPalette.subtleFill, in: Capsule())
+                    .buttonStyle(.plain)
+            }
+            if groups.hasManualTodayOrder {
+                Button {
+                    var calendar = calendar
+                    calendar.timeZone = timeZone
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        engine.restoreAutomaticTodayTaskOrder(calendar: calendar)
+                    }
+                } label: {
+                    Text("Restore automatic order", bundle: .module)
+                }
+                .font(.caption)
+                .accessibilityIdentifier("task-restore-automatic-order")
+            }
+        }
+    }
+}
+
 struct PlanningPriorityRows<Row: View>: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -30,34 +78,12 @@ struct PlanningPriorityRows<Row: View>: View {
     @ViewBuilder let row: (PlannedTaskEvaluation, Bool, Bool) -> Row
 
     var body: some View {
-        if !groups.today.isEmpty {
-            HStack(spacing: 8) {
-                Text("Today · \(groups.today.count)", bundle: .module)
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                if groups.hasManualTodayOrder {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            engine.restoreAutomaticTodayTaskOrder(calendar: localCalendar)
-                        }
-                    } label: {
-                        Text("Restore automatic order", bundle: .module)
-                    }
-                    .font(.caption)
-                    .accessibilityIdentifier("task-restore-automatic-order")
+        ForEach(groups.today) { evaluation in
+            row(evaluation, evaluation.id == groups.nextID, groups.today.count > 1)
+                .dropDestination(for: TodayTaskDrag.self, isEnabled: groups.today.count > 1) { payloads, _ in
+                    guard payloads.count == 1, let payload = payloads.first else { return }
+                    move(payload.taskID, to: evaluation.id)
                 }
-            }
-            .padding(.horizontal, 2)
-
-            ForEach(groups.today) { evaluation in
-                row(evaluation, evaluation.id == groups.nextID, groups.today.count > 1)
-                    .dropDestination(for: TodayTaskDrag.self, isEnabled: groups.today.count > 1) { payloads, _ in
-                        guard payloads.count == 1, let payload = payloads.first else { return }
-                        move(payload.taskID, to: evaluation.id)
-                    }
-            }
         }
         ForEach(groups.undated) { evaluation in
             row(evaluation, evaluation.id == groups.nextID, false)
@@ -81,22 +107,7 @@ struct PlanningPriorityRows<Row: View>: View {
     }
 }
 
-struct PlanningTaskDragHandle: View {
-    let taskID: UUID
-
-    var body: some View {
-        Image(systemName: "line.3.horizontal")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .frame(width: 32, height: 44)
-            .contentShape(Rectangle())
-            .accessibilityLabel(Text("Reorder task", bundle: .module))
-            .accessibilityIdentifier("task-reorder-\(taskID)")
-            .draggable(TodayTaskDrag(taskID: taskID))
-    }
-}
-
-private struct TodayTaskDrag: Codable, Transferable {
+struct TodayTaskDrag: Codable, Transferable {
     let taskID: UUID
 
     static var transferRepresentation: some TransferRepresentation {

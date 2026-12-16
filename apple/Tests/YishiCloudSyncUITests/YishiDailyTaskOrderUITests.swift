@@ -8,12 +8,40 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     func testChineseLight() { exerciseOrder(language: "zh-Hans", dark: false) }
     func testChineseDark() { exerciseOrder(language: "zh-Hans", dark: true) }
 
+    #if os(iOS)
+    func testCardLiftAndContextMenu() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
+        let dueToday = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
+        let restore = app.buttons["task-restore-automatic-order"]
+
+        assertHero(overdue)
+        dueToday.press(forDuration: 1)
+        let editTask = app.buttons["Edit Task"].firstMatch
+        let menuOpened = editTask.waitForExistence(timeout: 5)
+        capture(menuOpened ? "card-hold-context-menu" : "card-hold-no-context-menu", in: app)
+        XCTAssertTrue(menuOpened, "Holding the task title should open the native context menu.")
+        app.staticTexts["Tasks"].firstMatch.tap()
+        XCTAssertTrue(editTask.waitForNonExistence(timeout: 5))
+
+        for attempt in 1...3 {
+            drag(dueToday, onto: overdue)
+            let didReorder = restore.waitForExistence(timeout: 5)
+            capture(didReorder ? "card-lift-reordered-\(attempt)" : "card-lift-failed-\(attempt)", in: app)
+            XCTAssertTrue(didReorder, "Title drag attempt \(attempt) should enable restore.")
+            assertHero(dueToday)
+            activate(restore)
+            assertHero(overdue)
+        }
+    }
+    #endif
+
     private func exerciseOrder(language: String, dark: Bool) {
         continueAfterFailure = false
         let app = launch(language: language, dark: dark)
         let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
         let dueToday = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
-        let handle = app.descendants(matching: .any)["task-reorder-22222222-2222-2222-2222-222222222222"].firstMatch
         let undated = app.buttons["task-details-33333333-3333-3333-3333-333333333333"]
         let dueTomorrow = app.buttons["task-details-44444444-4444-4444-4444-444444444444"]
         let restore = app.buttons["task-restore-automatic-order"].firstMatch
@@ -28,7 +56,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertRows([overdue, dueToday, undated])
         capture("\(evidence)-automatic", in: app)
 
-        drag(handle, onto: overdue)
+        drag(dueToday, onto: overdue)
         let didReorder = restore.waitForExistence(timeout: 5)
         if !didReorder { capture("\(evidence)-drop-failed", in: app) }
         XCTAssertTrue(didReorder, "Dropping the Today task onto the overdue row should enable restore.")
@@ -37,21 +65,21 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertRows([dueToday, overdue, undated])
         capture("\(evidence)-manual-with-restore", in: app)
 
-        activate(app.buttons["task-test-add-due"].firstMatch)
+        addTaskDueToday(newTaskTitle, in: app)
         assertRows([dueToday, overdue, newTask, undated])
         capture("\(evidence)-new-task-appended", in: app)
 
         activate(restore)
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
-        assertHero(newTask)
+        assertHero(overdue)
         capture("\(evidence)-restored", in: app)
 
-        drag(handle, onto: newTask)
+        drag(dueToday, onto: overdue)
         XCTAssertTrue(restore.waitForExistence(timeout: 5))
         assertHero(dueToday)
         activate(app.buttons["task-test-advance-day"].firstMatch)
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
-        assertHero(newTask)
+        assertHero(overdue)
         XCTAssertTrue(dueTomorrow.waitForExistence(timeout: 5))
         capture("\(evidence)-next-day", in: app)
     }
@@ -78,6 +106,41 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         start.click(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         #else
         start.press(forDuration: 0.65, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        #endif
+    }
+
+    private func addTaskDueToday(_ title: String, in app: XCUIApplication) {
+        activate(app.buttons["task-new"].firstMatch)
+        let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
+        XCTAssertTrue(due.waitForExistence(timeout: 5))
+        #if os(iOS)
+        due.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        #else
+        activate(due)
+        #endif
+        selectFixtureDate(in: app)
+        let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        activate(field)
+        field.typeText(title)
+        activate(app.buttons["task-detail-save"].firstMatch)
+    }
+
+    private func selectFixtureDate(in app: XCUIApplication) {
+        let picker = app.descendants(matching: .any)["task-due-date"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        #if os(iOS)
+        activate(picker)
+        let day = app.datePickers.collectionViews.buttons.matching(NSPredicate(
+            format: "label MATCHES[c] %@", ".*(?:\\b16\\b.*Dec(?:ember)?|Dec(?:ember)?.*\\b16\\b|12月\\s*16日).*"
+        )).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5), app.datePickers.debugDescription)
+        day.tap()
+        if day.exists { activate(picker) }
+        #else
+        let isChinese = app.launchArguments.contains("(zh-Hans)")
+        let dayOffset = isChinese ? 0.75 : 0.08
+        picker.coordinate(withNormalizedOffset: CGVector(dx: dayOffset, dy: 0.5)).click()
+        picker.typeKey(.downArrow, modifierFlags: [])
         #endif
     }
 

@@ -84,7 +84,7 @@ public struct PlanningScreenView: View {
         #endif
         .toolbar {
             #if DEBUG
-            PlanningTestClockToolbar(engine: engine)
+            PlanningTestClockToolbar()
             #endif
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -252,25 +252,11 @@ public struct PlanningScreenView: View {
     }
 
     private func listHeader(groups: PlanningVisibleTaskGroups) -> some View {
-        let showBackToNext = engine.inspectedTaskID != nil && engine.inspectedTaskID != groups.nextID
-
-        return Text("Priority order · \(groups.main.count)", bundle: .module)
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .trailing) {
-                if showBackToNext {
-                    Button(String(localized: "Back to Next", bundle: .module)) {
-                        dismissRadarInspection(scrollTo: .top)
-                    }
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(YishiPalette.subtleFill, in: Capsule())
-                    .buttonStyle(.plain)
-                }
-            }
+        PlanningPriorityHeader(
+            groups: groups,
+            engine: engine,
+            onBackToNext: { dismissRadarInspection(scrollTo: .top) }
+        )
     }
 
     private func taskScrollList(

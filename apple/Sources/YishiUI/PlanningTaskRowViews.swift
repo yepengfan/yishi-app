@@ -2,6 +2,9 @@ import SwiftUI
 import YishiCore
 
 struct PlanningTaskRow: View {
+    #if os(macOS)
+    @State private var isPointerOverRow = false
+    #endif
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let now: Date
@@ -16,7 +19,21 @@ struct PlanningTaskRow: View {
 
     private var isRunning: Bool { engine.presentedTimerTarget == .task(evaluation.id) }
 
+    @ViewBuilder
     var body: some View {
+        if allowsReorder {
+            card
+                .draggable(TodayTaskDrag(taskID: evaluation.id))
+                .contextMenu { menu }
+                #if os(macOS)
+                .onHover { isPointerOverRow = $0 }
+                #endif
+        } else {
+            card.contextMenu { menu }
+        }
+    }
+
+    private var card: some View {
         Group {
             if isRunning {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -29,29 +46,46 @@ struct PlanningTaskRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-row-\(evaluation.id)")
-        .contextMenu {
-            if !isRunning {
-                Button(action: onLaunchFocus) {
-                    Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
-                }
-            }
-            Button(action: onTap) {
-                Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
-            }
-            Button(action: onComplete) {
-                Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
-            }
-            if engine.activeSession?.taskID != evaluation.id {
-                Divider()
-                Button(role: .destructive, action: onDelete) {
-                    Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
-                }
+        #if os(macOS)
+        .overlay(alignment: .trailing) {
+            if allowsReorder && isPointerOverRow {
+                Image(systemName: "line.3.horizontal")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32)
+                    .padding(.trailing, 7)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
         }
-        .overlay(alignment: .trailing) {
-            if allowsReorder {
-                PlanningTaskDragHandle(taskID: evaluation.id)
-                    .padding(.trailing, 7)
+        #endif
+    }
+
+    private var reservesGripSpace: Bool {
+        #if os(macOS)
+        allowsReorder
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private var menu: some View {
+        if !isRunning {
+            Button(action: onLaunchFocus) {
+                Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
+            }
+        }
+        Button(action: onTap) {
+            Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
+        }
+        Button(action: onComplete) {
+            Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
+        }
+        if engine.activeSession?.taskID != evaluation.id {
+            Divider()
+            Button(role: .destructive, action: onDelete) {
+                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }
         }
     }
@@ -63,13 +97,15 @@ struct PlanningTaskRow: View {
         if isNext {
             PlanningNextHeroRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
-                isSelected: isSelected, now: date, allowsReorder: allowsReorder, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                isSelected: isSelected, now: date, reservesGripSpace: reservesGripSpace,
+                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         } else {
             PlanningStandardTaskRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
                 isSelected: isSelected, now: date,
-                showsCalendarDate: showsCalendarDate, allowsReorder: allowsReorder, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+                showsCalendarDate: showsCalendarDate, reservesGripSpace: reservesGripSpace,
+                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         }
     }
@@ -94,14 +130,14 @@ struct PlanningNextHeroRow: View {
     let runningAccent: Color?
     let isSelected: Bool
     let now: Date
-    let allowsReorder: Bool
+    let reservesGripSpace: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
-        PlanningTaskRowLayout(allowsReorder: allowsReorder) {
+        PlanningTaskRowLayout(reservesGripSpace: reservesGripSpace) {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -172,7 +208,7 @@ struct PlanningStandardTaskRow: View {
     let isSelected: Bool
     let now: Date
     let showsCalendarDate: Bool
-    let allowsReorder: Bool
+    let reservesGripSpace: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
@@ -183,7 +219,7 @@ struct PlanningStandardTaskRow: View {
             : YishiPalette.hairline
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
 
-        PlanningTaskRowLayout(allowsReorder: allowsReorder) {
+        PlanningTaskRowLayout(reservesGripSpace: reservesGripSpace) {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -252,7 +288,7 @@ struct PlanningStandardTaskRow: View {
 
 private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let allowsReorder: Bool
+    let reservesGripSpace: Bool
     @ViewBuilder let details: () -> Details
     @ViewBuilder let timer: () -> Timer
 
@@ -264,7 +300,7 @@ private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
             HStack(spacing: 10, content: details)
             timer()
         }
-        .padding(.trailing, allowsReorder ? 26 : 0)
+        .padding(.trailing, reservesGripSpace ? 26 : 0)
     }
 }
 

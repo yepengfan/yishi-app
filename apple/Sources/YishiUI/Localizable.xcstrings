@@ -4873,23 +4873,6 @@
         }
       }
     },
-    "Reorder task": {
-      "comment": "Accessibility label for the Today task drag handle",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reorder task"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "调整任务顺序"
-          }
-        }
-      }
-    },
     "Repeat": {
       "comment": "Repeat picker label in task details.",
       "localizations": {
