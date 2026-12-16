@@ -21,14 +21,13 @@ struct MenuBarFixtureCommands: Commands {
 
     private func openPanel() {
         let accessor = NSSelectorFromString("statusItem")
-        let statusItem = NSApp.windows.lazy.compactMap { window -> NSStatusItem? in
-            guard window.className.contains("NSStatusBarWindow"), window.responds(to: accessor) else { return nil }
-            return window.value(forKey: "statusItem") as? NSStatusItem
-        }.first
-        guard let statusItem else {
+        guard let statusWindow = NSApp.windows.first(where: {
+            $0.className.contains("NSStatusBarWindow") && $0.responds(to: accessor)
+        }), let statusItem = statusWindow.value(forKey: "statusItem") as? NSStatusItem else {
             NSLog("Menu bar proof found no native status item window")
             return
         }
+        captureStatusLabel(statusItem.button)
 
         let existingWindows = NSApp.windows.filter(\.isVisible)
         if #available(macOS 27, *) {
@@ -62,6 +61,46 @@ struct MenuBarFixtureCommands: Commands {
                 try? await Task.sleep(for: .milliseconds(50))
             }
             NSLog("Menu bar proof found no visible native panel")
+        }
+    }
+
+    private func captureStatusLabel(_ button: NSStatusBarButton?) {
+        let prefix = "--demo-menu-status-image="
+        guard let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }),
+              let button, let icon = button.image else { return }
+        let destination = URL(filePath: String(argument.dropFirst(prefix.count)))
+        guard !FileManager.default.fileExists(atPath: destination.path) else { return }
+        // A status item without a system host has a clipped window. Draw the live button's image and title offscreen.
+        let title = NSMutableAttributedString(attributedString: button.attributedTitle)
+        title.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: title.length))
+        let titleSize = title.size()
+        let spacing: CGFloat = title.length == 0 ? 0 : 4
+        let size = NSSize(width: (icon.size.width + spacing + titleSize.width + 12).rounded(.up),
+                          height: max(icon.size.height, titleSize.height) + 10)
+        let tintedIcon = NSImage(size: icon.size, flipped: false) { frame in
+            icon.draw(in: frame)
+            NSColor.labelColor.setFill()
+            frame.fill(using: .sourceAtop)
+            return true
+        }
+        let rendered = NSImage(size: size, flipped: false) { frame in
+            NSColor.windowBackgroundColor.setFill()
+            frame.fill()
+            let iconFrame = NSRect(origin: NSPoint(x: 6, y: (size.height - icon.size.height) / 2), size: icon.size)
+            tintedIcon.draw(in: iconFrame)
+            title.draw(at: NSPoint(x: iconFrame.maxX + spacing, y: (size.height - titleSize.height) / 2))
+            return true
+        }
+        var data: Data?
+        button.effectiveAppearance.performAsCurrentDrawingAppearance {
+            data = rendered.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+        }
+        guard let data else { return }
+        do {
+            try button.title.write(to: destination.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+            try data.write(to: destination, options: .atomic)
+        } catch {
+            NSLog("Menu bar proof could not save the native status label: %@", error.localizedDescription)
         }
     }
 }
