@@ -10,6 +10,35 @@ enum TimerAlertBDDSteps {
         }
         try registerTimerSteps(on: registry)
         try registerAlertSteps(on: registry)
+        try registerAcknowledgmentSteps(on: registry)
+    }
+
+    private static func registerAcknowledgmentSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the break reaches its deadline") { world, _ in
+            world.clock.advance(by: 60)
+            world.engine.tick()
+        }
+        try registry.register("the timer acknowledgment has not changed since focus started") { world, _ in
+            #expect(world.engine.timerAlertsAcknowledgedThrough == YishiBDDWorld.referenceDate)
+        }
+        let actions = "(start a break|start next focus|skip the break|complete the task|stop the timer)"
+        try registry.register("I \(actions) after the focus deadline") { world, args in
+            world.clock.advance(by: 150)
+            world.engine.tick()
+            switch args[0] {
+            case "start a break": world.engine.logAndStartBreak()
+            case "start next focus": world.engine.logAndContinueFocus()
+            case "skip the break":
+                world.engine.logAndStartBreak()
+                world.clock.advance(by: 10)
+                world.engine.skipBreak()
+            case "complete the task": world.engine.completeTask(try #require(world.engine.activeSession?.taskID))
+            default: world.engine.stopFocusSession()
+            }
+        }
+        try registry.register("timer alerts through that action are acknowledged") { world, _ in
+            #expect(world.engine.timerAlertsAcknowledgedThrough == world.clock.now())
+        }
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

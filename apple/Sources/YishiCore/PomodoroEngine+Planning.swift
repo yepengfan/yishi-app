@@ -181,6 +181,7 @@ extension PomodoroEngine {
             return tasks[index]
         }
         let completedAt = currentDate
+        timerAlertsAcknowledgedThrough = completedAt
         recordTaskCompletion(at: index, completedAt: completedAt)
         let completed = tasks[index]
         if inspectedTaskID == taskID {

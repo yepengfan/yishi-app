@@ -73,6 +73,7 @@ public final class PomodoroEngine {
     public internal(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
     public internal(set) var breakContext: BreakContext?
+    public internal(set) var timerAlertsAcknowledgedThrough: Date?
     public internal(set) var mindfulBreakRecorder: MindfulBreakRecorder?
     public private(set) var lastPersistenceError: String?
 
@@ -158,7 +159,7 @@ public final class PomodoroEngine {
 
     public func delay(until date: Date) -> TimeInterval { clock.delay(until: date) }
 
-    func systemDate(for date: Date) -> Date { clock.systemDate(for: date) }
+    package func systemDate(for date: Date) -> Date { clock.systemDate(for: date) }
 
     public var selectedTask: TaskItem? {
         guard let selectedTaskID else { return nil }
@@ -281,15 +282,9 @@ public final class PomodoroEngine {
             lastResumedAt: now
         )
         phase = .focusing
+        timerAlertsAcknowledgedThrough = now
         syncMindfulBreakTracking()
         persist()
-    }
-
-    private func prepareNextBlock(after rest: BreakContext) {
-        discardBreak()
-        if let target = rest.target, resolveTimerTarget(target) != nil {
-            timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
-        }
     }
 
     public func pauseFocus() {
@@ -325,6 +320,7 @@ public final class PomodoroEngine {
         startNextFocus: Bool = false
     ) -> FocusSession? {
         let now = clock.now()
+        if activeSession != nil { timerAlertsAcknowledgedThrough = now }
         if let rest = scheduledBreak, rest.startedAt <= now {
             if markTaskCompleted {
                 return finishSession(at: rest.startedAt, outcome: .completed, markTaskCompleted: true)

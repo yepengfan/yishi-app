@@ -278,6 +278,7 @@ extension PomodoroEngine {
         let wasSelected = selectedQueueID == queueID &&
             (selectedQueueItemID == itemID || selectedQueueItemID == nil)
         let now = currentDate
+        timerAlertsAcknowledgedThrough = now
         queues[qIdx].items[iIdx].isCompleted = true
         queues[qIdx].items[iIdx].completedAt = now
         let completed = queues[qIdx].items[iIdx]
@@ -452,6 +453,7 @@ extension PomodoroEngine {
             lastResumedAt: now
         )
         phase = .focusing
+        timerAlertsAcknowledgedThrough = now
         syncMindfulBreakTracking()
         persist()
         return true
