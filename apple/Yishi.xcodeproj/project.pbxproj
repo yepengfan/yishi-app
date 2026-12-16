@@ -45,7 +45,7 @@
 		A10000040000000000000130 /* YishiWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000008 /* YishiWidgets */; };
 		A10000040000000000000131 /* YishiWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000009 /* YishiWidgets */; };
 		A10000040000000000000134 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
-		A10000040000000000000135 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
+		A10000040000000000000139 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
 		A10000040000000000000136 /* YishiWidgetIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000136 /* YishiWidgetIntegration.swift */; };
 		A10000040000000000000137 /* TaskWidgetTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000137 /* TaskWidgetTestHost.swift */; };
 		A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000138 /* YishiTaskWidgetUITests.swift */; };
@@ -352,7 +352,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000040000000000000135 /* WidgetIntents.xcstrings in Resources */,
+				A10000040000000000000139 /* WidgetIntents.xcstrings in Resources */,
 				A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */,
 				A10000040000000000000013 /* InfoPlist.xcstrings in Resources */,
 			);
