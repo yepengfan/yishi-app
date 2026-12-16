@@ -28,8 +28,8 @@ final class YishiBreakColorUITests: XCTestCase {
         let skipBreak = app.buttons["focus-control-forward.end"].firstMatch
         let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
         let collapse = app.buttons["collapse-timer"].firstMatch
-        let miniTimer = app.buttons["mini-timer-open"].firstMatch
-        let miniToggle = app.buttons["mini-timer-toggle"].firstMatch
+        let miniTimer = app.descendants(matching: .any)["mini-timer-open"].firstMatch
+        let miniToggle = app.descendants(matching: .any)["mini-timer-toggle"].firstMatch
 
         activate(play)
         XCTAssertTrue(pause.waitForExistence(timeout: 5))
@@ -42,7 +42,12 @@ final class YishiBreakColorUITests: XCTestCase {
         wait(for: [accentSettled], timeout: 3)
         capture("\(variant)-break-running", window: window)
         activate(collapse)
-        XCTAssertTrue(miniTimer.waitForExistence(timeout: 8))
+        XCTAssertTrue(collapse.waitForNonExistence(timeout: 5), app.debugDescription)
+        if !miniTimer.waitForExistence(timeout: 8) {
+            capture("\(variant)-after-collapse", window: window)
+            XCTFail("Expected a mini timer after collapse. \(app.debugDescription)")
+            return
+        }
         let isCountingDown = NSPredicate(format: "value MATCHES %@", "[0-9]+:[0-9]{2}")
         XCTAssertTrue(isCountingDown.evaluate(with: miniTimer), miniTimer.debugDescription)
         XCTAssertFalse(miniToggle.exists)
