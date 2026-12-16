@@ -76,11 +76,10 @@ private struct MenuBarSmokeTest {
 
     private static func checkOvertime(_ app: AXUIElement, running: NSRunningApplication, image: URL) async throws {
         let panel = try await wait("overtime panel") { panelWindow(app) }
-        try require(find("Overtime", in: panel) != nil, "Expected the overtime caption")
-        let titles = descendants(panel).map(title)
-        try require(titles.contains { $0.hasPrefix("Log and Start a ") && $0.hasSuffix(" Break") }, "Missing break action")
-        try require(titles.contains("Log & Continue Focus"), "Missing continue action")
-        let complete = try element("Log & Complete Task", in: panel)
+        try require(timerText(in: panel) == "00:30", "Expected elapsed overrun with tabular countdown format")
+        _ = try element("menu-timer-toggle", in: panel)
+        _ = try element("menu-timer-stop", in: panel)
+        let complete = try element("menu-current-complete", in: panel)
         try await screenshot(app: running, dark: false, output: image)
         try press(complete)
         _ = try await wait("overtime action logs the session and completes the task") {
@@ -91,15 +90,15 @@ private struct MenuBarSmokeTest {
             }
             return true
         }
-        print("Overtime retains its break, complete task, and continue actions")
+        print("Overtime shows elapsed time and the title circle completes the task")
     }
 
     private static func checkPanel(_ app: AXUIElement, name: String, many: Bool, timing: Bool, chinese: Bool) async throws {
-        let panel = try await wait("Remaining today heading for \(name)") { panelWindow(app) }
-        let remaining = chinese ? "今天还有" : "Remaining today"
-        try require(find(remaining, in: panel) != nil, "Missing localized remaining-tasks heading")
+        let panel = try await wait("menu panel for \(name)") { panelWindow(app) }
         let leading = timing ? "menu-current-title" : "menu-next-title"
         if many {
+            let heading = chinese ? "今天 · 9" : "Today · 9"
+            try require(find(heading, in: panel) != nil, "Missing localized Today heading")
             let rows = descendants(panel).filter { identifier($0).hasPrefix("menu-task-complete-") }
             try require(rows.count == 8, "Expected eight remaining seeded tasks")
             try require(find("menu-task-complete-\(first)", in: panel) == nil, "The lead task repeats in the list")
@@ -107,7 +106,7 @@ private struct MenuBarSmokeTest {
         } else if timing {
             try require(find(leading, in: panel) != nil, "Non-due timing task is absent")
         } else {
-            let expected = chinese ? "今天没有到期任务" : "Nothing due today"
+            let expected = chinese ? "今天没有到期的任务" : "No tasks due today"
             try require(find(expected, in: panel) != nil, "Missing localized empty state")
         }
 
@@ -128,12 +127,12 @@ private struct MenuBarSmokeTest {
         let completeID = "menu-task-complete-\(recurring)"
         let startID = "menu-task-start-\(recurring)"
         try await checkScrolling(panel, firstRow: completeID)
-        try movePointer(to: element("Remaining today", in: panel))
+        try movePointer(to: element("menu-today-heading", in: panel))
         try require(find(startID, in: panel) == nil, "Start Timer should be hidden before hover or focus")
         try movePointer(to: element(completeID, in: panel))
         _ = try await wait("hover reveals Start Timer") { panelWindow(app).flatMap { find(startID, in: $0) } }
         try await screenshot(app: running, dark: true, output: screenshots.appending(path: "en-dark-idle-hover.png"))
-        try movePointer(to: element("Remaining today", in: panel))
+        try movePointer(to: element("menu-today-heading", in: panel))
         _ = try await wait("Start Timer hides after hover ends") {
             guard let panel = panelWindow(app), find(startID, in: panel) == nil else { return nil as Bool? }
             return true
@@ -175,13 +174,13 @@ private struct MenuBarSmokeTest {
             return panel
         }
         try require(mainWindow(app) == nil, "Start Timer opened the main window")
-        try press(try element("Pause", in: runningPanel))
+        try press(try element("menu-timer-toggle", in: runningPanel))
         let paused = try await wait("paused timer card") {
             guard let panel = panelWindow(app), find("Paused", in: panel) != nil else { return nil as AXUIElement? }
             return panel
         }
         try await screenshot(app: running, dark: true, output: screenshots.appending(path: "en-dark-paused-many.png"))
-        try press(try element("Resume", in: paused))
+        try press(try element("menu-timer-toggle", in: paused))
 
         try movePointer(to: element("menu-task-complete-\(reading)", in: runningPanel))
         let start = try await wait("start the other task") {
@@ -343,9 +342,7 @@ private struct MenuBarSmokeTest {
     }
 
     private static func panelWindow(_ app: AXUIElement) -> AXUIElement? {
-        windows(app).first { window in
-            descendants(window).contains { title($0) == "Remaining today" || title($0) == "今天还有" }
-        }
+        windows(app).first { find("menu-open-next", in: $0) != nil }
     }
 
     private static func mainWindow(_ app: AXUIElement) -> AXUIElement? {

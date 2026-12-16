@@ -1,6 +1,6 @@
 import Foundation
 
-public struct MenuBarDueTask: Sendable {
+public struct MenuBarDueTask: Equatable, Sendable {
     public let task: TaskItem
     public let dueDate: Date
     public let isOverdue: Bool
@@ -9,20 +9,24 @@ public struct MenuBarDueTask: Sendable {
 public struct MenuBarTaskSelection: Sendable {
     public let next: MenuBarDueTask?
     public let remaining: [MenuBarDueTask]
+    public let todayCount: Int
 }
 
 extension PomodoroEngine {
     public func menuBarTaskSelection(calendar: Calendar) -> MenuBarTaskSelection {
         let due = menuBarDueTasks(calendar: calendar)
-        guard !due.isEmpty else { return MenuBarTaskSelection(next: nil, remaining: []) }
+        guard !due.isEmpty else { return MenuBarTaskSelection(next: nil, remaining: [], todayCount: 0) }
         guard phase == .ready else {
-            return MenuBarTaskSelection(next: nil, remaining: due.filter { presentedTimerTarget != .task($0.task.id) })
+            return MenuBarTaskSelection(
+                next: nil, remaining: due.filter { presentedTimerTarget != .task($0.task.id) }, todayCount: due.count
+            )
         }
         let dueIDs = Set(due.map(\.task.id))
         let nextID = rankedPlan().first { dueIDs.contains($0.id) }?.id
         return MenuBarTaskSelection(
             next: due.first { $0.task.id == nextID },
-            remaining: due.filter { $0.task.id != nextID }
+            remaining: due.filter { $0.task.id != nextID },
+            todayCount: due.count
         )
     }
 

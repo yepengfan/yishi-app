@@ -31,3 +31,20 @@ Feature: macOS menu bar tasks
     Then the active focus session should be bound to "Morning"
     And the displayed timer text should be "25:00"
     And task "Overdue" should have 1 recorded actual minutes
+
+  Scenario: The status item counts down a break and shows zero at the end
+    Given a menu with overdue, timed, all-day and later tasks
+    When I launch focus on "Morning"
+    And 25 minutes of focus elapse
+    Then the menu status item displays "05:00"
+    When 5 minutes of focus elapse
+    Then the menu status item displays "00:00"
+
+  Scenario: An early menu Stop records partial effort and returns to Next
+    Given a menu with overdue, timed, all-day and later tasks
+    When I launch focus on "Overdue"
+    And 10 minutes of focus elapse
+    And I press Stop in the menu card
+    Then the next card shows "Overdue"
+    And the menu status item hides the readout
+    And the menu task "Overdue" shows a partial effort dot

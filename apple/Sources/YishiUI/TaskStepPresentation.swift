@@ -75,18 +75,21 @@ struct TaskTimerStepButton: View {
 
 struct TaskStepUndoOverlay: ViewModifier {
     let engine: PomodoroEngine
+    var showsInline = false
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
-            if let notice = engine.pendingStepUndo {
-                TaskUndoToastPill(
-                    message: String(localized: "Checked “\(notice.title)”", bundle: .module),
-                    undoLabel: String(localized: "Undo checking \(notice.title)", bundle: .module),
-                    undoID: "task-step-undo",
-                    onUndo: engine.undoTaskStepCheck
-                )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+        Group {
+            if showsInline {
+                VStack(alignment: .leading, spacing: 4) {
+                    content
+                    toast
+                }
+            } else {
+                content.overlay(alignment: .bottom) {
+                    toast
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
             }
         }
         .task(id: engine.pendingStepUndo?.id) {
@@ -98,6 +101,19 @@ struct TaskStepUndoOverlay: ViewModifier {
                 withAnimation { engine.dismissTaskStepUndo(id: notice.id) }
             } catch {
                 return
+            }
+        }
+    }
+
+    private var toast: some View {
+        Group {
+            if let notice = engine.pendingStepUndo {
+                TaskUndoToastPill(
+                    message: String(localized: "Checked “\(notice.title)”", bundle: .module),
+                    undoLabel: String(localized: "Undo checking \(notice.title)", bundle: .module),
+                    undoID: "task-step-undo",
+                    onUndo: engine.undoTaskStepCheck
+                )
             }
         }
     }

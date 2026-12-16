@@ -20,6 +20,7 @@ struct MenuBarDueTodayTests {
         #expect(selection.next?.task.id == rankedFirst.id)
         #expect(selection.next?.isOverdue == true)
         #expect(selection.remaining.map(\.task.id) == [older.id, today.id])
+        #expect(selection.todayCount == 3)
     }
 
     @Test
@@ -33,6 +34,7 @@ struct MenuBarDueTodayTests {
         engine.startMenuBarTimer(for: due.id)
         #expect(engine.menuBarTaskSelection(calendar: calendar).next == nil)
         #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.isEmpty)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).todayCount == 1)
         engine.startMenuBarTimer(for: undated.id, replacingActive: true)
         #expect(engine.menuBarTaskSelection(calendar: calendar).next == nil)
         #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.id) == [due.id])
@@ -46,6 +48,7 @@ struct MenuBarDueTodayTests {
         let selection = engine.menuBarTaskSelection(calendar: calendar)
         #expect(selection.next == nil)
         #expect(selection.remaining.isEmpty)
+        #expect(selection.todayCount == 0)
     }
 
     @Test

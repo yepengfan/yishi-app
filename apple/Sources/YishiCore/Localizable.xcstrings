@@ -172,6 +172,23 @@
         }
       }
     },
+    "Ask a colleague to review": {
+      "comment": "Final step in the Mac menu bar demo checklist.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask a colleague to review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请同事看一遍"
+          }
+        }
+      }
+    },
     "Audio Podcasts": {
       "comment": "Demo queue or queue item title",
       "localizations": {
@@ -219,6 +236,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "肖邦夜曲 Op.9 No.2 左手连奏"
+          }
+        }
+      }
+    },
+    "Collect quarterly data": {
+      "comment": "Completed step in the Mac menu bar demo checklist.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collect quarterly data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收集本季度数据"
           }
         }
       }
@@ -716,6 +750,23 @@
         }
       }
     },
+    "Quarterly review report": {
+      "comment": "Task title in the Mac menu bar demo.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarterly review report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "季度复盘报告"
+          }
+        }
+      }
+    },
     "Read DDIA chapter 7 on isolation": {
       "comment": "Demo task title",
       "localizations": {
@@ -1052,6 +1103,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "上肢推拉核心循环 A"
+          }
+        }
+      }
+    },
+    "Write the first draft": {
+      "comment": "Current step in the Mac menu bar demo checklist.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the first draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写初稿"
           }
         }
       }
