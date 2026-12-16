@@ -31,6 +31,19 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Yishi Today Task Drag</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.yepengfan.yishi.today-task-drag</string>
+		</dict>
+	</array>
 	<key>YishiCloudKitContainer</key>
 	<string>$(YISHI_CLOUDKIT_CONTAINER_SIGNED_$(CODE_SIGNING_ALLOWED))</string>
 	<key>YishiCloudKitEnvironment</key>

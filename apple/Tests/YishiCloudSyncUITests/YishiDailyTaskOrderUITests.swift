@@ -105,7 +105,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #if os(macOS)
         start.click(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         #else
-        start.press(forDuration: 0.65, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        start.press(forDuration: 0.55, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
         #endif
     }
 
