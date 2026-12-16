@@ -17,6 +17,19 @@ The workflow archives and exports both platforms with Xcode 27.2 (27B52), upload
    gh secret set ASC_PRIVATE_KEY --env testflight --repo yepengfan/yishi-app < /path/to/AuthKey_KEYID.p8
    ```
 
+### App signing capabilities
+
+In **Certificates, Identifiers & Profiles** for team `926CZZBG77`, register each iOS group under **Identifiers > App Groups**. Enable **App Groups** on both App IDs in its row and select that group on each. Register explicit App IDs if they are missing. [Register an app group](https://developer.apple.com/help/account/identifiers/register-an-app-group), [Enable app capabilities](https://developer.apple.com/help/account/identifiers/enable-app-capabilities/)
+
+| Build | iOS App Group | App ID (`Yishi`) | Widget App ID (`YishiWidgetsExtension`) |
+| --- | --- | --- | --- |
+| Production | `group.com.yepengfan.yishi.shared` | `com.yepengfan.yishi` | `com.yepengfan.yishi.widgets` |
+| Dev | `group.com.yepengfan.yishi.dev.shared` | `com.yepengfan.yishi.dev` | `com.yepengfan.yishi.dev.widgets` |
+
+Enable **HealthKit** on the two iOS `Yishi` App IDs. Set up **Push Notifications** and **iCloud** on the main app as described in the [CloudKit release setup](cloudkit-release.md). Regenerate any provisioning profiles created before these capability changes. [Configure HealthKit access](https://developer.apple.com/documentation/xcode/configuring-healthkit-access), [Regenerate provisioning profiles](https://developer.apple.com/help/account/provisioning-profiles/edit-download-or-delete-profiles)
+
+On macOS, the app and widget use the team-prefixed groups `926CZZBG77.com.yepengfan.yishi.shared` and `926CZZBG77.com.yepengfan.yishi.dev.shared` for Production and Dev, respectively. macOS validates these identifiers against the signing team. The macOS app's checked-in App Sandbox entitlements allow outgoing connections, calendar access, and temporary read-only access to the legacy `~/Library/Application Support/Yishi/focus-store.json` path. [macOS app group containers](https://developer.apple.com/documentation/xcode/accessing-app-group-containers), [App Sandbox](https://developer.apple.com/documentation/xcode/configuring-the-macos-app-sandbox)
+
 ## Validate signing and export
 
 Under **Actions > TestFlight > Run workflow**, select `main` and leave **Archive and export both platforms without uploading** enabled. The owner approves the `testflight` deployment. The job uses the project's Release marketing version and a UTC build number to sign and export both platforms. The summary shows both upload steps skipped.
