@@ -3,12 +3,12 @@ import YishiCore
 
 struct ScheduleTimelineView: View {
     @Environment(\.layoutDirection) private var layoutDirection
-    @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
 
     let model: ScheduleDay
     let bounds: DateInterval
     let now: Date?
     let calendar: Calendar
+    let pointsPerHour: CGFloat
     let selection: UUID?
     @Binding var detail: ScheduleDetail?
     let detailContent: (ScheduleDetail) -> ScheduleDetailView
@@ -21,6 +21,7 @@ struct ScheduleTimelineView: View {
     static var columnHeaders: some View {
         HStack(spacing: columnGap) {
             columnTitle(Text("Calendar", bundle: .module))
+                .accessibilityIdentifier("schedule-calendar-column")
             columnTitle(Text("Timed", bundle: .module))
         }
         .font(.subheadline.weight(.semibold))
@@ -34,8 +35,15 @@ struct ScheduleTimelineView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    static func hourIndex(of date: Date, in bounds: DateInterval) -> Int {
-        Int(max(0, date.timeIntervalSince(bounds.start)) / secondsPerHour)
+    static func landingHour(
+        near date: Date, in bounds: DateInterval, viewportHeight: CGFloat, pointsPerHour: CGFloat
+    ) -> Int {
+        let visibleHours = viewportHeight / pointsPerHour
+        let referenceHour = date.timeIntervalSince(bounds.start) / secondsPerHour
+        let preferred = (referenceHour - visibleHours / 2).rounded(.down)
+        // Keep the entire viewport within the day so scroll clamping cannot split the top label.
+        let lastUnclamped = (bounds.duration / secondsPerHour - visibleHours).rounded(.down)
+        return Int(max(0, min(preferred, lastUnclamped)))
     }
 
     var body: some View {
@@ -74,7 +82,7 @@ struct ScheduleTimelineView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                             .frame(width: Self.gutter - 6, alignment: .leading)
-                            .accessibilityHidden(true)
+                            .accessibilityIdentifier("schedule-hour-\(hour)")
                         Rectangle().fill(.quaternary).frame(height: 1)
                     }
                     .frame(height: topPadding * 2)

@@ -15,6 +15,7 @@ final class YishiScheduleUITests: XCTestCase {
 
         let running = app.buttons["schedule-focus-running"].firstMatch
         XCTAssertTrue(running.waitForExistence(timeout: 5))
+        assertHourLabelsClearHeader(in: app, near: running)
         capture("01 Today running", app)
         activate(running)
         XCTAssertTrue(element("schedule-focus-detail", in: app).waitForExistence(timeout: 4))
@@ -29,12 +30,12 @@ final class YishiScheduleUITests: XCTestCase {
         exerciseCalendar(in: app)
         activate(app.buttons["schedule-previous"].firstMatch)
         XCTAssertTrue(app.buttons["schedule-today"].firstMatch.waitForExistence(timeout: 4))
-        XCTAssertTrue(app.buttons["schedule-focus-overrun"].firstMatch.waitForExistence(timeout: 4))
+        assertHourLabelsClearHeader(in: app, near: app.buttons["schedule-focus-overrun"].firstMatch)
         capture("04 Past day", app)
         activate(app.buttons["schedule-today"].firstMatch)
-        XCTAssertTrue(running.waitForExistence(timeout: 4))
+        assertHourLabelsClearHeader(in: app, near: running)
         activate(app.buttons["schedule-next"].firstMatch)
-        XCTAssertTrue(app.buttons["schedule-event-tomorrow"].firstMatch.waitForExistence(timeout: 4))
+        assertHourLabelsClearHeader(in: app, near: app.buttons["schedule-event-tomorrow"].firstMatch)
         XCTAssertFalse(running.exists)
         capture("05 Future day", app)
     }
@@ -125,6 +126,27 @@ final class YishiScheduleUITests: XCTestCase {
         let selected = NSPredicate { _, _ in element.exists && element.isSelected }
         let expectation = XCTNSPredicateExpectation(predicate: selected, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed)
+    }
+
+    private func assertHourLabelsClearHeader(in app: XCUIApplication, near block: XCUIElement) {
+        let ready = NSPredicate { _, _ in block.exists && block.isHittable }
+        let expectation = XCTNSPredicateExpectation(predicate: ready, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+
+        let viewport = app.scrollViews["schedule-scroll"].firstMatch.frame
+        let columnHeader = element("schedule-calendar-column", in: app)
+        XCTAssertTrue(columnHeader.exists, "Expected the Calendar column heading.")
+        let contentTop = max(viewport.minY, columnHeader.frame.maxY)
+        let labels = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "schedule-hour-"))
+        let firstVisible = labels.allElementsBoundByIndex
+            .map(\.frame)
+            .filter { $0.maxY > contentTop + 1 && $0.minY < viewport.maxY }
+            .min { $0.minY < $1.minY }
+        guard let firstVisible else {
+            return XCTFail("Expected at least one visible hour label.")
+        }
+        XCTAssertGreaterThanOrEqual(firstVisible.minY, contentTop + 2, "An hour label is clipped at the top.")
     }
 
     private func activate(_ element: XCUIElement) {

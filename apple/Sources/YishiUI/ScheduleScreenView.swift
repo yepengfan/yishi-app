@@ -6,6 +6,7 @@ struct ScheduleScreenView: View {
     @Environment(\.calendar) private var systemCalendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
 
     let engine: PomodoroEngine
     let onOpenTask: (UUID) -> Void
@@ -16,6 +17,7 @@ struct ScheduleScreenView: View {
     @State private var loadedDay: LoadedDay?
     @State private var calendarChanges = 0
     @State private var scrollDay: Date?
+    @State private var timelineViewportHeight: CGFloat = 0
     @State private var detail: ScheduleDetail?
     @State private var showsBreakdown = true
     #if os(iOS)
@@ -152,37 +154,21 @@ struct ScheduleScreenView: View {
     }
 
     private func dayTimeline(_ model: ScheduleDay, bounds: DateInterval, now: Date, isToday: Bool) -> some View {
-        let scrollReady = isToday || loadedDay?.interval == bounds
+        let scrollReady = timelineViewportHeight > 0 && (isToday || loadedDay?.interval == bounds)
         return ScrollViewReader { proxy in
-            let scroll = ScrollView {
-                let grid = ScheduleTimelineView(
-                    model: model, bounds: bounds, now: isToday ? now : nil, calendar: calendar,
-                    selection: highlightedTask, detail: $detail, detailContent: { detailContent($0, in: model) }
-                )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 20)
-                #if os(iOS)
-                grid
-                #else
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    Section {
-                        grid
-                    } header: {
-                        header(model, bounds: bounds, isToday: isToday)
-                    }
+            VStack(spacing: 0) {
+                header(model, bounds: bounds, isToday: isToday)
+                ScrollView {
+                    ScheduleTimelineView(
+                        model: model, bounds: bounds, now: isToday ? now : nil, calendar: calendar,
+                        pointsPerHour: pointsPerHour, selection: highlightedTask,
+                        detail: $detail, detailContent: { detailContent($0, in: model) }
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 20)
                 }
-                #endif
-            }
-            .accessibilityIdentifier("schedule-scroll")
-            Group {
-                #if os(iOS)
-                VStack(spacing: 0) {
-                    header(model, bounds: bounds, isToday: isToday)
-                    scroll
-                }
-                #else
-                scroll
-                #endif
+                .accessibilityIdentifier("schedule-scroll")
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { timelineViewportHeight = $0 })
             }
             .task(id: scrollReady ? bounds.start : nil) {
                 guard scrollReady, scrollDay != bounds.start else { return }
@@ -190,7 +176,10 @@ struct ScheduleScreenView: View {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 let reference = isToday ? now : firstBlock(in: model, bounds: bounds)
-                proxy.scrollTo(ScheduleTimelineView.hourIndex(of: reference, in: bounds), anchor: .center)
+                let firstHour = ScheduleTimelineView.landingHour(
+                    near: reference, in: bounds, viewportHeight: timelineViewportHeight, pointsPerHour: pointsPerHour
+                )
+                proxy.scrollTo(firstHour, anchor: .top)
                 scrollDay = bounds.start
             }
         }
