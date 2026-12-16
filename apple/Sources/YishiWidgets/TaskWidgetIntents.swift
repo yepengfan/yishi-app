@@ -19,8 +19,8 @@ public final class TaskWidgetActions {
         await didRun()
     }
 
-    func complete(_ id: UUID) async {
-        engine.completeWidgetTask(id)
+    func complete(_ id: UUID, displayedStepID: UUID?) async {
+        engine.completeWidgetTask(id, displayedStepID: displayedStepID)
         await didRun()
     }
 }
@@ -73,17 +73,22 @@ struct CompleteWidgetTaskIntent: AppIntent {
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     @Parameter(title: LocalizedStringResource("Task", table: "WidgetIntents")) var taskID: String
+    @Parameter(title: LocalizedStringResource("Step", table: "WidgetIntents")) var stepID: String?
     @Dependency private var actions: TaskWidgetActions
 
     init() {}
 
-    init(taskID: UUID) {
+    init(taskID: UUID, stepID: UUID?) {
         self.taskID = taskID.uuidString
+        self.stepID = stepID?.uuidString
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        if let id = UUID(uuidString: taskID) { await actions.complete(id) }
+        let displayedStepID = stepID.flatMap(UUID.init(uuidString:))
+        if let id = UUID(uuidString: taskID), stepID == nil || displayedStepID != nil {
+            await actions.complete(id, displayedStepID: displayedStepID)
+        }
         return .result()
     }
 }

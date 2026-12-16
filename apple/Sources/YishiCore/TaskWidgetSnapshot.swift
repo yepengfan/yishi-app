@@ -9,11 +9,25 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     public let radarX: Double
     public let radarY: Double
     public let effort: [EffortPip.Kind]
+    public let checklist: Checklist?
     private let createdAt: Date
     private let importance: Double
     private let estimate: DurationEstimate
 
-    init(evaluation: PlannedTaskEvaluation, effort: [EffortPip.Kind]) {
+    public struct Checklist: Codable, Equatable, Sendable {
+        public let next: TaskStep?
+        public let done: Int
+        public let total: Int
+
+        init?(task: TaskItem) {
+            guard !task.steps.isEmpty else { return nil }
+            next = task.nextStep
+            done = task.doneStepCount
+            total = task.steps.count
+        }
+    }
+
+    init(evaluation: PlannedTaskEvaluation, effort: [EffortPip.Kind], checklist: Checklist?) {
         let task = evaluation.task
         id = task.id
         title = task.title
@@ -23,6 +37,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         radarX = evaluation.radarX
         radarY = evaluation.radarY
         self.effort = effort
+        self.checklist = checklist
         createdAt = task.createdAt
         importance = task.importanceScore
         estimate = evaluation.estimate
@@ -70,10 +85,12 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     public func recalculated(at date: Date, calendar: Calendar) -> Self {
-        let evaluated = tasks.map { (evaluation: $0.evaluate(at: date, calendar: calendar), effort: $0.effort) }
+        let evaluated = tasks.map { (evaluation: $0.evaluate(at: date, calendar: calendar), item: $0) }
         let ranked = evaluated.sorted { PlanningEngine.ranksBefore($0.evaluation, $1.evaluation) }
         return Self(
-            tasks: ranked.map { TaskWidgetItem(evaluation: $0.evaluation, effort: $0.effort) },
+            tasks: ranked.map {
+                TaskWidgetItem(evaluation: $0.evaluation, effort: $0.item.effort, checklist: $0.item.checklist)
+            },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt
         )
     }
@@ -114,7 +131,11 @@ extension PomodoroEngine {
         let now = currentDate
         let projection = timerProjection(at: now)
         let items = rankedPlan(at: now).map { evaluation in
-            TaskWidgetItem(evaluation: evaluation, effort: effortPips(for: evaluation.task, at: now).map(\.kind))
+            TaskWidgetItem(
+                evaluation: evaluation,
+                effort: effortPips(for: evaluation.task, at: now).map(\.kind),
+                checklist: TaskWidgetItem.Checklist(task: evaluation.task)
+            )
         }
         let focus: TaskWidgetSnapshot.Focus?
         switch projection.phase {
@@ -140,9 +161,16 @@ extension PomodoroEngine {
         startMenuBarTimer(for: id)
     }
 
-    public func completeWidgetTask(_ id: UUID) {
+    public func completeWidgetTask(_ id: UUID, displayedStepID: UUID? = nil) {
         tick()
-        guard completeTask(id) != nil, let undo = pendingUndoCompletion, undo.taskID == id else { return }
+        guard let task = tasks.first(where: { $0.id == id && $0.isOpenForPlanning }),
+              task.nextStep?.id == displayedStepID else { return }
+        if let displayedStepID {
+            checkTaskStep(displayedStepID, in: id, offersUndo: false)
+            return
+        }
+        let completed = task.hasDoneAllSteps ? completeTaskWithDoneSteps(id) : completeTask(id)
+        guard completed != nil, let undo = pendingUndoCompletion, undo.taskID == id else { return }
         dismissPendingUndoCompletion(id: undo.id)
     }
 }

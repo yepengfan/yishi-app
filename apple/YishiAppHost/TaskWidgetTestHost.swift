@@ -26,6 +26,14 @@ struct TaskWidgetTestHost: ViewModifier {
         let url = URL.temporaryDirectory.appending(component: "yishi-widget-test-\(id.uuidString).json")
         let store = LocalFocusStore(fileURL: url)
         if (try? store.load()) == nil {
+            var snapshot = snapshot
+            if ProcessInfo.processInfo.environment["YISHI_WIDGET_TEST_CHECKLIST"] == "1" {
+                snapshot = FocusStoreSnapshot(tasks: [
+                    TaskItem(title: "Widget checklist", createdAt: .now, steps: [
+                        TaskStep(title: "Review the draft", order: 0)
+                    ])
+                ])
+            }
             try? store.save(snapshot)
         }
         return store
@@ -116,6 +124,13 @@ private extension TaskWidgetTestHost {
             store: InMemoryFocusStore(initialSnapshot: FocusSeedData.makeInitialSnapshot(now: date))
         )
         if let task = renderEngine.taskWidgetSnapshot().nextTasks(at: date, calendar: calendar).first {
+            if let source = renderEngine.tasks.first(where: { $0.id == task.id }) {
+                renderEngine.updateTask(
+                    source.id, title: source.title, importanceScore: source.importanceScore,
+                    deadline: source.deadline, userOverrideMinutes: source.userOverrideMinutes,
+                    isDueAllDay: source.isDueAllDay, steps: renderChecklist
+                )
+            }
             renderEngine.startWidgetTask(task.id)
             clock.set(date)
             renderEngine.stopFocusSession()
@@ -139,6 +154,13 @@ private extension TaskWidgetTestHost {
             }
         }
         return count
+    }
+
+    var renderChecklist: [TaskStep] {
+        [
+            TaskStep(title: String(localized: "List access patterns", table: "WidgetIntents"), isDone: true, order: 0),
+            TaskStep(title: String(localized: "Review the draft", table: "WidgetIntents"), order: 1)
+        ]
     }
 
     func render(

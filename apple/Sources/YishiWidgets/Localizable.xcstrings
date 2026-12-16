@@ -122,6 +122,23 @@
         }
       }
     },
+    "Check %@": {
+      "comment": "VoiceOver label for checking the current task step from a widget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "勾选“%@”"
+          }
+        }
+      }
+    },
     "Complete %@": {
       "comment": "VoiceOver label for a widget task's complete button. Value is the task title.",
       "localizations": {
@@ -186,6 +203,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一件"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "comment": "Label for the current task step in a widget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步：%@"
           }
         }
       }
@@ -309,6 +343,23 @@
         }
       }
     },
+    "Steps done · tap ○ to complete": {
+      "comment": "Widget message after the last step has been checked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps done · tap ○ to complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步骤都勾完了 · 再点 ○ 完成"
+          }
+        }
+      }
+    },
     "Today": {
       "comment": "Label for the daily task completion gauge.",
       "localizations": {
@@ -322,6 +373,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天"
+          }
+        }
+      }
+    },
+    "· %lld/%lld": {
+      "comment": "Completed and total checklist steps, shown as a ratio.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %lld/%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %lld/%lld"
           }
         }
       }

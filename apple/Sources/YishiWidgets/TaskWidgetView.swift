@@ -144,6 +144,9 @@ public struct TaskWidgetView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.86)
                 .privacySensitive()
+            if let checklist = task.checklist {
+                TaskWidgetStepLine(checklist: checklist, usesColor: usesColor)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -222,7 +225,9 @@ public struct TaskWidgetView: View {
                         .privacySensitive()
                     let item = focus.map { focus in snapshot.tasks.first { $0.id == focus.taskID } }
                         ?? nextTasks.first
-                    if let item {
+                    if let checklist = item?.checklist {
+                        TaskWidgetStepLine(checklist: checklist, usesColor: usesColor)
+                    } else if let item {
                         TaskWidgetDueText(task: item, date: date)
                             .font(.caption2)
                             .foregroundStyle(.secondary)

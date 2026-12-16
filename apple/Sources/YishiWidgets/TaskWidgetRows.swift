@@ -67,7 +67,7 @@ struct TaskWidgetCompleteButton: View {
     let compact: Bool
 
     var body: some View {
-        Button(intent: CompleteWidgetTaskIntent(taskID: task.id)) {
+        Button(intent: CompleteWidgetTaskIntent(taskID: task.id, stepID: task.checklist?.next?.id)) {
             Image(systemName: "circle")
                 .font(.system(size: compact ? 13 : 20))
                 .foregroundStyle(.secondary)
@@ -75,8 +75,52 @@ struct TaskWidgetCompleteButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Complete \(task.title)", bundle: .module))
+        .accessibilityLabel(label)
         .accessibilityIdentifier("widget-task-complete")
+    }
+
+    private var label: Text {
+        if let step = task.checklist?.next {
+            return Text("Check \(step.title)", bundle: .module)
+        }
+        return Text("Complete \(task.title)", bundle: .module)
+    }
+}
+
+struct TaskWidgetStepLine: View {
+    let checklist: TaskWidgetItem.Checklist
+    let usesColor: Bool
+
+    var body: some View {
+        Group {
+            if let step = checklist.next {
+                HStack(spacing: 4) {
+                    Gauge(value: Double(checklist.done), in: 0...Double(checklist.total)) {
+                        EmptyView()
+                    }
+                    .gaugeStyle(.accessoryCircularCapacity)
+                    .tint(usesColor ? YishiPalette.focus : .primary)
+                    .frame(width: 56, height: 56)
+                    .scaleEffect(12.0 / 56)
+                    .frame(width: 12, height: 12)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+                    Text("Next: \(step.title)", bundle: .module)
+                        .lineLimit(1)
+                        .privacySensitive()
+                    Text("· \(checklist.done)/\(checklist.total)", bundle: .module)
+                        .monospacedDigit()
+                        .fixedSize()
+                }
+            } else {
+                Text("Steps done · tap ○ to complete", bundle: .module)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 }
 

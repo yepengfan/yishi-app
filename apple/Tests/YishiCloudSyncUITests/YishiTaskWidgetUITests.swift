@@ -2,6 +2,31 @@ import XCTest
 
 final class YishiTaskWidgetUITests: XCTestCase {
     @MainActor
+    func testWidgetChecklistRequiresAnotherTapAfterTheLastStep() {
+        continueAfterFailure = false
+        let app = widgetApp(language: "en")
+        app.launchEnvironment["YISHI_WIDGET_TEST_CHECKLIST"] = "1"
+        app.launch()
+
+        let check = app.buttons.matching(identifier: "widget-task-complete")
+            .matching(NSPredicate(format: "label == %@", "Check Review the draft")).firstMatch
+        XCTAssertTrue(check.waitForExistence(timeout: 8))
+        activate(check)
+
+        let complete = app.buttons.matching(identifier: "widget-task-complete")
+            .matching(NSPredicate(format: "label == %@", "Complete Widget checklist")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 8))
+        capture("Widget checklist after the last step", app: app)
+        activate(complete)
+
+        let completed = matchingText("widget-completed-tasks", in: app, equalTo: "Widget checklist")
+        XCTAssertTrue(completed.waitForExistence(timeout: 8))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(completed.waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     func testWidgetStartsAndCompletesInTheAppStore() throws {
         continueAfterFailure = false
         let app = widgetApp(language: "en")

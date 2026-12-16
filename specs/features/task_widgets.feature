@@ -28,3 +28,10 @@ Feature: Task widgets
     When I start that task from the widget
     And I interrupt the widget task's timer after ten minutes
     Then the widget shows the ten minutes as a partial effort dot
+
+  Scenario: A widget checklist needs a separate tap after the final step
+    Given a widget task with one unchecked step
+    When I tap the displayed widget step
+    Then the widget shows the checklist is done and the task is still open
+    When I complete that task from the widget
+    Then the task is in the saved completed list

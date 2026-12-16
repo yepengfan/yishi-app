@@ -7,6 +7,42 @@ struct TaskWidgetTests {
     private let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
     private let store = InMemoryFocusStore()
 
+    @Test func checklistTapsAreBoundToTheDisplayedStepAndPreserveRunningFocus() throws {
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let first = TaskStep(title: "Outline", order: 0)
+        let last = TaskStep(title: "Review", order: 1)
+        let task = try #require(engine.addTask(title: "Report", steps: [first, last]))
+        engine.startWidgetTask(task.id)
+
+        engine.completeWidgetTask(task.id, displayedStepID: first.id)
+        engine.completeWidgetTask(task.id, displayedStepID: first.id)
+        engine.completeWidgetTask(task.id)
+        #expect(engine.activeSession?.taskID == task.id)
+        #expect(engine.pendingStepUndo == nil)
+        let intermediate = try #require(engine.taskWidgetSnapshot().tasks.first?.checklist)
+        #expect(intermediate.next?.id == last.id)
+        #expect(intermediate.done == 1)
+        #expect(intermediate.total == 2)
+
+        engine.completeWidgetTask(task.id, displayedStepID: last.id)
+        engine.completeWidgetTask(task.id, displayedStepID: last.id)
+        #expect(engine.activeSession?.taskID == task.id)
+        let bytes = try JSONEncoder().encode(engine.taskWidgetSnapshot())
+        let stored = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: bytes)
+        let refreshed = stored.recalculated(at: clock.now(), calendar: .current)
+        let checklist = try #require(refreshed.tasks.first?.checklist)
+        #expect(checklist.next == nil)
+        #expect(checklist.done == 2)
+
+        clock.advance(by: 60)
+        engine.completeWidgetTask(task.id)
+        let reopened = PomodoroEngine(clock: clock, store: store)
+        #expect(reopened.completedTasksSortedByRecency.first?.id == task.id)
+        #expect(reopened.activeSession == nil)
+        #expect(reopened.sessions.first?.actualSeconds == 60)
+        #expect(engine.pendingUndoCompletion == nil)
+    }
+
     @Test func interruptedEffortSurvivesSnapshotStorageAndTimelineRefresh() throws {
         let engine = PomodoroEngine(clock: clock, store: store)
         let task = try #require(engine.addTask(title: "Partial work", userOverrideMinutes: 50))

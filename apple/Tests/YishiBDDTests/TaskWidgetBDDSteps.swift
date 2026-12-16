@@ -100,5 +100,21 @@ enum TaskWidgetBDDSteps {
             #expect(snapshot.tasks.first?.effort.first == .partial(actualSeconds: 600))
             #expect(snapshot.canStart(at: world.clock.now()))
         }
+        try registry.register("a widget task with one unchecked step") { world, _ in
+            world.engine.addTask(title: "Report", steps: [TaskStep(title: "Review", order: 0)])
+        }
+        try registry.register("I tap the displayed widget step") { world, _ in
+            let item = try #require(world.engine.taskWidgetSnapshot().tasks.first)
+            let step = try #require(item.checklist?.next)
+            world.engine.completeWidgetTask(item.id, displayedStepID: step.id)
+        }
+        try registry.register("the widget shows the checklist is done and the task is still open") { world, _ in
+            let item = try #require(world.engine.taskWidgetSnapshot().tasks.first)
+            let checklist = try #require(item.checklist)
+            #expect(item.title == "Report")
+            #expect(checklist.done == 1)
+            #expect(checklist.total == 1)
+            #expect(checklist.next == nil)
+        }
     }
 }
