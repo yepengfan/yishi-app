@@ -13,6 +13,12 @@ enum CloudRecordMapper {
         record["revision"] = entity.revision.uuidString
         record["schemaVersion"] = max(1, record["schemaVersion"] as? Int ?? 1)
         record["isDeleted"] = entity.payload == nil ? 1 : 0
+        if case .taskStep(let entry) = entity.payload {
+            let parent = CKRecord.ID(recordName: RecordKey(.task, entry.taskID).name, zoneID: zone)
+            record["task"] = CKRecord.Reference(recordID: parent, action: .none)
+        } else if entity.key.kind == .taskStep {
+            record["task"] = nil
+        }
         let updated = try entity.payload.map { try JSONEncoder().encode($0.value) }
             ?? (entity.isRecurrenceUndo == true ? JSONSerialization.data(withJSONObject: ["recurrenceUndo": true]) : nil)
         if let existing = record["payload"] as? Data {
@@ -30,7 +36,7 @@ enum CloudRecordMapper {
               let deleted = record["isDeleted"] as? Int else { throw MappingError.invalidRecord }
         if deleted == 1 {
             let fields = (record["payload"] as? Data).flatMap { try? object($0) }
-            let isUndo = key.kind == .task && fields?["recurrenceUndo"] as? Bool == true
+            let isUndo = (key.kind == .task || key.kind == .taskStep) && fields?["recurrenceUndo"] as? Bool == true
             return SyncEntity(
                 key: key, modifiedAt: timestamp, revision: revision, payload: nil, isRecurrenceUndo: isUndo ? true : nil
             )
@@ -38,6 +44,11 @@ enum CloudRecordMapper {
         guard deleted == 0, let data = record["payload"] as? Data else { throw MappingError.invalidRecord }
         let payload = try SyncPayload(kind: key.kind, data: data)
         guard payload.id == key.id else { throw MappingError.invalidRecord }
+        if case .taskStep(let entry) = payload {
+            let parent = record["task"] as? CKRecord.Reference
+            guard parent?.recordID.recordName == RecordKey(.task, entry.taskID).name,
+                  parent?.recordID.zoneID == record.recordID.zoneID else { throw MappingError.invalidRecord }
+        }
         return SyncEntity(key: key, modifiedAt: timestamp, revision: revision, payload: payload)
     }
 
@@ -72,6 +83,8 @@ enum CloudRecordMapper {
             ["id", "title", "estimatedPomodoros", "importanceScore", "deadline", "userOverrideMinutes",
              "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder", "notes", "recurrence",
              "recurrenceSeriesID", "recurrencePredecessorID", "recurrenceUndo"]
+        case .taskStep:
+            ["id", "taskID", "title", "isDone", "order", "recurrenceUndo"]
         case .queue:
             ["id", "name", "cadence", "accent", "createdAt"]
         case .queueItem:

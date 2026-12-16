@@ -132,7 +132,7 @@ final class YishiLaterUITests: XCTestCase {
         activate(field)
         field.typeText(title)
         let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
-        makeVisible(due, in: app)
+        app.revealTaskEditorControl(due)
         #if os(iOS)
         due.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         #else

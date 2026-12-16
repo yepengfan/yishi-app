@@ -8,6 +8,15 @@ DEFINE SCHEMA
         schemaVersion INT64
     );
 
+    RECORD TYPE TaskStep (
+        isDeleted INT64,
+        modifiedAt DOUBLE,
+        payload BYTES,
+        revision STRING,
+        schemaVersion INT64,
+        task REFERENCE
+    );
+
     RECORD TYPE Queue (
         isDeleted INT64,
         modifiedAt DOUBLE,

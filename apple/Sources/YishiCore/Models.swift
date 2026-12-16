@@ -60,6 +60,12 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
     public var isCompleted: Bool
     public let createdAt: Date
     public var completedAt: Date?
+    private var storedSteps: [TaskStep]?
+
+    public var steps: [TaskStep] {
+        get { storedSteps ?? [] }
+        set { storedSteps = newValue.isEmpty ? nil : newValue }
+    }
 
     public init(
         id: UUID = UUID(),
@@ -76,7 +82,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         notes: String? = nil,
         recurrence: TaskRecurrenceSchedule? = nil,
         recurrenceSeriesID: UUID? = nil,
-        recurrencePredecessorID: UUID? = nil
+        recurrencePredecessorID: UUID? = nil,
+        steps: [TaskStep] = []
     ) {
         self.id = id
         self.title = title
@@ -93,6 +100,7 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.recurrence = recurrence
         self.recurrenceSeriesID = recurrenceSeriesID
         self.recurrencePredecessorID = recurrencePredecessorID
+        self.storedSteps = steps.isEmpty ? nil : steps.orderedSteps()
     }
 
     public var isImportant: Bool {
@@ -137,6 +145,7 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         case recurrence
         case recurrenceSeriesID
         case recurrencePredecessorID
+        case storedSteps = "steps"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -161,6 +170,8 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.recurrence = try container.decodeIfPresent(TaskRecurrenceSchedule.self, forKey: .recurrence)
         self.recurrenceSeriesID = try container.decodeIfPresent(UUID.self, forKey: .recurrenceSeriesID)
         self.recurrencePredecessorID = try container.decodeIfPresent(UUID.self, forKey: .recurrencePredecessorID)
+        self.storedSteps = try container.decodeIfPresent([TaskStep].self, forKey: .storedSteps)?.orderedSteps()
+        if storedSteps?.isEmpty == true { self.storedSteps = nil }
     }
 }
 

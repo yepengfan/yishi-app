@@ -229,6 +229,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         let removed = changes.deletions.filter { $0.recordID.zoneID == zone }
             .compactMap { RecordKey(name: $0.recordID.recordName) }
         try receive(changes.modifications.map(\.record), deletions: removed)
+        enqueuePending()
         Self.logger.info("Fetched \(changes.modifications.count) changed and \(removed.count) removed records")
     }
 

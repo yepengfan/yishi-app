@@ -37,9 +37,9 @@ rule still attached. Use updated builds for other changes to repeating tasks.
 
 3. Open the [CloudKit Console](https://icloud.developer.apple.com/), select **CloudKit Database**,
    team `926CZZBG77`, container **iCloud.com.yepengfan.yishi**, and environment **Development**.
-   Under **Schema > Record Types**, verify `Task`, `Queue`, `QueueItem`, and `FocusSession`.
-4. In the left sidebar select **Deploy Schema Changes**, review the four record types and their fields,
-   then click **Deploy**. Switch to **Production** and verify that the same four record types are listed.
+   Under **Schema > Record Types**, verify `Task`, `TaskStep`, `Queue`, `QueueItem`, and `FocusSession`.
+4. In the left sidebar select **Deploy Schema Changes**, review the record types and their fields,
+   then click **Deploy**. Switch to **Production** and verify that the same five record types are listed.
    CloudKit deploys schema without copying records. [Apple's schema deployment steps](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema)
 5. Follow the [TestFlight release workflow](release.md). It builds with the production bundle identifier
    and CloudKit container and uses the Production environment.

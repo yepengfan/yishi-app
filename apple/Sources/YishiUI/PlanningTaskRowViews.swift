@@ -99,6 +99,7 @@ struct PlanningNextHeroRow: View {
                         estimatedMinutes: evaluation.estimate.activeEstimateMinutes
                     )
                     .font(.caption2)
+                    TaskNextStepLine(task: evaluation.task)
                     effort.accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,7 +107,7 @@ struct PlanningNextHeroRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(effort.effortAccessibilityValue)
+            .accessibilityValue(TaskStepText.rowProgress(for: evaluation.task, effort: effort.effortAccessibilityValue))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
@@ -178,6 +179,7 @@ struct PlanningStandardTaskRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.caption2.monospacedDigit())
+                    TaskNextStepLine(task: evaluation.task)
                     effort.accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -185,7 +187,7 @@ struct PlanningStandardTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(effort.effortAccessibilityValue)
+            .accessibilityValue(TaskStepText.rowProgress(for: evaluation.task, effort: effort.effortAccessibilityValue))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
@@ -292,6 +294,32 @@ struct PlanningUndoToastPill: View {
     let onUndo: () -> Void
 
     var body: some View {
+        TaskUndoToastPill(
+            message: message,
+            undoLabel: String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module),
+            undoID: "task-completion-undo",
+            onUndo: onUndo
+        )
+    }
+
+    private var message: String {
+        guard let deadline = notice.nextDueDate else {
+            return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
+        }
+        let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
+        let day = PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        let next = notice.nextDueAllDay ? day : "\(day) \(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))"
+        return String(localized: "Completed · Next \(next)", bundle: .module)
+    }
+}
+
+struct TaskUndoToastPill: View {
+    let message: String
+    let undoLabel: String
+    let undoID: String
+    let onUndo: () -> Void
+
+    var body: some View {
         HStack(spacing: 10) {
             Text(message)
                 .font(.caption.weight(.medium))
@@ -306,8 +334,8 @@ struct PlanningUndoToastPill: View {
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .tint(YishiPalette.focus)
-                .accessibilityLabel(String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module))
-                .accessibilityIdentifier("task-completion-undo")
+                .accessibilityLabel(undoLabel)
+                .accessibilityIdentifier(undoID)
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
@@ -323,15 +351,6 @@ struct PlanningUndoToastPill: View {
         .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
     }
 
-    private var message: String {
-        guard let deadline = notice.nextDueDate else {
-            return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
-        }
-        let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
-        let day = PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
-        let next = notice.nextDueAllDay ? day : "\(day) \(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))"
-        return String(localized: "Completed · Next \(next)", bundle: .module)
-    }
 }
 
 /// Default-collapsed bottom disclosure showing completed tasks with 1-tap restore.

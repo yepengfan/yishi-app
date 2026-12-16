@@ -91,12 +91,28 @@ extension TaskItem {
     fileprivate func successor(completedAt: Date) -> TaskItem? {
         guard let recurrence, let deadline,
               let next = recurrence.next(afterDeadline: deadline, completedAt: completedAt) else { return nil }
+        let nextID = successorID
         return TaskItem(
-            id: successorID, title: title, estimatedPomodoros: estimatedPomodoros, importanceScore: importanceScore,
+            id: nextID, title: title, estimatedPomodoros: estimatedPomodoros, importanceScore: importanceScore,
             deadline: next, isDueAllDay: isDueAllDay, reminder: reminder, userOverrideMinutes: userOverrideMinutes,
             createdAt: completedAt, notes: notes, recurrence: recurrence,
-            recurrenceSeriesID: recurrenceSeriesID ?? id, recurrencePredecessorID: id
+            recurrenceSeriesID: recurrenceSeriesID ?? id, recurrencePredecessorID: id,
+            steps: steps.map { step in
+                TaskStep(id: Self.successorStepID(step.id, from: id, to: nextID), title: step.title, order: step.order)
+            }
         )
+    }
+
+    /// Scope a step identity to the next occurrence so offline completions produce the same records.
+    private static func successorStepID(_ stepID: UUID, from previousID: UUID, to nextID: UUID) -> UUID {
+        let step = withUnsafeBytes(of: stepID.uuid, Array.init)
+        let previous = withUnsafeBytes(of: previousID.uuid, Array.init)
+        let next = withUnsafeBytes(of: nextID.uuid, Array.init)
+        let bytes = step.indices.map { step[$0] ^ previous[$0] ^ next[$0] }
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
     }
 
     /// Advance the first 48 random UUID bits modulo 2^48, keeping its version and variant.

@@ -128,3 +128,43 @@ final class YishiFormPlaceholderUITests: XCTestCase {
         add(attachment)
     }
 }
+
+@MainActor
+extension XCUIApplication {
+    func revealTaskEditorControl(_ control: XCUIElement) {
+        let form = descendants(matching: .any)["task-detail-form"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        #if os(macOS)
+        let windowFrame = mainTestWindow.frame
+        #else
+        let windowFrame = frame
+        #endif
+        for _ in 0..<6 {
+            var viewport = form.frame.intersection(windowFrame)
+            #if os(iOS)
+            let keyboard = keyboards.firstMatch
+            if keyboard.exists {
+                // Input suggestions can extend above the keyboard accessibility frame.
+                viewport.size.height = min(viewport.height, keyboard.frame.minY - 64 - viewport.minY)
+            }
+            #endif
+            viewport = viewport.insetBy(dx: 0, dy: 30)
+            let controlFrame = control.exists ? control.frame : .zero
+            if viewport.contains(controlFrame), control.isHittable { return }
+            let towardTop = !controlFrame.isEmpty && controlFrame.midY < viewport.midY
+            #if os(macOS)
+            form.scroll(byDeltaX: 0, deltaY: towardTop ? 180 : -180)
+            #else
+            let startY = towardTop ? viewport.minY : viewport.maxY
+            let endY = towardTop ? viewport.maxY : viewport.minY
+            let origin = coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: viewport.midX - windowFrame.minX, dy: startY - windowFrame.minY))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: endY - startY)),
+                withVelocity: .slow, thenHoldForDuration: 0.15
+            )
+            #endif
+        }
+        XCTFail("Unable to scroll \(control) at \(control.frame) into form \(form.frame) in \(windowFrame)")
+    }
+}

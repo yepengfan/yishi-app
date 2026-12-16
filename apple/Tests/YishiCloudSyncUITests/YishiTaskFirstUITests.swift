@@ -353,20 +353,23 @@ extension YishiTaskFirstUITests {
         show(details, in: app)
         activate(details)
         let hasDueDate = app.descendants(matching: .any).matching(identifier: "task-due-toggle").firstMatch
-        XCTAssertTrue(hasDueDate.waitForExistence(timeout: 5))
+        app.revealTaskEditorControl(hasDueDate)
         // Removing the timed due date clears its time. A new due date starts as all-day.
         toggle(hasDueDate)
         let datePicker = app.descendants(matching: .any).matching(identifier: "task-due-date").firstMatch
         XCTAssertTrue(datePicker.waitForNonExistence(timeout: 3))
+        app.revealTaskEditorControl(hasDueDate)
         toggle(hasDueDate)
         XCTAssertTrue(datePicker.waitForExistence(timeout: 3))
         let hasTime = app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch
         let timePicker = app.descendants(matching: .any).matching(identifier: "task-due-time").firstMatch
         XCTAssertTrue(timePicker.waitForNonExistence(timeout: 3), hasTime.debugDescription)
         capture("10 All-day details", app)
+        app.revealTaskEditorControl(hasTime)
         toggle(hasTime)
         XCTAssertTrue(timePicker.waitForExistence(timeout: 3), hasTime.debugDescription)
         let picker = app.descendants(matching: .any).matching(identifier: "task-reminder-picker").firstMatch
+        app.revealTaskEditorControl(picker)
         tap(picker)
         capture("11 Timed reminder choices", app)
         let names = ["5 Minutes Before", "提前 5 分钟"]
@@ -457,7 +460,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(button.waitForNonExistence(timeout: 5))
     }
 
-    private func respondToPermissionPrompt() {
+    func respondToPermissionPrompt() {
         #if os(iOS)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = system.alerts.buttons["Allow"].firstMatch
