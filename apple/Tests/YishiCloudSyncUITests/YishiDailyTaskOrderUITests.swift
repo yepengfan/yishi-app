@@ -67,6 +67,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
 
         addTaskDueToday(newTaskTitle, in: app)
         assertRows([dueToday, overdue, newTask, undated])
+        XCTAssertTrue(newTask.label.contains(language == "en" ? "Today" : unicodeTodayTitle))
         capture("\(evidence)-new-task-appended", in: app)
 
         activate(restore)
@@ -135,7 +136,12 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 5), app.datePickers.debugDescription)
         day.tap()
-        if day.exists { activate(picker) }
+        if day.isHittable {
+            let toolbar = app.navigationBars.containing(.button, identifier: "task-detail-save").firstMatch
+            XCTAssertTrue(toolbar.exists)
+            toolbar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(day.waitForNonExistence(timeout: 5))
+        }
         #else
         let isChinese = app.launchArguments.contains("(zh-Hans)")
         let dayOffset = isChinese ? 0.75 : 0.08
@@ -157,7 +163,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func activate(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable)
+        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, element.debugDescription)
         #if os(macOS)
         element.click()
         #else
@@ -179,5 +185,6 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
 
     private let unicodeExpenseTitle = "确认报销发票并提交审批"
     private let unicodeRestoreTitle = "恢复自动排序"
+    private let unicodeTodayTitle = "今天"
 }
 #endif
