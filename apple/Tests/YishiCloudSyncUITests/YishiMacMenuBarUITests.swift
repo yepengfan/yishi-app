@@ -1,3 +1,6 @@
+#if os(macOS)
+import CoreGraphics
+#endif
 import XCTest
 
 #if DEBUG && os(macOS)
@@ -68,6 +71,7 @@ final class YishiMacMenuBarUITests: XCTestCase {
         openPanel(app)
         XCTAssertEqual(element("menu-today-heading", in: app).label, "Today · 7")
         let start = button("menu-task-start-\(nextRow)", in: app)
+        element("menu-today-heading", in: app).hover()
         XCTAssertFalse(start.exists)
         button("menu-task-complete-\(nextRow)", in: app).hover()
         XCTAssertTrue(start.waitForExistence(timeout: 3))
@@ -103,8 +107,7 @@ final class YishiMacMenuBarUITests: XCTestCase {
         for state in State.allCases {
             let app = launch(state, language: language, dark: dark)
             defer { app.terminate() }
-            let status = statusItem(in: app)
-            XCTAssertTrue(status.waitForExistence(timeout: 5))
+            let status = revealStatusItem(in: app)
             let name = "\(language)-\(dark ? "dark" : "light")-\(state.rawValue)"
             attach(status.screenshot(), named: "\(name)-status")
 
@@ -131,20 +134,29 @@ final class YishiMacMenuBarUITests: XCTestCase {
         app.launchArguments = [
             "--seed-demo", "--demo-menu-state=\(state.rawValue)", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+            "--mac-ui-test", "--mac-ui-test-reset", "-NSQuitAlwaysKeepsWindows", "NO",
         ]
-        app.launchMacUITest()
+        app.launch()
+        XCTAssertTrue(app.mainTestWindow.waitForExistence(timeout: 10))
         return app
     }
 
-    private func statusItem(in app: XCUIApplication) -> XCUIElement {
-        app.statusItems.firstMatch
+    private func revealStatusItem(in app: XCUIApplication) -> XCUIElement {
+        let display = CGDisplayBounds(CGMainDisplayID())
+        let window = app.mainTestWindow
+        let frame = window.frame
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: display.maxX - 180 - frame.minX, dy: display.minY - frame.minY))
+            .hover()
+        let status = app.statusItems.firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
+        return status
     }
 
     private func openPanel(_ app: XCUIApplication) {
         let footerButton = button("menu-open-next", in: app)
         if !footerButton.exists {
-            let status = statusItem(in: app)
-            XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
+            let status = revealStatusItem(in: app)
             status.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         }
         XCTAssertTrue(footerButton.waitForExistence(timeout: 5), app.debugDescription)
