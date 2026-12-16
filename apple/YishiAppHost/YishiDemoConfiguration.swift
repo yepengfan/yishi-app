@@ -267,6 +267,10 @@ extension YishiAppEntry {
         if let titleArgument = args.first(where: { $0.hasPrefix("--demo-task-title=") }) {
             snapshot.tasks[0].title = String(titleArgument.dropFirst("--demo-task-title=".count))
         }
+        if args.contains("--demo-optional-queue-budget") {
+            DebugQueueSeedData.seedOptionalBudgetProof(in: &snapshot, now: now)
+            snapshot.tasks = Array(snapshot.tasks.prefix(1))
+        }
         if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
         if args.contains("--demo-stopped-effort") { setStoppedEffort(in: &snapshot) }
         if runningOncePhase(args) != nil { configureRunningOnceSnapshot(&snapshot, args: args) }

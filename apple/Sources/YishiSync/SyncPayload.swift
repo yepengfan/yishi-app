@@ -76,6 +76,9 @@ struct QueueHeader: Codable, Equatable, Sendable {
     let cadence: BudgetCadence
     let accent: QueueAccentToken
     let createdAt: Date
+    // Writes explicitly send false to re-enable budgets. Older writers omit the key, so
+    // CloudRecordMapper leaves the existing value in place when patching their updates.
+    let budgetDisabled: Bool?
 
     init(_ queue: BudgetedQueue) {
         id = queue.id
@@ -83,10 +86,14 @@ struct QueueHeader: Codable, Equatable, Sendable {
         cadence = queue.cadence
         accent = queue.accent
         createdAt = queue.createdAt
+        budgetDisabled = !queue.hasBudget
     }
 
     func queue(items: [QueueItem]) -> BudgetedQueue {
-        BudgetedQueue(id: id, name: name, cadence: cadence, accent: accent, items: items, createdAt: createdAt)
+        BudgetedQueue(
+            id: id, name: name, cadence: cadence, accent: accent, items: items,
+            createdAt: createdAt, hasBudget: budgetDisabled != true
+        )
     }
 }
 

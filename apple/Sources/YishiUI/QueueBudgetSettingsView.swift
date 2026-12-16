@@ -14,7 +14,7 @@ struct QueueBudgetSettingsView: View {
                     Section {
                         QueueBudgetControls(engine: engine, queue: queue)
                     } footer: {
-                        QueueBudgetFooter(cadence: queue.cadence)
+                        QueueBudgetFooter(cadence: queue.cadence, hasBudget: queue.hasBudget)
                     }
                     if engine.activeSession?.queueID != queueID {
                         Section {
@@ -50,58 +50,99 @@ struct QueueBudgetSettingsView: View {
 
 struct QueueBudgetFooter: View {
     let cadence: BudgetCadence
+    let hasBudget: Bool
 
     var body: some View {
-        Text(
-            "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))",
-            bundle: .module
-        )
+        if hasBudget {
+            Text(
+                "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))",
+                bundle: .module
+            )
             .monospacedDigit()
+            .accessibilityIdentifier("queue-budget-footer")
+        } else {
+            Text(
+                """
+                Items stay in order. This queue never counts as met and is suggested after budgeted queues \
+                when you have free time.
+                """,
+                bundle: .module
+            )
+            .accessibilityIdentifier("queue-no-budget-footer")
+        }
     }
 }
 
 struct QueueBudgetControls: View {
-    let engine: PomodoroEngine
-    let queue: BudgetedQueue
+    let cadence: BudgetCadence
+    let hasBudget: Bool
+    let onChange: (BudgetCadence, Bool) -> Void
+
+    init(cadence: BudgetCadence, hasBudget: Bool, onChange: @escaping (BudgetCadence, Bool) -> Void) {
+        self.cadence = cadence
+        self.hasBudget = hasBudget
+        self.onChange = onChange
+    }
+
+    init(engine: PomodoroEngine, queue: BudgetedQueue) {
+        self.init(cadence: queue.cadence, hasBudget: queue.hasBudget) { cadence, hasBudget in
+            engine.updateQueue(queue.id, cadence: cadence, hasBudget: hasBudget)
+        }
+    }
+
+    private enum Period {
+        case weekly, daily, none
+    }
+
+    private var period: Binding<Period> {
+        Binding(
+            get: {
+                guard hasBudget else { return .none }
+                return cadence.isDaily ? .daily : .weekly
+            },
+            set: { period in
+                if period == .none {
+                    onChange(cadence, false)
+                } else {
+                    onChange(cadence.converted(toDaily: period == .daily), true)
+                }
+            }
+        )
+    }
+
+    private var target: Binding<Int> {
+        Binding(
+            get: { cadence.targetMinutes },
+            set: { minutes in
+                onChange(cadence.isDaily ? .daily(targetMinutes: minutes) : .weekly(targetMinutes: minutes), true)
+            }
+        )
+    }
 
     var body: some View {
-        let isDailyBinding = Binding<Bool>(
-            get: { queue.cadence.isDaily },
-            set: { newIsDaily in
-                let converted = queue.cadence.converted(toDaily: newIsDaily)
-                engine.updateQueue(queue.id, cadence: converted)
-            }
-        )
-        let targetBinding = Binding<Int>(
-            get: { queue.cadence.targetMinutes },
-            set: { newMinutes in
-                let updated: BudgetCadence = queue.cadence.isDaily
-                    ? .daily(targetMinutes: newMinutes)
-                    : .weekly(targetMinutes: newMinutes)
-                engine.updateQueue(queue.id, cadence: updated)
-            }
-        )
-        let step = queue.cadence.isDaily ? 5 : 15
-        let range = queue.cadence.isDaily
-            ? 10...BudgetCadence.maxDailyMinutes
-            : 30...BudgetCadence.maxWeeklyMinutes
-        Group {
-            Picker(String(localized: "Budget period", bundle: .module), selection: isDailyBinding) {
-                Text("Weekly", bundle: .module).tag(false)
-                Text("Daily", bundle: .module).tag(true)
-            }
-            .pickerStyle(.segmented)
+        Picker(String(localized: "Budget period", bundle: .module), selection: period) {
+            Text("Weekly", bundle: .module).tag(Period.weekly)
+            Text("Daily", bundle: .module).tag(Period.daily)
+            Text(String(localized: "queue.budget.period.none", defaultValue: "None", bundle: .module)).tag(Period.none)
+        }
+        .pickerStyle(.segmented)
 
-            Stepper(value: targetBinding, in: range, step: step) {
+        if hasBudget {
+            let range = cadence.isDaily
+                ? 10...BudgetCadence.maxDailyMinutes
+                : 30...BudgetCadence.maxWeeklyMinutes
+            Stepper(value: target, in: range, step: cadence.isDaily ? 5 : 15) {
                 HStack {
-                    Text(queue.cadence.isDaily
+                    Text(cadence.isDaily
                         ? String(localized: "Daily target", bundle: .module)
                         : String(localized: "Weekly target", bundle: .module))
                     Spacer()
-                    Text(QueueFormatting.compactMinutes(queue.cadence.targetMinutes))
+                    Text(QueueFormatting.compactMinutes(cadence.targetMinutes))
                         .font(.body.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.primary)
                 }
             }
+            .accessibilityIdentifier("queue-budget-duration")
         }
     }
 }

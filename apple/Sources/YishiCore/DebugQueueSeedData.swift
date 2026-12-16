@@ -40,6 +40,25 @@ public enum DebugQueueSeedData {
         return (queues, sessions)
     }
 
+    public static func seedOptionalBudgetProof(in snapshot: inout FocusStoreSnapshot, now: Date) {
+        var podcasts = makePodcastQueue(now: now)
+        var reading = makeReadingQueue(now: now)
+        podcasts.items[0].spentSeconds = 0
+        reading.items[0].spentSeconds = 40 * 60
+        var piano = makePianoQueue(now: now, creationAgeHours: 130)
+        piano.hasBudget = false
+        piano.items[0].spentSeconds = 0
+        snapshot.queues = [podcasts, reading, piano]
+        snapshot.sessions = [makeSession(from: SessionSpec(
+            id: "c1000003-0000-0000-0000-000000000003",
+            queueID: reading.id,
+            itemID: reading.items[0].id,
+            title: reading.items[0].title,
+            endedAt: now.addingTimeInterval(-3_600),
+            minutes: 40
+        ))]
+    }
+
     private static func makeFirstHalfQueues(now: Date) -> [BudgetedQueue] {
         [makePodcastQueue(now: now), makeReadingQueue(now: now), makePianoQueue(now: now), makeFitnessQueue(now: now)]
     }
@@ -109,7 +128,7 @@ public enum DebugQueueSeedData {
         )
     }
 
-    private static func makePianoQueue(now: Date) -> BudgetedQueue {
+    private static func makePianoQueue(now: Date, creationAgeHours: Double = 110) -> BudgetedQueue {
         BudgetedQueue(
             id: pianoQueueID,
             name: String(localized: "Piano Practice", bundle: .module),
@@ -131,7 +150,7 @@ public enum DebugQueueSeedData {
                     createdAt: now.addingTimeInterval(-40 * 3600)
                 )
             ],
-            createdAt: now.addingTimeInterval(-110 * 3600)
+            createdAt: now.addingTimeInterval(-creationAgeHours * 3600)
         )
     }
 

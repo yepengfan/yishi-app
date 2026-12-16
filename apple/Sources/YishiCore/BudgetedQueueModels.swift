@@ -142,7 +142,7 @@ public struct QueueItem: Identifiable, Codable, Sendable, Hashable {
     }
 }
 
-/// Independent themed priority queue governed by a daily or weekly time budget.
+/// Independent themed priority queue with an optional daily or weekly time budget.
 public struct BudgetedQueue: Identifiable, Codable, Sendable, Hashable {
     public let id: UUID
     public var name: String
@@ -150,6 +150,13 @@ public struct BudgetedQueue: Identifiable, Codable, Sendable, Hashable {
     public var accent: QueueAccentToken
     public var items: [QueueItem]
     public let createdAt: Date
+    // Missing in older snapshots. Keep the cadence so disabling a budget preserves the saved duration.
+    private var budgetDisabled: Bool?
+
+    public var hasBudget: Bool {
+        get { budgetDisabled != true }
+        set { budgetDisabled = newValue ? nil : true }
+    }
 
     public init(
         id: UUID = UUID(),
@@ -157,7 +164,8 @@ public struct BudgetedQueue: Identifiable, Codable, Sendable, Hashable {
         cadence: BudgetCadence,
         accent: QueueAccentToken = .terracotta,
         items: [QueueItem] = [],
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        hasBudget: Bool = true
     ) {
         self.id = id
         self.name = name
@@ -165,6 +173,7 @@ public struct BudgetedQueue: Identifiable, Codable, Sendable, Hashable {
         self.accent = accent
         self.items = items
         self.createdAt = createdAt
+        self.budgetDisabled = hasBudget ? nil : true
     }
 
     /// Ordered incomplete items waiting to be progressed.

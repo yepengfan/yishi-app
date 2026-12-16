@@ -1,4 +1,4 @@
-Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft planning candidates
+Feature: Ordered queues with optional daily or weekly budgets and planning suggestions
 
   Scenario: Daily and weekly cadences roll up into a unified weekly budget summary
     Given an empty planning workspace at reference time
@@ -82,3 +82,35 @@ Feature: Budgeted queues with daily/weekly budgets, A-Z grouping, and soft plann
     And I try to delete item "First book" from queue "Reading"
     And I try to delete item "Second book" from queue "Reading"
     Then queue "Reading" should contain only the open item "First book"
+
+  Scenario: A queue created without a budget tracks focus but is excluded from weekly budget totals
+    Given an empty planning workspace at reference time
+    When I create an unbudgeted queue "Practice" with first item "Scales"
+    And I launch focus on queue "Practice"
+    And 25 minutes of focus elapse
+    And I reload the Pomodoro engine from storage
+    Then queue "Practice" should have no budget and 25 minutes focused this week
+    And queue "Practice" head item should still be "Scales" with 25 spent minutes
+    And the weekly queue budget summary should have target 0 minutes and spent 0 minutes
+
+  Scenario: Restoring a budget after disabling it keeps the previous duration
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 75 minutes and first item "Chapter one"
+    And I disable the budget of queue "Reading"
+    And I reload the Pomodoro engine from storage
+    Then queue "Reading" should have no budget and 0 minutes focused this week
+    When I restore the budget of queue "Reading"
+    And I reload the Pomodoro engine from storage
+    Then queue "Reading" should have a 75 minute weekly budget
+
+  Scenario: Unbudgeted queues fill only spare suggestion slots when there is free time
+    Given an empty planning workspace at reference time
+    When I create an unbudgeted queue "Practice" with first item "Scales"
+    And I create a daily queue "Listening" with target 25 minutes and first item "Episode one"
+    And I create a weekly queue "Reading" with target 75 minutes and first item "Chapter one"
+    Then soft planning candidates with 90 free minutes should be "Listening, Reading"
+    When I launch focus on queue "Listening"
+    And 25 minutes of focus elapse
+    Then soft planning candidates with 90 free minutes should be "Reading, Practice"
+    And soft planning candidates with 10 free minutes should be empty
+    And the active ranked plan should contain 0 task

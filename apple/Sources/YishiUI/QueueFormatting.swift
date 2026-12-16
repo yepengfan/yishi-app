@@ -17,6 +17,9 @@ public enum QueueFormatting {
     }
 
     public static func cycleStatText(for evaluation: BudgetedQueueEvaluation) -> String {
+        guard evaluation.queue.hasBudget else {
+            return weeklyFocusText(minutes: evaluation.weeklySpentMinutes)
+        }
         if evaluation.isBudgetMet {
             return evaluation.queue.cadence.isDaily
                 ? String(localized: "Daily target met", bundle: .module)
@@ -25,7 +28,19 @@ public enum QueueFormatting {
         return FocusText.budgetProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
     }
 
+    private static func weeklyFocusText(minutes: Int) -> String {
+        let (hours, remainder) = minutes.quotientAndRemainder(dividingBy: 60)
+        if hours == 0 {
+            return String(localized: "This week: \(remainder)m", bundle: .module)
+        }
+        if remainder == 0 {
+            return String(localized: "This week: \(hours)h", bundle: .module)
+        }
+        return String(localized: "This week: \(hours)h \(remainder)m", bundle: .module)
+    }
+
     public static func remainingBudgetLabel(for evaluation: BudgetedQueueEvaluation) -> String {
+        guard evaluation.queue.hasBudget else { return String(localized: "No budget", bundle: .module) }
         let remaining = compactMinutes(evaluation.remainingCycleMinutes)
         return evaluation.queue.cadence.isDaily
             ? String(localized: "\(remaining) left today", bundle: .module)
@@ -33,7 +48,7 @@ public enum QueueFormatting {
     }
 
     public static func dailyWeeklyRollupText(for evaluation: BudgetedQueueEvaluation) -> String? {
-        guard evaluation.queue.cadence.isDaily else { return nil }
+        guard evaluation.queue.hasBudget, evaluation.queue.cadence.isDaily else { return nil }
         let spent = compactMinutes(evaluation.weeklySpentMinutes)
         let target = compactMinutes(evaluation.weeklyTargetMinutes)
         return String(localized: "This week: \(spent) of \(target)", bundle: .module)

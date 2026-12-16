@@ -204,6 +204,7 @@ struct YishiAppEntry: App {
             clock.advance(by: 10 * 60)
         }
         var useReminders = !TaskWidgetTestHost.isEnabled && !demosRunningOnce
+            && !args.contains("--demo-optional-queue-budget")
             && (!args.contains("--demo-settings") || args.contains("--demo-settings-notifications"))
         #if os(macOS)
         if MenuBarDemoState.from(args) != nil { useReminders = false }

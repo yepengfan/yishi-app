@@ -5,10 +5,41 @@ import Testing
 @MainActor
 enum BudgetedQueueBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registerOptionalBudgetSteps(on: registry)
         try registerCreationSteps(on: registry)
         try registerActionSteps(on: registry)
         try registerItemDetailSteps(on: registry)
         try registerAssertionSteps(on: registry)
+    }
+
+    private static func registerOptionalBudgetSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I create an unbudgeted queue \"([^\"]+)\" with first item \"([^\"]+)\"") { world, captures in
+            let queue = world.engine.addQueue(
+                name: captures[0], cadence: .weekly(targetMinutes: 180), firstItemTitle: captures[1], hasBudget: false
+            )
+            #expect(queue?.hasBudget == false)
+        }
+
+        try registry.register("I (disable|restore) the budget of queue \"([^\"]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[1])
+            world.engine.updateQueue(queue.id, hasBudget: captures[0] == "restore")
+        }
+
+        try registry.register(
+            "queue \"([^\"]+)\" should have no budget and (\\d+) minutes focused this week"
+        ) { world, captures in
+            let evaluation = try world.queueEvaluation(named: captures[0])
+            #expect(!evaluation.queue.hasBudget)
+            #expect(!evaluation.isBudgetMet)
+            #expect(evaluation.weeklySpentMinutes == Int(captures[1]))
+        }
+
+        try registry.register("queue \"([^\"]+)\" should have a (\\d+) minute weekly budget") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            #expect(queue.hasBudget)
+            #expect(!queue.cadence.isDaily)
+            #expect(queue.cadence.targetMinutes == Int(captures[1]))
+        }
     }
 
     private static func registerCreationSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
