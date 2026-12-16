@@ -129,6 +129,8 @@ python3 scripts/ui_lane.py mac --label mac-full -- \
 
 Pass test selectors and build settings after `--`. The lane sets the destination, disables parallel testing, and controls the result and build directories. It rejects retry options.
 
+For menu bar evidence, build a dedicated Debug app with `YISHI_SEED_DEMO=MENU` and an isolated bundle suffix, then pass its path to `python3 scripts/ui_lane.py mac --label menu-bar --menu-bar-smoke APP`. Set `YISHI_MENU_BAR_FOCUSED=1` for the six English light fixtures and core interactions. If the fixture's status item is absent from the system accessibility tree, set `YISHI_MENU_BAR_DIRECT_OPEN=1` to open the same native panel through its fixture command. Status item checks and captures require the default launch route.
+
 Each invocation prints its evidence path under `/tmp/yishi-evidence/<label>/<git short head>/`. Each run has its own folder with `xcodebuild.log`, its last 40 lines in `result-tail.log`, `summary.json`, and exported screenshots when XCTest produced them. The counts are null when Xcode supplies no readable test summary. The lane removes build products and the result bundle after extraction. Add `--keep-xcresult` before `--` to retain the bundle until cleanup.
 
 ```sh

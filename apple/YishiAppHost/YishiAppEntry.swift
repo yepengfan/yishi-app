@@ -323,6 +323,9 @@ struct YishiAppEntry: App {
         .commands {
             SidebarCommands()
             YishiSettingsCommands(navigation: macNavigation)
+            #if DEBUG
+            MenuBarFixtureCommands()
+            #endif
         }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)

@@ -1,7 +1,71 @@
 #if DEBUG
+#if os(macOS)
+import AppKit
+import ObjectiveC
+import SwiftUI
+#endif
 import Foundation
 import YishiCore
 import YishiUI
+
+#if os(macOS)
+struct MenuBarFixtureCommands: Commands {
+    var body: some Commands {
+        if Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String == "MENU",
+           ProcessInfo.processInfo.arguments.contains("--demo-menu-direct-open") {
+            CommandMenu("Menu Bar Proof") {
+                Button("Open Native Panel", action: openPanel)
+            }
+        }
+    }
+
+    private func openPanel() {
+        let accessor = NSSelectorFromString("statusItem")
+        let statusItem = NSApp.windows.lazy.compactMap { window -> NSStatusItem? in
+            guard window.className.contains("NSStatusBarWindow"), window.responds(to: accessor) else { return nil }
+            return window.value(forKey: "statusItem") as? NSStatusItem
+        }.first
+        guard let statusItem else {
+            NSLog("Menu bar proof found no native status item window")
+            return
+        }
+
+        let existingWindows = NSApp.windows.filter(\.isVisible)
+        if #available(macOS 27, *) {
+            // The seeded debug app can open its actual MenuBarExtra through AppKit's presentation session.
+            let action = NSSelectorFromString("_beginExpandedInterfaceSession:")
+            guard let method = class_getInstanceMethod(type(of: statusItem), action),
+                  let encoding = method_getTypeEncoding(method), String(cString: encoding) == "v24@0:8d16" else {
+                NSLog("Menu bar proof could not start the native status item presentation session")
+                return
+            }
+            typealias BeginSession = @convention(c) (NSStatusItem, Selector, TimeInterval) -> Void
+            let begin = unsafeBitCast(method_getImplementation(method), to: BeginSession.self)
+            begin(statusItem, action, .greatestFiniteMagnitude)
+        } else {
+            statusItem.button?.performClick(nil)
+        }
+        Task { @MainActor in
+            // The unattached fixture status item may place the native popup outside the display.
+            for _ in 0..<40 {
+                if let screen = NSScreen.screens.first,
+                   let panel = NSApp.windows.first(where: { window in
+                       window.isVisible && window.frame.width >= 300 && window.frame.height > NSStatusBar.system.thickness &&
+                           !existingWindows.contains(window)
+                   }) {
+                    if !screen.frame.contains(panel.frame) {
+                        panel.setFrameTopLeftPoint(NSPoint(x: screen.frame.maxX - panel.frame.width - 120,
+                                                          y: screen.frame.maxY - 30))
+                    }
+                    if screen.frame.contains(panel.frame) { return }
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            NSLog("Menu bar proof found no visible native panel")
+        }
+    }
+}
+#endif
 
 extension YishiAppEntry {
     static func todayOrderDemoTasks(_ seeded: [TaskItem], now: Date, calendar: Calendar) -> [TaskItem] {

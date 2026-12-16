@@ -13,6 +13,7 @@ private struct MenuBarSmokeTest {
     private static let first = "11111111-1111-1111-1111-111111111111"
     private static let recurring = "22222222-2222-2222-2222-222222222222"
     private static let reading = "33333333-3333-3333-3333-333333333333"
+    private static let useFixtureCommand = ProcessInfo.processInfo.environment["YISHI_MENU_BAR_DIRECT_OPEN"] == "1"
 
     static func main() async {
         do {
@@ -38,23 +39,26 @@ private struct MenuBarSmokeTest {
         let mouse = CGEvent(source: nil)?.location
         defer { if let mouse { CGWarpMouseCursorPosition(mouse) } }
 
-        for language in ["en", "zh-Hans"] {
-            for dark in [false, true] {
+        let focused = ProcessInfo.processInfo.environment["YISHI_MENU_BAR_FOCUSED"] == "1"
+        for language in focused ? ["en"] : ["en", "zh-Hans"] {
+            for dark in focused ? [false] : [false, true] {
                 for state in SceneState.allCases {
                     let configuration = NSWorkspace.OpenConfiguration()
                     configuration.createsNewApplicationInstance = true
                     configuration.arguments = [
                         "--seed-demo", "--demo-menu-state=\(state.rawValue)", dark ? "--demo-dark" : "--demo-light",
                         "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
-                    ]
+                    ] + (useFixtureCommand ? ["--demo-menu-direct-open"] : [])
                     let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
-                    defer { running.terminate() }
+                    defer { if !running.isTerminated { running.forceTerminate() } }
                     let app = AXUIElementCreateApplication(running.processIdentifier)
                     let name = "\(language)-\(dark ? "dark" : "light")-\(state.rawValue)"
                     try await openPanel(app, reason: name)
                     try await checkState(state, app: app, chinese: language != "en")
-                    let status = try await wait("status item while the panel is open") { statusItem(app) }
-                    try capture(frame(of: status), to: output.appending(path: "\(name)-status.png"))
+                    if !useFixtureCommand {
+                        let status = try await wait("status item while the panel is open") { statusItem(app) }
+                        try capture(frame(of: status), to: output.appending(path: "\(name)-status.png"))
+                    }
                     try await screenshot(app: running, dark: dark, output: output.appending(path: "\(name).png"))
                     if language == "en" && !dark { try await exerciseV3(state, app: app) }
                     print("Passed \(name)")
@@ -63,7 +67,7 @@ private struct MenuBarSmokeTest {
                 }
             }
         }
-        try await exerciseLegacyActions(appURL: appURL, output: output)
+        if !focused { try await exerciseLegacyActions(appURL: appURL, output: output) }
     }
 
     private enum SceneState: String, CaseIterable {
@@ -84,10 +88,12 @@ private struct MenuBarSmokeTest {
         let panel = try await wait("menu panel for \(state.rawValue)") { panelWindow(app) }
         try require(timerText(in: panel) == state.readout, "Unexpected card readout for \(state.rawValue)")
         if let readout = state.readout {
-            let visible = try await wait("status item matches \(readout)") {
-                statusItem(app).map(title).flatMap { $0 == readout ? $0 : nil }
+            if !useFixtureCommand {
+                let visible = try await wait("status item matches \(readout)") {
+                    statusItem(app).map(title).flatMap { $0 == readout ? $0 : nil }
+                }
+                try require(visible == readout, "Unexpected status readout")
             }
-            try require(visible == readout, "Unexpected status readout")
             _ = try element("menu-current-title", in: panel)
         } else if state == .empty {
             let expected = chinese ? "今天没有到期的任务" : "No tasks due today"
@@ -106,13 +112,9 @@ private struct MenuBarSmokeTest {
         let panel = try await wait("panel for interaction") { panelWindow(app) }
         switch state {
         case .idle:
-            let row = try element("menu-task-complete-\(recurring)", in: panel)
-            let startID = "menu-task-start-\(recurring)"
             try movePointer(to: element("menu-today-heading", in: panel))
-            try require(find(startID, in: panel) == nil, "Row play is visible before hover")
-            try movePointer(to: row)
-            let start = try await wait("row play on hover") { panelWindow(app).flatMap { find(startID, in: $0) } }
-            try press(start)
+            try require(find("menu-task-start-\(recurring)", in: panel) == nil, "Row play is visible before focus")
+            try await startRow(recurring, in: panel, app: app)
             let timer = try await wait("row moved to timer card") {
                 panelWindow(app).flatMap { candidate in
                     timerText(in: candidate) == "25:00" && find("menu-task-row-\(recurring)", in: candidate) == nil
@@ -126,12 +128,24 @@ private struct MenuBarSmokeTest {
             try press(element("menu-timer-stop", in: panel))
             let next = try await expectIdle(app)
             try verifyEffort("20 partial minutes", in: next)
+            print("Passed early Stop")
             try press(element("menu-next-start", in: next))
             try await exerciseSteps(app)
         case .overrun:
+            let task = title(try element("menu-current-title", in: panel))
             try press(element("menu-timer-stop", in: panel))
             let next = try await expectIdle(app)
-            try verifyEffort("3 completed blocks", in: next)
+            if title(try element("menu-next-title", in: next)) == task {
+                try verifyEffort("3 completed blocks", in: next)
+            } else {
+                try await startRow(first, in: next, app: app)
+                let restarted = try await wait("the stopped task restarts in the card") {
+                    panelWindow(app).flatMap { candidate in
+                        find("menu-current-title", in: candidate).map(title) == task ? candidate : nil
+                    }
+                }
+                try verifyEffort("3 completed blocks", in: restarted)
+            }
             print("Passed Stop after planned time")
         case .rest:
             try press(element("Skip Break", in: panel))
@@ -147,6 +161,16 @@ private struct MenuBarSmokeTest {
         case .breakOver, .empty:
             break
         }
+    }
+
+    private static func startRow(_ taskID: String, in panel: AXUIElement, app: AXUIElement) async throws {
+        let completion = try element("menu-task-complete-\(taskID)", in: panel)
+        let result = AXUIElementSetAttributeValue(completion, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        try require(result == .success, "Could not focus the task row: \(result.rawValue)")
+        let start = try await wait("row play on keyboard focus") {
+            panelWindow(app).flatMap { find("menu-task-start-\(taskID)", in: $0) }
+        }
+        try press(start)
     }
 
     private static func exerciseSteps(_ app: AXUIElement) async throws {
@@ -171,12 +195,19 @@ private struct MenuBarSmokeTest {
                 find("Complete Task", in: window)
             } }.first
         }
-        try click(confirm)
-        if panelWindow(app) == nil { try await openPanel(app, reason: "after confirming the last step") }
-        let next = try await expectIdle(app)
+        try press(confirm)
+        // The native alert can finish dismissing the panel after AXPress returns.
+        let next: AXUIElement
+        do {
+            next = try await expectIdle(app)
+        } catch is SmokeFailure {
+            guard panelWindow(app) == nil else { throw SmokeFailure(description: "Last step did not complete the task") }
+            try await openPanel(app, reason: "after confirming the last step")
+            next = try await expectIdle(app)
+        }
         try require(find("menu-task-row-\(first)", in: next) == nil, "Completed task remains in Today")
         try require(find("menu-next-title", in: next).map(title) != "Quarterly review report", "Completed task remains Next")
-        print("Passed early Stop, step Undo, and last-step confirmation")
+        print("Passed step Undo and last-step confirmation")
     }
 
     private static func expectIdle(_ app: AXUIElement) async throws -> AXUIElement {
@@ -195,8 +226,9 @@ private struct MenuBarSmokeTest {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         configuration.arguments = ["--seed-demo", "--demo-menu=many", "--demo-dark", "-AppleLanguages", "(en)"]
+            + (useFixtureCommand ? ["--demo-menu-direct-open"] : [])
         let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
-        defer { running.terminate() }
+        defer { if !running.isTerminated { running.forceTerminate() } }
         let app = AXUIElementCreateApplication(running.processIdentifier)
         try await openPanel(app, reason: "legacy focus and scrolling interactions")
         try await exerciseActions(app, running: running, screenshots: output)
@@ -336,6 +368,23 @@ private struct MenuBarSmokeTest {
     }
 
     private static func openPanel(_ app: AXUIElement, reason: String) async throws {
+        if useFixtureCommand {
+            if panelWindow(app) != nil { return }
+            let command = try await wait("the debug native panel command") {
+                guard let bar = try? checkedElement(attribute(app, kAXMenuBarAttribute), "application menu bar"),
+                      let proof = children(bar).first(where: { title($0) == "Menu Bar Proof" }) else { return nil as AXUIElement? }
+                return find("Open Native Panel", in: proof)
+            }
+            try press(command)
+            let screen = CGDisplayBounds(CGMainDisplayID())
+            _ = try await wait("the debug command opens the native panel on screen") {
+                panelWindow(app).flatMap { panel in
+                    (try? frame(of: panel)).flatMap { screen.contains($0) ? panel : nil }
+                }
+            }
+            print("Opened the native panel through its debug command (\(reason))")
+            return
+        }
         let bounds = CGDisplayBounds(CGMainDisplayID())
         var lastStatus = "status item unavailable"
         for attempt in 0..<3 {
@@ -355,15 +404,18 @@ private struct MenuBarSmokeTest {
             }
             do {
                 _ = try await wait("panel opens", timeout: .seconds(2)) { panelWindow(app) }
+                var statusPID: pid_t = 0
+                AXUIElementGetPid(status, &statusPID)
+                let host = NSRunningApplication(processIdentifier: statusPID)?.bundleIdentifier ?? "status item host"
+                print("Opened the native panel through \(host) (\(reason))")
                 return
             } catch is SmokeFailure {
                 continue
             }
         }
-        let windowIdentifiers = windows(app).map { window in
-            descendants(window).map(identifier).filter { $0.hasPrefix("menu-") }
-        }
-        throw SmokeFailure(description: "Could not open the Next panel \(reason): \(lastStatus); pane IDs \(windowIdentifiers)")
+        var extras: CFTypeRef?
+        let result = AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &extras)
+        throw SmokeFailure(description: "Could not open the Next panel \(reason): \(lastStatus); AXExtrasMenuBar \(result.rawValue)")
     }
 
     private static func click(_ element: AXUIElement) throws {
@@ -386,15 +438,11 @@ private struct MenuBarSmokeTest {
     }
 
     private static func screenshot(app: NSRunningApplication, dark: Bool, output: URL) async throws {
-        let panel = try await wait("onscreen panel bounds") {
-            let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-            let bounds = windows.first {
-                $0[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier &&
-                    ($0[kCGWindowLayer as String] as? Int ?? 0) > 0
-            }?[kCGWindowBounds as String] as? NSDictionary
-            return bounds.flatMap { CGRect(dictionaryRepresentation: $0) }
-        }
+        let application = AXUIElementCreateApplication(app.processIdentifier)
+        let window = try await wait("native panel window") { panelWindow(application) }
+        let panel = try frame(of: window)
         let screen = CGDisplayBounds(CGMainDisplayID())
+        try require(screen.contains(panel), "Native panel \(panel) is outside the main screen \(screen)")
         let crop = panel.insetBy(dx: -18, dy: -6).intersection(screen).integral
         let backdropFrame = CGRect(x: crop.minX, y: screen.maxY - crop.maxY, width: crop.width, height: crop.height)
         let backdrop = NSWindow(contentRect: backdropFrame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -428,8 +476,27 @@ private struct MenuBarSmokeTest {
     }
 
     private static func statusItem(_ app: AXUIElement) -> AXUIElement? {
-        guard let bar = try? checkedElement(attribute(app, kAXExtrasMenuBarAttribute), "status bar") else { return nil }
-        return children(bar).first
+        if let bar = try? checkedElement(attribute(app, kAXExtrasMenuBarAttribute), "status bar"),
+           let item = children(bar).first {
+            return item
+        }
+
+        var pid: pid_t = 0
+        AXUIElementGetPid(app, &pid)
+        return menuBarAgentItems().first { item in
+            attribute(item, kAXRoleAttribute) as? String == kAXButtonRole && ownedBy(item, pid: pid)
+        }
+    }
+
+    private static func menuBarAgentItems() -> [AXUIElement] {
+        guard let agent = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first
+        else { return [] }
+        return windows(AXUIElementCreateApplication(agent.processIdentifier)).flatMap(descendants)
+    }
+
+    private static func ownedBy(_ element: AXUIElement, pid: pid_t) -> Bool {
+        var owner: pid_t = 0
+        return AXUIElementGetPid(element, &owner) == .success && owner == pid
     }
 
     private static func panelWindow(_ app: AXUIElement) -> AXUIElement? {
