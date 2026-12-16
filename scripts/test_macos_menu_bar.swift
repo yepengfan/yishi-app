@@ -337,6 +337,7 @@ private struct MenuBarSmokeTest {
 
     private static func openPanel(_ app: AXUIElement, reason: String) async throws {
         let bounds = CGDisplayBounds(CGMainDisplayID())
+        var lastStatus = "status item unavailable"
         for attempt in 0..<3 {
             if panelWindow(app) != nil { return }
             for y in [40.0, 3.0, 0.0] {
@@ -345,7 +346,8 @@ private struct MenuBarSmokeTest {
                 event(.mouseMoved, at: point)
                 try await Task.sleep(for: .milliseconds(180))
             }
-            guard let status = statusItem(app) else { continue }
+            guard let status = try? await wait("the revealed status item", for: { statusItem(app) }) else { continue }
+            lastStatus = "status \(title(status)) at \(String(describing: try? frame(of: status)))"
             if attempt == 1 {
                 AXUIElementPerformAction(status, kAXPressAction as CFString)
             } else if (try? click(status)) == nil {
@@ -358,7 +360,10 @@ private struct MenuBarSmokeTest {
                 continue
             }
         }
-        throw SmokeFailure(description: "Could not open the Next panel \(reason)")
+        let windowIdentifiers = windows(app).map { window in
+            descendants(window).map(identifier).filter { $0.hasPrefix("menu-") }
+        }
+        throw SmokeFailure(description: "Could not open the Next panel \(reason): \(lastStatus); pane IDs \(windowIdentifiers)")
     }
 
     private static func click(_ element: AXUIElement) throws {
@@ -428,7 +433,10 @@ private struct MenuBarSmokeTest {
     }
 
     private static func panelWindow(_ app: AXUIElement) -> AXUIElement? {
-        windows(app).first { find("menu-open-next", in: $0) != nil }
+        windows(app).first { window in
+            find("menu-open-next", in: window) != nil || find("menu-today-heading", in: window) != nil ||
+                find("menu-no-tasks", in: window) != nil
+        }
     }
 
     private static func mainWindow(_ app: AXUIElement) -> AXUIElement? {
