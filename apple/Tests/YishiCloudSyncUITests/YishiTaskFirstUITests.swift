@@ -124,13 +124,13 @@ final class YishiTaskFirstUITests: XCTestCase {
         let leadingTimer = app.buttons["task-timer-\(report)"]
         let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         showLeadingTimer(leadingTimer, in: app)
-        let idleHeight = row.frame.height
+        let idleTop = row.frame.minY
         activate(leadingTimer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(app.buttons["collapse-timer"], in: app)
         show(app.buttons["task-details-\(report)"], in: app)
         assertRunningTask(row, in: app)
-        XCTAssertEqual(row.frame.height, idleHeight, accuracy: 1)
+        XCTAssertEqual(row.frame.minY, idleTop, accuracy: 1)
         capture("19 Timer row at current text size", app)
     }
 

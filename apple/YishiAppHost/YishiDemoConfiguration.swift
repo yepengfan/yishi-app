@@ -91,6 +91,7 @@ extension YishiAppEntry {
         case .ready, .paused, .overrun: return false
         }
         engine.tick()
+        engine.clearPlanningInspection()
         return true
     }
 
