@@ -1,4 +1,6 @@
 #if os(macOS)
+import AppKit
+import ApplicationServices
 import CoreGraphics
 #endif
 import XCTest
@@ -28,11 +30,11 @@ final class YishiMacMenuBarUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testStopRecordsPartialAndCompletedBlocks() {
+    func testStopRecordsPartialAndCompletedBlocks() throws {
         for (state, effort) in [(State.focusing, "20 partial minutes"), (.overrun, "3 completed blocks")] {
             let app = launch(state)
             defer { app.terminate() }
-            openPanel(app)
+            try openPanel(app)
             button("menu-timer-stop", in: app).click()
             XCTAssertTrue(element("menu-timer-readout", in: app).waitForNonExistence(timeout: 3))
             XCTAssertEqual(element("menu-next-title", in: app).label, "Quarterly review report")
@@ -41,10 +43,10 @@ final class YishiMacMenuBarUITests: XCTestCase {
         }
     }
 
-    func testStepUndoAndLastStepConfirmation() {
+    func testStepUndoAndLastStepConfirmation() throws {
         let app = launch(.focusing)
         defer { app.terminate() }
-        openPanel(app)
+        try openPanel(app)
         let current = button("focus-current-step", in: app)
         XCTAssertTrue(current.label.contains("Write the first draft"))
         current.click()
@@ -59,16 +61,16 @@ final class YishiMacMenuBarUITests: XCTestCase {
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts["All steps done"].exists)
         confirmation.click()
-        openPanel(app)
+        try openPanel(app)
         XCTAssertTrue(element("menu-timer-readout", in: app).waitForNonExistence(timeout: 3))
         XCTAssertFalse(element("menu-task-row-\(first)", in: app).exists)
         XCTAssertNotEqual(element("menu-next-title", in: app).label, "Quarterly review report")
     }
 
-    func testRowStartAndCompleteWithCircle() {
+    func testRowStartAndCompleteWithCircle() throws {
         let app = launch(.idle)
         defer { app.terminate() }
-        openPanel(app)
+        try openPanel(app)
         XCTAssertEqual(element("menu-today-heading", in: app).label, "Today · 7")
         let start = button("menu-task-start-\(nextRow)", in: app)
         element("menu-today-heading", in: app).hover()
@@ -84,10 +86,10 @@ final class YishiMacMenuBarUITests: XCTestCase {
         XCTAssertFalse(element("menu-task-row-\(nextRow)", in: app).exists)
     }
 
-    func testBreakActionsMatchTimerPage() {
+    func testBreakActionsMatchTimerPage() throws {
         let app = launch(.rest)
         defer { app.terminate() }
-        openPanel(app)
+        try openPanel(app)
         let skip = button("Skip Break", in: app)
         XCTAssertTrue(skip.exists)
         skip.click()
@@ -98,20 +100,23 @@ final class YishiMacMenuBarUITests: XCTestCase {
         XCTAssertTrue(button("menu-timer-toggle", in: app).exists)
     }
 
-    func testMenuBarEnglishLight() { captureStates(language: "en", dark: false) }
-    func testMenuBarEnglishDark() { captureStates(language: "en", dark: true) }
-    func testMenuBarChineseLight() { captureStates(language: "zh-Hans", dark: false) }
-    func testMenuBarChineseDark() { captureStates(language: "zh-Hans", dark: true) }
+    func testMenuBarEnglishLight() throws { try captureStates(language: "en", dark: false) }
+    func testMenuBarEnglishDark() throws { try captureStates(language: "en", dark: true) }
+    func testMenuBarChineseLight() throws { try captureStates(language: "zh-Hans", dark: false) }
+    func testMenuBarChineseDark() throws { try captureStates(language: "zh-Hans", dark: true) }
 
-    private func captureStates(language: String, dark: Bool) {
+    private func captureStates(language: String, dark: Bool) throws {
         for state in State.allCases {
             let app = launch(state, language: language, dark: dark)
             defer { app.terminate() }
-            let status = revealStatusItem(in: app)
+            let status = try revealStatusItem(in: app)
             let name = "\(language)-\(dark ? "dark" : "light")-\(state.rawValue)"
-            attach(status.screenshot(), named: "\(name)-status")
+            if let time = state.time {
+                XCTAssertEqual(Self.attribute(status, kAXTitleAttribute) as? String, time)
+            }
+            try captureStatusItem(status, named: "\(name)-status")
 
-            openPanel(app)
+            try openPanel(app)
             let panel = panel(in: app)
             if let time = state.time {
                 XCTAssertEqual(element("menu-timer-readout", in: panel).label, time)
@@ -141,23 +146,32 @@ final class YishiMacMenuBarUITests: XCTestCase {
         return app
     }
 
-    private func revealStatusItem(in app: XCUIApplication) -> XCUIElement {
+    private func revealStatusItem(in app: XCUIApplication) throws -> AXUIElement {
         let display = CGDisplayBounds(CGMainDisplayID())
         let window = app.mainTestWindow
         let frame = window.frame
         window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: display.maxX - 180 - frame.minX, dy: display.minY - frame.minY))
             .hover()
-        let status = app.statusItems.firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
-        return status
+
+        // XCTest's app hierarchy exposes the application menus. AppKit reports its status item via AXExtrasMenuBar.
+        let pid = try runningMacUITestApplication().processIdentifier
+        let revealed = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in Self.statusItem(pid: pid) != nil }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed, "AX trusted: \(AXIsProcessTrusted())")
+        return try XCTUnwrap(Self.statusItem(pid: pid))
     }
 
-    private func openPanel(_ app: XCUIApplication) {
+    private func openPanel(_ app: XCUIApplication) throws {
         let footerButton = button("menu-open-next", in: app)
         if !footerButton.exists {
-            let status = revealStatusItem(in: app)
-            status.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            let bounds = try statusFrame(try revealStatusItem(in: app))
+            let window = app.mainTestWindow
+            let frame = window.frame
+            window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: bounds.midX - frame.minX, dy: bounds.midY - frame.minY))
+                .click()
         }
         XCTAssertTrue(footerButton.waitForExistence(timeout: 5), app.debugDescription)
     }
@@ -172,6 +186,50 @@ final class YishiMacMenuBarUITests: XCTestCase {
 
     private func button(_ id: String, in parent: XCUIElement) -> XCUIElement {
         parent.buttons[id].firstMatch
+    }
+
+    private nonisolated static func statusItem(pid: pid_t) -> AXUIElement? {
+        let app = AXUIElementCreateApplication(pid)
+        guard let extra = attribute(app, kAXExtrasMenuBarAttribute),
+              CFGetTypeID(extra) == AXUIElementGetTypeID() else { return nil }
+        let menu = unsafeDowncast(extra, to: AXUIElement.self)
+        return (attribute(menu, kAXChildrenAttribute) as? [AXUIElement])?.first
+    }
+
+    private nonisolated static func attribute(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success ? value : nil
+    }
+
+    private func statusFrame(_ status: AXUIElement) throws -> CGRect {
+        let position = try XCTUnwrap(Self.attribute(status, kAXPositionAttribute))
+        let size = try XCTUnwrap(Self.attribute(status, kAXSizeAttribute))
+        XCTAssertEqual(CFGetTypeID(position), AXValueGetTypeID())
+        XCTAssertEqual(CFGetTypeID(size), AXValueGetTypeID())
+        var origin = CGPoint.zero
+        var dimensions = CGSize.zero
+        XCTAssertTrue(AXValueGetValue(unsafeDowncast(position, to: AXValue.self), .cgPoint, &origin))
+        XCTAssertTrue(AXValueGetValue(unsafeDowncast(size, to: AXValue.self), .cgSize, &dimensions))
+        XCTAssertGreaterThan(dimensions.width, 0)
+        XCTAssertGreaterThan(dimensions.height, 0)
+        return CGRect(origin: origin, size: dimensions).integral
+    }
+
+    private func captureStatusItem(_ status: AXUIElement, named name: String) throws {
+        let bounds = try statusFrame(status)
+        let rectangle = [bounds.minX, bounds.minY, bounds.width, bounds.height].map { String(Int($0)) }.joined(separator: ",")
+        let path = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".png")
+        defer { try? FileManager.default.removeItem(at: path) }
+        let capture = Process()
+        capture.executableURL = URL(filePath: "/usr/sbin/screencapture")
+        capture.arguments = ["-x", "-R", rectangle, path.path]
+        try capture.run()
+        capture.waitUntilExit()
+        XCTAssertEqual(capture.terminationStatus, 0)
+        let attachment = XCTAttachment(data: try Data(contentsOf: path), uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func attach(_ screenshot: XCUIScreenshot, named name: String) {
