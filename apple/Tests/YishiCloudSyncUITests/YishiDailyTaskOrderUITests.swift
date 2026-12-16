@@ -82,6 +82,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
         assertHero(overdue)
         XCTAssertTrue(dueTomorrow.waitForExistence(timeout: 5))
+        let backToNext = app.buttons[language == "en" ? "Back to Next" : unicodeBackToNextTitle].firstMatch
+        if backToNext.exists { activate(backToNext) }
         capture("\(evidence)-next-day", in: app)
     }
 
@@ -143,10 +145,17 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
             XCTAssertTrue(day.waitForNonExistence(timeout: 5))
         }
         #else
-        let isChinese = app.launchArguments.contains("(zh-Hans)")
-        let dayOffset = isChinese ? 0.75 : 0.08
-        picker.coordinate(withNormalizedOffset: CGVector(dx: dayOffset, dy: 0.5)).click()
-        picker.typeKey(.downArrow, modifierFlags: [])
+        activate(picker)
+        let calendar = app.dialogs.firstMatch
+        let dateInput = calendar.datePickers.element(boundBy: 1)
+        XCTAssertTrue(dateInput.waitForExistence(timeout: 5), calendar.debugDescription)
+        // The compact picker opens with December 17. Move to the day component and step back once.
+        let towardDay: XCUIKeyboardKey = app.launchArguments.contains("(zh-Hans)") ? .rightArrow : .leftArrow
+        dateInput.typeKey(towardDay, modifierFlags: [])
+        dateInput.typeKey(towardDay, modifierFlags: [])
+        dateInput.typeKey(.downArrow, modifierFlags: [])
+        dateInput.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
         #endif
     }
 
@@ -186,5 +195,6 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     private let unicodeExpenseTitle = "确认报销发票并提交审批"
     private let unicodeRestoreTitle = "恢复自动排序"
     private let unicodeTodayTitle = "今天"
+    private let unicodeBackToNextTitle = "回到 Next"
 }
 #endif
