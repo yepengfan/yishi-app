@@ -42,8 +42,10 @@ struct StartWidgetTaskIntent: TaskWidgetStartIntent {
     #else
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
     #endif
+    #if compiler(>=6.4)
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
+    #endif
 
     @Parameter(title: LocalizedStringResource("Task", table: "WidgetIntents")) var taskID: String
     @Dependency private var actions: TaskWidgetActions
@@ -69,8 +71,10 @@ struct CompleteWidgetTaskIntent: AppIntent {
     // Dynamic continuation allows OS 26 to route the background action to the app.
     // Neither action requests a foreground transition.
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+    #if compiler(>=6.4)
     @available(iOS 27.0, macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
+    #endif
 
     @Parameter(title: LocalizedStringResource("Task", table: "WidgetIntents")) var taskID: String
     @Parameter(title: LocalizedStringResource("Step", table: "WidgetIntents")) var stepID: String?
