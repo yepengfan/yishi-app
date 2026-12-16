@@ -191,6 +191,7 @@ struct QueueCardRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("queue-head-details-\(head.id)")
 
                 TimerRowButton(
                     engine: engine, target: target, title: head.title,
