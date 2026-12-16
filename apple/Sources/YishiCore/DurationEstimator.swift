@@ -8,7 +8,7 @@ public enum EstimateSource: String, Codable, Sendable, Hashable {
 }
 
 /// Structured duration estimate produced by the local statistical baseline (`baseline_v0`).
-public struct DurationEstimate: Equatable, Sendable {
+public struct DurationEstimate: Codable, Equatable, Sendable {
     public let p50Minutes: Int
     public let p80Minutes: Int
     public let activeEstimateMinutes: Int

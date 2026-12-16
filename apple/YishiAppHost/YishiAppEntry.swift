@@ -34,7 +34,10 @@ struct YishiAppEntry: App {
         #endif
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
-        liveActivityCoordinator = Self.makeLiveActivityCoordinator()
+        liveActivityCoordinator = YishiWidgetIntegration.makeLiveActivityCoordinator()
+        YishiWidgetIntegration.register(engine: launchState.engine, liveActivity: liveActivityCoordinator)
+        #else
+        YishiWidgetIntegration.register(engine: launchState.engine)
         #endif
         #if os(iOS)
         if AppleHealthMindfulBreakWriter.isSupported {
@@ -91,17 +94,6 @@ struct YishiAppEntry: App {
     }
     #endif
 
-    #if os(iOS) && canImport(ActivityKit)
-    private static func makeLiveActivityCoordinator() -> any FocusLiveActivityCoordinating {
-        #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("--demo-no-live-activity") {
-            return NoOpFocusLiveActivityCoordinator()
-        }
-        #endif
-        return ActivityKitFocusCoordinator()
-    }
-    #endif
-
     private struct LaunchState {
         let engine: PomodoroEngine
         let reminders: TaskReminderCoordinator?
@@ -143,6 +135,7 @@ struct YishiAppEntry: App {
         let engine = sync?.focus ?? PomodoroEngine(store: CloudFocusSync.localStore())
         let settingsSync = FocusSettingsSync()
         settingsSync.attach(to: engine)
+        YishiWidgetIntegration.publishChanges(from: engine)
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
@@ -235,7 +228,7 @@ struct YishiAppEntry: App {
         let scrollToCandidates = args.contains("--demo-scroll-candidates")
         let (now, clock) = makeDemoClock(fixedTime: scrollToCandidates, args: args)
         let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
-        let demoStore = InMemoryFocusStore(initialSnapshot: snapshot)
+        let demoStore = TaskWidgetTestHost.store(seededWith: snapshot)
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, clock: clock, now: now, args: args)
         #else
@@ -250,7 +243,8 @@ struct YishiAppEntry: App {
             engine.launchFocus(on: taskID)
             clock.advance(by: 10 * 60)
         }
-        let useReminders = !args.contains("--demo-settings") || args.contains("--demo-settings-notifications")
+        let useReminders = !TaskWidgetTestHost.isEnabled
+            && (!args.contains("--demo-settings") || args.contains("--demo-settings-notifications"))
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
             engine.launchFocus(onQueueID: reading.id)
@@ -291,7 +285,7 @@ struct YishiAppEntry: App {
 
     #if os(macOS)
     private static func makeMacDemoEngine(
-        store: InMemoryFocusStore, clock: any FocusClock, now: Date, args: [String]
+        store: any FocusStoreProtocol, clock: any FocusClock, now: Date, args: [String]
     ) -> PomodoroEngine {
         let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
         let effectiveClock = overrunClock.map { $0 as any FocusClock } ?? clock
@@ -343,6 +337,7 @@ struct YishiAppEntry: App {
         }
         #endif
         #if DEBUG
+        .modifier(TaskWidgetTestHost(engine: launchState.engine))
         .environment(\.planningTestClock, planningTestClock)
         #if os(macOS)
         .macReminderTestOverlay(reminders: launchState.reminders, isHarnessRun: macUITestDefaults != nil)

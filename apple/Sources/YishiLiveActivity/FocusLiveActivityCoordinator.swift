@@ -10,6 +10,11 @@ import ActivityKit
 @MainActor
 public protocol FocusLiveActivityCoordinating: AnyObject {
     func sync(_ snapshot: FocusLiveActivitySnapshot?)
+    func waitForUpdates() async
+}
+
+public extension FocusLiveActivityCoordinating {
+    func waitForUpdates() async {}
 }
 
 /// No-op coordinator used on non-iOS platforms and SwiftUI previews.
@@ -100,6 +105,10 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
 
     public func sync(_ snapshot: FocusLiveActivitySnapshot?) {
         queue.sync(snapshot)
+    }
+
+    public func waitForUpdates() async {
+        await queue.waitUntilIdle()
     }
 
     /// Applies `snapshot` to ActivityKit, returning `true` only when the target state is reflected.

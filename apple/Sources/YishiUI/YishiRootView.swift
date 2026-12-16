@@ -346,6 +346,11 @@ public struct YishiRootView: View {
 
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "yishi" else { return }
+        if url.host == "tasks", let id = UUID(uuidString: url.lastPathComponent) {
+            returnFromTimer(to: .tasks)
+            engine.inspectPlanningTask(id)
+            return
+        }
         #if os(macOS)
         if let linkedDestination = MacSidebarDestination(url: url) {
             collapseTimer()

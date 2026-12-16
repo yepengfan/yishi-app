@@ -2,8 +2,8 @@ import Foundation
 import YishiCore
 
 /// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
-enum PlanningFormatting {
-    static func taskDayLabel(_ date: Date, relativeTo now: Date, calendar: Calendar, locale: Locale) -> String {
+public enum PlanningFormatting {
+    public static func taskDayLabel(_ date: Date, relativeTo now: Date, calendar: Calendar, locale: Locale) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date))
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
@@ -20,7 +20,7 @@ enum PlanningFormatting {
         }
     }
 
-    static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+    public static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
         var calendar = calendar
         calendar.locale = locale
         return FocusText.time(date, calendar: calendar)
