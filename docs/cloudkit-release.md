@@ -41,13 +41,16 @@ rule still attached. Use updated builds for other changes to repeating tasks.
 4. In the left sidebar select **Deploy Schema Changes**, review the record types and their fields,
    then click **Deploy**. Switch to **Production** and verify that the same five record types are listed.
    CloudKit deploys schema without copying records. [Apple's schema deployment steps](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema)
-5. Follow the [TestFlight release workflow](release.md). It builds with the production bundle identifier
-   and CloudKit container and uses the Production environment.
+5. Complete the [app signing capabilities setup](release.md#app-signing-capabilities), then follow the
+   [TestFlight release workflow](release.md). It builds with the production bundle identifier and
+   CloudKit container and uses the Production environment.
 
 ## Dev builds
 
-Enable the same capabilities on `com.yepengfan.yishi.dev` and associate
-`iCloud.com.yepengfan.yishi.dev`. Add `YISHI_CLOUDKIT_CONTAINER=iCloud.com.yepengfan.yishi.dev` to
+Enable **Push Notifications** and **iCloud** on `com.yepengfan.yishi.dev` and associate
+`iCloud.com.yepengfan.yishi.dev`. Complete the Dev app and widget steps under
+[app signing capabilities](release.md#app-signing-capabilities). Add
+`YISHI_CLOUDKIT_CONTAINER=iCloud.com.yepengfan.yishi.dev` to
 the signed Xcode command for each device. Import the same schema into the Dev container's
 Development environment with the command above and the Dev container identifier, or let the first
 successful Development writes create the types. Use the same iCloud account on both devices.
