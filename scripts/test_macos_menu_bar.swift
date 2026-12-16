@@ -38,88 +38,170 @@ private struct MenuBarSmokeTest {
         let mouse = CGEvent(source: nil)?.location
         defer { if let mouse { CGWarpMouseCursorPosition(mouse) } }
 
-        for (language, dark, many, timing, overtime) in [
-            ("en", false, true, true, false), ("en", false, false, false, false),
-            ("en", true, true, false, false), ("en", true, false, true, false),
-            ("zh-Hans", false, true, false, false), ("zh-Hans", false, false, true, false),
-            ("zh-Hans", true, true, true, false), ("zh-Hans", true, false, false, false),
-            ("en", false, true, true, true)
-        ] {
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.createsNewApplicationInstance = true
-            configuration.arguments = [
-                "--seed-demo", dark ? "--demo-dark" : "--demo-light", many ? "--demo-menu=many" : "--demo-menu=none",
-                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
-            ] + (timing ? ["--demo-menu-start"] : []) + (overtime ? ["--demo-menu-overrun"] : [])
-            let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
-            defer { running.terminate() }
-            let app = AXUIElementCreateApplication(running.processIdentifier)
-            try await openPanel(app, reason: "launch")
-            let name = [
-                language, dark ? "dark" : "light", overtime ? "overtime" : (timing ? "timing" : "idle"), many ? "many" : "none"
-            ].joined(separator: "-")
-            let image = output.appending(path: "\(name).png")
-            if overtime {
-                try await checkOvertime(app, running: running, image: image)
-            } else {
-                try await checkPanel(app, name: name, many: many, timing: timing, chinese: language != "en")
-                try await screenshot(app: running, dark: dark, output: image)
+        for language in ["en", "zh-Hans"] {
+            for dark in [false, true] {
+                for state in SceneState.allCases {
+                    let configuration = NSWorkspace.OpenConfiguration()
+                    configuration.createsNewApplicationInstance = true
+                    configuration.arguments = [
+                        "--seed-demo", "--demo-menu-state=\(state.rawValue)", dark ? "--demo-dark" : "--demo-light",
+                        "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
+                    ]
+                    let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
+                    defer { running.terminate() }
+                    let app = AXUIElementCreateApplication(running.processIdentifier)
+                    let name = "\(language)-\(dark ? "dark" : "light")-\(state.rawValue)"
+                    try await openPanel(app, reason: name)
+                    try await checkState(state, app: app, chinese: language != "en")
+                    let status = try await wait("status item while the panel is open") { statusItem(app) }
+                    try capture(frame(of: status), to: output.appending(path: "\(name)-status.png"))
+                    try await screenshot(app: running, dark: dark, output: output.appending(path: "\(name).png"))
+                    if language == "en" && !dark { try await exerciseV3(state, app: app) }
+                    print("Passed \(name)")
+                    running.terminate()
+                    _ = try await wait("seeded app exits") { running.isTerminated ? true : nil }
+                }
             }
-            if language == "en" && dark && many && !timing {
-                try await exerciseActions(app, running: running, screenshots: output)
+        }
+        try await exerciseLegacyActions(appURL: appURL, output: output)
+    }
+
+    private enum SceneState: String, CaseIterable {
+        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty
+
+        var readout: String? {
+            switch self {
+            case .idle, .empty: nil
+            case .focusing: "19:00"
+            case .rest: "04:12"
+            case .breakOver: "00:00"
+            case .overrun: "03:20"
             }
-            print("Passed \(name)")
-            running.terminate()
-            _ = try await wait("seeded app exits") { running.isTerminated ? true : nil }
         }
     }
 
-    private static func checkOvertime(_ app: AXUIElement, running: NSRunningApplication, image: URL) async throws {
-        let panel = try await wait("overtime panel") { panelWindow(app) }
-        try require(timerText(in: panel) == "00:30", "Expected elapsed overrun with tabular countdown format")
-        _ = try element("menu-timer-toggle", in: panel)
-        _ = try element("menu-timer-stop", in: panel)
-        let complete = try element("menu-current-complete", in: panel)
-        try await screenshot(app: running, dark: false, output: image)
-        try press(complete)
-        _ = try await wait("overtime action logs the session and completes the task") {
-            guard let nextPanel = panelWindow(app), timerText(in: nextPanel) == nil,
-                  find("menu-task-complete-\(first)", in: nextPanel) == nil,
-                  find("menu-next-title", in: nextPanel).map(title) != "Finalize DynamoDB single-table design" else {
-                return nil as Bool?
+    private static func checkState(_ state: SceneState, app: AXUIElement, chinese: Bool) async throws {
+        let panel = try await wait("menu panel for \(state.rawValue)") { panelWindow(app) }
+        try require(timerText(in: panel) == state.readout, "Unexpected card readout for \(state.rawValue)")
+        if let readout = state.readout {
+            let visible = try await wait("status item matches \(readout)") {
+                statusItem(app).map(title).flatMap { $0 == readout ? $0 : nil }
             }
-            return true
-        }
-        print("Overtime shows elapsed time and the title circle completes the task")
-    }
-
-    private static func checkPanel(_ app: AXUIElement, name: String, many: Bool, timing: Bool, chinese: Bool) async throws {
-        let panel = try await wait("menu panel for \(name)") { panelWindow(app) }
-        let leading = timing ? "menu-current-title" : "menu-next-title"
-        if many {
-            let heading = chinese ? "今天 · 9" : "Today · 9"
-            try require(find(heading, in: panel) != nil, "Missing localized Today heading")
-            let rows = descendants(panel).filter { identifier($0).hasPrefix("menu-task-complete-") }
-            try require(rows.count == 8, "Expected eight remaining seeded tasks")
-            try require(find("menu-task-complete-\(first)", in: panel) == nil, "The lead task repeats in the list")
-            try require(find(leading, in: panel) != nil, "Missing task in the lead card")
-        } else if timing {
-            try require(find(leading, in: panel) != nil, "Non-due timing task is absent")
-        } else {
+            try require(visible == readout, "Unexpected status readout")
+            _ = try element("menu-current-title", in: panel)
+        } else if state == .empty {
             let expected = chinese ? "今天没有到期的任务" : "No tasks due today"
-            try require(find(expected, in: panel) != nil, "Missing localized empty state")
+            try require(title(element("menu-no-tasks", in: panel)) == expected, "Missing localized empty state")
+        } else {
+            _ = try element("menu-next-title", in: panel)
         }
+        if state != .empty {
+            let heading = chinese ? "今天 · 7" : "Today · 7"
+            try require(title(element("menu-today-heading", in: panel)) == heading, "Unexpected Today heading")
+            try require(find("menu-task-row-\(first)", in: panel) == nil, "The card task repeats in the list")
+        }
+    }
 
-        let current = timerText(in: panel)
-        try require(timing == (current != nil), "Unexpected timer visibility")
-        if let current {
-            let updated = try await wait("matching live countdown") {
-                guard let panel = panelWindow(app), let text = timerText(in: panel), text != current,
-                      let status = statusItem(app), title(status) == text else { return nil as String? }
-                return text
+    private static func exerciseV3(_ state: SceneState, app: AXUIElement) async throws {
+        let panel = try await wait("panel for interaction") { panelWindow(app) }
+        switch state {
+        case .idle:
+            let row = try element("menu-task-complete-\(recurring)", in: panel)
+            let startID = "menu-task-start-\(recurring)"
+            try movePointer(to: element("menu-today-heading", in: panel))
+            try require(find(startID, in: panel) == nil, "Row play is visible before hover")
+            try movePointer(to: row)
+            let start = try await wait("row play on hover") { panelWindow(app).flatMap { find(startID, in: $0) } }
+            try press(start)
+            let timer = try await wait("row moved to timer card") {
+                panelWindow(app).flatMap { candidate in
+                    timerText(in: candidate) == "25:00" && find("menu-task-row-\(recurring)", in: candidate) == nil
+                        ? candidate : nil
+                }
             }
-            print("Countdown advanced \(current) to \(updated) and matched the status item")
+            try press(element("menu-current-complete", in: timer))
+            _ = try await expectIdle(app)
+            print("Passed row start and title-circle completion")
+        case .focusing:
+            try press(element("menu-timer-stop", in: panel))
+            let next = try await expectIdle(app)
+            try verifyEffort("20 partial minutes", in: next)
+            try press(element("menu-next-start", in: next))
+            try await exerciseSteps(app)
+        case .overrun:
+            try press(element("menu-timer-stop", in: panel))
+            let next = try await expectIdle(app)
+            try verifyEffort("3 completed blocks", in: next)
+            print("Passed Stop after planned time")
+        case .rest:
+            try press(element("Skip Break", in: panel))
+            let breakOver = try await wait("Skip Break shows the finished break") {
+                panelWindow(app).flatMap { timerText(in: $0) == "00:00" ? $0 : nil }
+            }
+            try require(find("Skip Break", in: breakOver) == nil, "Skip Break remains visible after the break")
+            try press(element("Start Next Focus", in: breakOver))
+            _ = try await wait("Start Next Focus resumes terracotta focus") {
+                panelWindow(app).flatMap { timerText(in: $0) == "25:00" ? $0 : nil }
+            }
+            print("Passed Skip Break and Start Next Focus")
+        case .breakOver, .empty:
+            break
         }
+    }
+
+    private static func exerciseSteps(_ app: AXUIElement) async throws {
+        let id = "focus-current-step"
+        let draft = try await wait("draft step") { panelWindow(app).flatMap { find(id, in: $0) } }
+        try require(title(draft).contains("Write the first draft"), "Expected the draft step first")
+        try press(draft)
+        let undo = try await wait("step Undo", timeout: .seconds(2)) {
+            panelWindow(app).flatMap { find("task-step-undo", in: $0) }
+        }
+        try press(undo)
+        let restored = try await wait("Undo restores the draft step") {
+            panelWindow(app).flatMap { find(id, in: $0) }.flatMap { title($0).contains("Write the first draft") ? $0 : nil }
+        }
+        try press(restored)
+        let last = try await wait("last step") {
+            panelWindow(app).flatMap { find(id, in: $0) }.flatMap { title($0).contains("Ask a colleague") ? $0 : nil }
+        }
+        try press(last)
+        let confirm = try await wait("native all-steps-done confirmation") {
+            windows(app).compactMap { window in find("All steps done", in: window).flatMap { _ in
+                find("Complete Task", in: window)
+            } }.first
+        }
+        try click(confirm)
+        if panelWindow(app) == nil { try await openPanel(app, reason: "after confirming the last step") }
+        let next = try await expectIdle(app)
+        try require(find("menu-task-row-\(first)", in: next) == nil, "Completed task remains in Today")
+        try require(find("menu-next-title", in: next).map(title) != "Quarterly review report", "Completed task remains Next")
+        print("Passed early Stop, step Undo, and last-step confirmation")
+    }
+
+    private static func expectIdle(_ app: AXUIElement) async throws -> AXUIElement {
+        try await wait("panel returns to Next") {
+            panelWindow(app).flatMap { find("menu-next-title", in: $0) != nil && timerText(in: $0) == nil ? $0 : nil }
+        }
+    }
+
+    private static func verifyEffort(_ expected: String, in panel: AXUIElement) throws {
+        let summary = try element("task-effort-summary", in: panel)
+        let effort = attribute(summary, kAXValueAttribute) as? String ?? title(summary)
+        try require(effort.contains(expected), "Expected \(expected) in effort summary: \(effort)")
+    }
+
+    private static func exerciseLegacyActions(appURL: URL, output: URL) async throws {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.arguments = ["--seed-demo", "--demo-menu=many", "--demo-dark", "-AppleLanguages", "(en)"]
+        let running = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
+        defer { running.terminate() }
+        let app = AXUIElementCreateApplication(running.processIdentifier)
+        try await openPanel(app, reason: "legacy focus and scrolling interactions")
+        try await exerciseActions(app, running: running, screenshots: output)
+        running.terminate()
+        _ = try await wait("seeded app exits") { running.isTerminated ? true : nil }
     }
 
     private static func exerciseActions(_ app: AXUIElement, running: NSRunningApplication, screenshots: URL) async throws {
@@ -317,6 +399,10 @@ private struct MenuBarSmokeTest {
         backdrop.orderFrontRegardless()
         defer { backdrop.orderOut(nil) }
         try await Task.sleep(for: .milliseconds(140))
+        try capture(crop, to: output)
+    }
+
+    private static func capture(_ crop: CGRect, to output: URL) throws {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/sbin/screencapture")
         let rectangle = [crop.minX, crop.minY, crop.width, crop.height].map { String(Int($0)) }.joined(separator: ",")
@@ -393,6 +479,11 @@ private struct MenuBarSmokeTest {
     }
 
     private static func center(of element: AXUIElement) throws -> CGPoint {
+        let frame = try frame(of: element)
+        return CGPoint(x: frame.midX, y: frame.midY)
+    }
+
+    private static func frame(of element: AXUIElement) throws -> CGRect {
         guard let position = attribute(element, kAXPositionAttribute), let size = attribute(element, kAXSizeAttribute),
               CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else {
             throw SmokeFailure(description: "Missing bounds for \(title(element))")
@@ -402,7 +493,7 @@ private struct MenuBarSmokeTest {
         AXValueGetValue(unsafeDowncast(position, to: AXValue.self), .cgPoint, &origin)
         AXValueGetValue(unsafeDowncast(size, to: AXValue.self), .cgSize, &dimensions)
         try require(dimensions.width > 0 && dimensions.height > 0, "Invalid bounds for \(title(element))")
-        return CGPoint(x: origin.x + dimensions.width / 2, y: origin.y + dimensions.height / 2)
+        return CGRect(origin: origin, size: dimensions).integral
     }
 
     private static func wait<Value>(

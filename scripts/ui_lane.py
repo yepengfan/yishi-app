@@ -316,6 +316,25 @@ def xcode_test(arguments, destination, evidence, log, stop, during=None):
     return 128 - code if code < 0 else code
 
 
+def mac_menu_bar_smoke(app, evidence, log, stop, during):
+    executable = evidence / "menu-bar-smoke"
+    build = ["xcrun", "swiftc", "-parse-as-library", str(REPO / "scripts/test_macos_menu_bar.swift"),
+             "-o", str(executable)]
+    command = [str(executable), str(app.resolve()), str(evidence / "screenshots")]
+    (evidence / "command.txt").write_text(shlex.join(build) + "\n" + shlex.join(command) + "\n")
+    try:
+        code = run_logged(build, log, stop)
+        if code == 0:
+            assertions = capture("pmset", "-g", "assertions")
+            if re.search(r'screensharingd.*"Remote user active"', assertions):
+                log.write(b"Mac smoke test requires a quiet screen sharing session.\n")
+                return 1
+            code = run_logged(command, log, stop, during)
+        return 128 - code if code < 0 else code
+    finally:
+        executable.unlink(missing_ok=True)
+
+
 def run_lane(options, arguments, stop):
     with lane_lock(options.label, stop):
         prune_evidence(False, stop)
@@ -336,8 +355,13 @@ def run_lane(options, arguments, stop):
                     activity = evidence / "remote-user.log"
                     try:
                         record_activity(activity, "before")
-                        code = xcode_test(arguments, "platform=macOS", evidence, log, stop,
-                                          lambda: record_activity(activity, "during"))
+                        def during():
+                            record_activity(activity, "during")
+
+                        if app := getattr(options, "menu_bar_smoke", None):
+                            code = mac_menu_bar_smoke(app, evidence, log, stop, during)
+                        else:
+                            code = xcode_test(arguments, "platform=macOS", evidence, log, stop, during)
                     finally:
                         record_activity(activity, "after")
         except Interrupted:
@@ -463,6 +487,8 @@ def parse_args(argv):
         run.add_argument("--keep-xcresult", action="store_true")
         if name == "ios":
             run.add_argument("--language", choices=["zh-Hans"], help="Set the fresh simulator's system language")
+        else:
+            run.add_argument("--menu-bar-smoke", type=Path, metavar="APP", help="Test a dedicated MENU seed build")
     commands.add_parser("cleanup").add_argument("--dry-run", action="store_true")
     commands.add_parser("status")
     before = list(argv)
@@ -475,6 +501,10 @@ def parse_args(argv):
     if options.platform in {"ios", "mac"}:
         if not LABEL_PATTERN.fullmatch(options.label):
             parser.error("--label must be 1-64 letters, digits, periods, underscores or hyphens, starting with a letter or digit")
+        if options.platform == "mac" and options.menu_bar_smoke:
+            if arguments or options.keep_xcresult:
+                parser.error("--menu-bar-smoke runs the native smoke test without xcodebuild test arguments")
+            return options, arguments
         if "test" not in arguments:
             parser.error("pass xcodebuild arguments including the test action after --")
         owned = {

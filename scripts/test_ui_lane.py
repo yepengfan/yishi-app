@@ -145,6 +145,16 @@ class LaneTests(unittest.TestCase):
         self.assertEqual(xcode[xcode.index("-destination") + 1], "platform=macOS")
         self.assertEqual(self.events[-1], ("unlock", "phone"))
 
+    def test_mac_menu_bar_smoke_uses_an_existing_app_under_the_shared_lock(self):
+        app = self.root.parent / "Demo.app"
+        options, arguments = ui_lane.parse_args(["mac", "--label", "menu", "--menu-bar-smoke", str(app)])
+        self.assertEqual(ui_lane.run_lane(options, arguments, self.stop), 0)
+        self.assertEqual(self.events[0], ("lock", "menu"))
+        self.assertEqual(self.events[1][:3], ("xcrun", "swiftc", "-parse-as-library"))
+        self.assertEqual(self.events[2][1], str(app.resolve()))
+        self.assertEqual(self.events[-1], ("unlock", "menu"))
+        self.simctl.assert_not_called()
+
     def test_preparing_chinese_changes_only_owned_simulator_and_reboots_it(self):
         self.options.language = "zh-Hans"
         self.assertEqual(ui_lane.run_lane(self.options, self.command, self.stop), 0)
