@@ -95,6 +95,14 @@ public enum FocusSeedData {
         ]
         snapshot.tasks.removeAll { $0.id == q2PolishTaskID || $0.id == q4CleanupTaskID }
     }
+
+    @MainActor
+    public static func moveReadingToTopOfToday(in engine: PomodoroEngine, calendar: Calendar = .current) {
+        var order = engine.menuBarDueTasks(calendar: calendar).map(\.task.id)
+        guard let index = order.firstIndex(of: q2ReadingTaskID) else { return }
+        order.insert(order.remove(at: index), at: 0)
+        engine.setTodayTaskOrder(order, calendar: calendar)
+    }
     #endif
 
     private static func makeSeedTasks(now: Date) -> [TaskItem] {

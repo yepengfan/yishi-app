@@ -73,11 +73,11 @@ private struct MenuBarSmokeTest {
     }
 
     private enum SceneState: String, CaseIterable {
-        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty
+        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty, reordered
 
         var readout: String? {
             switch self {
-            case .idle, .empty: nil
+            case .idle, .empty, .reordered: nil
             case .focusing: "19:00"
             case .rest: "04:12"
             case .breakOver: "00:00"
@@ -101,6 +101,11 @@ private struct MenuBarSmokeTest {
             let heading = chinese ? "今天 · 7" : "Today · 7"
             try require(title(element("menu-today-heading", in: panel)) == heading, "Unexpected Today heading")
             try require(find("menu-task-row-\(first)", in: panel) == nil, "The card task repeats in the list")
+        }
+        if state == .reordered {
+            let readingRow = try frame(of: element("menu-task-row-\(reading)", in: panel))
+            let recurringRow = try frame(of: element("menu-task-row-\(recurring)", in: panel))
+            try require(readingRow.minY < recurringRow.minY, "The menu does not reflect the manual Today order")
         }
     }
 
@@ -154,7 +159,7 @@ private struct MenuBarSmokeTest {
                 panelWindow(app).flatMap { timerText(in: $0) == "25:00" ? $0 : nil }
             }
             print("Passed Skip Break and Start Next Focus")
-        case .breakOver, .empty:
+        case .breakOver, .empty, .reordered:
             break
         }
     }

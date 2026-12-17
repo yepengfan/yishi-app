@@ -174,7 +174,7 @@ extension YishiAppEntry {
 
     #if os(macOS)
     enum MenuBarDemoState: String {
-        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty
+        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty, reordered
 
         static func from(_ arguments: [String]) -> Self? {
             let prefix = "--demo-menu-state="
@@ -184,7 +184,7 @@ extension YishiAppEntry {
 
         var elapsedSeconds: TimeInterval? {
             switch self {
-            case .idle, .empty: nil
+            case .idle, .empty, .reordered: nil
             case .focusing: 6 * 60
             case .rest: 25 * 60 + 48
             case .breakOver: 30 * 60
@@ -201,6 +201,7 @@ extension YishiAppEntry {
         if let menuState = MenuBarDemoState.from(args), let clock = clock as? ManualFocusClock {
             let settings = FocusSettings(endBehavior: menuState == .overrun ? .keepCounting : .automaticBreak)
             let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
+            if menuState == .reordered { FocusSeedData.moveReadingToTopOfToday(in: engine) }
             if let elapsed = menuState.elapsedSeconds, let id = engine.selectedTaskID {
                 engine.startMenuBarTimer(for: id)
                 clock.advance(by: elapsed)
@@ -275,14 +276,22 @@ extension YishiAppEntry {
             snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
         }
         #if os(macOS)
+        configureMenuSnapshot(&snapshot, now: now, args: args, seedMenu: seedMenu)
+        #endif
+        return snapshot
+    }
+
+    #if os(macOS)
+    private static func configureMenuSnapshot(
+        _ snapshot: inout FocusStoreSnapshot, now: Date, args: [String], seedMenu: Bool
+    ) {
         if let menuState = MenuBarDemoState.from(args) {
             FocusSeedData.setMenuBarPanelFixture(in: &snapshot, now: now, empty: menuState == .empty)
         } else if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
             FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
         }
-        #endif
-        return snapshot
     }
+    #endif
 
     static func applyDemoSettings(to engine: PomodoroEngine, args: [String]) {
         #if os(iOS) && targetEnvironment(simulator)

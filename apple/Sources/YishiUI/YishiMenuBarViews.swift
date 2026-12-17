@@ -267,7 +267,7 @@ private struct YishiMenuBarPanel: View {
                     .accessibilityRepresentation {
                         if let step = task.nextStep { Text(verbatim: TaskStepText.next(step, in: task)) }
                     }
-                TaskEffortDots(pips: engine.effortPips(for: task), ink: YishiPalette.focus, diameter: 9, spacing: 5)
+                TaskEffortDots(pips: engine.effortPips(for: task), diameter: 9, spacing: 5)
                     .accessibleSummary
             }
             Spacer(minLength: 0)

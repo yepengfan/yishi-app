@@ -5,6 +5,22 @@ import Testing
 @MainActor
 struct MenuBarDueTodayTests {
     @Test
+    func remainingRowsFollowTheManualTodayOrderWithTheLiveTaskOmitted() throws {
+        let calendar = try Self.calendar("Australia/Brisbane")
+        let now = try Self.date(12, 12, 12, in: calendar)
+        let first = TaskItem(title: "Timed first", deadline: now)
+        let second = TaskItem(title: "Timed second", deadline: now.addingTimeInterval(3_600))
+        let third = try Self.allDay(12, 12, in: calendar)
+        let engine = Self.engine([first, second, third], clock: ManualFocusClock(initialDate: now))
+        let manual = [third.id, second.id, first.id]
+
+        #expect(engine.setTodayTaskOrder(manual, calendar: calendar))
+        #expect(engine.menuBarDueTasks(calendar: calendar).map(\.task.id) == manual)
+        engine.startMenuBarTimer(for: second.id)
+        #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.id) == [third.id, first.id])
+    }
+
+    @Test
     func nextUsesPlanningRankAmongDueTasksIncludingOverdue() throws {
         let calendar = try Self.calendar("Australia/Brisbane")
         let now = try Self.date(12, 12, 12, in: calendar)
@@ -19,7 +35,7 @@ struct MenuBarDueTodayTests {
         let selection = engine.menuBarTaskSelection(calendar: calendar)
         #expect(selection.next?.task.id == rankedFirst.id)
         #expect(selection.next?.isOverdue == true)
-        #expect(selection.remaining.map(\.task.id) == [older.id, today.id])
+        #expect(selection.remaining.map(\.task.id) == [today.id, older.id])
         #expect(selection.todayCount == 3)
     }
 
@@ -52,7 +68,7 @@ struct MenuBarDueTodayTests {
     }
 
     @Test
-    func ordersOverdueThenTodayTimedThenTodayAllDayAndExcludesOtherTasks() throws {
+    func followsAutomaticTasksOrderAndExcludesLaterCompletedAndUndatedTasks() throws {
         let calendar = try Self.calendar("Australia/Brisbane")
         let now = try Self.date(12, 12, 12, in: calendar)
         let oldest = TaskItem(title: "Oldest", deadline: try Self.date(12, 9, 18, in: calendar))
@@ -68,8 +84,13 @@ struct MenuBarDueTodayTests {
         )
 
         let due = engine.menuBarDueTasks(calendar: calendar)
-        #expect(due.map(\.task.id) == [oldest.id, overdue.id, morning.id, evening.id, allDay.id])
-        #expect(due.map(\.isOverdue) == [true, true, false, false, false])
+        let groups = PlanningTaskGroups(
+            tasks: engine.planningListOrder(for: engine.rankedPlan(at: now)),
+            now: now, calendar: calendar, timeZone: calendar.timeZone
+        )
+        #expect(due.map(\.task.id) == groups.today.map(\.id))
+        #expect(Set(due.map(\.task.id)) == Set([oldest.id, overdue.id, morning.id, evening.id, allDay.id]))
+        #expect(Set(due.filter(\.isOverdue).map(\.task.id)) == Set([oldest.id, overdue.id]))
     }
 
     @Test
@@ -85,8 +106,8 @@ struct MenuBarDueTodayTests {
         clock.advance(by: 1)
 
         let due = engine.menuBarDueTasks(calendar: calendar)
-        #expect(due.map(\.task.id) == [sunday.id, monday.id])
-        #expect(due.map(\.isOverdue) == [true, false])
+        #expect(Set(due.map(\.task.id)) == Set([sunday.id, monday.id]))
+        #expect(due.filter(\.isOverdue).map(\.task.id) == [sunday.id])
     }
 
     @Test
@@ -99,8 +120,8 @@ struct MenuBarDueTodayTests {
         let engine = Self.engine([allDay, timed], clock: ManualFocusClock(initialDate: now))
 
         let dueEast = engine.menuBarDueTasks(calendar: east)
-        #expect(dueEast.map(\.task.id) == [timed.id, allDay.id])
-        #expect(dueEast.map(\.isOverdue) == [true, false])
+        #expect(Set(dueEast.map(\.task.id)) == Set([timed.id, allDay.id]))
+        #expect(dueEast.filter(\.isOverdue).map(\.task.id) == [timed.id])
         let dueWest = engine.menuBarDueTasks(calendar: west)
         #expect(dueWest.map(\.task.id) == [timed.id])
         #expect(dueWest.map(\.isOverdue) == [false])

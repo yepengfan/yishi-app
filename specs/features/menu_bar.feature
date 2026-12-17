@@ -1,15 +1,19 @@
 Feature: macOS menu bar tasks
-  Scenario: Due tasks are listed by local day and time
+  Scenario: The menu follows the manual order of the Tasks Today section
     Given a menu with overdue, timed, all-day and later tasks
-    Then the menu lists "Overdue, Morning, Afternoon, All day" in order
+    When I set the Tasks Today order to "All day, Afternoon, Overdue, Morning"
+    Then the menu lists "All day, Afternoon, Overdue, Morning" in order
+    And the remaining menu rows are "All day, Afternoon, Morning"
+    When I launch focus on "Afternoon"
+    Then the remaining menu rows are "All day, Overdue, Morning"
 
   Scenario: A single ranked task leads the idle card and does not repeat in the list
     Given a menu with overdue, timed, all-day and later tasks
     Then the next card shows "Overdue"
-    And the remaining menu rows are "Morning, Afternoon, All day"
+    And the remaining menu rows are "Morning, All day, Afternoon"
     When I launch focus on "Morning"
     Then the next card shows no recommendation
-    And the remaining menu rows are "Overdue, Afternoon, All day"
+    And the remaining menu rows are "Overdue, All day, Afternoon"
 
   Scenario: Completing a recurring task removes the old occurrence and schedules the next one
     Given a daily task with notes "Send the report"

@@ -14,7 +14,7 @@ struct YishiMenuBarTimerCard: View {
     var body: some View {
         let now = readout.updatedAt ?? engine.currentDate
         let isOverrun = phase == .overrun || (phase == .paused && engine.overrunSeconds(at: now) > 0)
-        let accent = phase.isMenuBarBreak || isOverrun ? YishiPalette.overrun : YishiPalette.focus
+        let accent = CompactTimerStyle.accent(for: engine, at: now)
         VStack(alignment: .leading, spacing: 7) {
             Text(verbatim: caption)
                 .font(.caption.weight(.semibold))
@@ -26,7 +26,14 @@ struct YishiMenuBarTimerCard: View {
             }
 
             HStack(spacing: 8) {
-                Text(readout.text(for: engine) ?? engine.displayTimeText(at: now))
+                MiniTimerDial(
+                    fraction: isOverrun ? engine.overrunProgress(at: now) : engine.ringProgress(at: now),
+                    color: accent, pointerColor: accent
+                )
+                .frame(width: 34, height: 34)
+                .accessibilityHidden(true)
+
+                CompactTimerStyle.readout(for: engine, at: now, fallback: readout.text(for: engine))
                     .font(.system(size: 28, weight: .light))
                     .monospacedDigit()
                     .foregroundStyle(accent)
@@ -45,11 +52,8 @@ struct YishiMenuBarTimerCard: View {
             }
 
             if case .task(let task) = target {
-                TaskEffortDots(
-                    pips: engine.effortPips(for: task, at: now), ink: YishiPalette.focus,
-                    diameter: 9, spacing: 5, activeProgress: isOverrun ? 1 : 1 - engine.ringProgress(at: now)
-                )
-                .accessibleSummary
+                TaskEffortDots(pips: engine.effortPips(for: task, at: now), diameter: 9, spacing: 5)
+                    .accessibleSummary
             }
         }
         .modifier(TaskStepUndoOverlay(engine: engine, showsInline: true))
@@ -114,12 +118,10 @@ struct YishiMenuBarTimerCard: View {
                 .disabled(target == nil)
         } else {
             let paused = phase == .paused
-            control(paused ? "play.fill" : "pause.fill", label: toggleLabel(paused: paused)) {
-                if paused { engine.resumeFocus() } else { engine.pauseFocus() }
-            }
-            .buttonStyle(.glassProminent)
-            .tint(accent)
-            .accessibilityIdentifier("menu-timer-toggle")
+            CompactTimerToggle(engine: engine, paused: paused, accent: accent, accessibilityLabel: toggleLabel(paused: paused))
+                .help(toggleLabel(paused: paused))
+                .focusable(interactions: .edit)
+                .accessibilityIdentifier("menu-timer-toggle")
 
             control("stop.fill", label: Text("End Focus Session", bundle: .module)) {
                 engine.stopFocusSession()

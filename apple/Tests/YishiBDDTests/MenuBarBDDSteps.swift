@@ -54,6 +54,10 @@ enum MenuBarBDDSteps {
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I set the Tasks Today order to \"([^\"]+)\"") { world, captures in
+            let ids = try captures[0].components(separatedBy: ", ").map { try world.task(titled: $0).id }
+            #expect(world.engine.setTodayTaskOrder(ids, calendar: calendar))
+        }
         try registry.register("the menu status item displays \"([^\"]+)\"") { world, captures in
             #expect(world.engine.menuBarCompactTimeText() == captures[0])
         }
