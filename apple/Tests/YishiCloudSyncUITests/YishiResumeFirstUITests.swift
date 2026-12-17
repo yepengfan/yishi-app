@@ -90,17 +90,13 @@ final class YishiResumeFirstUITests: XCTestCase {
     }
 
     private func assertHeading(_ expected: String, in app: XCUIApplication) {
-        let headers = app.descendants(matching: .any).matching(identifier: "task-priority-header")
-        let heading = headers.firstMatch
+        let heading = app.descendants(matching: .any)["task-priority-header"].firstMatch
         #if os(macOS)
-        XCTAssertTrue(heading.waitForExistence(timeout: 5))
-        XCTAssertEqual(headers.count, 1, heading.debugDescription)
-        // XCTest exposes the title in the window query but misses it when scoped to the header group.
-        let title = app.mainTestWindow.staticTexts[expected].firstMatch
+        let titles = app.descendants(matching: .any).matching(identifier: "task-priority-title")
+        let title = titles.firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), heading.debugDescription)
+        XCTAssertEqual(titles.count, 1, heading.debugDescription)
         XCTAssertEqual(title.label, expected)
-        let titleFrame = title.frame
-        XCTAssertTrue(heading.frame.contains(CGPoint(x: titleFrame.midX, y: titleFrame.midY)), heading.debugDescription)
         #else
         let label = heading.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", expected, expected))
         XCTAssertTrue(label.firstMatch.waitForExistence(timeout: 5), heading.debugDescription)

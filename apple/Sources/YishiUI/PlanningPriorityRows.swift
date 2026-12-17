@@ -40,6 +40,7 @@ struct PlanningPriorityHeader: View {
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("task-priority-title")
 
             Spacer(minLength: 0)
             if engine.inspectedTaskID != nil && engine.inspectedTaskID != groups.nextID {
