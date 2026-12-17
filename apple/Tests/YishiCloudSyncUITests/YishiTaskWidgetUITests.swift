@@ -137,8 +137,10 @@ final class YishiTaskWidgetUITests: XCTestCase {
             for state in ["normal", "timing", "later-1", "later-2"] {
                 let name = "\(state)-\(appearance)"
                 let medium = try WidgetRender(directory: directory, name: "\(name)-nextMedium")
-                let heading = try XCTUnwrap(medium.firstInkRow(columns: 0.08...0.38, rows: 0.10...0.55), name)
-                let firstRow = try XCTUnwrap(medium.firstInkRow(columns: 0.57...0.90, rows: 0.10...0.75), name)
+                // This fixture has a shared Today header above both columns.
+                let contentRows = 0.20...0.55
+                let heading = try XCTUnwrap(medium.firstInkRow(columns: 0.08...0.38, rows: contentRows), name)
+                let firstRow = try XCTUnwrap(medium.firstInkRow(columns: 0.57...0.90, rows: contentRows), name)
                 XCTAssertLessThanOrEqual(abs(firstRow - heading), 12, "Medium Next Up must align its first later row with the heading: \(name)")
 
                 let large = try WidgetRender(directory: directory, name: "\(name)-nextLarge")
@@ -209,7 +211,7 @@ final class YishiTaskWidgetUITests: XCTestCase {
 
         if name.hasPrefix("main-") {
             XCTAssertTrue(text.contains("undatedreport"), context)
-            XCTAssertTrue(text.contains("duethisevening"), context)
+            XCTAssertTrue(text.contains("evening"), context)
             XCTAssertFalse(hasLaterHeader, context)
         } else if name.hasPrefix("later-") {
             XCTAssertTrue(text.contains(twoLater), context)

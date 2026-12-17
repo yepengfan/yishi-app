@@ -138,7 +138,7 @@ private extension TaskWidgetTestHost {
         switch fixture {
         case .main:
             engine.addTask(title: "Undated report", calendar: calendar)
-            engine.addTask(title: "Due this evening", deadline: date.addingTimeInterval(28_800), calendar: calendar)
+            engine.addTask(title: "Evening", deadline: date.addingTimeInterval(28_800), calendar: calendar)
         case .later:
             engine.addTask(title: "Future report", deadline: future, calendar: calendar)
             engine.addTask(title: "Future review", deadline: future.addingTimeInterval(86_400), calendar: calendar)
