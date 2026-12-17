@@ -22,7 +22,11 @@ final class YishiResumeFirstUITests: XCTestCase {
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-running"])
         assertHero(primaryID, in: app)
         capture("\(evidence)-running", in: app)
+        #if os(macOS)
+        activate(app.buttons["task-timer-\(resumedID)"].firstMatch)
+        #else
         activate(app.buttons["mini-timer-open"].firstMatch)
+        #endif
         activate(app.buttons["focus-control-stop.fill"].firstMatch)
         let collapse = app.buttons["collapse-timer"].firstMatch
         if collapse.exists && collapse.isHittable { activate(collapse) }
