@@ -108,10 +108,10 @@ final class YishiTaskWidgetUITests: XCTestCase {
             app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
             app.launchEnvironment["YISHI_WIDGET_RENDER_DATES"] = "1"
             app.launch()
-            let written = matchingText("widget-render-result", in: app, equalTo: "24")
+            let written = matchingText("widget-render-result", in: app, equalTo: "28")
             XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
             let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
-            XCTAssertEqual(files.count, 24)
+            XCTAssertEqual(files.count, 28)
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
                 let image = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: file))?.cgImage, name)
@@ -162,7 +162,7 @@ final class YishiTaskWidgetUITests: XCTestCase {
     private func captureDateFixtures(in app: XCUIApplication, language: String) throws {
         let preview = app.descendants(matching: .any)["widget-date-preview"].firstMatch
         let next = app.buttons["widget-date-next-image"]
-        let names = ["main", "later", "mixed", "overdue", "overdueToday", "repeating"].flatMap { fixture in
+        let names = ["main", "later", "mixed", "overdue", "overdueToday", "repeating", "manualToday"].flatMap { fixture in
             ["light", "dark"].flatMap { appearance in
                 ["nextMedium", "nextLarge"].map { "\(fixture)-\(appearance)-\($0)" }
             }
@@ -231,9 +231,18 @@ final class YishiTaskWidgetUITests: XCTestCase {
             XCTAssertTrue(text.contains("readma"), context)
             XCTAssertTrue(text.contains(chinese ? "900" : "900am"), context)
             XCTAssertFalse(hasLaterHeader, context)
-            if let dayLine = lines.first(where: { $0.contains(chinese ? "今天" : "Today") }) {
+            let day = chinese ? "今天" : "today"
+            if let dayLine = lines.first(where: {
+                let row = $0.lowercased().filter { $0.isLetter || $0.isNumber }
+                return row.contains(day) && !row.contains(day + "2")
+            }) {
                 XCTAssertTrue(dayLine.contains("9:00"), context)
             }
+        } else if name.hasPrefix("manualToday-") {
+            XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
+            XCTAssertTrue(text.contains("movedfirst"), context)
+            XCTAssertTrue(text.contains("firsttask"), context)
+            XCTAssertTrue(text.contains("newtodaytask"), context)
         } else {
             XCTAssertTrue(text.contains("reading"), context)
             XCTAssertTrue(text.contains(oneLater), context)

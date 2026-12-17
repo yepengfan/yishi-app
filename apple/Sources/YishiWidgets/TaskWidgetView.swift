@@ -65,7 +65,8 @@ public struct TaskWidgetView: View {
             if focus?.taskID == nil, focus != nil { return URL(string: "yishi://focus") }
             return TaskWidgetLink.tasks(focus?.taskID ?? nextTasks.first?.id)
         default:
-            return TaskWidgetLink.tasks(nextTasks.first?.id)
+            let groups = snapshot.taskGroups(at: date, calendar: calendar)
+            return TaskWidgetLink.tasks((groups.main.first ?? groups.later.first)?.id)
         }
     }
 
@@ -78,8 +79,9 @@ public struct TaskWidgetView: View {
             switch layout {
             case .nextLarge:
                 VStack(alignment: .leading, spacing: 8) {
-                    TaskWidgetRadar(tasks: snapshot.tasks, nextID: next.id, usesColor: usesColor)
+                    TaskWidgetRadar(tasks: snapshot.tasks, nextID: nextTasks.first?.id ?? next.id, usesColor: usesColor)
                         .frame(maxHeight: 110)
+                    todayHeader(count: groups.today.count)
                     nextBlock(next, horizontalActions: true)
                     if !main.isEmpty || !later.isEmpty {
                         Divider()
@@ -88,15 +90,18 @@ public struct TaskWidgetView: View {
                     Spacer(minLength: 0)
                 }
             case .nextMedium:
-                GeometryReader { geometry in
-                    HStack(alignment: .top, spacing: 10) {
-                        nextBlock(next)
-                            .frame(width: geometry.size.width * 0.44)
-                        if !main.isEmpty || !later.isEmpty {
-                            Divider()
-                            nextList(main: main, later: later, slots: 3)
-                        } else {
-                            Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 5) {
+                    todayHeader(count: groups.today.count)
+                    GeometryReader { geometry in
+                        HStack(alignment: .top, spacing: 10) {
+                            nextBlock(next)
+                                .frame(width: geometry.size.width * 0.44)
+                            if !main.isEmpty || !later.isEmpty {
+                                Divider()
+                                nextList(main: main, later: later, slots: 3)
+                            } else {
+                                Spacer(minLength: 0)
+                            }
                         }
                     }
                 }
@@ -105,6 +110,16 @@ public struct TaskWidgetView: View {
             }
         } else {
             TaskWidgetEmptyState()
+        }
+    }
+
+    @ViewBuilder
+    private func todayHeader(count: Int) -> some View {
+        if count > 0 {
+            Text(verbatim: PlanningFormatting.todaySectionTitle(count: count, locale: locale))
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

@@ -30,6 +30,11 @@ public enum PlanningFormatting {
         return String(localized: LocalizedStringResource("Later · \(count)", locale: locale, bundle: bundle))
     }
 
+    public static func todaySectionTitle(count: Int, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        return String(localized: LocalizedStringResource("Today · \(count)", locale: locale, bundle: bundle))
+    }
+
     public static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
         var calendar = calendar
         calendar.locale = locale

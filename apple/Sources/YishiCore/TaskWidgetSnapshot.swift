@@ -10,6 +10,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     public let radarY: Double
     public let effort: [EffortPip.Kind]
     public let checklist: Checklist?
+    let dailyOrderPosition: DailyTaskOrderPosition?
     private let createdAt: Date
     private let importance: Double
     private let estimate: DurationEstimate
@@ -38,16 +39,18 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         radarY = evaluation.radarY
         self.effort = effort
         self.checklist = checklist
+        dailyOrderPosition = task.dailyOrderPosition
         createdAt = task.createdAt
         importance = task.importanceScore
         estimate = evaluation.estimate
     }
 
     func evaluate(at date: Date, calendar: Calendar) -> PlannedTaskEvaluation {
-        let task = TaskItem(
+        var task = TaskItem(
             id: id, title: title, importanceScore: importance, deadline: deadline, isDueAllDay: isDueAllDay,
             createdAt: createdAt
         )
+        task.dailyOrderPosition = dailyOrderPosition
         return PlanningEngine.evaluateSingle(task: task, estimate: estimate, now: date, calendar: calendar)
     }
 
@@ -84,13 +87,14 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
 
     public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
         let groups = taskGroups(at: date, calendar: calendar)
-        return groups.main + groups.later
+        return groups.automaticMain + groups.later
     }
 
-    public func taskGroups(at date: Date, calendar: Calendar) -> (main: [TaskWidgetItem], later: [TaskWidgetItem]) {
-        PlanningTaskGroups.partition(tasks, now: date, calendar: calendar) {
-            $0.displayDeadline(calendar: calendar)
-        }
+    public func taskGroups(at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
+        PlanningTaskGroups.partition(
+            tasks, now: date, calendar: calendar, deadline: { $0.displayDeadline(calendar: calendar) },
+            position: \.dailyOrderPosition
+        )
     }
 
     public func recalculated(at date: Date, calendar: Calendar) -> Self {

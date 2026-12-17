@@ -34,5 +34,11 @@ enum DailyTaskOrderBDDSteps {
             )
             #expect(groups.today.map(\.title) == captures[0].components(separatedBy: ", "))
         }
+        try registry.register("the widget's Today group is \"([^\"]+)\"") { world, captures in
+            let now = world.clock.now()
+            let snapshot = world.engine.taskWidgetSnapshot().recalculated(at: now, calendar: calendar)
+            #expect(snapshot.taskGroups(at: now, calendar: calendar).today.map(\.title)
+                == captures[0].components(separatedBy: ", "))
+        }
     }
 }
