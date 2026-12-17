@@ -82,6 +82,29 @@ public enum FocusSeedData {
         }
     }
 
+    #if os(macOS)
+    public static func setMenuBarPanelFixture(in snapshot: inout FocusStoreSnapshot, now: Date, empty: Bool) {
+        setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !empty)
+        guard !empty, let first = snapshot.tasks.firstIndex(where: { $0.id == q1TaskID }) else { return }
+        let title = String(localized: "Quarterly review report", bundle: .module)
+        snapshot.tasks[first].title = title
+        snapshot.tasks[first].steps = [
+            TaskStep(title: String(localized: "Collect quarterly data", bundle: .module), isDone: true, order: 0),
+            TaskStep(title: String(localized: "Write the first draft", bundle: .module), order: 1),
+            TaskStep(title: String(localized: "Ask a colleague to review", bundle: .module), order: 2),
+        ]
+        snapshot.tasks.removeAll { $0.id == q2PolishTaskID || $0.id == q4CleanupTaskID }
+    }
+
+    @MainActor
+    public static func moveReadingToTopOfToday(in engine: PomodoroEngine, calendar: Calendar = .current) {
+        var order = engine.menuBarDueTasks(calendar: calendar).map(\.task.id)
+        guard let index = order.firstIndex(of: q2ReadingTaskID) else { return }
+        order.insert(order.remove(at: index), at: 0)
+        engine.setTodayTaskOrder(order, calendar: calendar)
+    }
+    #endif
+
     private static func makeSeedTasks(now: Date) -> [TaskItem] {
         makeImportantSeedTasks(now: now) + makeNormalSeedTasks(now: now) + makeCompletedSeedTasks(now: now)
     }

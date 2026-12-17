@@ -50,5 +50,37 @@ enum MenuBarBDDSteps {
             let task = try world.task(titled: captures[0])
             #expect(world.engine.startMenuBarTimer(for: task.id, replacingActive: true) == .opened)
         }
+        try registerTimerSteps(on: registry)
+    }
+
+    private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the remaining menu rows follow Tasks Today without "([^"]+)""#) { world, captures in
+            let engine = world.engine
+            let now = world.clock.now()
+            let groups = PlanningTaskGroups(
+                tasks: engine.planningListOrder(for: engine.rankedPlan(at: now)), now: now,
+                calendar: calendar, timeZone: calendar.timeZone
+            )
+            let omitted = try world.task(titled: captures[0])
+            let expected = groups.today.filter { $0.id != omitted.id }.map(\.id)
+            #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.id) == expected)
+        }
+        try registry.register("I set the Tasks Today order to \"([^\"]+)\"") { world, captures in
+            let ids = try captures[0].components(separatedBy: ", ").map { try world.task(titled: $0).id }
+            #expect(world.engine.setTodayTaskOrder(ids, calendar: calendar))
+        }
+        try registry.register("the menu status item displays \"([^\"]+)\"") { world, captures in
+            #expect(world.engine.menuBarCompactTimeText() == captures[0])
+        }
+        try registry.register("the menu status item hides the readout") { world, _ in
+            #expect(world.engine.menuBarCompactTimeText() == nil)
+        }
+        try registry.register("I press Stop in the menu card") { world, _ in
+            #expect(world.engine.stopFocusSession()?.outcome == .interrupted)
+        }
+        try registry.register("the menu task \"([^\"]+)\" shows a partial effort dot") { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(world.engine.effortPips(for: task).contains { $0.kind == .partial(actualSeconds: 600) })
+        }
     }
 }

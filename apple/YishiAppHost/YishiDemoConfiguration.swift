@@ -1,7 +1,117 @@
 #if DEBUG
+#if os(macOS)
+import AppKit
+import ObjectiveC
+import SwiftUI
+#endif
 import Foundation
 import YishiCore
 import YishiUI
+
+#if os(macOS)
+struct MenuBarFixtureCommands: Commands {
+    var body: some Commands {
+        if Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String == "MENU",
+           ProcessInfo.processInfo.arguments.contains("--demo-menu-direct-open") {
+            CommandMenu("Menu Bar Proof") {
+                Button("Open Native Panel", action: openPanel)
+            }
+        }
+    }
+
+    private func openPanel() {
+        let accessor = NSSelectorFromString("statusItem")
+        guard let statusWindow = NSApp.windows.first(where: {
+            $0.className.contains("NSStatusBarWindow") && $0.responds(to: accessor)
+        }), let statusItem = statusWindow.value(forKey: "statusItem") as? NSStatusItem else {
+            NSLog("Menu bar proof found no native status item window")
+            return
+        }
+        captureStatusLabel(statusItem.button)
+
+        let existingWindows = NSApp.windows.filter(\.isVisible)
+        if #available(macOS 27, *) {
+            // The seeded debug app can open its actual MenuBarExtra through AppKit's presentation session.
+            let action = NSSelectorFromString("_beginExpandedInterfaceSession:")
+            guard let method = class_getInstanceMethod(type(of: statusItem), action),
+                  let encoding = method_getTypeEncoding(method), String(cString: encoding) == "v24@0:8d16" else {
+                NSLog("Menu bar proof could not start the native status item presentation session")
+                return
+            }
+            typealias BeginSession = @convention(c) (NSStatusItem, Selector, TimeInterval) -> Void
+            let begin = unsafeBitCast(method_getImplementation(method), to: BeginSession.self)
+            begin(statusItem, action, .greatestFiniteMagnitude)
+        } else {
+            statusItem.button?.performClick(nil)
+        }
+        Task { @MainActor in
+            // The unattached fixture status item may place the native popup outside the display.
+            for _ in 0..<40 {
+                if let screen = NSScreen.screens.first,
+                   let panel = NSApp.windows.first(where: { window in
+                       window.isVisible && window.frame.width >= 300 && window.frame.height > NSStatusBar.system.thickness &&
+                           !existingWindows.contains(window)
+                   }) {
+                    await keepPanelOnScreen(panel, screen: screen)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            NSLog("Menu bar proof found no visible native panel")
+        }
+    }
+
+    private func keepPanelOnScreen(_ panel: NSWindow, screen: NSScreen) async {
+        // A native resize can restore the offscreen status item anchor.
+        while panel.isVisible && !Task.isCancelled {
+            if !screen.frame.contains(panel.frame) {
+                panel.setFrameTopLeftPoint(NSPoint(x: screen.frame.maxX - panel.frame.width - 120, y: screen.frame.maxY - 30))
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func captureStatusLabel(_ button: NSStatusBarButton?) {
+        let prefix = "--demo-menu-status-image="
+        guard let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }),
+              let button, let icon = button.image else { return }
+        let destination = URL(filePath: String(argument.dropFirst(prefix.count)))
+        guard !FileManager.default.fileExists(atPath: destination.path) else { return }
+        // A status item without a system host has a clipped window. Draw the live button's image and title offscreen.
+        let title = NSMutableAttributedString(attributedString: button.attributedTitle)
+        title.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: title.length))
+        let titleSize = title.size()
+        let spacing: CGFloat = title.length == 0 ? 0 : 4
+        let size = NSSize(width: (icon.size.width + spacing + titleSize.width + 12).rounded(.up),
+                          height: max(icon.size.height, titleSize.height) + 10)
+        let tintedIcon = NSImage(size: icon.size, flipped: false) { frame in
+            icon.draw(in: frame)
+            NSColor.labelColor.setFill()
+            frame.fill(using: .sourceAtop)
+            return true
+        }
+        let rendered = NSImage(size: size, flipped: false) { frame in
+            NSColor.windowBackgroundColor.setFill()
+            frame.fill()
+            let iconFrame = NSRect(origin: NSPoint(x: 6, y: (size.height - icon.size.height) / 2), size: icon.size)
+            tintedIcon.draw(in: iconFrame)
+            title.draw(at: NSPoint(x: iconFrame.maxX + spacing, y: (size.height - titleSize.height) / 2))
+            return true
+        }
+        var data: Data?
+        button.effectiveAppearance.performAsCurrentDrawingAppearance {
+            data = rendered.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+        }
+        guard let data else { return }
+        do {
+            try button.title.write(to: destination.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+            try data.write(to: destination, options: .atomic)
+        } catch {
+            NSLog("Menu bar proof could not save the native status label: %@", error.localizedDescription)
+        }
+    }
+}
+#endif
 
 extension YishiAppEntry {
     static func todayOrderDemoTasks(_ seeded: [TaskItem], now: Date, calendar: Calendar) -> [TaskItem] {
@@ -69,8 +179,66 @@ extension YishiAppEntry {
         return tasks
     }
 
+    #if os(macOS)
+    enum MenuBarDemoState: String {
+        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty, reordered
+
+        static func from(_ arguments: [String]) -> Self? {
+            let prefix = "--demo-menu-state="
+            guard let argument = arguments.first(where: { $0.hasPrefix(prefix) }) else { return nil }
+            return Self(rawValue: String(argument.dropFirst(prefix.count)))
+        }
+
+        var elapsedSeconds: TimeInterval? {
+            switch self {
+            case .idle, .empty, .reordered: nil
+            case .focusing: 6 * 60
+            case .rest: 25 * 60 + 48
+            case .breakOver: 30 * 60
+            case .overrun: 28 * 60 + 20
+            }
+        }
+    }
+    #endif
+
+    #if os(macOS)
+    static func makeMacDemoEngine(
+        store: any FocusStoreProtocol, clock: any FocusClock, now: Date, args: [String]
+    ) -> PomodoroEngine {
+        if let menuState = MenuBarDemoState.from(args), let clock = clock as? ManualFocusClock {
+            let settings = FocusSettings(endBehavior: menuState == .overrun ? .keepCounting : .automaticBreak)
+            let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
+            if menuState == .reordered { FocusSeedData.moveReadingToTopOfToday(in: engine) }
+            if let elapsed = menuState.elapsedSeconds, let id = engine.selectedTaskID {
+                engine.startMenuBarTimer(for: id)
+                clock.advance(by: elapsed)
+                engine.tick()
+            }
+            return engine
+        }
+        let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
+        let effectiveClock = overrunClock.map { $0 as any FocusClock } ?? clock
+        let settings = FocusSettings(endBehavior: overrunClock == nil ? .automaticBreak : .keepCounting)
+        let engine = PomodoroEngine(clock: effectiveClock, store: store, settings: settings)
+        if args.contains("--demo-menu-start") || overrunClock != nil, let id = engine.selectedTaskID {
+            engine.startMenuBarTimer(for: id)
+            if let overrunClock, let session = engine.activeSession {
+                overrunClock.advance(by: session.plannedSeconds + 30)
+                engine.tick()
+            }
+        }
+        return engine
+    }
+    #endif
+
     static func makeDemoClock(fixedTime: Bool, args: [String]) -> (Date, any FocusClock) {
         let launchDate = Date()
+        #if os(macOS)
+        if MenuBarDemoState.from(args) != nil {
+            let demoTime = Calendar.current.startOfDay(for: launchDate).addingTimeInterval(14 * 3_600 + 15 * 60)
+            return (demoTime, ManualFocusClock(initialDate: demoTime))
+        }
+        #endif
         if args.contains("--demo-stopped-effort") || runningOncePhase(args) != nil {
             let morning = Calendar.current.startOfDay(for: launchDate).addingTimeInterval(10 * 3_600)
             return (morning, ManualFocusClock(initialDate: morning))
@@ -115,12 +283,22 @@ extension YishiAppEntry {
             snapshot.selectedPresetMinutes = PomodoroEngine.clampedFocusDurationMinutes(minutes)
         }
         #if os(macOS)
-        if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
-            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
-        }
+        configureMenuSnapshot(&snapshot, now: now, args: args, seedMenu: seedMenu)
         #endif
         return snapshot
     }
+
+    #if os(macOS)
+    private static func configureMenuSnapshot(
+        _ snapshot: inout FocusStoreSnapshot, now: Date, args: [String], seedMenu: Bool
+    ) {
+        if let menuState = MenuBarDemoState.from(args) {
+            FocusSeedData.setMenuBarPanelFixture(in: &snapshot, now: now, empty: menuState == .empty)
+        } else if seedMenu || args.contains("--demo-menu=many") || args.contains("--demo-menu=none") {
+            FocusSeedData.setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !args.contains("--demo-menu=none"))
+        }
+    }
+    #endif
 
     static func applyDemoSettings(to engine: PomodoroEngine, args: [String]) {
         #if os(iOS) && targetEnvironment(simulator)

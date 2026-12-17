@@ -1,15 +1,19 @@
 Feature: macOS menu bar tasks
-  Scenario: Due tasks are listed by local day and time
+  Scenario: The menu follows the manual order of the Tasks Today section
     Given a menu with overdue, timed, all-day and later tasks
-    Then the menu lists "Overdue, Morning, Afternoon, All day" in order
+    When I set the Tasks Today order to "All day, Afternoon, Overdue, Morning"
+    Then the menu lists "All day, Afternoon, Overdue, Morning" in order
+    And the remaining menu rows are "All day, Afternoon, Morning"
+    When I launch focus on "Afternoon"
+    Then the remaining menu rows are "All day, Overdue, Morning"
 
   Scenario: A single ranked task leads the idle card and does not repeat in the list
     Given a menu with overdue, timed, all-day and later tasks
     Then the next card shows "Overdue"
-    And the remaining menu rows are "Morning, Afternoon, All day"
+    And the remaining menu rows follow Tasks Today without "Overdue"
     When I launch focus on "Morning"
     Then the next card shows no recommendation
-    And the remaining menu rows are "Overdue, Afternoon, All day"
+    And the remaining menu rows follow Tasks Today without "Morning"
 
   Scenario: Completing a recurring task removes the old occurrence and schedules the next one
     Given a daily task with notes "Send the report"
@@ -31,3 +35,20 @@ Feature: macOS menu bar tasks
     Then the active focus session should be bound to "Morning"
     And the displayed timer text should be "25:00"
     And task "Overdue" should have 1 recorded actual minutes
+
+  Scenario: The status item counts down a break and shows zero at the end
+    Given a menu with overdue, timed, all-day and later tasks
+    When I launch focus on "Morning"
+    And 25 minutes of focus elapse
+    Then the menu status item displays "05:00"
+    When 5 minutes of focus elapse
+    Then the menu status item displays "00:00"
+
+  Scenario: An early menu Stop records partial effort and returns to Next
+    Given a menu with overdue, timed, all-day and later tasks
+    When I launch focus on "Overdue"
+    And 10 minutes of focus elapse
+    And I press Stop in the menu card
+    Then the next card shows "Overdue"
+    And the menu status item hides the readout
+    And the menu task "Overdue" shows a partial effort dot

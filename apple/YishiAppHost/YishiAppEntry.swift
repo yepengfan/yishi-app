@@ -47,7 +47,9 @@ struct YishiAppEntry: App {
         #if os(macOS)
         macUITestDefaults = Self.makeMacUITestDefaults()
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--demo-menu=") || $0 == "--demo-settings" }),
+        let arguments = ProcessInfo.processInfo.arguments
+        let demosMenu = MenuBarDemoState.from(arguments) != nil || arguments.contains { $0.hasPrefix("--demo-menu=") }
+        if demosMenu || arguments.contains("--demo-settings"),
            let appearance = demoAppearance {
             NSApplication.shared.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
         }
@@ -201,8 +203,11 @@ struct YishiAppEntry: App {
             engine.launchFocus(on: taskID)
             clock.advance(by: 10 * 60)
         }
-        let useReminders = !TaskWidgetTestHost.isEnabled && !demosRunningOnce
+        var useReminders = !TaskWidgetTestHost.isEnabled && !demosRunningOnce
             && (!args.contains("--demo-settings") || args.contains("--demo-settings-notifications"))
+        #if os(macOS)
+        if MenuBarDemoState.from(args) != nil { useReminders = false }
+        #endif
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
             engine.launchFocus(onQueueID: reading.id)
@@ -241,24 +246,6 @@ struct YishiAppEntry: App {
         )
     }
 
-    #if os(macOS)
-    private static func makeMacDemoEngine(
-        store: any FocusStoreProtocol, clock: any FocusClock, now: Date, args: [String]
-    ) -> PomodoroEngine {
-        let overrunClock = args.contains("--demo-menu-overrun") ? ManualFocusClock(initialDate: now) : nil
-        let effectiveClock = overrunClock.map { $0 as any FocusClock } ?? clock
-        let settings = FocusSettings(endBehavior: overrunClock == nil ? .automaticBreak : .keepCounting)
-        let engine = PomodoroEngine(clock: effectiveClock, store: store, settings: settings)
-        if args.contains("--demo-menu-start") || overrunClock != nil, let id = engine.selectedTaskID {
-            engine.startMenuBarTimer(for: id)
-            if let overrunClock, let session = engine.activeSession {
-                overrunClock.advance(by: session.plannedSeconds + 30)
-                engine.tick()
-            }
-        }
-        return engine
-    }
-    #endif
     #endif
 
     private var appName: String {
@@ -336,6 +323,9 @@ struct YishiAppEntry: App {
         .commands {
             SidebarCommands()
             YishiSettingsCommands(navigation: macNavigation)
+            #if DEBUG
+            MenuBarFixtureCommands()
+            #endif
         }
         .defaultSize(width: 840, height: 640)
         .windowResizability(.contentMinSize)

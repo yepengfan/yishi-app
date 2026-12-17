@@ -31,9 +31,12 @@ struct MiniTimerBar: View {
         }
     }
 }
-private struct MiniTimerDial: View {
+#endif
+
+struct MiniTimerDial: View {
     let fraction: Double
     let color: Color
+    var pointerColor: Color = .primary
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -43,7 +46,7 @@ private struct MiniTimerDial: View {
                 .padding(2)
                 .animation(YishiPalette.timerAccentAnimation, value: color)
             MiniTimerPointer()
-                .fill(.primary)
+                .fill(pointerColor)
                 .frame(width: 6, height: 5)
         }
     }
@@ -59,7 +62,6 @@ private struct MiniTimerPointer: Shape {
         }
     }
 }
-#endif
 
 struct RowPlayButton: View {
     let label: Text

@@ -6,6 +6,16 @@ enum CompactTimerStyle {
     static func accent(for engine: PomodoroEngine, at now: Date) -> Color {
         YishiPalette.timerAccent(for: engine.timerAccent(at: now))
     }
+
+    static func readout(for engine: PomodoroEngine, at now: Date, fallback: String? = nil) -> Text {
+        if engine.effectivePhase(at: now) == .breakOver {
+            return fallback.map { Text(verbatim: $0) } ?? Text("Break over", bundle: .module)
+        }
+        if let interval = engine.wallClockCountdown(at: now) {
+            return Text(timerInterval: interval, countsDown: true)
+        }
+        return Text(verbatim: fallback ?? engine.displayTimeText(at: now))
+    }
 }
 
 struct CompactTimerControls<Leading: View>: View {
@@ -17,7 +27,6 @@ struct CompactTimerControls<Leading: View>: View {
     @ViewBuilder let leading: () -> Leading
 
     private var phase: PomodoroPhase { engine.effectivePhase(at: now) }
-    private var paused: Bool { phase == .paused }
     private var accent: Color { CompactTimerStyle.accent(for: engine, at: now) }
 
     var body: some View {
@@ -25,7 +34,7 @@ struct CompactTimerControls<Leading: View>: View {
             Button(action: onOpen) {
                 HStack(spacing: 8) {
                     leading()
-                    readout
+                    CompactTimerStyle.readout(for: engine, at: now)
                         .monospacedDigit()
                         .foregroundStyle(accent)
                         .animation(YishiPalette.timerAccentAnimation, value: accent)
@@ -43,22 +52,20 @@ struct CompactTimerControls<Leading: View>: View {
             .accessibilityIdentifier(identifier)
 
             if phase == .focusing || phase == .paused || phase == .overrun {
-                toggle
+                CompactTimerToggle(engine: engine, paused: phase == .paused, accent: accent)
+                    .accessibilityIdentifier(toggleIdentifier)
             }
         }
     }
+}
 
-    private var readout: Text {
-        if phase == .breakOver {
-            Text("Break over", bundle: .module)
-        } else if let interval = engine.wallClockCountdown(at: now) {
-            Text(timerInterval: interval, countsDown: true)
-        } else {
-            Text(verbatim: engine.displayTimeText(at: now))
-        }
-    }
+struct CompactTimerToggle: View {
+    let engine: PomodoroEngine
+    let paused: Bool
+    let accent: Color
+    var accessibilityLabel: Text?
 
-    private var toggle: some View {
+    var body: some View {
         Button {
             if paused { engine.resumeFocus() } else { engine.pauseFocus() }
         } label: {
@@ -80,8 +87,7 @@ struct CompactTimerControls<Leading: View>: View {
         .tint(accent)
         #endif
         .animation(YishiPalette.timerAccentAnimation, value: accent)
-        .accessibilityLabel(paused ? Text("Resume", bundle: .module) : Text("Pause", bundle: .module))
-        .accessibilityIdentifier(toggleIdentifier)
+        .accessibilityLabel(accessibilityLabel ?? (paused ? Text("Resume", bundle: .module) : Text("Pause", bundle: .module)))
     }
 }
 

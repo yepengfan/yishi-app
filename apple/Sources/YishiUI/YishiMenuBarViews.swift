@@ -70,9 +70,18 @@ private struct MenuBarReminderWindow<Label: View>: View {
 
 @MainActor
 @Observable
-private final class MenuBarTimerReadout {
-    var text: String?
-    var progress = 0.0
+final class MenuBarTimerReadout {
+    struct Status: Equatable {
+        let phase: PomodoroPhase
+        let text: String?
+    }
+
+    var status: Status?
+    var updatedAt: Date?
+
+    func text(for engine: PomodoroEngine) -> String? {
+        status?.phase == engine.phase ? status?.text : engine.menuBarCompactTimeText()
+    }
 }
 
 /// Compact live timer label shared by the macOS MenuBarExtra host targets.
@@ -94,13 +103,16 @@ public struct YishiMenuBarTimerLabel: View {
         _readout = State(initialValue: readout)
     }
 
+    static func statusSymbol(for phase: PomodoroPhase) -> String {
+        phase.isMenuBarBreak ? "cup.and.saucer" : "timer"
+    }
+
     public var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: engine.breakContext == nil ? "timer" : "cup.and.saucer")
-                .accessibilityLabel(engine.phase == .breakOver
-                    ? String(localized: "Break over", bundle: .module)
-                    : String(localized: "Focus Timer", bundle: .module))
-            if engine.phase != .ready, let text = readout.text {
+            Image(systemName: Self.statusSymbol(for: engine.phase))
+                .symbolRenderingMode(.monochrome)
+                .accessibilityLabel(statusLabel)
+            if let text = readout.text(for: engine) {
                 Text(text)
                     .monospacedDigit()
             }
@@ -110,8 +122,8 @@ public struct YishiMenuBarTimerLabel: View {
             while !Task.isCancelled {
                 let now = engine.currentDate
                 engine.tick(at: now)
-                readout.text = engine.menuBarCompactTimeText(at: now)
-                readout.progress = engine.phase == .overrun ? 1 : 1 - engine.ringProgress(at: now)
+                readout.status = .init(phase: engine.phase, text: engine.menuBarCompactTimeText(at: now))
+                readout.updatedAt = now
                 guard engine.phase != .ready && engine.phase != .breakOver else { return }
                 do {
                     try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
@@ -119,6 +131,14 @@ public struct YishiMenuBarTimerLabel: View {
                     return
                 }
             }
+        }
+    }
+
+    private var statusLabel: Text {
+        switch engine.phase {
+        case .breakTime: Text("Break", bundle: .module)
+        case .breakOver: Text("Break over", bundle: .module)
+        default: Text("Focus Timer", bundle: .module)
         }
     }
 }
@@ -164,13 +184,18 @@ private struct YishiMenuBarPanel: View {
                 let calendar = Calendar.current
                 let selection = engine.menuBarTaskSelection(calendar: calendar)
                 VStack(spacing: 0) {
-                    if engine.phase != .ready {
-                        timerCard(engine.phase)
-                    } else {
-                        nextCard(selection.next, calendar: calendar)
+                    switch MenuBarCardState(engine: engine, next: selection.next) {
+                    case .empty:
+                        nextCard(nil, calendar: calendar)
+                    case .next(let entry):
+                        nextCard(entry, calendar: calendar)
+                    case .timer(let phase, let target):
+                        YishiMenuBarTimerCard(engine: engine, phase: phase, target: target, readout: readout)
                     }
-                    Divider().padding(.horizontal, 12)
-                    remainingSection(selection.remaining, calendar: calendar)
+                    if !selection.remaining.isEmpty || !completing.isEmpty {
+                        Divider().padding(.horizontal, 12)
+                        remainingSection(selection.remaining, todayCount: selection.todayCount, calendar: calendar)
+                    }
                 }
             }
             Divider()
@@ -193,42 +218,15 @@ private struct YishiMenuBarPanel: View {
     }
 
     private func nextCard(_ entry: MenuBarDueTask?, calendar: Calendar) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 7) {
             caption(String(localized: "Next task", bundle: .module))
             if let entry {
-                Text(entry.task.title)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .accessibilityIdentifier("menu-next-title")
-                HStack(spacing: 6) {
-                    if entry.isOverdue {
-                        Text(dueLabel(entry, calendar: calendar))
-                            .foregroundStyle(YishiPalette.overdue)
-                        Text(verbatim: "·").accessibilityHidden(true)
-                    }
-                    let minutes = max(1, Int(engine.estimate(for: entry.task).remainingMinutes.rounded(.up)))
-                    Text("Est. \(FocusText.minutes(minutes))", bundle: .module)
-                    Spacer(minLength: 2)
-                    iconButton("checkmark", label: completionLabel(entry.task)) {
-                        complete(entry, position: nil)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("menu-next-complete")
-                    iconButton("play.fill", label: startLabel(entry.task)) {
-                        startTimer(for: entry.task.id)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(YishiPalette.focus)
-                    .accessibilityIdentifier("menu-next-start")
-                }
-                .font(.caption)
-                .foregroundStyle(supportingText)
-                .monospacedDigit()
-                .padding(.top, 3)
+                nextTask(entry, calendar: calendar)
             } else {
-                Text("Nothing due today", bundle: .module)
-                    .font(.headline)
-                    .padding(.bottom, 3)
+                Text("No tasks due today", bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("menu-no-tasks")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -236,94 +234,62 @@ private struct YishiMenuBarPanel: View {
         .focusSection()
     }
 
-    private func timerCard(_ phase: PomodoroPhase) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            caption(timerState(phase))
-            if let target = engine.currentFocusTarget {
-                Text(target.title)
+    private func nextTask(_ entry: MenuBarDueTask, calendar: Calendar) -> some View {
+        let task = entry.task
+        return HStack(alignment: .top, spacing: 7) {
+            Button {
+                complete(entry, position: nil)
+            } label: {
+                TaskCompletionCircle(completed: false)
+            }
+            .buttonStyle(.plain)
+            .focusable(interactions: .edit)
+            .accessibilityLabel(completionLabel(task))
+            .accessibilityIdentifier("menu-next-complete")
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(task.title)
                     .font(.headline)
                     .lineLimit(2)
-                    .accessibilityIdentifier("menu-current-title")
+                    .frame(minHeight: 24, alignment: .leading)
+                    .accessibilityIdentifier("menu-next-title")
+                HStack(spacing: 4) {
+                    let minutes = max(1, Int(engine.estimate(for: task).remainingMinutes.rounded(.up)))
+                    Text(dueLabel(entry, calendar: calendar))
+                        .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                    Text(verbatim: "·").accessibilityHidden(true)
+                    Text("Est. \(FocusText.minutes(minutes))", bundle: .module)
+                }
+                .font(.caption)
+                .foregroundStyle(supportingText)
+                .monospacedDigit()
+                TaskNextStepLine(task: task)
+                    .accessibilityRepresentation {
+                        if let step = task.nextStep { Text(verbatim: TaskStepText.next(step, in: task)) }
+                    }
+                TaskEffortDots(pips: engine.effortPips(for: task), diameter: 9, spacing: 5)
+                    .accessibleSummary
             }
-            HStack(spacing: 7) {
-                Text(readout.text ?? engine.displayTimeText())
-                    .font(.system(size: 28, weight: .light))
-                    .monospacedDigit()
-                    .foregroundStyle(phase == .paused ? .secondary : .primary)
-                    .accessibilityIdentifier("menu-timer-readout")
-                Spacer()
-                timerActions(phase)
-                    .buttonStyle(.bordered)
-            }
-            .padding(.top, 3)
-            ProgressView(value: readout.progress)
-                .progressViewStyle(.linear)
-                .controlSize(.mini)
-                .scaleEffect(x: 1, y: 0.6)
-                .tint(YishiPalette.focus)
-                .accessibilityLabel(Text("Timer progress", bundle: .module))
-                .padding(.top, 3)
-        }
-        .padding(12)
-        .focusSection()
-    }
-
-    private func timerState(_ phase: PomodoroPhase) -> String {
-        switch phase {
-        case .ready, .focusing: String(localized: "Focusing", bundle: .module)
-        case .paused: String(localized: "Paused", bundle: .module)
-        case .overrun: String(localized: "Overtime", bundle: .module)
-        case .breakTime: String(localized: "Break", bundle: .module)
-        case .breakOver: String(localized: "Break over", bundle: .module)
+            Spacer(minLength: 0)
+            let label = startLabel(task)
+            RowPlayButton(label: Text(verbatim: label), isProminent: true) { startTimer(for: task.id) }
+                .help(label)
+                .focusable(interactions: .edit)
+                .accessibilityIdentifier("menu-next-start")
         }
     }
 
-    @ViewBuilder
-    private func timerActions(_ phase: PomodoroPhase) -> some View {
-        if phase == .overrun {
-            let duration = FocusText.minutes(engine.settings.breakMinutes)
-            let breakLabel = String(localized: "Log and Start a \(duration) Break", bundle: .module)
-            iconButton("cup.and.saucer", label: breakLabel) { engine.logAndStartBreak() }
-            iconButton("checkmark", label: String(localized: "Log & Complete Task", bundle: .module)) {
-                engine.logAndCompleteTask()
-            }
-            iconButton("play.fill", label: String(localized: "Log & Continue Focus", bundle: .module)) {
-                engine.logAndContinueFocus()
-            }
-        } else if phase == .breakTime || phase == .breakOver {
-            iconButton("play.fill", label: String(localized: "Start Next Focus", bundle: .module), action: engine.startFocus)
-            if phase == .breakTime {
-                iconButton("forward.end.fill", label: String(localized: "Skip Break", bundle: .module), action: engine.skipBreak)
-            }
-        } else {
-            if phase == .paused {
-                iconButton("play.fill", label: String(localized: "Resume", bundle: .module), action: engine.resumeFocus)
-            } else {
-                iconButton("pause.fill", label: String(localized: "Pause", bundle: .module), action: engine.pauseFocus)
-            }
-            iconButton("checkmark", label: String(localized: "Complete Session", bundle: .module)) {
-                engine.finishSession(outcome: .completed)
-            }
-            iconButton("xmark", label: String(localized: "Log as Interrupted", bundle: .module)) {
-                engine.finishSession(outcome: .interrupted)
-            }
-        }
-    }
-
-    private func remainingSection(_ remaining: [MenuBarDueTask], calendar: Calendar) -> some View {
+    private func remainingSection(_ remaining: [MenuBarDueTask], todayCount: Int, calendar: Calendar) -> some View {
         let entries = visibleEntries(remaining)
-        return VStack(spacing: 4) {
-            HStack {
-                caption(String(localized: "Remaining today", bundle: .module))
-                Spacer()
-                Text(remaining.count.formatted(.number.locale(locale)))
-                    .monospacedDigit()
-                    .accessibilityLabel(Text("\(remaining.count) due tasks", bundle: .module))
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(supportingText)
-            .padding(.horizontal, 12)
-            .padding(.top, 7)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(String(localized: "menu-bar.today-count", defaultValue: "Today · \(todayCount)", bundle: .module))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(supportingText)
+                .monospacedDigit()
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("menu-today-heading")
+                .padding(.horizontal, 12)
+                .padding(.top, 7)
 
             if !entries.isEmpty {
                 ScrollView {
@@ -334,7 +300,7 @@ private struct YishiMenuBarPanel: View {
                     }
                     .padding(.horizontal, 5)
                 }
-                .frame(height: min(CGFloat(entries.count) * taskRowHeight, 200))
+                .frame(height: min(CGFloat(entries.count), 6) * taskRowHeight)
                 .defaultScrollAnchor(.top)
             }
         }
@@ -378,6 +344,14 @@ private struct YishiMenuBarPanel: View {
                 .lineLimit(1)
                 .strikethrough(isCompleting)
                 .foregroundStyle(isCompleting ? .secondary : .primary)
+            if !task.steps.isEmpty {
+                Text("\(task.doneStepCount)/\(task.steps.count)", bundle: .module)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .accessibilityLabel(TaskStepText.progress(done: task.doneStepCount, total: task.steps.count))
+            }
             Spacer(minLength: 2)
             if isHighlighted && !isCompleting {
                 let label = startLabel(task)
@@ -513,6 +487,7 @@ private struct YishiMenuBarPanel: View {
                 .padding(.vertical, 4)
             }
             .keyboardShortcut("o")
+            .accessibilityIdentifier("menu-open-next")
             Spacer()
             iconButton("power", label: String(localized: "Quit Next ⌘Q", bundle: .module)) {
                 NSApplication.shared.terminate(nil)

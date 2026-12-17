@@ -183,8 +183,10 @@ extension PomodoroEngine {
     public func menuBarCompactTimeText(at now: Date? = nil) -> String? {
         let reference = now ?? currentDate
         switch effectivePhase(at: reference) {
-        case .ready, .breakOver:
+        case .ready:
             return nil
+        case .breakOver:
+            return TimerFormatter.formatCountdown(remainingSeconds: 0)
         case .focusing, .paused, .overrun, .breakTime:
             return displayTimeText(at: reference)
         }
