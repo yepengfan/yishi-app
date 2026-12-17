@@ -114,8 +114,15 @@ final class YishiTaskWidgetUITests: XCTestCase {
             XCTAssertEqual(files.count, 28)
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
-                let image = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: file))?.cgImage, name)
+                let data = try Data(contentsOf: file)
+                let image = try XCTUnwrap(NSBitmapImageRep(data: data)?.cgImage, name)
                 try assertDateRender(image, name: name, language: language)
+                if name.hasPrefix("manualToday-") {
+                    let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
+                    attachment.name = "Widget dates \(language) \(name)"
+                    attachment.lifetime = .keepAlways
+                    add(attachment)
+                }
             }
             app.terminate()
         }
@@ -241,7 +248,7 @@ final class YishiTaskWidgetUITests: XCTestCase {
         } else if name.hasPrefix("manualToday-") {
             XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
             XCTAssertTrue(text.contains("movedfirst"), context)
-            XCTAssertTrue(text.contains("firsttask"), context)
+            XCTAssertTrue(text.contains("inbox"), context)
             XCTAssertTrue(text.contains("newtodaytask"), context)
         } else {
             XCTAssertTrue(text.contains("reading"), context)

@@ -132,7 +132,8 @@ private extension TaskWidgetTestHost {
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: store)
         let heroIsOverdue = fixture == .overdue || fixture == .overdueToday
         let heroDeadline = date.addingTimeInterval(heroIsOverdue ? -172_800 : 3_600)
-        let first = engine.addTask(title: "First task", importanceScore: 0.95, deadline: heroDeadline, calendar: calendar)
+        let title = fixture == .manualToday ? "Inbox" : "First task"
+        let first = engine.addTask(title: title, importanceScore: 0.95, deadline: heroDeadline, calendar: calendar)
         let future = date.addingTimeInterval(86_400)
         switch fixture {
         case .main:
