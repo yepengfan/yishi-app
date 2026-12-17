@@ -125,6 +125,9 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #endif
         selectFixtureDate(in: app)
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        #if os(macOS)
+        app.revealTaskEditorControl(field)
+        #endif
         activate(field)
         field.typeText(title)
         activate(app.buttons["task-detail-save"].firstMatch)
@@ -148,18 +151,11 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         }
         #else
         app.revealTaskEditorControl(picker)
-        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).click()
-        let calendar = app.dialogs.firstMatch
-        let dateInput = calendar.datePickers.element(boundBy: 1)
-        let calendarOpened = dateInput.waitForExistence(timeout: 5)
-        if !calendarOpened { capture("native-date-picker-did-not-open", in: app) }
-        XCTAssertTrue(calendarOpened, app.debugDescription)
         // The lane's native date picker keeps day/month/year order in both app languages.
-        dateInput.typeKey(.leftArrow, modifierFlags: [])
-        dateInput.typeKey(.leftArrow, modifierFlags: [])
-        dateInput.typeKey(.downArrow, modifierFlags: [])
-        dateInput.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
+        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).click()
+        picker.typeKey(.leftArrow, modifierFlags: [])
+        picker.typeKey(.leftArrow, modifierFlags: [])
+        picker.typeKey(.downArrow, modifierFlags: [])
         #endif
     }
 
