@@ -74,7 +74,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         _ = openFocusSettings(in: app)
         XCTAssertEqual(try samples(in: app), before)
 
-        startFocus(in: app)
+        startFocus(in: app, fromBreak: true)
         XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
         try await Task.sleep(for: .seconds(9))
         skipBreak.tap()
@@ -195,10 +195,14 @@ final class YishiMindfulBreakUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 8), .completed, toggle.debugDescription)
     }
 
-    private func startFocus(in app: XCUIApplication, language: String = "en") {
+    private func startFocus(in app: XCUIApplication, language: String = "en", fromBreak: Bool = false) {
         app.tabBars.buttons[language == "en" ? "Tasks" : "任务"].firstMatch.tap()
-        let timer = app.buttons[seededTimerID]
+        let timer = app.buttons[fromBreak ? "mini-timer-open" : seededTimerID].firstMatch
         XCTAssertTrue(timer.waitForExistence(timeout: 8), app.debugDescription)
+        if fromBreak {
+            XCTAssertEqual(timer.value as? String, "Break over")
+            XCTAssertFalse(app.buttons[seededTimerID].exists)
+        }
         timer.tap()
         app.buttons["focus-control-play.fill"].tap()
     }

@@ -107,9 +107,11 @@ extension YishiTaskFirstUITests {
         DispatchQueue.main.asyncAfter(deadline: .now() + 62) { deadlinePassed.fulfill() }
         wait(for: [deadlinePassed], timeout: 68)
         app.launch()
-        show(timer, in: app)
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(timer.exists)
         capture("Cold launch after second block elapsed", app)
-        tap(timer)
+        tap(mini)
         XCTAssertEqual(effort.value as? String, "2 completed")
     }
 
