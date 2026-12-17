@@ -65,7 +65,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertRows([dueToday, overdue, undated])
         capture("\(evidence)-manual-with-restore", in: app)
 
-        addTaskDueToday(newTaskTitle, in: app)
+        addTaskDueToday(newTaskTitle, in: app, language: language)
         assertRows([dueToday, overdue, newTask, undated])
         XCTAssertTrue(newTask.label.contains(language == "en" ? "Today" : unicodeTodayTitle), newTask.label)
         capture("\(evidence)-new-task-appended", in: app)
@@ -114,7 +114,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #endif
     }
 
-    private func addTaskDueToday(_ title: String, in app: XCUIApplication) {
+    private func addTaskDueToday(_ title: String, in app: XCUIApplication, language: String) {
         activate(app.buttons["task-new"].firstMatch)
         let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
         XCTAssertTrue(due.waitForExistence(timeout: 5))
@@ -123,7 +123,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #else
         activate(due)
         #endif
-        selectFixtureDate(in: app)
+        selectFixtureDate(in: app, language: language)
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
         #if os(macOS)
         app.revealTaskEditorControl(field)
@@ -134,7 +134,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         activate(app.buttons["task-detail-save"].firstMatch)
     }
 
-    private func selectFixtureDate(in app: XCUIApplication) {
+    private func selectFixtureDate(in app: XCUIApplication, language: String) {
         let picker = app.descendants(matching: .any)["task-due-date"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         #if os(iOS)
@@ -155,14 +155,13 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         // The left side opens the native calendar. The right side is its stepper.
         picker.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).click()
         let calendar = app.dialogs.firstMatch
+        let grid = calendar.datePickers.firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), calendar.debugDescription)
+        // December 16 is on the third week row. English starts on Monday and Chinese starts on Sunday.
+        let wednesday = language == "en" ? 0.37 : 0.49
+        grid.coordinate(withNormalizedOffset: CGVector(dx: wednesday, dy: 0.55)).click()
         let dateInput = calendar.datePickers.element(boundBy: 1)
-        XCTAssertTrue(dateInput.waitForExistence(timeout: 5), calendar.debugDescription)
-        // Start at the month field, then select the day field in the native calendar.
-        dateInput.typeKey(.leftArrow, modifierFlags: [])
-        dateInput.typeKey(.leftArrow, modifierFlags: [])
-        dateInput.typeKey(.rightArrow, modifierFlags: [])
-        dateInput.typeKey(.downArrow, modifierFlags: [])
-        dateInput.typeKey(.return, modifierFlags: [])
+        if dateInput.exists { dateInput.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
         #endif
     }
