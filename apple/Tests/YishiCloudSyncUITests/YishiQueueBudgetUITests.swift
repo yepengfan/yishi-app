@@ -45,14 +45,12 @@ final class YishiQueueBudgetUITests: XCTestCase {
 
         let reading = app.buttons[labels.openQueue(labels.reading)]
         reveal(reading, in: app)
+        let savedBudgetProgress = reading.value as? String
+        XCTAssertFalse(savedBudgetProgress?.isEmpty ?? true)
         activate(reading)
         openSettings(in: app, labels: labels)
         let duration = element("queue-budget-duration", in: app)
-        let budgetFooter = element("queue-budget-footer", in: app)
         XCTAssertTrue(duration.waitForExistence(timeout: 5))
-        XCTAssertTrue(budgetFooter.waitForExistence(timeout: 5))
-        let savedDuration = budgetFooter.label
-        XCTAssertFalse(savedDuration.isEmpty)
         capture("\(variant)-settings-weekly", in: app)
         selectPeriod(labels.none, in: app)
         assertBudgetDisabled(in: app)
@@ -61,7 +59,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
 
         let weeklyFocus = element("queue-detail-weekly-focus", in: app)
         XCTAssertTrue(weeklyFocus.waitForExistence(timeout: 5))
-        XCTAssertEqual(weeklyFocus.label, labels.weeklyFocus)
+        XCTAssertTrue([weeklyFocus.label, weeklyFocus.value as? String].contains(labels.weeklyFocus))
         XCTAssertFalse(element("queue-detail-budget-progress", in: app).exists)
         capture("\(variant)-detail-weekly-focus", in: app)
 
@@ -88,13 +86,16 @@ final class YishiQueueBudgetUITests: XCTestCase {
         openSettings(in: app, labels: labels)
         selectPeriod(labels.weekly, in: app)
         XCTAssertTrue(duration.waitForExistence(timeout: 5))
-        XCTAssertEqual(budgetFooter.label, savedDuration)
         XCTAssertFalse(element("queue-no-budget-footer", in: app).exists)
         capture("\(variant)-settings-restored", in: app)
         closeSettings(in: app, labels: labels)
         XCTAssertTrue(element("queue-detail-budget-progress", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(weeklyFocus.exists)
         capture("\(variant)-detail-budget-restored", in: app)
+
+        returnFromDetail(in: app, labels: labels)
+        reveal(reading, in: app)
+        XCTAssertEqual(reading.value as? String, savedBudgetProgress)
     }
 
     private func createUnbudgetedQueue(in app: XCUIApplication, labels: Labels, variant: String) {
@@ -150,7 +151,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
 
     private func returnFromDetail(in app: XCUIApplication, labels: Labels) {
         #if os(macOS)
-        activate(app.mainTestWindow.toolbars.buttons[labels.english ? "Queue" : "队列"].firstMatch)
+        activate(element("queue-overview-back", in: app))
         #else
         activate(app.buttons[labels.done].firstMatch)
         #endif

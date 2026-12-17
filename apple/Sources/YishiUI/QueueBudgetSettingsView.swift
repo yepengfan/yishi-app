@@ -59,7 +59,6 @@ struct QueueBudgetFooter: View {
                 bundle: .module
             )
             .monospacedDigit()
-            .accessibilityIdentifier("queue-budget-footer")
         } else {
             Text(
                 """
