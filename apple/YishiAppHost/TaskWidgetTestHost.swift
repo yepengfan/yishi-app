@@ -124,7 +124,7 @@ struct TaskWidgetTestHost: ViewModifier {
 
 private extension TaskWidgetTestHost {
     enum DateFixture: String, CaseIterable {
-        case main, later, mixed, overdue, overdueToday, repeating
+        case main, later, mixed, overdue, overdueToday, repeating, manualToday
     }
 
     static func dateSnapshot(_ fixture: DateFixture, date: Date, calendar: Calendar) throws -> TaskWidgetSnapshot {
@@ -132,12 +132,13 @@ private extension TaskWidgetTestHost {
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: store)
         let heroIsOverdue = fixture == .overdue || fixture == .overdueToday
         let heroDeadline = date.addingTimeInterval(heroIsOverdue ? -172_800 : 3_600)
-        engine.addTask(title: "First task", importanceScore: 0.95, deadline: heroDeadline, calendar: calendar)
+        let title = fixture == .manualToday ? "Budget report" : "First task"
+        let first = engine.addTask(title: title, importanceScore: 0.95, deadline: heroDeadline, calendar: calendar)
         let future = date.addingTimeInterval(86_400)
         switch fixture {
         case .main:
             engine.addTask(title: "Undated report", calendar: calendar)
-            engine.addTask(title: "Due this evening", deadline: date.addingTimeInterval(28_800), calendar: calendar)
+            engine.addTask(title: "Evening", deadline: date.addingTimeInterval(28_800), calendar: calendar)
         case .later:
             engine.addTask(title: "Future report", deadline: future, calendar: calendar)
             engine.addTask(title: "Future review", deadline: future.addingTimeInterval(86_400), calendar: calendar)
@@ -163,6 +164,13 @@ private extension TaskWidgetTestHost {
                 task.recurrencePredecessorID == original.id
                     && task.displayDeadline(calendar: calendar).map { calendar.isDate($0, inSameDayAs: future) } == true
             }) else { throw CocoaError(.fileWriteUnknown) }
+        case .manualToday:
+            guard let first, let moved = engine.addTask(
+                title: "Moved first", deadline: date.addingTimeInterval(10_800), calendar: calendar
+            ), engine.setTodayTaskOrder([moved.id, first.id], calendar: calendar) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            engine.addTask(title: "New today task", deadline: date.addingTimeInterval(21_600), calendar: calendar)
         }
         return engine.taskWidgetSnapshot()
     }
@@ -179,9 +187,11 @@ private extension TaskWidgetTestHost {
 private extension TaskWidgetTestHost {
     var datePreview: some View {
         let fixtures = DateFixture.allCases
-        let fixture = fixtures[datePreviewIndex / 4]
+        let isAccessory = datePreviewIndex >= fixtures.count * 4
+        let fixture = isAccessory ? .manualToday : fixtures[datePreviewIndex / 4]
         let dark = datePreviewIndex % 4 >= 2
-        let layout: TaskWidgetLayout = datePreviewIndex.isMultiple(of: 2) ? .nextMedium : .nextLarge
+        let layouts: [TaskWidgetLayout] = isAccessory ? [.inline, .rectangular] : [.nextMedium, .nextLarge]
+        let layout = layouts[datePreviewIndex % 2]
         let calendar = Calendar.current
         let locale = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_LANGUAGE"].map(Locale.init(identifier:)) ?? .current
         let identifier = "\(fixture.rawValue)-\(dark ? "dark" : "light")-\(layout.rawValue)"
@@ -200,7 +210,7 @@ private extension TaskWidgetTestHost {
                     .accessibilityLabel(identifier)
                     .accessibilityIdentifier("widget-date-preview")
             }
-            Button("Next image") { datePreviewIndex = (datePreviewIndex + 1) % (fixtures.count * 4) }
+            Button("Next image") { datePreviewIndex = (datePreviewIndex + 1) % ((fixtures.count + 1) * 4) }
                 .accessibilityIdentifier("widget-date-next-image")
         }
     }

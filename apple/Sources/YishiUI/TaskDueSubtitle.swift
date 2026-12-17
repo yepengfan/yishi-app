@@ -7,6 +7,7 @@ struct TaskDueSubtitle: View {
     let urgent: Bool
     let estimatedMinutes: Int
     var showsCalendarDate = false
+    var showsOverdue = false
 
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -121,6 +122,9 @@ struct TaskDueSubtitle: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 3))
         return layout {
+            if showsOverdue {
+                Text("Overdue", bundle: .module)
+            }
             Text(dayLabel(date))
             if !task.isDueAllDay {
                 Text(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))

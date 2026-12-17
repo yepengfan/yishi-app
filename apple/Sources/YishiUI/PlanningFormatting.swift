@@ -30,6 +30,11 @@ public enum PlanningFormatting {
         return String(localized: LocalizedStringResource("Later · \(count)", locale: locale, bundle: bundle))
     }
 
+    public static func todaySectionTitle(count: Int, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        return String(localized: LocalizedStringResource("Today · \(count)", locale: locale, bundle: bundle))
+    }
+
     public static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
         var calendar = calendar
         calendar.locale = locale
@@ -114,17 +119,14 @@ public enum PlanningFormatting {
     }
 
     static func nextKicker(for evaluation: PlannedTaskEvaluation) -> String {
-        switch evaluation.quadrant {
-        case .q1:
-            return evaluation.slackStatus == .overdue
-                ? String(localized: "Next #1 · Overdue", bundle: .module)
-                : String(localized: "Next #1 · At risk", bundle: .module)
-        case .q2:
-            return String(localized: "Next #1 · Q2 on track", bundle: .module)
-        case .q3:
-            return String(localized: "Next #1 · Due soon", bundle: .module)
-        case .q4:
-            return String(localized: "Next #1 · Top choice", bundle: .module)
+        if evaluation.slackStatus == .overdue {
+            return String(localized: "Next #1 · Overdue", bundle: .module)
+        }
+        return switch evaluation.quadrant {
+        case .q1: String(localized: "Next #1 · At risk", bundle: .module)
+        case .q2: String(localized: "Next #1 · Q2 on track", bundle: .module)
+        case .q3: String(localized: "Next #1 · Due soon", bundle: .module)
+        case .q4: String(localized: "Next #1 · Top choice", bundle: .module)
         }
     }
 }

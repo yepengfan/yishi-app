@@ -140,6 +140,12 @@ calendar for urgency. The task payload adds `isDueAllDay` and an optional `remin
 payloads keep their timed deadlines and have no reminder. Each device reconciles its own
 local notification requests using a stable identifier derived from the task UUID.
 
+The Today task group reads an optional position from the existing Task payload. Each position
+uses a local civil-day key and an index. The client applies positions for its current day,
+then appends unpositioned due-today and overdue tasks in automatic order. Reordering updates
+every task in the group so the existing timestamp and revision merge settles concurrent edits.
+Restoring automatic order clears that day's positions. This uses the existing CloudKit schema.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds

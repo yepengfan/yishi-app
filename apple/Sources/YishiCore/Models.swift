@@ -56,6 +56,7 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
     public var recurrence: TaskRecurrenceSchedule?
     public var recurrenceSeriesID: UUID?
     public var recurrencePredecessorID: UUID?
+    var dailyOrderPosition: DailyTaskOrderPosition?
     public var userOverrideMinutes: Int?
     public var isCompleted: Bool
     public let createdAt: Date
@@ -146,6 +147,7 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         case recurrenceSeriesID
         case recurrencePredecessorID
         case storedSteps = "steps"
+        case dailyOrderPosition
     }
 
     public init(from decoder: any Decoder) throws {
@@ -172,6 +174,7 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.recurrencePredecessorID = try container.decodeIfPresent(UUID.self, forKey: .recurrencePredecessorID)
         self.storedSteps = try container.decodeIfPresent([TaskStep].self, forKey: .storedSteps)?.orderedSteps()
         if storedSteps?.isEmpty == true { self.storedSteps = nil }
+        self.dailyOrderPosition = try container.decodeIfPresent(DailyTaskOrderPosition.self, forKey: .dailyOrderPosition)
     }
 }
 

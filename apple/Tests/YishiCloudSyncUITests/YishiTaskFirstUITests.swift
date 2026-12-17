@@ -95,8 +95,8 @@ final class YishiTaskFirstUITests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let dot = app.buttons["Radar point: Review and submit expense receipts"]
-        let reference = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Priority order")).firstMatch
-        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        let reference = app.descendants(matching: .any)["task-priority-header"].firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 5) && reference.waitForExistence(timeout: 5))
         let quadrant = try XCTUnwrap(dot.value as? String)
         XCTAssertTrue(quadrant.hasPrefix("Q3"))
         let initialY = reference.frame.midY

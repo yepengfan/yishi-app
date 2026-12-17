@@ -143,6 +143,30 @@ struct TaskWidgetTests {
         #expect(nextReading.displayDeadline(calendar: calendar) == tomorrow)
     }
 
+    @Test func widgetRetainsManualTodayOrderAcrossSnapshotRefreshUntilLocalMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = clock.now()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let first = try #require(engine.addTask(title: "First", deadline: now, userOverrideMinutes: 90))
+        let second = try #require(engine.addTask(title: "Second", deadline: now, userOverrideMinutes: 30))
+        let undated = try #require(engine.addTask(title: "Undated"))
+        let future = try #require(engine.addTask(title: "Later", deadline: now.addingTimeInterval(86_400)))
+        #expect(engine.setTodayTaskOrder([second.id, first.id], calendar: calendar))
+        let added = try #require(engine.addTask(title: "New", deadline: now, userOverrideMinutes: 120))
+        let bytes = try JSONEncoder().encode(engine.taskWidgetSnapshot())
+        let stored = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: bytes)
+        let refreshed = stored.recalculated(at: now, calendar: calendar).taskGroups(at: now, calendar: calendar)
+        #expect(refreshed.today.map(\.id) == [second.id, first.id, added.id])
+        #expect(refreshed.main.map(\.id) == [second.id, first.id, added.id, undated.id])
+        #expect(refreshed.later.map(\.id) == [future.id])
+
+        let midnight = try #require(calendar.dateInterval(of: .day, for: now)?.end)
+        let nextDay = stored.recalculated(at: midnight, calendar: calendar).taskGroups(at: midnight, calendar: calendar)
+        #expect(nextDay.today.map(\.id) == [added.id, first.id, second.id, future.id])
+        #expect(nextDay.main.last?.id == undated.id)
+    }
+
     @Test func publishesAfterRemoteApplyAndTimerTransitions() throws {
         let engine = PomodoroEngine(clock: clock, store: store)
         var published: [TaskWidgetSnapshot] = []

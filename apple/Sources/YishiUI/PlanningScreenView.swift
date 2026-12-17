@@ -58,18 +58,15 @@ public struct PlanningScreenView: View {
         TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { _ in
             let now = overrideNow ?? engine.currentDate
             let plan = engine.rankedPlan(at: now)
-            let evaluationsByID = Dictionary(uniqueKeysWithValues: plan.map { ($0.id, $0) })
-            let groups = taskGroups(for: engine.planningListOrder(for: plan))
-            let main = groups.main.compactMap { evaluationsByID[$0.id] }
-            let later = groups.later.compactMap { evaluationsByID[$0.id] }
+            let groups = PlanningVisibleTaskGroups(taskGroups(for: engine.planningListOrder(for: plan)), evaluations: plan)
             #if os(macOS)
             // Keep the radar and scrollable task list inside the split view's offered height.
             GeometryReader { viewport in
-                planningContent(plan: plan, main: main, later: later, now: now, width: viewport.size.width)
+                planningContent(plan: plan, groups: groups, now: now, width: viewport.size.width)
                     .frame(width: viewport.size.width, height: viewport.size.height)
             }
             #else
-            planningContent(plan: plan, main: main, later: later, now: now)
+            planningContent(plan: plan, groups: groups, now: now)
             #endif
         }
         .contentShape(Rectangle())
@@ -175,18 +172,17 @@ public struct PlanningScreenView: View {
     @ViewBuilder
     private func planningContent(
         plan: [PlannedTaskEvaluation],
-        main: [PlannedTaskEvaluation],
-        later: [PlannedTaskEvaluation],
+        groups: PlanningVisibleTaskGroups,
         now: Date,
         width: CGFloat = 0
     ) -> some View {
-        let list = taskScrollList(plan: plan, main: main, later: later, now: now)
+        let list = taskScrollList(plan: plan, groups: groups, now: now)
         #if os(macOS)
         let padding: CGFloat = 16
         let spacing: CGFloat = 16
         let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
         HStack(alignment: .top, spacing: spacing) {
-            radarSection(plan: plan, nextID: main.first?.id, now: now, isCompact: false)
+            radarSection(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false)
                 .frame(width: radarWidth)
                 .frame(maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
@@ -196,7 +192,7 @@ public struct PlanningScreenView: View {
                 #endif
 
             list
-                .safeAreaBar(edge: .top, spacing: 10) { listHeader(plan: main) }
+                .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups: groups) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("planning-list")
@@ -210,10 +206,10 @@ public struct PlanningScreenView: View {
             list
         } else {
             VStack(spacing: 10) {
-                compactPlanningRadar(plan: plan, nextID: main.first?.id, now: now)
+                compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
 
                 list.safeAreaBar(edge: .top, spacing: 10) {
-                    listHeader(plan: main)
+                    listHeader(groups: groups)
                         .padding(.horizontal, 20)
                 }
             }
@@ -255,33 +251,17 @@ public struct PlanningScreenView: View {
         )
     }
 
-    private func listHeader(plan: [PlannedTaskEvaluation]) -> some View {
-        let nextID = plan.first?.id
-        let showBackToNext = engine.inspectedTaskID != nil && engine.inspectedTaskID != nextID
-
-        return Text("Priority order · \(plan.count)", bundle: .module)
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .trailing) {
-                if showBackToNext {
-                    Button(String(localized: "Back to Next", bundle: .module)) {
-                        dismissRadarInspection(scrollTo: .top)
-                    }
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(YishiPalette.subtleFill, in: Capsule())
-                    .buttonStyle(.plain)
-                }
-            }
+    private func listHeader(groups: PlanningVisibleTaskGroups) -> some View {
+        PlanningPriorityHeader(
+            groups: groups,
+            engine: engine,
+            onBackToNext: { dismissRadarInspection(scrollTo: .top) }
+        )
     }
 
     private func taskScrollList(
         plan: [PlannedTaskEvaluation],
-        main: [PlannedTaskEvaluation],
-        later: [PlannedTaskEvaluation],
+        groups: PlanningVisibleTaskGroups,
         now: Date
     ) -> some View {
         let completed = engine.completedTasksSortedByRecency
@@ -290,16 +270,16 @@ public struct PlanningScreenView: View {
             #if os(iOS)
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: 10) {
-                    compactPlanningRadar(plan: plan, nextID: main.first?.id, now: now)
-                    listHeader(plan: main)
+                    compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
+                    listHeader(groups: groups)
                         .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 10)
             }
             #endif
         } rows: {
-            ForEach(main) { evaluation in
-                taskRow(for: evaluation, now: now, isNext: evaluation.id == main.first?.id)
+            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext, allowsReorder in
+                taskRow(for: evaluation, now: now, isNext: isNext, allowsReorder: allowsReorder)
             }
             if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true } }
         } footer: {
@@ -307,11 +287,11 @@ public struct PlanningScreenView: View {
                 engine: engine, calendarController: calendarController, now: now,
                 onInspectQueue: { inspectingQueueID = $0 }, onLaunchFocus: onLaunchFocus
             )
-            if !later.isEmpty {
+            if !groups.later.isEmpty {
                 PlanningLaterDisclosure(
-                    count: later.count, isExpanded: $isLaterExpanded, isHighlighted: laterHighlight != nil
+                    count: groups.later.count, isExpanded: $isLaterExpanded, isHighlighted: laterHighlight != nil
                 ) {
-                    ForEach(later) { evaluation in
+                    ForEach(groups.later) { evaluation in
                         taskRow(for: evaluation, now: now, showsCalendarDate: true)
                             .background {
                                 if scrollTarget == .laterTask(evaluation.id) {
@@ -351,7 +331,7 @@ public struct PlanningScreenView: View {
         }
         .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
             guard let reveal = reminderPresentation.wrappedValue.takeReveal() else { return }
-            showReminderTasks(reveal, main: main, later: later)
+            showReminderTasks(reveal, main: groups.main, later: groups.later)
         }
     }
 
@@ -382,10 +362,12 @@ public struct PlanningScreenView: View {
     }
 
     private func taskRow(
-        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, showsCalendarDate: Bool = false
+        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false,
+        showsCalendarDate: Bool = false, allowsReorder: Bool = false
     ) -> some View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
+            allowsReorder: allowsReorder,
             isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
