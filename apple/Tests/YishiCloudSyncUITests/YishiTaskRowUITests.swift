@@ -76,6 +76,7 @@ extension YishiTaskFirstUITests {
         setOneMinuteFocus(in: app)
         let id = String(addDailyEffortTask(in: app, turnOffReminder: true).identifier.dropFirst("task-details-".count))
         let timer = app.buttons["task-timer-\(id)"]
+        let mini = app.buttons["mini-timer-open"].firstMatch
         let play = app.buttons["focus-control-play.fill"]
         let effort = app.buttons["Task effort"]
         let breakControl = app.buttons["focus-control-forward.end"]
@@ -90,9 +91,10 @@ extension YishiTaskFirstUITests {
         // A normal cold launch confirms the first record was saved.
         app.terminate()
         app.launch()
-        show(timer, in: app)
+        XCTAssertTrue(mini.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(timer.exists)
         capture("Cold launch after first recorded block", app)
-        tap(timer)
+        tap(mini)
         XCTAssertEqual(effort.value as? String, "1 completed")
         tap(play)
         XCUIDevice.shared.press(.home)
@@ -107,7 +109,6 @@ extension YishiTaskFirstUITests {
         DispatchQueue.main.asyncAfter(deadline: .now() + 62) { deadlinePassed.fulfill() }
         wait(for: [deadlinePassed], timeout: 68)
         app.launch()
-        let mini = app.buttons["mini-timer-open"].firstMatch
         XCTAssertTrue(mini.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(timer.exists)
         capture("Cold launch after second block elapsed", app)
