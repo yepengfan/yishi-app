@@ -282,7 +282,7 @@ private struct YishiMenuBarPanel: View {
     private func remainingSection(_ remaining: [MenuBarDueTask], todayCount: Int, calendar: Calendar) -> some View {
         let entries = visibleEntries(remaining)
         return VStack(alignment: .leading, spacing: 4) {
-            Text("Today · \(todayCount)", bundle: .module)
+            Text(String(localized: "menu-bar.today-count", defaultValue: "Today · \(todayCount)", bundle: .module))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(supportingText)
                 .monospacedDigit()

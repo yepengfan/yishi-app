@@ -6112,6 +6112,23 @@
           }
         }
       }
+    },
+    "menu-bar.today-count": {
+      "comment": "Menu bar heading with the number of tasks due today or overdue",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 · %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
