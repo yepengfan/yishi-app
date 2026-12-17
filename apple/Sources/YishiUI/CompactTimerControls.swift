@@ -86,14 +86,15 @@ struct CompactTimerControls<Leading: View>: View {
 }
 
 struct InProgressMark: View {
+    static let titleSpacing: CGFloat = 5
     let accent: Color
 
     var body: some View {
-        Label {
+        HStack(spacing: 4) {
+            Circle()
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
             Text("In progress", bundle: .module)
-        } icon: {
-            Image(systemName: "circle.fill")
-                .font(.system(size: 6))
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(accent)

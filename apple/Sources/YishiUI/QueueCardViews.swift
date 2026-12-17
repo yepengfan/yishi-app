@@ -173,13 +173,14 @@ struct QueueCardRow: View {
 
                 Button { onOpenHead(head) } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(head.title)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-
-                        if engine.presentedTimerTarget == target {
-                            InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                        VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                            if engine.presentedTimerTarget == target {
+                                InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                            }
+                            Text(head.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
                         }
 
                         Text(QueueFormatting.itemSpentLabel(for: head))

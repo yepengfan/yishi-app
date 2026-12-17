@@ -102,7 +102,7 @@ struct PlanningNextHeroRow: View {
             .accessibilityIdentifier("task-complete-\(evaluation.id)")
 
             Button(action: onTap) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
                     if let runningAccent {
                         InProgressMark(accent: runningAccent)
                     } else {
@@ -184,15 +184,14 @@ struct PlanningStandardTaskRow: View {
 
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                        if let runningAccent {
+                            InProgressMark(accent: runningAccent)
+                        }
                         Text(evaluation.task.title)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let runningAccent {
-                            InProgressMark(accent: runningAccent)
-                                .fixedSize()
-                        }
                     }
 
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
