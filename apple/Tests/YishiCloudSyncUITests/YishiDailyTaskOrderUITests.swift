@@ -156,9 +156,10 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         let calendar = app.dialogs.firstMatch
         let dateInput = calendar.datePickers.element(boundBy: 1)
         XCTAssertTrue(dateInput.waitForExistence(timeout: 5), calendar.debugDescription)
-        // The calendar's editable field keeps day/month/year order in both app languages.
+        // Start at the month field, then select the day field in the native calendar.
         dateInput.typeKey(.leftArrow, modifierFlags: [])
         dateInput.typeKey(.leftArrow, modifierFlags: [])
+        dateInput.typeKey(.rightArrow, modifierFlags: [])
         dateInput.typeKey(.downArrow, modifierFlags: [])
         dateInput.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
