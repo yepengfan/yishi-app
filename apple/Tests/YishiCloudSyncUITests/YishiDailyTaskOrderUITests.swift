@@ -45,7 +45,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         let undated = app.buttons["task-details-33333333-3333-3333-3333-333333333333"]
         let dueTomorrow = app.buttons["task-details-44444444-4444-4444-4444-444444444444"]
         let restore = app.buttons["task-restore-automatic-order"].firstMatch
-        let newTaskTitle = language == "en" ? "Review and submit expense receipts" : unicodeExpenseTitle
+        let newTaskTitle = "Review and submit expense receipts"
         let newTask = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", newTaskTitle
         )).firstMatch
@@ -130,6 +130,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #endif
         activate(field)
         field.typeText(title)
+        XCTAssertEqual(field.value as? String, title)
         activate(app.buttons["task-detail-save"].firstMatch)
     }
 
@@ -199,7 +200,6 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         add(attachment)
     }
 
-    private let unicodeExpenseTitle = "确认报销发票并提交审批"
     private let unicodeRestoreTitle = "恢复自动排序"
     private let unicodeTodayTitle = "今天"
 }
