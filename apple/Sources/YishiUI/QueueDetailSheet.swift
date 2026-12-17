@@ -365,13 +365,24 @@ private extension QueueDetailSheet {
     @ViewBuilder
     private func openItemDetails(_ item: QueueItem, index: Int) -> some View {
         #if os(iOS)
-        Button {
-            openEditor(for: item)
-        } label: {
+        let target = TimerTarget.queueItem(queueID: queueID, itemID: item.id)
+        if engine.presentedTimerTarget == target {
+            // The active row has no swipe action. Require a tap to open its editor.
             openItemLabel(item, index: index)
+                .onTapGesture { openEditor(for: item) }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { openEditor(for: item) }
+                .accessibilityIdentifier("queue-item-details-\(item.id)")
+        } else {
+            Button {
+                openEditor(for: item)
+            } label: {
+                openItemLabel(item, index: index)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("queue-item-details-\(item.id)")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("queue-item-details-\(item.id)")
         #else
         openItemLabel(item, index: index)
             .simultaneousGesture(TapGesture(count: 2).onEnded { openEditor(for: item) })
