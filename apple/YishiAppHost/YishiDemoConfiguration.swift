@@ -83,7 +83,8 @@ extension YishiAppEntry {
             return (morning, ManualFocusClock(initialDate: morning))
         }
         #if os(iOS)
-        return (launchDate, demoPhoneClock(start: launchDate, args: args))
+        let clock = demoPhoneClock(start: launchDate, args: args)
+        return (clock.now(), clock)
         #else
         let clock: any FocusClock = args.contains("--demo-settings")
             ? AcceleratedFocusClock(start: launchDate, rate: 8) : SystemFocusClock()
