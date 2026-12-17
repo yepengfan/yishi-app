@@ -1,4 +1,6 @@
 Feature: Review a day on the Schedule page
+  Calendar event details are read-only. The Calendar action opens the system app.
+
   Scenario: Read recorded and in-progress focus without counting a break
     Given a Schedule day with an overrun session and a running timer
     Then Timed includes 45 minutes of focus
@@ -6,3 +8,12 @@ Feature: Review a day on the Schedule page
   Scenario: Review a future day with busy and free calendar events
     Given tomorrow has a 30-minute busy appointment and a free appointment
     Then tomorrow shows both events with 30 scheduled minutes and no focus
+  Scenario: Jump to a date, browse across months, and return to today
+    When I choose December 31 in the Schedule date picker
+    Then Schedule displays December 31
+    When I move Schedule to the next day
+    Then Schedule displays January 1
+    When I move Schedule to the previous day
+    Then Schedule displays December 31
+    When I return Schedule to today
+    Then Schedule displays today

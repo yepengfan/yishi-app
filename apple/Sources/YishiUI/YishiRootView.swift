@@ -67,6 +67,7 @@ public struct YishiRootView: View {
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
     @State private var scheduleTaskToReveal: UUID?
+    @State private var scheduleState: ScheduleScreenState
     @State private var reminderPresentation = PlanningReminderPresentation()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
@@ -93,6 +94,7 @@ public struct YishiRootView: View {
         self.initialDemoOpenCalendarSheet = initialDemoOpenCalendarSheet
         self.initialDemoOpenQueueDetail = initialDemoOpenQueueDetail
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
+        _scheduleState = State(initialValue: ScheduleScreenState(calendarController: calendarController))
         _isTimerPresented = State(initialValue: initialTimerPresented)
         #if os(macOS)
         _destination = State(initialValue: initialTab.sidebarDestination)
@@ -248,6 +250,14 @@ public struct YishiRootView: View {
                 }
             }
         }
+        .inspector(isPresented: scheduleInspectorPresented) {
+            ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
+                .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
+                .toolbar {
+                    ToolbarSpacer(.flexible)
+                    ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                }
+        }
         .onChange(of: destination) { _, _ in editingTask = nil }
         .onChange(of: isTimerPresented) { _, presented in
             if presented { editingTask = nil }
@@ -265,13 +275,28 @@ public struct YishiRootView: View {
             engine.clearPlanningInspection()
         }
     }
+
+    private var scheduleIsActive: Bool {
+        destination == .schedule && !isTimerPresented
+    }
+
+    private var scheduleInspectorPresented: Binding<Bool> {
+        Binding {
+            scheduleIsActive && scheduleState.showsBreakdown
+        } set: { presented in
+            if scheduleIsActive { scheduleState.showsBreakdown = presented }
+        }
+    }
+
     #endif
 
     private var schedule: some View {
-        ScheduleScreenView(engine: engine, calendarController: calendarController) { taskID in
-            scheduleTaskToReveal = taskID
-            returnFromTimer(to: .tasks)
-        }
+        ScheduleScreenView(engine: engine, rendersInspector: false, onOpenTask: openScheduledTask, state: scheduleState)
+    }
+
+    private func openScheduledTask(_ taskID: UUID) {
+        scheduleTaskToReveal = taskID
+        returnFromTimer(to: .tasks)
     }
 
     private var planning: some View {

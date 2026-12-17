@@ -3,6 +3,7 @@ import YishiCore
 
 struct ScheduleTimelineView: View {
     @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .caption2) private var nowLabelHeight: CGFloat = 14
 
     let model: ScheduleDay
     let bounds: DateInterval
@@ -50,6 +51,13 @@ struct ScheduleTimelineView: View {
         let hours = Int(ceil(bounds.duration / Self.secondsPerHour))
         ticks(hours: hours)
             .overlay(alignment: .topLeading) {
+                if let now {
+                    nowLine(now)
+                        .offset(y: topPadding + position(now) - nowLabelHeight / 2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 HStack(alignment: .top, spacing: Self.columnGap) {
                     track(model.events, interval: \.interval, block: calendarBlock)
                     track(model.focus, interval: \.interval, block: focusBlock)
@@ -61,28 +69,27 @@ struct ScheduleTimelineView: View {
                 .padding(.leading, Self.gutter)
                 .padding(.top, topPadding)
             }
-            .overlay(alignment: .topLeading) {
-                if let now {
-                    nowLine(now)
-                        .offset(y: topPadding + position(now) - 7)
-                        .allowsHitTesting(false)
-                }
-            }
     }
 
     private func ticks(hours: Int) -> some View {
         VStack(spacing: 0) {
             ForEach(0...hours, id: \.self) { hour in
                 let date = min(bounds.end, bounds.start.addingTimeInterval(Double(hour) * Self.secondsPerHour))
+                let overlapsNow = now.map { abs(position($0) - position(date)) < nowLabelHeight } ?? false
                 ZStack(alignment: .topLeading) {
                     HStack(alignment: .center, spacing: 6) {
-                        Text(FocusText.time(date, calendar: calendar))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .frame(width: Self.gutter - 6, alignment: .leading)
-                            .accessibilityIdentifier("schedule-hour-\(hour)")
+                        if overlapsNow {
+                            Color.clear.frame(width: Self.gutter - 6)
+                                .accessibilityHidden(true)
+                        } else {
+                            Text(FocusText.time(date, calendar: calendar))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .frame(width: Self.gutter - 6, alignment: .leading)
+                                .accessibilityIdentifier("schedule-hour-\(hour)")
+                        }
                         Rectangle().fill(.quaternary).frame(height: 1)
                     }
                     .frame(height: topPadding * 2)
@@ -126,6 +133,7 @@ struct ScheduleTimelineView: View {
         return Button { detail = target } label: {
             blockLabel(event.title, interval: item.interval, height: height)
                 .background(item.isFree ? Color.clear : tint.opacity(0.23), in: .rect(cornerRadius: 5))
+                .background { markerBackdrop(for: item.interval) }
                 .overlay {
                     RoundedRectangle(cornerRadius: 5)
                         .strokeBorder(tint.opacity(item.isFree ? 0.8 : 0.48), lineWidth: 1)
@@ -152,6 +160,7 @@ struct ScheduleTimelineView: View {
                     fill.strokeBorder(YishiPalette.focus.opacity(highlighted ? 1 : 0.6), lineWidth: highlighted ? 2 : 1)
                 }
                 .opacity(selection == nil || highlighted ? 1 : 0.27)
+                .background { markerBackdrop(for: item.interval) }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.title)
@@ -159,6 +168,13 @@ struct ScheduleTimelineView: View {
         .accessibilityAddTraits(highlighted ? .isSelected : [])
         .accessibilityIdentifier("schedule-focus-\(item.status)")
         .schedulePopover(for: target.id, selection: $detail, content: detailContent)
+    }
+
+    @ViewBuilder
+    private func markerBackdrop(for interval: DateInterval) -> some View {
+        if let now, interval.contains(now) {
+            RoundedRectangle(cornerRadius: 5).fill(YishiPalette.canvasBackground)
+        }
     }
 
     private func focusTint(_ item: ScheduleDay.Focus, height: CGFloat) -> some View {
@@ -199,12 +215,12 @@ struct ScheduleTimelineView: View {
                 .foregroundStyle(YishiPalette.focus)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
-                .frame(width: Self.gutter - 4, alignment: .leading)
+                .frame(width: Self.gutter - 8, alignment: .leading)
                 .background(YishiPalette.canvasBackground)
             Circle().fill(YishiPalette.focus).frame(width: 8, height: 8)
             Rectangle().fill(YishiPalette.focus).frame(height: 1)
         }
-        .frame(height: 14)
+        .frame(height: nowLabelHeight)
         .accessibilityLabel(Text("Now", bundle: .module))
         .accessibilityValue(FocusText.time(now, calendar: calendar))
         .accessibilityIdentifier("schedule-now-line")

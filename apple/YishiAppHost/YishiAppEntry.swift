@@ -334,6 +334,8 @@ struct YishiAppEntry: App {
         .restorationBehavior(macUITestDefaults == nil ? .automatic : .disabled)
         .commands {
             SidebarCommands()
+            InspectorCommands()
+            ScheduleCommands()
             YishiSettingsCommands(navigation: macNavigation)
             #if DEBUG
             MenuBarFixtureCommands()

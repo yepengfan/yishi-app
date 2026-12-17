@@ -5,32 +5,22 @@ struct ScheduleSummaryView: View {
     let model: ScheduleDay
     let authorization: CalendarAuthorizationState
     let isFuture: Bool
-    let showsBreakdownButton: Bool
-    let onBreakdown: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             metric(
                 title: Text("Calendar", bundle: .module),
-                duration: authorization == .fullAccess ? model.scheduledSeconds : nil,
+                duration: authorization == .fullAccess ? ScheduleFormatting.calendarDuration(model.scheduledSeconds) : nil,
                 segments: model.busyEvents.map {
                     Segment(seconds: $0.interval.duration, color: YishiPalette.scheduleCalendarTint($0.event))
-                },
-                disclosure: false
+                }
             )
+            .accessibilityIdentifier("schedule-calendar-summary")
             if isFuture {
                 Spacer(minLength: 0)
                     .frame(maxWidth: .infinity)
             } else {
-                if showsBreakdownButton {
-                    Button(action: onBreakdown) {
-                        spent
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("schedule-timed")
-                } else {
-                    spent
-                }
+                spent
             }
         }
     }
@@ -38,12 +28,12 @@ struct ScheduleSummaryView: View {
     private var spent: some View {
         metric(
             title: Text("Timed", bundle: .module),
-            duration: model.spentSeconds,
+            duration: ScheduleFormatting.duration(model.spentSeconds),
             segments: model.tasks.enumerated().map { index, task in
                 Segment(seconds: task.spentSeconds, color: YishiPalette.focus.opacity(max(0.4, 1 - Double(index) * 0.15)))
-            },
-            disclosure: showsBreakdownButton
+            }
         )
+        .accessibilityIdentifier("schedule-timed-summary")
     }
 
     private struct Segment {
@@ -51,21 +41,14 @@ struct ScheduleSummaryView: View {
         let color: Color
     }
 
-    private func metric(title: Text, duration: TimeInterval?, segments: [Segment], disclosure: Bool) -> some View {
+    private func metric(title: Text, duration: String?, segments: [Segment]) -> some View {
         let total = segments.reduce(0) { $0 + $1.seconds }
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 5) {
-                title
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                if disclosure {
-                    Image(systemName: "chevron.forward")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
+            title
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
             if let duration {
-                Text(ScheduleFormatting.duration(duration))
+                Text(duration)
                     .font(.title2.weight(.semibold).monospacedDigit())
             } else {
                 Text("Unavailable", bundle: .module)
@@ -93,16 +76,20 @@ struct ScheduleSummaryView: View {
             .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 enum ScheduleFormatting {
-    static func duration(_ seconds: TimeInterval) -> String {
+    static func calendarDuration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+        guard seconds == 0 else { return duration(seconds, locale: locale) }
+        return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
+    }
+
+    static func duration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
         let roundedSeconds = seconds < 60 ? Int(seconds.rounded(.down)) : Int(seconds / 60) * 60
         let units: Set<Duration.UnitsFormatStyle.Unit> = roundedSeconds < 60 ? [.seconds] : [.hours, .minutes]
-        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated))
+        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated).locale(locale))
     }
 
     static func timeRange(_ start: Date, _ end: Date, calendar: Calendar = .autoupdatingCurrent) -> String {

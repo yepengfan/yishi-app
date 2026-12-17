@@ -1,11 +1,22 @@
 #if DEBUG
+#if os(iOS) && targetEnvironment(simulator)
+import CoreLocation
+import EventKit
+#endif
 import Foundation
 import YishiCore
 import YishiUI
 
 extension YishiAppEntry {
     static func makeScheduleDemoLaunchState(from args: [String]) -> LaunchState {
-        let now = Calendar.current.date(bySettingHour: 10, minute: 45, second: 0, of: Date()) ?? Date()
+        let markerOverlap = args.contains("--demo-schedule-marker-overlap")
+        let reference = Date()
+        let now = if args.contains("--demo-schedule-system-event") {
+            reference
+        } else {
+            Calendar.current.date(bySettingHour: markerOverlap ? 19 : 10, minute: markerOverlap ? 4 : 45,
+                                  second: 0, of: reference) ?? reference
+        }
         let snapshot = scheduleSnapshot(now: now)
         let store = InMemoryFocusStore(initialSnapshot: snapshot)
         let startedAt = now.addingTimeInterval(-12 * 60)
@@ -13,7 +24,7 @@ extension YishiAppEntry {
         let startingEngine = PomodoroEngine(clock: ManualFocusClock(initialDate: startedAt), store: store, settings: settings)
         if let task = startingEngine.selectedTask { startingEngine.launchFocus(on: task.id) }
         // Keep presentation stable while XCUITest waits for the Mac event loop to idle.
-        let clock: any FocusClock = if args.contains("--mac-ui-test") {
+        let clock: any FocusClock = if args.contains("--mac-ui-test") || markerOverlap {
             ManualFocusClock(initialDate: now)
         } else {
             AcceleratedFocusClock(start: now, rate: 1)
@@ -22,9 +33,7 @@ extension YishiAppEntry {
         return LaunchState(
             engine: engine,
             reminders: nil,
-            calendarController: CalendarTimelineController(
-                providers: [DebugScheduleCalendarProvider(now: now)], isDemoMode: true
-            ),
+            calendarController: scheduleDemoCalendar(args: args, now: now, markerOverlap: markerOverlap),
             cloudSync: nil,
             initialTab: args.contains("--demo-tab=schedule") ? .schedule : .tasks,
             initialTimerPresented: false,
@@ -32,6 +41,41 @@ extension YishiAppEntry {
             demoOpenCalendarSheet: false,
             demoOpenQueueDetail: false,
             demoScrollToCandidates: false
+        )
+    }
+
+    private static func scheduleDemoCalendar(args: [String], now: Date, markerOverlap: Bool) -> CalendarTimelineController {
+        #if os(iOS) && targetEnvironment(simulator)
+        if args.contains("--demo-schedule-system-event") {
+            let store = EKEventStore()
+            Task { @MainActor in
+                guard (try? await store.requestFullAccessToEvents()) == true,
+                      let calendar = store.calendars(for: .event).first(where: { $0.source.sourceType == .local }) else {
+                    return
+                }
+                let title = "Schedule Event Fixture"
+                let nearby = store.predicateForEvents(withStart: now.addingTimeInterval(-3600),
+                                                      end: now.addingTimeInterval(3600), calendars: [calendar])
+                guard !store.events(matching: nearby).contains(where: { $0.title == title }) else { return }
+                let event = EKEvent(eventStore: store)
+                event.calendar = calendar
+                event.title = title
+                event.startDate = now.addingTimeInterval(-4 * 60)
+                event.endDate = now.addingTimeInterval(40 * 60)
+                event.location = "100 Demo Street"
+                let location = EKStructuredLocation(title: "100 Demo Street")
+                location.geoLocation = CLLocation(latitude: 37.3317, longitude: -122.0301)
+                event.structuredLocation = location
+                event.notes = "Simulator fixture for reviewing calendar details."
+                event.addAlarm(EKAlarm(relativeOffset: -300))
+                event.recurrenceRules = [EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)]
+                try? store.save(event, span: .thisEvent)
+            }
+            return CalendarTimelineController(providers: [EventKitCalendarProvider(store: store)])
+        }
+        #endif
+        return CalendarTimelineController(
+            providers: [DebugScheduleCalendarProvider(now: now, includesMarkerOverlap: markerOverlap)], isDemoMode: true
         )
     }
 

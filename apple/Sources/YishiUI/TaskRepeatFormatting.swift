@@ -120,7 +120,7 @@ enum TaskRepeatFormatting {
         }
     }
 
-    private static func weeklyLabel(interval: Int, days: [Locale.Weekday], locale: Locale) -> String {
+    static func weeklyLabel(interval: Int, days: [Locale.Weekday], locale: Locale) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
         let chinese = locale.language.languageCode?.identifier == "zh"
         let names = days.map { weekday($0, locale: locale, style: chinese ? .narrow : .short) }

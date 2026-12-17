@@ -1923,6 +1923,13 @@
         }
       }
     },
+    "Custom repeat": {
+      "comment": "Read-only summary of a Calendar recurrence with a custom pattern.",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom repeat" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义重复" } }
+      }
+    },
     "Daily": {
       "comment": "Queue creation form. Queue settings",
       "localizations": {
@@ -2553,23 +2560,6 @@
         }
       }
     },
-    "Event Unavailable": {
-      "comment": "Alert shown when a Calendar occurrence no longer resolves.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Event Unavailable"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "事件不可用"
-          }
-        }
-      }
-    },
     "Every": {
       "comment": "Label for the numeric interval control in the custom repeat editor.",
       "localizations": {
@@ -3068,6 +3058,23 @@
         }
       }
     },
+    "Go to Date": {
+      "comment": "Schedule toolbar and View menu action that opens the calendar date picker.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往日期"
+          }
+        }
+      }
+    },
     "Grant full Calendar access in Settings to show your Apple, Google, and other calendars.": {
       "comment": "Calendar permissions and filters",
       "localizations": {
@@ -3376,6 +3383,13 @@
         }
       }
     },
+    "Location": {
+      "comment": "Accessibility label for a read-only Calendar event location.",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Location" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "地点" } }
+      }
+    },
     "Log & Complete Task": {
       "comment": "Focus screen accessibility description. Mac menu bar controls",
       "localizations": {
@@ -3666,7 +3680,7 @@
       }
     },
     "Next Day": {
-      "comment": "Accessibility label for the next day button on Schedule.",
+      "comment": "Schedule command and accessibility action to move to the next day.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4380,7 +4394,7 @@
       }
     },
     "Previous Day": {
-      "comment": "Accessibility label for the previous day button on Schedule.",
+      "comment": "Schedule command and accessibility action to move to the previous day.",
       "localizations": {
         "en": {
           "stringUnit": {

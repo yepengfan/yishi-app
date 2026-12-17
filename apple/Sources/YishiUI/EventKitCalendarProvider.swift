@@ -77,20 +77,19 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
         }
     }
 
-    #if os(iOS)
-    func resolveOccurrence(_ event: CalendarEvent) -> EKEvent? {
-        guard authorizationState == .fullAccess else { return nil }
+    public func fetchDetails(for event: CalendarEvent) async -> CalendarEventDetails? {
+        guard authorizationState == .fullAccess, event.startDate < event.endDate else { return nil }
         return lock.withLock {
             let predicate = store.predicateForEvents(
                 withStart: event.startDate, end: event.endDate, calendars: nil
             )
-            return store.events(matching: predicate).first {
+            let occurrence = store.events(matching: predicate).first {
                 $0.calendar?.calendarIdentifier == event.calendarID &&
                     $0.eventIdentifier == event.id && $0.startDate == event.startDate
             }
+            return occurrence.map(Self.details(from:))
         }
     }
-    #endif
 
     static func shouldImport(status: EKEventStatus) -> Bool {
         status != .canceled
@@ -182,6 +181,40 @@ public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked 
             sourceKind: sourceKind,
             tint: calendarTint(calendar)
         )
+    }
+
+    static func details(from event: EKEvent) -> CalendarEventDetails {
+        CalendarEventDetails(
+            recurrence: recurrence(from: event.recurrenceRules ?? []),
+            location: event.location ?? event.structuredLocation?.title,
+            notes: event.notes
+        )
+    }
+
+    private static func recurrence(from rules: [EKRecurrenceRule]) -> CalendarEventRepeat? {
+        guard let rule = rules.first else { return nil }
+        guard rules.count == 1, rule.daysOfTheMonth?.isEmpty != false, rule.monthsOfTheYear?.isEmpty != false,
+              rule.weeksOfTheYear?.isEmpty != false, rule.daysOfTheYear?.isEmpty != false,
+              rule.setPositions?.isEmpty != false else { return .custom }
+        if let days = rule.daysOfTheWeek, !days.isEmpty {
+            guard rule.frequency == .weekly, days.allSatisfy({ $0.weekNumber == 0 }) else { return .custom }
+            let calendarWeekdays = TaskRepeatFormatting.calendarWeekdays
+            let weekdays = days.compactMap { day in
+                let index = day.dayOfTheWeek.rawValue - 1
+                return calendarWeekdays.indices.contains(index) ? calendarWeekdays[index] : nil
+            }
+            guard weekdays.count == days.count else { return .custom }
+            return .weekly(interval: rule.interval, weekdays: Set(weekdays))
+        }
+        let frequency: CalendarEventRepeat.Frequency
+        switch rule.frequency {
+        case .daily: frequency = .daily
+        case .weekly: frequency = .weekly
+        case .monthly: frequency = .monthly
+        case .yearly: frequency = .yearly
+        @unknown default: return .custom
+        }
+        return .interval(frequency, count: rule.interval)
     }
 
     private static func calendarTint(_ calendar: EKCalendar) -> CalendarTint? {
