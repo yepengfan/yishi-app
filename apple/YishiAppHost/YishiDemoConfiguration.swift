@@ -52,15 +52,22 @@ struct MenuBarFixtureCommands: Commands {
                        window.isVisible && window.frame.width >= 300 && window.frame.height > NSStatusBar.system.thickness &&
                            !existingWindows.contains(window)
                    }) {
-                    if !screen.frame.contains(panel.frame) {
-                        panel.setFrameTopLeftPoint(NSPoint(x: screen.frame.maxX - panel.frame.width - 120,
-                                                          y: screen.frame.maxY - 30))
-                    }
-                    if screen.frame.contains(panel.frame) { return }
+                    await keepPanelOnScreen(panel, screen: screen)
+                    return
                 }
                 try? await Task.sleep(for: .milliseconds(50))
             }
             NSLog("Menu bar proof found no visible native panel")
+        }
+    }
+
+    private func keepPanelOnScreen(_ panel: NSWindow, screen: NSScreen) async {
+        // A native resize can restore the offscreen status item anchor.
+        while panel.isVisible && !Task.isCancelled {
+            if !screen.frame.contains(panel.frame) {
+                panel.setFrameTopLeftPoint(NSPoint(x: screen.frame.maxX - panel.frame.width - 120, y: screen.frame.maxY - 30))
+            }
+            try? await Task.sleep(for: .milliseconds(50))
         }
     }
 

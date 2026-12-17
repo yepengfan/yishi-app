@@ -408,10 +408,10 @@ private struct MenuBarSmokeTest {
 
     private static func screenshot(app: NSRunningApplication, dark: Bool, output: URL) async throws {
         let application = AXUIElementCreateApplication(app.processIdentifier)
-        let window = try await wait("native panel window") { panelWindow(application) }
-        let panel = try frame(of: window)
         let screen = CGDisplayBounds(CGMainDisplayID())
-        try require(screen.contains(panel), "Native panel \(panel) is outside the main screen \(screen)")
+        let panel = try await wait("native panel is fully on-screen") {
+            panelWindow(application).flatMap { try? frame(of: $0) }.flatMap { screen.contains($0) ? $0 : nil }
+        }
         let crop = panel.insetBy(dx: -18, dy: -6).intersection(screen).integral
         let backdropFrame = CGRect(x: crop.minX, y: screen.maxY - crop.maxY, width: crop.width, height: crop.height)
         let backdrop = NSWindow(contentRect: backdropFrame, styleMask: .borderless, backing: .buffered, defer: false)
