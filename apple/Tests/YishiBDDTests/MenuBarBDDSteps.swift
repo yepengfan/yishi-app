@@ -54,6 +54,17 @@ enum MenuBarBDDSteps {
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the remaining menu rows follow Tasks Today without "([^"]+)""#) { world, captures in
+            let engine = world.engine
+            let now = world.clock.now()
+            let groups = PlanningTaskGroups(
+                tasks: engine.planningListOrder(for: engine.rankedPlan(at: now)), now: now,
+                calendar: calendar, timeZone: calendar.timeZone
+            )
+            let omitted = try world.task(titled: captures[0])
+            let expected = groups.today.filter { $0.id != omitted.id }.map(\.id)
+            #expect(engine.menuBarTaskSelection(calendar: calendar).remaining.map(\.task.id) == expected)
+        }
         try registry.register("I set the Tasks Today order to \"([^\"]+)\"") { world, captures in
             let ids = try captures[0].components(separatedBy: ", ").map { try world.task(titled: $0).id }
             #expect(world.engine.setTodayTaskOrder(ids, calendar: calendar))

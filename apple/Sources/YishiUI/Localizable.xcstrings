@@ -5518,23 +5518,6 @@
         }
       }
     },
-    "Timer progress": {
-      "comment": "Accessibility label for the elapsed timer progress indicator in the Mac menu bar panel.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer progress"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "计时进度"
-          }
-        }
-      }
-    },
     "Title": {
       "comment": "Text field label for the queue item’s title.",
       "localizations": {
