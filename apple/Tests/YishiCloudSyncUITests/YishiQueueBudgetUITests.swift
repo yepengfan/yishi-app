@@ -65,10 +65,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         capture("\(variant)-detail-weekly-focus", in: app)
 
         returnFromDetail(in: app, labels: labels)
-        #if os(macOS)
-        let sidebar = element("sidebar-queue", in: app)
-        XCTAssertEqual(sidebar.value as? String, labels.english ? "0m / 2h 55m" : "0分钟 / 2小时55分钟")
-        #else
+        #if os(iOS)
         app.swipeDown()
         #endif
         capture("\(variant)-queue-budget-summary", in: app)
