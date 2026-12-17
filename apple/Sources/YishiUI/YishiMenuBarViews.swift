@@ -255,9 +255,11 @@ private struct YishiMenuBarPanel: View {
                     .accessibilityIdentifier("menu-next-title")
                 HStack(spacing: 4) {
                     let minutes = max(1, Int(engine.estimate(for: task).remainingMinutes.rounded(.up)))
-                    Text(dueLabel(entry, calendar: calendar))
-                        .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
-                    Text(verbatim: "·").accessibilityHidden(true)
+                    if let label = dueLabel(entry, calendar: calendar) {
+                        Text(label)
+                            .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                        Text(verbatim: "·").accessibilityHidden(true)
+                    }
                     Text("Est. \(FocusText.minutes(minutes))", bundle: .module)
                 }
                 .font(.caption)
@@ -362,10 +364,12 @@ private struct YishiMenuBarPanel: View {
                     .accessibilityIdentifier("menu-task-start-\(task.id)")
             } else {
                 HStack(spacing: 4) {
-                    Text(dueLabel(entry, calendar: calendar))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                    if let label = dueLabel(entry, calendar: calendar) {
+                        Text(label)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                    }
                     if let recurrence = task.recurrence {
                         Image(systemName: "repeat")
                             .foregroundStyle(supportingText)
@@ -419,8 +423,8 @@ private struct YishiMenuBarPanel: View {
         String(localized: "Start timer for \(task.title)", bundle: .module)
     }
 
-    private func dueLabel(_ entry: MenuBarDueTask, calendar: Calendar) -> String {
-        let date = entry.dueDate
+    private func dueLabel(_ entry: MenuBarDueTask, calendar: Calendar) -> String? {
+        guard let date = entry.dueDate else { return nil }
         let time = PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale)
         if entry.isOverdue {
             let day = PlanningFormatting.taskDayLabel(date, relativeTo: engine.currentDate, calendar: calendar, locale: locale)

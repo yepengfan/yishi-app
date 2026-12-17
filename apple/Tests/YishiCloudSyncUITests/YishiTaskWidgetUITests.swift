@@ -108,16 +108,16 @@ final class YishiTaskWidgetUITests: XCTestCase {
             app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
             app.launchEnvironment["YISHI_WIDGET_RENDER_DATES"] = "1"
             app.launch()
-            let written = matchingText("widget-render-result", in: app, equalTo: "28")
+            let written = matchingText("widget-render-result", in: app, equalTo: "36")
             XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
             let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
-            XCTAssertEqual(files.count, 28)
+            XCTAssertEqual(files.count, 36)
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
                 let data = try Data(contentsOf: file)
                 let image = try XCTUnwrap(NSBitmapImageRep(data: data)?.cgImage, name)
                 try assertDateRender(image, name: name, language: language)
-                if name.hasPrefix("manualToday-") {
+                if name.hasPrefix("manualToday-") || name.hasPrefix("resume") {
                     let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
                     attachment.name = "Widget dates \(language) \(name)"
                     attachment.lifetime = .keepAlways
@@ -171,7 +171,10 @@ final class YishiTaskWidgetUITests: XCTestCase {
     private func captureDateFixtures(in app: XCUIApplication, language: String) throws {
         let preview = app.descendants(matching: .any)["widget-date-preview"].firstMatch
         let next = app.buttons["widget-date-next-image"]
-        let names = ["main", "later", "mixed", "overdue", "overdueToday", "repeating", "manualToday"].flatMap { fixture in
+        let fixtures = [
+            "main", "later", "mixed", "overdue", "overdueToday", "repeating", "manualToday", "resumeToday", "resumeUndated",
+        ]
+        let names = fixtures.flatMap { fixture in
             ["light", "dark"].flatMap { appearance in
                 ["nextMedium", "nextLarge"].map { "\(fixture)-\(appearance)-\($0)" }
             }
@@ -249,18 +252,28 @@ final class YishiTaskWidgetUITests: XCTestCase {
             }) {
                 XCTAssertTrue(dayLine.contains("9:00"), context)
             }
-        } else if name.hasPrefix("manualToday-") {
-            XCTAssertTrue(text.contains("movedfirst"), context)
-            if name.hasSuffix("-inline") || name.hasSuffix("-rectangular") { return }
-            XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
-            let previousHero = try XCTUnwrap(text.range(of: "report"), context)
-            let newTask = try XCTUnwrap(text.range(of: "newtodaytask"), context)
-            XCTAssertLessThan(previousHero.lowerBound, newTask.lowerBound, context)
+        } else if ["manualToday-", "resume"].contains(where: name.hasPrefix) {
+            try assertPriorityRender(text, name: name, chinese: chinese, context: context)
         } else {
             XCTAssertTrue(text.contains("reading"), context)
             XCTAssertTrue(text.contains(oneLater), context)
             XCTAssertTrue(text.contains(futureDate), context)
         }
+    }
+
+    private func assertPriorityRender(_ text: String, name: String, chinese: Bool, context: String) throws {
+        if name.hasPrefix("resume") {
+            XCTAssertEqual(text.contains(chinese ? "今天2" : "today2"), name.hasPrefix("resumeToday-"), context)
+            XCTAssertTrue(text.contains("resumenote"), context)
+            XCTAssertTrue(text.contains("report"), context)
+            return
+        }
+        XCTAssertTrue(text.contains("movedfirst"), context)
+        if name.hasSuffix("-inline") || name.hasSuffix("-rectangular") { return }
+        XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
+        let previousHero = try XCTUnwrap(text.range(of: "report"), context)
+        let newTask = try XCTUnwrap(text.range(of: "newtodaytask"), context)
+        XCTAssertLessThan(previousHero.lowerBound, newTask.lowerBound, context)
     }
 
     @MainActor

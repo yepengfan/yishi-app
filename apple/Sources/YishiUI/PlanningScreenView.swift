@@ -7,8 +7,6 @@ extension EnvironmentValues {
 
 /// Planning screen combining the label-free 2D quadrant slack radar with the bidirectional anti-slip Next list.
 public struct PlanningScreenView: View {
-    private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
-
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
@@ -55,10 +53,13 @@ public struct PlanningScreenView: View {
     }
 
     public var body: some View {
-        TimelineView(.periodic(from: Self.tickAnchor, by: 60)) { _ in
+        TimelineView(.periodic(from: groupingCalendar.startOfDay(for: groupingDate), by: 60)) { _ in
             let now = overrideNow ?? engine.currentDate
             let plan = engine.rankedPlan(at: now)
-            let groups = PlanningVisibleTaskGroups(taskGroups(for: engine.planningListOrder(for: plan)), evaluations: plan)
+            let groups = PlanningVisibleTaskGroups(
+                engine.planningTaskGroups(for: plan, at: now, calendar: groupingCalendar),
+                evaluations: plan
+            )
             #if os(macOS)
             // Keep the radar and scrollable task list inside the split view's offered height.
             GeometryReader { viewport in
@@ -395,6 +396,12 @@ private extension PlanningScreenView {
 
     func refreshGroupingDate() {
         groupingDate = engine.currentDate
+    }
+
+    private var groupingCalendar: Calendar {
+        var groupingCalendar = calendar
+        groupingCalendar.timeZone = timeZone
+        return groupingCalendar
     }
 
     func taskGroups(for tasks: [TaskItem]) -> PlanningTaskGroups {

@@ -124,10 +124,19 @@ struct TaskWidgetTestHost: ViewModifier {
 
 private extension TaskWidgetTestHost {
     enum DateFixture: String, CaseIterable {
-        case main, later, mixed, overdue, overdueToday, repeating, manualToday
+        case main, later, mixed, overdue, overdueToday, repeating, manualToday, resumeToday, resumeUndated
     }
 
     static func dateSnapshot(_ fixture: DateFixture, date: Date, calendar: Calendar) throws -> TaskWidgetSnapshot {
+        switch fixture {
+        case .resumeToday, .resumeUndated:
+            return try resumeSnapshot(date: date, calendar: calendar, hasToday: fixture == .resumeToday)
+        default:
+            return try standardDateSnapshot(fixture, date: date, calendar: calendar)
+        }
+    }
+
+    static func standardDateSnapshot(_ fixture: DateFixture, date: Date, calendar: Calendar) throws -> TaskWidgetSnapshot {
         let store = InMemoryFocusStore()
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: store)
         let heroIsOverdue = fixture == .overdue || fixture == .overdueToday
@@ -154,16 +163,7 @@ private extension TaskWidgetTestHost {
                 title: "Read mail", importanceScore: 0.2, deadline: date.addingTimeInterval(-3_600), calendar: calendar
             )
         case .repeating:
-            let today = TaskItem.encodedAllDayDeadline(for: date, calendar: calendar)
-            guard let original = engine.addTask(
-                title: "Daily reading", deadline: today, isDueAllDay: true,
-                repeatRule: TaskRepeatRule(.daily), calendar: calendar
-            ) else { throw CocoaError(.fileWriteUnknown) }
-            engine.completeWidgetTask(original.id)
-            guard engine.incompleteTasks.contains(where: { task in
-                task.recurrencePredecessorID == original.id
-                    && task.displayDeadline(calendar: calendar).map { calendar.isDate($0, inSameDayAs: future) } == true
-            }) else { throw CocoaError(.fileWriteUnknown) }
+            try seedCompletedWidgetOccurrence(in: engine, date: date, calendar: calendar)
         case .manualToday:
             guard let first, let moved = engine.addTask(
                 title: "Moved first", deadline: date.addingTimeInterval(10_800), calendar: calendar
@@ -171,7 +171,39 @@ private extension TaskWidgetTestHost {
                 throw CocoaError(.fileWriteUnknown)
             }
             engine.addTask(title: "New today task", deadline: date.addingTimeInterval(21_600), calendar: calendar)
+        case .resumeToday, .resumeUndated:
+            throw CocoaError(.fileWriteUnknown)
         }
+        return engine.taskWidgetSnapshot()
+    }
+
+    static func seedCompletedWidgetOccurrence(in engine: PomodoroEngine, date: Date, calendar: Calendar) throws {
+        let today = TaskItem.encodedAllDayDeadline(for: date, calendar: calendar)
+        let tomorrow = date.addingTimeInterval(86_400)
+        guard let original = engine.addTask(
+            title: "Daily reading", deadline: today, isDueAllDay: true,
+            repeatRule: TaskRepeatRule(.daily), calendar: calendar
+        ) else { throw CocoaError(.fileWriteUnknown) }
+        engine.completeWidgetTask(original.id)
+        guard engine.incompleteTasks.contains(where: { task in
+            task.recurrencePredecessorID == original.id
+                && task.displayDeadline(calendar: calendar).map { calendar.isDate($0, inSameDayAs: tomorrow) } == true
+        }) else { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    static func resumeSnapshot(date: Date, calendar: Calendar, hasToday: Bool) throws -> TaskWidgetSnapshot {
+        let clock = ManualFocusClock(initialDate: date.addingTimeInterval(-60))
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        engine.addTask(
+            title: "Budget report", importanceScore: 0.95, deadline: hasToday ? date.addingTimeInterval(13 * 3_600) : nil,
+            userOverrideMinutes: 10, calendar: calendar
+        )
+        guard let resumed = engine.addTask(title: "Resume note", importanceScore: 0.2, calendar: calendar) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        engine.startMenuBarTimer(for: resumed.id)
+        clock.set(date)
+        engine.stopFocusSession()
         return engine.taskWidgetSnapshot()
     }
 

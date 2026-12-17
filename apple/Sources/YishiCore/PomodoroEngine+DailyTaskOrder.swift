@@ -18,9 +18,8 @@ extension PomodoroEngine {
     @discardableResult
     public func setTodayTaskOrder(_ taskIDs: [UUID], calendar: Calendar = .current) -> Bool {
         let now = currentDate
-        let current = PlanningTaskGroups(
-            tasks: planningListOrder(for: rankedPlan(at: now)), now: now, calendar: calendar, timeZone: calendar.timeZone
-        ).today.map(\.id)
+        let current = planningTaskGroups(for: rankedPlan(at: now), at: now, calendar: calendar)
+            .today.filter { $0.deadline != nil }.map(\.id)
         guard current != taskIDs, current.count == taskIDs.count, Set(current) == Set(taskIDs) else { return false }
 
         let positions = Dictionary(uniqueKeysWithValues: zip(taskIDs, taskIDs.indices))

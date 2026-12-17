@@ -121,7 +121,7 @@ struct YishiAppEntry: App {
         if args.contains("--seed-demo"), args.contains("--demo-schedule") {
             return makeScheduleDemoLaunchState(from: args)
         }
-        if args.contains("--demo-later") || args.contains("--demo-today-order") {
+        if args.contains("--demo-later") || args.contains("--demo-today-order") || args.contains("--demo-resume-first") {
             if args.contains("--demo-later-reset"), !args.contains("--mac-ui-test") {
                 UserDefaults.standard.removeObject(forKey: "planning.laterExpanded")
             }
@@ -161,15 +161,22 @@ struct YishiAppEntry: App {
     #if DEBUG
     private static func makePlanningDemoLaunchState(from args: [String]) -> LaunchState {
         let calendar = Calendar.current
-        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 12)) ?? Date()
+        let resumeFirst = args.contains("--demo-resume-first")
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: resumeFirst ? 9 : 12)) ?? Date()
         let clock = ManualFocusClock(initialDate: now)
         let seeded = FocusSeedData.makeInitialSnapshot(now: now).tasks
-        let tasks = args.contains("--demo-today-order")
-            ? todayOrderDemoTasks(seeded, now: now, calendar: calendar)
-            : laterDemoTasks(seeded, now: now, calendar: calendar, args: args)
-        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id))
+        let engine: PomodoroEngine
+        if resumeFirst {
+            engine = resumeFirstDemoEngine(seeded, clock: clock, args: args)
+        } else {
+            let tasks = args.contains("--demo-today-order")
+                ? todayOrderDemoTasks(seeded, now: now, calendar: calendar)
+                : laterDemoTasks(seeded, now: now, calendar: calendar, args: args)
+            let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id))
+            engine = PomodoroEngine(clock: clock, store: store)
+        }
         return LaunchState(
-            engine: PomodoroEngine(clock: clock, store: store),
+            engine: engine,
             reminders: nil,
             calendarController: CalendarTimelineController(
                 providers: [DebugCalendarProvider(anchorNow: now)], isDemoMode: true

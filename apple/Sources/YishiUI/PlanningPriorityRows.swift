@@ -82,11 +82,13 @@ struct PlanningPriorityRows<Row: View>: View {
     @ViewBuilder let row: (PlannedTaskEvaluation, Bool, Bool) -> Row
 
     var body: some View {
+        let reorderableIDs = groups.today.filter { $0.task.deadline != nil }.map(\.id)
         ForEach(groups.today) { evaluation in
-            row(evaluation, evaluation.id == groups.nextID, groups.today.count > 1)
-                .dropDestination(for: TodayTaskDrag.self, isEnabled: groups.today.count > 1) { payloads, _ in
+            let canReorder = reorderableIDs.count > 1 && reorderableIDs.contains(evaluation.id)
+            row(evaluation, evaluation.id == groups.nextID, canReorder)
+                .dropDestination(for: TodayTaskDrag.self, isEnabled: canReorder) { payloads, _ in
                     guard payloads.count == 1, let payload = payloads.first else { return }
-                    move(payload.taskID, to: evaluation.id)
+                    move(payload.taskID, to: evaluation.id, in: reorderableIDs)
                 }
         }
         ForEach(groups.undated) { evaluation in
@@ -94,8 +96,8 @@ struct PlanningPriorityRows<Row: View>: View {
         }
     }
 
-    private func move(_ source: UUID, to destination: UUID) {
-        var order = groups.today.map(\.id)
+    private func move(_ source: UUID, to destination: UUID, in reorderableIDs: [UUID]) {
+        var order = reorderableIDs
         guard source != destination, let fromIndex = order.firstIndex(of: source),
               let toIndex = order.firstIndex(of: destination) else { return }
         order.move(fromOffsets: IndexSet(integer: fromIndex), toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex)
