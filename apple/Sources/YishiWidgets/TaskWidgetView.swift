@@ -26,6 +26,7 @@ public struct TaskWidgetView: View {
     var nextTasks: [TaskWidgetItem] { snapshot.nextTasks(at: date, calendar: calendar) }
     var focus: TaskWidgetSnapshot.Focus? { snapshot.focus(at: date) }
     var canStart: Bool { snapshot.canStart(at: date) }
+    private var nextUpGroups: PlanningListGroups<TaskWidgetItem> { snapshot.taskGroups(at: date, calendar: calendar) }
 
     public var body: some View {
         content
@@ -63,17 +64,16 @@ public struct TaskWidgetView: View {
             return TaskWidgetLink.tasks()
         case .inline, .rectangular:
             if focus?.taskID == nil, focus != nil { return URL(string: "yishi://focus") }
-            return TaskWidgetLink.tasks(focus?.taskID ?? nextTasks.first?.id)
+            return TaskWidgetLink.tasks(focus?.taskID ?? nextUpGroups.firstUpNextTask?.id)
         default:
-            let groups = snapshot.taskGroups(at: date, calendar: calendar)
-            return TaskWidgetLink.tasks((groups.main.first ?? groups.later.first)?.id)
+            return TaskWidgetLink.tasks(nextUpGroups.firstUpNextTask?.id)
         }
     }
 
     @ViewBuilder
     private var nextUp: some View {
-        let groups = snapshot.taskGroups(at: date, calendar: calendar)
-        if let next = groups.main.first ?? groups.later.first {
+        let groups = nextUpGroups
+        if let next = groups.firstUpNextTask {
             let main = groups.main.dropFirst()
             let later = groups.main.isEmpty ? groups.later.dropFirst() : groups.later[...]
             switch layout {
@@ -231,7 +231,7 @@ public struct TaskWidgetView: View {
 
     private var inline: some View {
         Group {
-            if let title = focus?.title ?? nextTasks.first?.title {
+            if let title = focus?.title ?? nextUpGroups.firstUpNextTask?.title {
                 Label {
                     Text(verbatim: title).privacySensitive()
                 } icon: {
@@ -248,8 +248,9 @@ public struct TaskWidgetView: View {
     }
 
     private var rectangular: some View {
-        Group {
-            if let title = focus?.title ?? nextTasks.first?.title {
+        let next = nextUpGroups.firstUpNextTask
+        return Group {
+            if let title = focus?.title ?? next?.title {
                 VStack(alignment: .leading, spacing: 2) {
                     Group {
                         if focus == nil {
@@ -265,7 +266,7 @@ public struct TaskWidgetView: View {
                         .lineLimit(1)
                         .privacySensitive()
                     let item = focus.map { focus in snapshot.tasks.first { $0.id == focus.taskID } }
-                        ?? nextTasks.first
+                        ?? next
                     if let checklist = item?.checklist {
                         TaskWidgetStepLine(checklist: checklist, usesColor: usesColor)
                     } else if let item {
@@ -306,4 +307,8 @@ public struct TaskWidgetView: View {
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
     }
+}
+
+private extension PlanningListGroups {
+    var firstUpNextTask: Item? { today.first ?? undated.first ?? later.first }
 }

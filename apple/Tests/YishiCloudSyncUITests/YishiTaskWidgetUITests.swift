@@ -175,6 +175,8 @@ final class YishiTaskWidgetUITests: XCTestCase {
             ["light", "dark"].flatMap { appearance in
                 ["nextMedium", "nextLarge"].map { "\(fixture)-\(appearance)-\($0)" }
             }
+        } + ["light", "dark"].flatMap { appearance in
+            ["inline", "rectangular"].map { "manualToday-\(appearance)-\($0)" }
         }
         for (index, name) in names.enumerated() {
             let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: preview)
@@ -248,8 +250,9 @@ final class YishiTaskWidgetUITests: XCTestCase {
                 XCTAssertTrue(dayLine.contains("9:00"), context)
             }
         } else if name.hasPrefix("manualToday-") {
-            XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
             XCTAssertTrue(text.contains("movedfirst"), context)
+            if name.hasSuffix("-inline") || name.hasSuffix("-rectangular") { return }
+            XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
             let previousHero = try XCTUnwrap(text.range(of: "report"), context)
             let newTask = try XCTUnwrap(text.range(of: "newtodaytask"), context)
             XCTAssertLessThan(previousHero.lowerBound, newTask.lowerBound, context)

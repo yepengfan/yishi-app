@@ -187,9 +187,11 @@ private extension TaskWidgetTestHost {
 private extension TaskWidgetTestHost {
     var datePreview: some View {
         let fixtures = DateFixture.allCases
-        let fixture = fixtures[datePreviewIndex / 4]
+        let isAccessory = datePreviewIndex >= fixtures.count * 4
+        let fixture = isAccessory ? .manualToday : fixtures[datePreviewIndex / 4]
         let dark = datePreviewIndex % 4 >= 2
-        let layout: TaskWidgetLayout = datePreviewIndex.isMultiple(of: 2) ? .nextMedium : .nextLarge
+        let layouts: [TaskWidgetLayout] = isAccessory ? [.inline, .rectangular] : [.nextMedium, .nextLarge]
+        let layout = layouts[datePreviewIndex % 2]
         let calendar = Calendar.current
         let locale = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_LANGUAGE"].map(Locale.init(identifier:)) ?? .current
         let identifier = "\(fixture.rawValue)-\(dark ? "dark" : "light")-\(layout.rawValue)"
@@ -208,7 +210,7 @@ private extension TaskWidgetTestHost {
                     .accessibilityLabel(identifier)
                     .accessibilityIdentifier("widget-date-preview")
             }
-            Button("Next image") { datePreviewIndex = (datePreviewIndex + 1) % (fixtures.count * 4) }
+            Button("Next image") { datePreviewIndex = (datePreviewIndex + 1) % ((fixtures.count + 1) * 4) }
                 .accessibilityIdentifier("widget-date-next-image")
         }
     }
