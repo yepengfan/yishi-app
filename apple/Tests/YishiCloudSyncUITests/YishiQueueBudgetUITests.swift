@@ -47,6 +47,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         reveal(reading, in: app)
         let savedBudgetProgress = reading.value as? String
         XCTAssertFalse(savedBudgetProgress?.isEmpty ?? true)
+        capture("\(variant)-queue-card-budget-before", in: app)
         activate(reading)
         openSettings(in: app, labels: labels)
         let duration = element("queue-budget-duration", in: app)
@@ -96,6 +97,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         returnFromDetail(in: app, labels: labels)
         reveal(reading, in: app)
         XCTAssertEqual(reading.value as? String, savedBudgetProgress)
+        capture("\(variant)-queue-card-budget-restored", in: app)
     }
 
     private func createUnbudgetedQueue(in app: XCUIApplication, labels: Labels, variant: String) {
