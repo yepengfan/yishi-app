@@ -151,11 +151,17 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         }
         #else
         app.revealTaskEditorControl(picker)
-        // The lane's native date picker keeps day/month/year order in both app languages.
+        // The left side opens the native calendar. The right side is its stepper.
         picker.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).click()
-        picker.typeKey(.leftArrow, modifierFlags: [])
-        picker.typeKey(.leftArrow, modifierFlags: [])
-        picker.typeKey(.downArrow, modifierFlags: [])
+        let calendar = app.dialogs.firstMatch
+        let dateInput = calendar.datePickers.element(boundBy: 1)
+        XCTAssertTrue(dateInput.waitForExistence(timeout: 5), calendar.debugDescription)
+        // The calendar's editable field keeps day/month/year order in both app languages.
+        dateInput.typeKey(.leftArrow, modifierFlags: [])
+        dateInput.typeKey(.leftArrow, modifierFlags: [])
+        dateInput.typeKey(.downArrow, modifierFlags: [])
+        dateInput.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
         #endif
     }
 
