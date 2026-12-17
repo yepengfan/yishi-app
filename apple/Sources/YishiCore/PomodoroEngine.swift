@@ -160,22 +160,6 @@ public final class PomodoroEngine {
 
     func systemDate(for date: Date) -> Date { clock.systemDate(for: date) }
 
-    /// The stable interval for a system-driven countdown on clocks that follow wall time.
-    public func wallClockCountdown(at now: Date) -> ClosedRange<Date>? {
-        guard clock is SystemFocusClock else { return nil }
-        let projection = timerProjection(at: now)
-        switch projection.phase {
-        case .focusing:
-            guard let activeSession, let end = activeSession.countdownEnd else { return nil }
-            return end.addingTimeInterval(-max(0, activeSession.plannedSeconds))...end
-        case .breakTime:
-            guard let rest = projection.rest else { return nil }
-            return rest.startedAt...rest.endsAt
-        case .ready, .paused, .overrun, .breakOver:
-            return nil
-        }
-    }
-
     public var selectedTask: TaskItem? {
         guard let selectedTaskID else { return nil }
         return tasks.first(where: { $0.id == selectedTaskID })
@@ -522,4 +506,8 @@ public final class PomodoroEngine {
     private func publishTaskWidgetSnapshot() {
         taskWidgetChanged?(taskWidgetSnapshot())
     }
+}
+
+extension PomodoroEngine {
+    var supportsWallClockCountdown: Bool { clock is SystemFocusClock }
 }
