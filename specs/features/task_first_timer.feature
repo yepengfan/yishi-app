@@ -19,13 +19,24 @@ Feature: Task-first timers and reminders
     When I reopen it from the mini timer
     Then the mini timer still shows 23 minutes left for "Algorithm"
 
-  Scenario: The only task due today is still Next after collapsing its running timer
+  Scenario: The running task stays in the first card after collapsing its timer
     Given I add a daily all-day task "Skill" due today
     When I open the timer from the "Skill" row
     And I start the timer and collapse it after 15 seconds
     Then the main task list should contain "Skill" only
     And the "Skill" card shows an active effort pip and stays at the top of the priority order
     And the mini timer still shows 25 minutes left for "Skill"
+
+  Scenario: A later task keeps its place and shows progress while its timer is running
+    Given a task named "Report" with 75 estimated minutes and 25 minutes already recorded
+    And I add a daily all-day task "Inbox" due today
+    Then the priority order remains "Inbox" then "Report"
+    When I open the timer from the "Report" row
+    And I start the timer and collapse it after 750 seconds
+    Then the priority order remains "Inbox" then "Report"
+    And the "Report" row shows a solid dot, a half-filled live dot, and a dashed dot
+    When I complete "Report" from its row
+    Then the priority order contains only "Inbox"
 
   Scenario: The iPhone tab bar can minimize on scroll while the mini timer is available
     Given a task named "Algorithm" with no estimate

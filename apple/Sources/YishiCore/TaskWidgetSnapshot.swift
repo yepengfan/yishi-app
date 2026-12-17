@@ -55,6 +55,11 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         guard let deadline, isDueAllDay else { return deadline }
         return TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar)
     }
+
+    public func isOverdue(at date: Date, calendar: Calendar) -> Bool {
+        guard let deadline = displayDeadline(calendar: calendar) else { return false }
+        return isDueAllDay ? calendar.startOfDay(for: deadline) < calendar.startOfDay(for: date) : deadline <= date
+    }
 }
 
 public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
@@ -78,10 +83,14 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
 
     public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
-        let groups = PlanningTaskGroups.partition(tasks, now: date, calendar: calendar) {
+        let groups = taskGroups(at: date, calendar: calendar)
+        return groups.main + groups.later
+    }
+
+    public func taskGroups(at date: Date, calendar: Calendar) -> (main: [TaskWidgetItem], later: [TaskWidgetItem]) {
+        PlanningTaskGroups.partition(tasks, now: date, calendar: calendar) {
             $0.displayDeadline(calendar: calendar)
         }
-        return groups.main + groups.later
     }
 
     public func recalculated(at date: Date, calendar: Calendar) -> Self {

@@ -1,10 +1,9 @@
-import Vision
 import XCTest
 
 @MainActor
 final class YishiTaskFirstUITests: XCTestCase {
     let report = "11111111-1111-1111-1111-111111111111"
-    private let nextTask = "22222222-2222-2222-2222-222222222222"
+    let nextTask = "22222222-2222-2222-2222-222222222222"
 
     func testEnglishLight() throws { try runFlow(language: "en", dark: false) }
     func testEnglishDark() throws { try runFlow(language: "en", dark: true) }
@@ -44,16 +43,31 @@ final class YishiTaskFirstUITests: XCTestCase {
         let firstTimer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "queue-head-timer-")).firstMatch
         show(firstTimer, in: app)
         let timer = app.buttons[firstTimer.identifier]
+        let toggle = app.buttons["\(timer.identifier)-toggle"]
+        let mini = app.buttons["mini-timer-open"].firstMatch
         capture("22 Queue head play", app)
         try assertTimerAccent(timer, within: 0.01...0.2)
         activate(timer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(app.buttons["collapse-timer"], in: app)
+        #if os(macOS)
+        let readout = timer
         show(timer, in: app)
+        XCTAssertTrue(toggle.exists)
+        XCTAssertFalse(mini.exists)
+        #else
+        let readout = mini
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        XCTAssertFalse(timer.exists)
+        XCTAssertFalse(toggle.exists)
+        #endif
+        let initialTime = try XCTUnwrap(readout.value as? String)
+        XCTAssertNotNil(initialTime.wholeMatch(of: /[0-9]{1,2}:[0-9]{2}/))
+        let countdownTicks = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value != %@", initialTime), object: readout
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [countdownTicks], timeout: 5), .completed)
         capture("23 Queue head timing", app)
-        XCTAssertTrue(timer.label.contains(", timing"))
-        XCTAssertEqual(timer.value as? String ?? "", "")
-        try assertRunningTimerAccent(timer)
     }
 
     #if os(iOS)
@@ -104,18 +118,19 @@ final class YishiTaskFirstUITests: XCTestCase {
     }
     #endif
 
-    func testTimerRowAtCurrentTextSize() throws {
+    func testTimerRowAtCurrentTextSize() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
         let leadingTimer = app.buttons["task-timer-\(report)"]
         let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         showLeadingTimer(leadingTimer, in: app)
-        let idleLayout = timerRowHeights(row, button: leadingTimer)
+        let idleTop = row.frame.minY
         activate(leadingTimer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(app.buttons["collapse-timer"], in: app)
-        showLeadingTimer(leadingTimer, in: app)
-        try assertTimerRow(row, button: leadingTimer, idle: idleLayout, in: app)
+        show(app.buttons["task-details-\(report)"], in: app)
+        assertRunningTask(row, in: app)
+        XCTAssertEqual(row.frame.minY, idleTop, accuracy: 1)
         capture("19 Timer row at current text size", app)
     }
 
@@ -204,12 +219,18 @@ extension YishiTaskFirstUITests {
         let second = app.buttons["task-timer-\(nextTask)"]
         let collapse = app.buttons["collapse-timer"]
         let mini = app.buttons["mini-timer-open"].firstMatch
+        #if os(macOS)
+        let returnControl = first
+        let pause = app.buttons["task-timer-\(report)-toggle"]
+        #else
+        let returnControl = mini
+        let pause = app.buttons["mini-timer-toggle"].firstMatch
+        #endif
         let play = app.buttons["focus-control-play.fill"]
         let dial = app.sliders["focus-dial"].firstMatch
 
         show(first, in: app)
         let row = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
-        let idleLayout = timerRowHeights(row, button: first)
         XCTAssertFalse(collapse.exists)
         #if os(iOS)
         XCTAssertEqual(app.tabBars.buttons.count, 4)
@@ -228,18 +249,17 @@ extension YishiTaskFirstUITests {
         tap(play)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].exists)
         captureRunningTimerAndCollapse(collapse, in: app)
-        XCTAssertTrue(mini.waitForExistence(timeout: 5))
-        capture("05 Running Tasks with expanded timer bar", app)
-        try assertTimerRow(row, button: first, idle: idleLayout, in: app, language: language)
+        capture("05 Running task after closing the timer", app)
+        assertRunningTask(row, in: app, language: language)
         #if os(iOS)
         assertTabBarMinimizes(in: app, mini: mini, collapse: collapse)
         #endif
-        pauseMiniTimer(in: app)
-        tap(mini)
+        tap(pause)
+        tap(returnControl)
         XCTAssertTrue(play.waitForExistence(timeout: 5))
         capture("06 Reopened paused timer", app)
         collapseTimer(collapse, in: app)
-        XCTAssertTrue(first.label.contains(language == "en" ? ", paused" : "已暂停"))
+        XCTAssertEqual(pause.label, language == "en" ? "Resume" : "继续")
 
         show(second, in: app)
         activate(second)
@@ -247,7 +267,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
-        XCTAssertTrue(mini.exists)
+        XCTAssertTrue(returnControl.exists)
         activate(second)
         tap(confirm)
         tap(play)
@@ -269,32 +289,37 @@ extension YishiTaskFirstUITests {
         setReminder(in: app)
     }
 
-    private func timerRowHeights(_ row: XCUIElement, button: XCUIElement) -> (row: CGFloat, button: CGSize) {
-        XCTAssertTrue(row.exists)
-        return (row.frame.height, button.frame.size)
+    func assertRunningTask(_ row: XCUIElement, in app: XCUIApplication, language: String = "en") {
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let timer = row.buttons["task-timer-\(report)"]
+        let toggle = row.buttons["task-timer-\(report)-toggle"]
+        let details = row.buttons["task-details-\(report)"]
+        let inProgress = language == "en" ? "In progress" : "进行中"
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        XCTAssertTrue(details.label.contains(inProgress), details.debugDescription)
+        XCTAssertFalse(details.label.localizedCaseInsensitiveContains("Next #1"), details.debugDescription)
+        #if os(macOS)
+        XCTAssertFalse(mini.exists)
+        XCTAssertNotNil((timer.value as? String)?.wholeMatch(of: /[0-9]{1,2}:[0-9]{2}/))
+        XCTAssertEqual(toggle.label, language == "en" ? "Pause" : "暂停")
+        #else
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        XCTAssertEqual(mini.label, language == "en" ? "Open timer" : "打开计时器")
+        assertMiniTimerHasNoTaskTitle(mini, title: "Finalize DynamoDB single-table design")
+        XCTAssertFalse(timer.exists)
+        XCTAssertFalse(toggle.exists)
+        #endif
     }
 
     func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {
-        let coverage = try timerAccentCoverage(of: button).whole
+        let coverage = try timerAccentCoverage(of: button)
         XCTAssertTrue(
             expectedCoverage.contains(coverage),
             "\(button.identifier): accent covers \(coverage) of the button, expected \(expectedCoverage)"
         )
     }
 
-    func assertRunningTimerAccent(_ button: XCUIElement) throws {
-        let coverage = try timerAccentCoverage(of: button)
-        XCTAssertGreaterThan(coverage.rim, 0.5, "\(button.identifier): the progress ring should have the focus color")
-        XCTAssertLessThan(coverage.center, 0.3, "\(button.identifier): the glass around the waveform should stay neutral")
-    }
-
-    private struct TimerAccentCoverage {
-        let whole: Double
-        let center: Double
-        let rim: Double
-    }
-
-    private func timerAccentCoverage(of button: XCUIElement) throws -> TimerAccentCoverage {
+    private func timerAccentCoverage(of button: XCUIElement) throws -> Double {
         let screenshot = button.screenshot().image
         #if os(macOS)
         let image = try XCTUnwrap(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
@@ -310,42 +335,16 @@ extension YishiTaskFirstUITests {
         bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         let pixels = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
         var accentCount = 0
-        var center = (accent: 0, total: 0)
-        var rim = (accent: 0, total: 0)
         for pixel in 0..<(width * height) {
             let offset = pixel * 4
             let red = Int(pixels[offset])
             let green = Int(pixels[offset + 1])
             let blue = Int(pixels[offset + 2])
-            let accent = red - green > 35 && red - blue > 35 ? 1 : 0
-            accentCount += accent
-            let x = (Double(pixel % width) + 0.5) / Double(width) - 0.5
-            let y = (Double(pixel / width) + 0.5) / Double(height) - 0.5
-            let radius = hypot(x, y)
-            if radius <= 0.3 {
-                center.accent += accent
-                center.total += 1
-            } else if (0.37...0.49).contains(radius) {
-                rim.accent += accent
-                rim.total += 1
+            if red - green > 35 && red - blue > 35 {
+                accentCount += 1
             }
         }
-        return TimerAccentCoverage(
-            whole: Double(accentCount) / Double(width * height),
-            center: Double(center.accent) / Double(center.total),
-            rim: Double(rim.accent) / Double(rim.total)
-        )
-    }
-
-    private func pauseMiniTimer(in app: XCUIApplication) {
-        let toggle = app.buttons["mini-timer-toggle"].firstMatch
-        #if os(macOS)
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        // AppKit reports the grouped toolbar item's accessibility action for its child button.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        #else
-        tap(toggle)
-        #endif
+        return Double(accentCount) / Double(width * height)
     }
 
     private func setReminder(in app: XCUIApplication) {

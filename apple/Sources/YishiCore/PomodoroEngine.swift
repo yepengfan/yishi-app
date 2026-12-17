@@ -507,3 +507,7 @@ public final class PomodoroEngine {
         taskWidgetChanged?(taskWidgetSnapshot())
     }
 }
+
+extension PomodoroEngine {
+    var supportsWallClockCountdown: Bool { clock is SystemFocusClock }
+}

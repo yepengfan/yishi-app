@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+import YishiCore
 @testable import YishiUI
 
 @MainActor
@@ -9,16 +10,7 @@ struct FocusEffortPipStyleTests {
         var environment = EnvironmentValues()
         environment.colorScheme = scheme
 
-        let completed = FocusScreenView.pipColor(for: .completed).resolve(in: environment)
+        let completed = TaskEffortDots(pips: [.init(id: 0, kind: .completed)]).ink.resolve(in: environment)
         #expect(completed == YishiPalette.focus.resolve(in: environment))
-    }
-
-    @Test("An active Focus pip is distinct from completed dots and estimated rings")
-    func activePipUsesDifferentSymbol() {
-        #expect(FocusScreenView.pipSymbol(for: .completed) == "circle.fill")
-        let active = FocusScreenView.pipSymbol(for: .active)
-        #expect(active != FocusScreenView.pipSymbol(for: .completed))
-        #expect(active != FocusScreenView.pipSymbol(for: .remaining))
-        #expect(FocusScreenView.pipSymbol(for: .remaining) == "circle.dashed")
     }
 }

@@ -21,7 +21,7 @@ extension YishiTaskFirstUITests {
         tap(timer)
         tap(app.buttons["focus-control-play.fill"])
         collapseTimer(collapse, in: app)
-        XCTAssertTrue(timer.label.contains(language == "en" ? ", timing, " : "计时中"))
+        assertRunningTask(card, in: app, language: language)
         capture("Running short priority list after chevron collapse", app)
         let runningTop = card.frame.minY
         #if os(iOS)
@@ -37,7 +37,7 @@ extension YishiTaskFirstUITests {
         #endif
         capture("Running short priority list after scrolling", app)
         let scrolledRunningTop = card.frame.minY
-        XCTAssertTrue(timer.isHittable, "The scroll gesture should leave the task timer available.")
+        XCTAssertTrue(card.isHittable, "The scroll gesture should leave the running task visible.")
 
         #if os(iOS)
         XCUIDevice.shared.press(.home)

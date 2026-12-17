@@ -13,7 +13,7 @@ public struct TaskEffortDots: View {
     let hasMore: Bool
 
     public init(
-        pips: [EffortPip], ink: Color = YishiPalette.taskEffortInk, activeInk: Color = YishiPalette.focus,
+        pips: [EffortPip], ink: Color = YishiPalette.focus, activeInk: Color = YishiPalette.focus,
         remainingInk: Color = YishiPalette.taskEffortRemainingInk, diameter: CGFloat = 12,
         spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false, hasMore: Bool = false
     ) {
@@ -79,17 +79,15 @@ public struct TaskEffortDots: View {
         case .completed:
             Circle().fill(ink)
         case .partial:
-            Circle()
-                .strokeBorder(ink, lineWidth: lineWidth)
-                .overlay {
-                    EffortSector(fraction: pip.partialFillFraction ?? 0)
-                        .fill(ink)
-                        .padding(lineWidth / 2)
-                }
+            sectorDot(fraction: pip.partialFillFraction ?? 0, color: ink)
         case .active:
-            Circle().fill(activeInk).background {
-                if highlightsActive {
-                    Circle().fill(ink.opacity(0.35)).padding(-1.5)
+            if let fraction = pip.partialFillFraction {
+                sectorDot(fraction: fraction, color: activeInk)
+            } else {
+                Circle().fill(activeInk).background {
+                    if highlightsActive {
+                        Circle().fill(ink.opacity(0.35)).padding(-1.5)
+                    }
                 }
             }
         case .remaining:
@@ -97,12 +95,25 @@ public struct TaskEffortDots: View {
             Circle().strokeBorder(remainingInk, style: StrokeStyle(lineWidth: lineWidth, dash: [dash, dash]))
         }
     }
+
+    private func sectorDot(fraction: Double, color: Color) -> some View {
+        let lineWidth = diameter * 0.1
+        return Circle()
+            .strokeBorder(color, lineWidth: lineWidth)
+            .overlay {
+                EffortSector(fraction: fraction)
+                    .fill(color)
+                    .padding(lineWidth / 2)
+            }
+    }
 }
 
-private struct EffortSector: Shape {
+struct EffortSector: Shape {
     let fraction: Double
 
     func path(in rect: CGRect) -> Path {
+        guard fraction > 0 else { return Path() }
+        if fraction >= 1 { return Circle().path(in: rect) }
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let radius = min(rect.width, rect.height) / 2
         var path = Path()

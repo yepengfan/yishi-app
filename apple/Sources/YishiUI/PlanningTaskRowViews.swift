@@ -13,27 +13,26 @@ struct PlanningTaskRow: View {
     let onLaunchFocus: () -> Void
     let onDelete: () -> Void
 
+    private var isRunning: Bool { engine.presentedTimerTarget == .task(evaluation.id) }
+
     var body: some View {
-        let isSelected = engine.inspectedTaskID == evaluation.id || isReminderHighlighted
         Group {
-            if isNext {
-                PlanningNextHeroRow(
-                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task),
-                    isSelected: isSelected, now: now, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
-                )
+            if isRunning {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let liveNow = engine.currentDate
+                    row(at: liveNow, accent: CompactTimerStyle.accent(for: engine, at: liveNow))
+                }
             } else {
-                PlanningStandardTaskRow(
-                    engine: engine, evaluation: evaluation, pips: engine.effortPips(for: evaluation.task, at: now),
-                    isSelected: isSelected, now: now,
-                    showsCalendarDate: showsCalendarDate, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
-                )
+                row(at: now, accent: nil)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-row-\(evaluation.id)")
         .contextMenu {
-            Button(action: onLaunchFocus) {
-                Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
+            if !isRunning {
+                Button(action: onLaunchFocus) {
+                    Label(String(localized: "Start Focus", bundle: .module), systemImage: "play.fill")
+                }
             }
             Button(action: onTap) {
                 Label(String(localized: "Edit Task", bundle: .module), systemImage: "pencil")
@@ -47,6 +46,24 @@ struct PlanningTaskRow: View {
                     Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func row(at date: Date, accent: Color?) -> some View {
+        let isSelected = engine.inspectedTaskID == evaluation.id || isReminderHighlighted
+        let pips = engine.effortPips(for: evaluation.task, at: date)
+        if isNext {
+            PlanningNextHeroRow(
+                engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
+                isSelected: isSelected, now: date, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+            )
+        } else {
+            PlanningStandardTaskRow(
+                engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
+                isSelected: isSelected, now: date,
+                showsCalendarDate: showsCalendarDate, onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+            )
         }
     }
 }
@@ -67,6 +84,7 @@ struct PlanningNextHeroRow: View {
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let pips: [EffortPip]
+    let runningAccent: Color?
     let isSelected: Bool
     let now: Date
     let onTap: () -> Void
@@ -74,7 +92,7 @@ struct PlanningNextHeroRow: View {
     let onLaunchFocus: () -> Void
 
     var body: some View {
-        let effort = TaskEffortDots(pips: pips)
+        let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
         PlanningTaskRowLayout {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
@@ -84,10 +102,14 @@ struct PlanningNextHeroRow: View {
             .accessibilityIdentifier("task-complete-\(evaluation.id)")
 
             Button(action: onTap) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(PlanningFormatting.nextKicker(for: evaluation))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(YishiPalette.focus)
+                VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                    if let runningAccent {
+                        InProgressMark(accent: runningAccent)
+                    } else {
+                        Text(PlanningFormatting.nextKicker(for: evaluation))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(YishiPalette.focus)
+                    }
 
                     Text(evaluation.task.title)
                         .font(.subheadline.weight(.semibold))
@@ -112,9 +134,8 @@ struct PlanningNextHeroRow: View {
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                isNextTask: true, onOpen: onLaunchFocus
+                identifier: "task-timer-\(evaluation.id)", isNextTask: true, onOpen: onLaunchFocus
             )
-            .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
@@ -139,6 +160,7 @@ struct PlanningStandardTaskRow: View {
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let pips: [EffortPip]
+    let runningAccent: Color?
     let isSelected: Bool
     let now: Date
     let showsCalendarDate: Bool
@@ -150,7 +172,7 @@ struct PlanningStandardTaskRow: View {
         let borderColor: Color = isSelected
             ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
             : YishiPalette.hairline
-        let effort = TaskEffortDots(pips: pips)
+        let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
 
         PlanningTaskRowLayout {
             Button(action: onComplete) {
@@ -162,10 +184,15 @@ struct PlanningStandardTaskRow: View {
 
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(evaluation.task.title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                        if let runningAccent {
+                            InProgressMark(accent: runningAccent)
+                        }
+                        Text(evaluation.task.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(evaluation.quadrant.rawValue)
@@ -192,9 +219,8 @@ struct PlanningStandardTaskRow: View {
         } timer: {
             TimerRowButton(
                 engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                onOpen: onLaunchFocus
+                identifier: "task-timer-\(evaluation.id)", onOpen: onLaunchFocus
             )
-            .accessibilityIdentifier("task-timer-\(evaluation.id)")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

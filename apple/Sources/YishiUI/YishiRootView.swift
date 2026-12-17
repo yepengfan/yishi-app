@@ -226,8 +226,7 @@ public struct YishiRootView: View {
             engine: engine,
             destination: $destination,
             isTimerPresented: isTimerPresented,
-            isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented,
-            onReturnToTimer: reopenTimer
+            isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented
         ) {
             if isTimerPresented {
                 focusScreen
@@ -317,9 +316,11 @@ public struct YishiRootView: View {
         )
     }
 
+    #if os(iOS)
     private var miniTimer: some View {
         MiniTimerBar(engine: engine, onOpen: reopenTimer)
     }
+    #endif
 
     private func reopenTimer() {
         if let target = engine.presentedTimerTarget { openTimer(target, fromMiniTimer: true) }

@@ -135,11 +135,8 @@ struct TaskDueSubtitle: View {
     }
 
     private func dayLabel(_ date: Date) -> String {
-        if showsCalendarDate {
-            let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-                .month(.abbreviated).day()
-            return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
-        }
-        return PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        PlanningFormatting.taskDayLabel(
+            date, relativeTo: now, calendar: calendar, locale: locale, showsCalendarDate: showsCalendarDate
+        )
     }
 }

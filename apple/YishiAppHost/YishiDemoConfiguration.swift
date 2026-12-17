@@ -6,7 +6,7 @@ import YishiUI
 extension YishiAppEntry {
     static func makeDemoClock(fixedTime: Bool, args: [String]) -> (Date, any FocusClock) {
         let launchDate = Date()
-        if args.contains("--demo-stopped-effort") {
+        if args.contains("--demo-stopped-effort") || runningOncePhase(args) != nil {
             let morning = Calendar.current.startOfDay(for: launchDate).addingTimeInterval(10 * 3_600)
             return (morning, ManualFocusClock(initialDate: morning))
         }
@@ -35,6 +35,7 @@ extension YishiAppEntry {
         }
         if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
         if args.contains("--demo-stopped-effort") { setStoppedEffort(in: &snapshot) }
+        if runningOncePhase(args) != nil { configureRunningOnceSnapshot(&snapshot, args: args) }
         if args.contains("--demo-recurring") {
             snapshot.tasks[0].reminder = .atTime
         }
@@ -70,8 +71,55 @@ extension YishiAppEntry {
         }
     }
 
-    private static func setStoppedEffort(in snapshot: inout FocusStoreSnapshot) {
-        snapshot.tasks[0].userOverrideMinutes = 75
+    static func seedRunningOnceTimer(in engine: PomodoroEngine, clock: any FocusClock, args: [String]) -> Bool {
+        guard let phase = runningOncePhase(args), let clock = clock as? ManualFocusClock else { return false }
+        if args.contains("--demo-tab=queue") {
+            engine.launchFocus(onQueueID: DebugQueueSeedData.readingQueueID)
+        } else {
+            guard let taskID = engine.selectedTaskID else { return false }
+            engine.launchFocus(on: taskID)
+            clock.advance(by: 25 * 60)
+            engine.stopFocusSession()
+            engine.launchFocus(on: taskID)
+            clock.advance(by: 8 * 60)
+            engine.stopFocusSession()
+            engine.launchFocus(on: taskID)
+        }
+        switch phase {
+        case .focusing: clock.advance(by: 10 * 60)
+        case .paused:
+            clock.advance(by: 10 * 60)
+            engine.pauseFocus()
+        case .breakTime: clock.advance(by: 26 * 60)
+        case .ready, .overrun, .breakOver: return false
+        }
+        engine.tick()
+        engine.clearPlanningInspection()
+        return true
+    }
+
+    private static func configureRunningOnceSnapshot(_ snapshot: inout FocusStoreSnapshot, args: [String]) {
+        if args.contains("--demo-tab=queue") {
+            snapshot.queues = snapshot.queues.filter { $0.id == DebugQueueSeedData.readingQueueID }
+        } else {
+            setStoppedEffort(in: &snapshot, estimateMinutes: 100)
+        }
+    }
+
+    private static func runningOncePhase(_ args: [String]) -> PomodoroPhase? {
+        let prefix = "--demo-running-once="
+        guard let argument = args.first(where: { $0.hasPrefix(prefix) }) else { return nil }
+        switch argument.dropFirst(prefix.count) {
+        case "focus": return .focusing
+        case "paused": return .paused
+        case "break": return .breakTime
+        default: return nil
+        }
+    }
+
+    private static func setStoppedEffort(in snapshot: inout FocusStoreSnapshot, estimateMinutes: Int = 75) {
+        snapshot.tasks[0].userOverrideMinutes = estimateMinutes
+        snapshot.selectedTaskID = snapshot.tasks[0].id
         let taskID = snapshot.tasks[0].id
         snapshot.sessions.removeAll { $0.taskID == taskID }
     }

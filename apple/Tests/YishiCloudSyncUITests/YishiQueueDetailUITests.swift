@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import XCTest
 
 #if DEBUG
@@ -96,6 +99,46 @@ final class YishiQueueDetailUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
     }
     #else
+    func testMacQueueOverviewKeepsTheAlphabetGutterClear() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-tab=queue", "--demo-light", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+        ]
+        app.launchMacUITest()
+
+        let reading = app.buttons["打开队列 读书"]
+        let window = app.mainTestWindow
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        XCTAssertTrue(reading.isHittable)
+        let list = try XCTUnwrap(window.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(reading.frame) })
+        capture("Mac Chinese Queue overview", in: app)
+
+        // AppKit does not expose SwiftUI's section letters in the accessibility tree.
+        let gutter = CGRect(
+            x: list.frame.minX + 6, y: list.frame.minY + 12,
+            width: reading.frame.minX - list.frame.minX - 18, height: reading.frame.midY - list.frame.minY
+        )
+        try assertClearGutter(gutter, in: window)
+    }
+
+    private func assertClearGutter(_ gutter: CGRect, in window: XCUIElement) throws {
+        let frame = window.frame
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: window.screenshot().pngRepresentation))
+        let scale = CGFloat(bitmap.pixelsWide) / frame.width
+        let pixels = gutter.offsetBy(dx: -frame.minX, dy: -frame.minY)
+            .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        XCTAssertFalse(pixels.isEmpty)
+        for y in Int(pixels.minY)..<Int(pixels.maxY) {
+            for x in Int(pixels.minX)..<Int(pixels.maxX) {
+                if let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), color.redComponent < 0.7 {
+                    XCTFail("The Queue overview draws visible ink in the left gutter at (\(x), \(y)).")
+                    return
+                }
+            }
+        }
+    }
+
     func testMacReorderAndEditSelectedItem() {
         let app = launch()
         defer { app.terminate() }

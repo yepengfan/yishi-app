@@ -14,6 +14,9 @@ struct TaskWidgetTestHost: ViewModifier {
     let engine: PomodoroEngine
     @State private var result = "Pending"
     @State private var liveActivityPresent = false
+    #if os(iOS)
+    @State private var datePreviewIndex = 0
+    #endif
 
     private static var storageID: UUID? {
         ProcessInfo.processInfo.environment["YISHI_WIDGET_TEST_ID"].flatMap(UUID.init(uuidString:))
@@ -41,35 +44,47 @@ struct TaskWidgetTestHost: ViewModifier {
 
     func body(content: Content) -> some View {
         if Self.isEnabled {
-            VStack(spacing: 14) {
-                TaskWidgetView(layout: .nextSmall, snapshot: engine.taskWidgetSnapshot(), date: engine.currentDate)
-                    .padding(15)
-                    .frame(width: 164, height: 164)
-                    .background(.background, in: .rect(cornerRadius: 22))
-                Text(verbatim: engine.activeSession?.taskTitle ?? "Ready")
-                    .accessibilityIdentifier("widget-timed-task")
-                Text(verbatim: engine.activeSession.map { String(Int($0.plannedSeconds)) } ?? "")
-                    .accessibilityIdentifier("widget-timed-seconds")
-                Text(verbatim: engine.completedTasksSortedByRecency.map(\.title).joined(separator: "\n"))
-                    .accessibilityIdentifier("widget-completed-tasks")
-                Text(verbatim: engine.sessions.filter { $0.queueID == nil }.map(\.taskTitle).joined(separator: "\n"))
-                    .accessibilityIdentifier("widget-focus-history")
-                #if os(iOS)
-                if liveActivityPresent {
-                    Image(systemName: "checkmark")
-                        .accessibilityLabel("Live Activity")
-                        .accessibilityIdentifier("widget-live-activity")
-                }
-                #else
-                Text(verbatim: result)
-                    .accessibilityIdentifier("widget-render-result")
-                #endif
+            #if os(iOS)
+            if ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_DATES"] == "1" {
+                datePreview
+            } else {
+                widgetTestBody
             }
-            .task(id: engine.activeSession?.sessionID) { await updateLiveActivityStatus() }
-            .task { await renderMatrixIfRequested() }
+            #else
+            widgetTestBody
+            #endif
         } else {
             content
         }
+    }
+
+    private var widgetTestBody: some View {
+        VStack(spacing: 14) {
+            TaskWidgetView(layout: .nextSmall, snapshot: engine.taskWidgetSnapshot(), date: engine.currentDate)
+                .padding(15)
+                .frame(width: 164, height: 164)
+                .background(.background, in: .rect(cornerRadius: 22))
+            Text(verbatim: engine.activeSession?.taskTitle ?? "Ready")
+                .accessibilityIdentifier("widget-timed-task")
+            Text(verbatim: engine.activeSession.map { String(Int($0.plannedSeconds)) } ?? "")
+                .accessibilityIdentifier("widget-timed-seconds")
+            Text(verbatim: engine.completedTasksSortedByRecency.map(\.title).joined(separator: "\n"))
+                .accessibilityIdentifier("widget-completed-tasks")
+            Text(verbatim: engine.sessions.filter { $0.queueID == nil }.map(\.taskTitle).joined(separator: "\n"))
+                .accessibilityIdentifier("widget-focus-history")
+            #if os(iOS)
+            if liveActivityPresent {
+                Image(systemName: "checkmark")
+                    .accessibilityLabel("Live Activity")
+                    .accessibilityIdentifier("widget-live-activity")
+            }
+            #else
+            Text(verbatim: result)
+                .accessibilityIdentifier("widget-render-result")
+            #endif
+        }
+        .task(id: engine.activeSession?.sessionID) { await updateLiveActivityStatus() }
+        .task { await renderMatrixIfRequested() }
     }
 
     private func updateLiveActivityStatus() async {
@@ -94,7 +109,11 @@ struct TaskWidgetTestHost: ViewModifier {
         guard let path = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_DIRECTORY"] else { return }
         do {
             let directory = URL(filePath: path, directoryHint: .isDirectory)
-            let count = try await renderMatrix(directory: directory)
+            let count = if ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_DATES"] == "1" {
+                try await renderDateMatrix(directory: directory)
+            } else {
+                try await renderMatrix(directory: directory)
+            }
             result = String(count)
         } catch {
             result = error.localizedDescription
@@ -102,6 +121,91 @@ struct TaskWidgetTestHost: ViewModifier {
         #endif
     }
 }
+
+private extension TaskWidgetTestHost {
+    enum DateFixture: String, CaseIterable {
+        case main, later, mixed, overdue, overdueToday, repeating
+    }
+
+    static func dateSnapshot(_ fixture: DateFixture, date: Date, calendar: Calendar) throws -> TaskWidgetSnapshot {
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: store)
+        let heroIsOverdue = fixture == .overdue || fixture == .overdueToday
+        let heroDeadline = date.addingTimeInterval(heroIsOverdue ? -172_800 : 3_600)
+        engine.addTask(title: "First task", importanceScore: 0.95, deadline: heroDeadline, calendar: calendar)
+        let future = date.addingTimeInterval(86_400)
+        switch fixture {
+        case .main:
+            engine.addTask(title: "Undated report", calendar: calendar)
+            engine.addTask(title: "Due this evening", deadline: date.addingTimeInterval(28_800), calendar: calendar)
+        case .later:
+            engine.addTask(title: "Future report", deadline: future, calendar: calendar)
+            engine.addTask(title: "Future review", deadline: future.addingTimeInterval(86_400), calendar: calendar)
+        case .mixed:
+            engine.addTask(title: "Undated report", calendar: calendar)
+            engine.addTask(title: "Future report", deadline: future, calendar: calendar)
+        case .overdue:
+            engine.addTask(
+                title: "Late report", importanceScore: 0.2, deadline: date.addingTimeInterval(-86_400), calendar: calendar
+            )
+        case .overdueToday:
+            engine.addTask(
+                title: "Read mail", importanceScore: 0.2, deadline: date.addingTimeInterval(-3_600), calendar: calendar
+            )
+        case .repeating:
+            let today = TaskItem.encodedAllDayDeadline(for: date, calendar: calendar)
+            guard let original = engine.addTask(
+                title: "Daily reading", deadline: today, isDueAllDay: true,
+                repeatRule: TaskRepeatRule(.daily), calendar: calendar
+            ) else { throw CocoaError(.fileWriteUnknown) }
+            engine.completeWidgetTask(original.id)
+            guard engine.incompleteTasks.contains(where: { task in
+                task.recurrencePredecessorID == original.id
+                    && task.displayDeadline(calendar: calendar).map { calendar.isDate($0, inSameDayAs: future) } == true
+            }) else { throw CocoaError(.fileWriteUnknown) }
+        }
+        return engine.taskWidgetSnapshot()
+    }
+
+    static func dateFixtureReference(in calendar: Calendar) throws -> Date {
+        guard let date = calendar.date(from: DateComponents(year: 2026, month: 1, day: 5, hour: 10)) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return date
+    }
+}
+
+#if os(iOS)
+private extension TaskWidgetTestHost {
+    var datePreview: some View {
+        let fixtures = DateFixture.allCases
+        let fixture = fixtures[datePreviewIndex / 4]
+        let dark = datePreviewIndex % 4 >= 2
+        let layout: TaskWidgetLayout = datePreviewIndex.isMultiple(of: 2) ? .nextMedium : .nextLarge
+        let calendar = Calendar.current
+        let locale = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_LANGUAGE"].map(Locale.init(identifier:)) ?? .current
+        let identifier = "\(fixture.rawValue)-\(dark ? "dark" : "light")-\(layout.rawValue)"
+
+        return VStack {
+            if let date = try? Self.dateFixtureReference(in: calendar),
+               let snapshot = try? Self.dateSnapshot(fixture, date: date, calendar: calendar) {
+                TaskWidgetView(layout: layout, snapshot: snapshot, date: date)
+                    .padding(16)
+                    .frame(width: 338, height: layout == .nextLarge ? 354 : 158)
+                    .background(.background, in: .rect(cornerRadius: 22))
+                    .environment(\.locale, locale)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+                    .environment(\.widgetRenderingMode, .fullColor)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(identifier)
+                    .accessibilityIdentifier("widget-date-preview")
+            }
+            Button("Next image") { datePreviewIndex = (datePreviewIndex + 1) % (fixtures.count * 4) }
+                .accessibilityIdentifier("widget-date-next-image")
+        }
+    }
+}
+#endif
 
 #if os(macOS)
 private extension TaskWidgetTestHost {
@@ -148,6 +252,59 @@ private extension TaskWidgetTestHost {
                     let file = directory.appending(component: "\(state)-\(appearance.rawValue)-\(layout.rawValue).png")
                     let view = TaskWidgetView(layout: layout, snapshot: snapshot, date: date)
                     try render(view, layout: layout, locale: locale, appearance: appearance, to: file)
+                    count += 1
+                    await Task.yield()
+                }
+            }
+        }
+        return count + (try await renderSparseNextUp(from: renderEngine, at: date, locale: locale, to: directory))
+    }
+
+    func renderSparseNextUp(
+        from engine: PomodoroEngine, at date: Date, locale: Locale, to directory: URL
+    ) async throws -> Int {
+        let ranked = engine.taskWidgetSnapshot().nextTasks(at: date, calendar: .current)
+        var count = 0
+        for laterCount in 1...2 {
+            let ids = Set(ranked.prefix(laterCount + 1).map(\.id))
+            let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(
+                tasks: engine.tasks.filter { $0.isCompleted || ids.contains($0.id) }, sessions: engine.sessions
+            ))
+            let fixture = PomodoroEngine(clock: ManualFocusClock(initialDate: date), store: store)
+            if let first = ranked.first {
+                fixture.startWidgetTask(first.id)
+            }
+            let snapshot = fixture.taskWidgetSnapshot()
+            for appearance in [Appearance.light, .dark] {
+                for layout in [TaskWidgetLayout.nextMedium, .nextLarge] {
+                    try Task.checkCancellation()
+                    let filename = "later-\(laterCount)-\(appearance.rawValue)-\(layout.rawValue).png"
+                    let view = TaskWidgetView(layout: layout, snapshot: snapshot, date: date)
+                    try render(view, layout: layout, locale: locale, appearance: appearance,
+                               to: directory.appending(component: filename))
+                    count += 1
+                    await Task.yield()
+                }
+            }
+        }
+        return count
+    }
+
+    func renderDateMatrix(directory: URL) async throws -> Int {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let locale = ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_LANGUAGE"].map(Locale.init(identifier:)) ?? .current
+        let calendar = Calendar.current
+        let date = try Self.dateFixtureReference(in: calendar)
+        var count = 0
+        for fixture in DateFixture.allCases {
+            let snapshot = try Self.dateSnapshot(fixture, date: date, calendar: calendar)
+            for appearance in [Appearance.light, .dark] {
+                for layout in [TaskWidgetLayout.nextMedium, .nextLarge] {
+                    try Task.checkCancellation()
+                    let filename = "\(fixture.rawValue)-\(appearance.rawValue)-\(layout.rawValue).png"
+                    let view = TaskWidgetView(layout: layout, snapshot: snapshot, date: date)
+                    try render(view, layout: layout, locale: locale, appearance: appearance,
+                               to: directory.appending(component: filename))
                     count += 1
                     await Task.yield()
                 }

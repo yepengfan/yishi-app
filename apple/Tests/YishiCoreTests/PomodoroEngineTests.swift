@@ -256,6 +256,49 @@ struct PomodoroEngineTests {
         #expect(engine.effortPips(for: task).map(\.kind) == [.completed, .active, .remaining])
     }
 
+    @Test func activeEffortFillsAgainstPlannedDurationAndFreezesOnPause() throws {
+        let (engine, clock) = makeEngine()
+        engine.settings = FocusSettings(endBehavior: .keepCounting)
+        let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 75))
+        #expect(engine.openTimer(for: .task(task.id)) == .opened)
+        engine.selectDuration(minutes: 20)
+        engine.startFocus()
+        #expect(engine.effortPips(for: task).first?.partialFillFraction == 0)
+
+        clock.advance(by: 300)
+        #expect(engine.effortPips(for: task).first?.partialFillFraction == 0.25)
+
+        engine.pauseFocus()
+        clock.advance(by: 300)
+        #expect(engine.effortPips(for: task).first?.partialFillFraction == 0.25)
+
+        engine.resumeFocus()
+        clock.advance(by: 1_000)
+        let pip = try #require(engine.effortPips(for: task).first)
+        #expect(pip.kind == .active)
+        #expect(pip.partialFillFraction == 1)
+    }
+
+    @Test func breakKeepsTheTaskAtItsStartingListPosition() throws {
+        let (engine, clock) = makeEngine()
+        engine.settings = FocusSettings(endBehavior: .automaticBreak)
+        let deadline = baseDate.addingTimeInterval(7_200)
+        let report = try #require(engine.addTask(title: "Report", deadline: deadline, userOverrideMinutes: 60))
+        let inbox = try #require(engine.addTask(title: "Inbox", deadline: deadline, userOverrideMinutes: 45))
+        #expect(engine.planningListOrder(for: engine.rankedPlan()).map(\.id) == [report.id, inbox.id])
+        engine.openTimer(for: .task(report.id))
+        engine.startFocus()
+
+        clock.advance(by: 1_500)
+        engine.tick()
+        #expect(engine.phase == .breakTime)
+        #expect(engine.rankedPlan().map(\.id) == [inbox.id, report.id])
+        #expect(engine.planningListOrder(for: engine.rankedPlan()).map(\.id) == [report.id, inbox.id])
+
+        engine.completeTask(report.id)
+        #expect(engine.planningListOrder(for: engine.rankedPlan()).map(\.id) == [inbox.id])
+    }
+
     @Test func stoppedBlocksConsumeEstimateDotsOnlyAfterOneMinute() throws {
         let (engine, clock) = makeEngine()
         let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 75))

@@ -16,7 +16,7 @@ struct PlanningQueueCandidateSection: View {
         }
         let candidates = engine.planningQueueCandidates(at: now, todayFreeMinutes: freeMinutes, maxCount: 2)
         if !candidates.isEmpty {
-            PlanningQueueCandidatesSection(candidates: candidates, onInspectQueue: onInspectQueue) { queueID in
+            PlanningQueueCandidatesSection(engine: engine, candidates: candidates, onInspectQueue: onInspectQueue) { queueID in
                 if let item = engine.queues.first(where: { $0.id == queueID })?.headItem {
                     onLaunchFocus(.queueItem(queueID: queueID, itemID: item.id))
                 }
@@ -29,6 +29,7 @@ struct PlanningQueueCandidateSection: View {
 /// Subtle Planning-tab section surfacing at most 1-2 unmet budgeted queue head items.
 /// Never plotted on the 2D Quadrant Radar; quietly disappears once all queue budgets are met.
 struct PlanningQueueCandidatesSection: View {
+    let engine: PomodoroEngine
     let candidates: [QueuePlanningCandidate]
     let onInspectQueue: (UUID) -> Void
     let onLaunchQueueFocus: (UUID) -> Void
@@ -49,7 +50,7 @@ struct PlanningQueueCandidatesSection: View {
 
             ForEach(candidates) { candidate in
                 PlanningQueueCandidateCard(
-                    candidate: candidate,
+                    engine: engine, candidate: candidate,
                     onInspectQueue: { onInspectQueue(candidate.queue.id) },
                     onLaunchFocus: { onLaunchQueueFocus(candidate.queue.id) }
                 )
@@ -59,12 +60,15 @@ struct PlanningQueueCandidatesSection: View {
 }
 
 private struct PlanningQueueCandidateCard: View {
+    let engine: PomodoroEngine
     let candidate: QueuePlanningCandidate
     let onInspectQueue: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
         let accentColor = YishiPalette.queueAccent(for: candidate.queue.accent)
+        let target = TimerTarget.queueItem(queueID: candidate.queue.id, itemID: candidate.headItem.id)
+        let isRunning = engine.presentedTimerTarget == target
 
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
@@ -77,19 +81,31 @@ private struct PlanningQueueCandidateCard: View {
                 metadataRow(accentColor: accentColor, showsBudget: true)
                 #endif
 
-                Text(candidate.headItem.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                    if isRunning {
+                        InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                    }
+                    Text(candidate.headItem.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture(perform: onInspectQueue)
 
-            RowPlayButton(
-                label: Text("Start focusing on \(candidate.headItem.title) in \(candidate.queue.name)", bundle: .module),
-                action: onLaunchFocus
-            )
+            if isRunning {
+                TimerRowButton(
+                    engine: engine, target: target, title: candidate.headItem.title,
+                    identifier: "planning-queue-timer-\(candidate.headItem.id)", onOpen: onLaunchFocus
+                )
+            } else {
+                RowPlayButton(
+                    label: Text("Start focusing on \(candidate.headItem.title) in \(candidate.queue.name)", bundle: .module),
+                    action: onLaunchFocus
+                )
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

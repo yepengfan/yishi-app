@@ -159,6 +159,7 @@ struct QueueCardRow: View {
     @ViewBuilder
     private var headItemSection: some View {
         if let head = evaluation.headItem {
+            let target = TimerTarget.queueItem(queueID: evaluation.queue.id, itemID: head.id)
             HStack(spacing: 10) {
                 Button(action: onCompleteHead) {
                     Image(systemName: "circle")
@@ -172,10 +173,15 @@ struct QueueCardRow: View {
 
                 Button { onOpenHead(head) } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(head.title)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                            if engine.presentedTimerTarget == target {
+                                InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                            }
+                            Text(head.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                        }
 
                         Text(QueueFormatting.itemSpentLabel(for: head))
                             .font(.caption2.monospacedDigit())
@@ -186,12 +192,12 @@ struct QueueCardRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("queue-head-details-\(head.id)")
 
                 TimerRowButton(
-                    engine: engine, target: .queueItem(queueID: evaluation.queue.id, itemID: head.id),
-                    title: head.title, onOpen: { onLaunchFocus(head) }
+                    engine: engine, target: target, title: head.title,
+                    identifier: "queue-head-timer-\(head.id)", onOpen: { onLaunchFocus(head) }
                 )
-                .accessibilityIdentifier("queue-head-timer-\(head.id)")
             }
         } else {
             Button(action: onOpenDetail) {

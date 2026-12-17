@@ -40,6 +40,22 @@ extension PomodoroEngine {
         }
     }
 
+    /// The stable interval for a system-driven countdown on clocks that follow wall time.
+    public func wallClockCountdown(at now: Date) -> ClosedRange<Date>? {
+        guard supportsWallClockCountdown else { return nil }
+        let projection = timerProjection(at: now)
+        switch projection.phase {
+        case .focusing:
+            guard let activeSession, let end = activeSession.countdownEnd else { return nil }
+            return end.addingTimeInterval(-max(0, activeSession.plannedSeconds))...end
+        case .breakTime:
+            guard let rest = projection.rest else { return nil }
+            return rest.startedAt...rest.endsAt
+        case .ready, .paused, .overrun, .breakOver:
+            return nil
+        }
+    }
+
     /// Computes the live phase without mutating state (safe during view rendering).
     public func effectivePhase(at now: Date) -> PomodoroPhase {
         timerProjection(at: now).phase

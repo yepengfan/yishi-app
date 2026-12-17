@@ -227,44 +227,22 @@ public struct QueueScreenView: View {
                 .listRowInsets(listSummaryInsets)
             }
 
+            #if os(iOS)
             ForEach(sections) { section in
                 Section {
-                    ForEach(section.evaluations) { evaluation in
-                        QueueCardRow(
-                            engine: engine,
-                            evaluation: evaluation,
-                            onOpenDetail: {
-                                openDetail(evaluation.queue.id)
-                            },
-                            onOpenHead: { item in
-                                editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
-                            },
-                            onCompleteHead: {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    _ = engine.completeQueueHeadItem(in: evaluation.queue.id)
-                                }
-                            },
-                            onLaunchFocus: { item in
-                                onLaunchFocus(.queueItem(queueID: evaluation.queue.id, itemID: item.id))
-                            }
-                        )
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(listCardInsets)
-                    }
+                    queueCards(section.evaluations)
                 } header: {
                     Text(section.letter)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .textCase(nil)
-                        #if os(iOS)
                         .padding(.leading, 4)
-                        #else
-                        .padding(.leading, 8)
-                        #endif
                 }
                 .sectionIndexLabel(section.letter)
             }
+            #else
+            queueCards(sections.flatMap(\.evaluations))
+            #endif
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -272,6 +250,30 @@ public struct QueueScreenView: View {
         .listSectionSpacing(.compact)
         .listSectionIndexVisibility(.visible)
         #endif
+    }
+
+    private func queueCards(_ evaluations: [BudgetedQueueEvaluation]) -> some View {
+        ForEach(evaluations) { evaluation in
+            QueueCardRow(
+                engine: engine,
+                evaluation: evaluation,
+                onOpenDetail: { openDetail(evaluation.queue.id) },
+                onOpenHead: { item in
+                    editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
+                },
+                onCompleteHead: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        _ = engine.completeQueueHeadItem(in: evaluation.queue.id)
+                    }
+                },
+                onLaunchFocus: { item in
+                    onLaunchFocus(.queueItem(queueID: evaluation.queue.id, itemID: item.id))
+                }
+            )
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(listCardInsets)
+        }
     }
 
     @ViewBuilder

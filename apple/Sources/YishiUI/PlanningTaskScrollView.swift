@@ -182,6 +182,8 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
 }
 
 struct PlanningLaterDisclosure<Rows: View>: View {
+    @Environment(\.locale) private var locale
+
     let count: Int
     @Binding var isExpanded: Bool
     let isHighlighted: Bool
@@ -193,7 +195,7 @@ struct PlanningLaterDisclosure<Rows: View>: View {
                 .padding(.top, 4)
         } label: {
             PlanningDisclosureLabel(
-                title: Text("Later · \(count)", bundle: .module),
+                title: Text(verbatim: PlanningFormatting.laterSectionTitle(count: count, locale: locale)),
                 highlightLabel: isHighlighted
                     ? Text("Later · \(count), recently updated", bundle: .module)
                     : nil

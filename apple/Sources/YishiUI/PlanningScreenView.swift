@@ -59,7 +59,7 @@ public struct PlanningScreenView: View {
             let now = overrideNow ?? engine.currentDate
             let plan = engine.rankedPlan(at: now)
             let evaluationsByID = Dictionary(uniqueKeysWithValues: plan.map { ($0.id, $0) })
-            let groups = taskGroups(for: plan.map(\.task))
+            let groups = taskGroups(for: engine.planningListOrder(for: plan))
             let main = groups.main.compactMap { evaluationsByID[$0.id] }
             let later = groups.later.compactMap { evaluationsByID[$0.id] }
             #if os(macOS)

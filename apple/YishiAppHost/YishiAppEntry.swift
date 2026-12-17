@@ -238,6 +238,7 @@ struct YishiAppEntry: App {
         let engine = PomodoroEngine(clock: clock, store: demoStore)
         #endif
         Self.applyDemoSettings(to: engine, args: args)
+        let demosRunningOnce = seedRunningOnceTimer(in: engine, clock: clock, args: args)
         let demosStoppedEffort = args.contains("--demo-stopped-effort")
         if demosStoppedEffort, let clock = clock as? ManualFocusClock, let taskID = engine.selectedTaskID {
             engine.launchFocus(on: taskID)
@@ -246,7 +247,7 @@ struct YishiAppEntry: App {
             engine.launchFocus(on: taskID)
             clock.advance(by: 10 * 60)
         }
-        let useReminders = !TaskWidgetTestHost.isEnabled
+        let useReminders = !TaskWidgetTestHost.isEnabled && !demosRunningOnce
             && (!args.contains("--demo-settings") || args.contains("--demo-settings-notifications"))
         if args.contains("--demo-focus-queue"),
            let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
