@@ -91,8 +91,14 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func assertHeading(_ expected: String, in app: XCUIApplication) {
         let heading = app.descendants(matching: .any)["task-priority-header"].firstMatch
+        #if os(macOS)
+        let title = heading.children(matching: .staticText).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), heading.debugDescription)
+        XCTAssertEqual(title.label, expected)
+        #else
         let label = heading.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", expected, expected))
         XCTAssertTrue(label.firstMatch.waitForExistence(timeout: 5), heading.debugDescription)
+        #endif
     }
 
     private func activate(_ element: XCUIElement) {
