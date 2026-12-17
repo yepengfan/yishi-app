@@ -34,6 +34,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         defer { app.terminate() }
 
         assertSuggestions(in: app, labels: labels, hasUnbudgetedSuggestion: false)
+        XCTAssertFalse(noBudgetCaption(in: app, labels: labels).exists)
         capture("\(variant)-suggestions-budgeted", in: app)
 
         showQueueOverview(in: app, labels: labels)
@@ -76,6 +77,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
 
         showTasks(in: app, labels: labels)
         assertSuggestions(in: app, labels: labels, hasUnbudgetedSuggestion: true)
+        let showedNoBudgetCaption = noBudgetCaption(in: app, labels: labels).waitForExistence(timeout: 3)
         capture("\(variant)-suggestions-with-no-budget", in: app)
 
         showQueueOverview(in: app, labels: labels)
@@ -87,14 +89,17 @@ final class YishiQueueBudgetUITests: XCTestCase {
         XCTAssertFalse(element("queue-no-budget-footer", in: app).exists)
         capture("\(variant)-settings-restored", in: app)
         closeSettings(in: app, labels: labels)
-        XCTAssertTrue(element("queue-detail-budget-progress", in: app).waitForExistence(timeout: 5))
-        XCTAssertFalse(weeklyFocus.exists)
+        let restoredBudgetProgress = element("queue-detail-budget-progress", in: app).waitForExistence(timeout: 5)
+        let removedWeeklyFocus = !weeklyFocus.exists
         capture("\(variant)-detail-budget-restored", in: app)
 
         returnFromDetail(in: app, labels: labels)
         reveal(reading, in: app)
-        XCTAssertEqual(reading.value as? String, savedBudgetProgress)
         capture("\(variant)-queue-card-budget-restored", in: app)
+        XCTAssertEqual(reading.value as? String, savedBudgetProgress)
+        XCTAssertTrue(restoredBudgetProgress)
+        XCTAssertTrue(removedWeeklyFocus)
+        XCTAssertTrue(showedNoBudgetCaption)
     }
 
     private func createUnbudgetedQueue(in app: XCUIApplication, labels: Labels, variant: String) {
@@ -128,9 +133,12 @@ final class YishiQueueBudgetUITests: XCTestCase {
         let expectedSecond = hasUnbudgetedSuggestion ? labels.piano : labels.reading
         XCTAssertTrue(second.label.contains(expectedSecond), second.label)
         XCTAssertLessThan(first.frame.midY, second.frame.midY)
-        let caption = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", labels.noBudget)).firstMatch
-        XCTAssertEqual(caption.exists, hasUnbudgetedSuggestion)
+    }
+
+    private func noBudgetCaption(in app: XCUIApplication, labels: Labels) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", labels.noBudget, labels.noBudget))
+            .firstMatch
     }
 
     private func openSettings(in app: XCUIApplication, labels: Labels) {
