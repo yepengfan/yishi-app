@@ -78,15 +78,14 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         drag(dueToday, onto: overdue)
         XCTAssertTrue(restore.waitForExistence(timeout: 5))
         assertHero(dueToday)
+        #if os(iOS)
+        // Return the scrolled task list to the top before capturing the next day.
+        app.swipeDown()
+        #endif
         activate(app.buttons["task-test-advance-day"].firstMatch)
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
         assertHero(overdue)
         XCTAssertTrue(dueTomorrow.waitForExistence(timeout: 5))
-        let backToNext = app.buttons[language == "en" ? "Back to Next" : unicodeBackToNextTitle].firstMatch
-        if backToNext.exists {
-            activate(backToNext)
-            XCTAssertTrue(backToNext.waitForNonExistence(timeout: 5))
-        }
         capture("\(evidence)-next-day", in: app)
     }
 
@@ -200,6 +199,5 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     private let unicodeExpenseTitle = "确认报销发票并提交审批"
     private let unicodeRestoreTitle = "恢复自动排序"
     private let unicodeTodayTitle = "今天"
-    private let unicodeBackToNextTitle = "回到 Next"
 }
 #endif
