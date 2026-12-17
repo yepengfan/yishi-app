@@ -44,13 +44,16 @@ struct PlanningPriorityHeader: View {
 
             Spacer(minLength: 0)
             if engine.inspectedTaskID != nil && engine.inspectedTaskID != groups.nextID {
-                Button(String(localized: "Back to Next", bundle: .module), action: onBackToNext)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(YishiPalette.subtleFill, in: Capsule())
-                    .buttonStyle(.plain)
+                Button(action: onBackToNext) {
+                    Text("Back to Next", bundle: .module)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(YishiPalette.subtleFill, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
             if groups.hasManualTodayOrder {
                 Button {

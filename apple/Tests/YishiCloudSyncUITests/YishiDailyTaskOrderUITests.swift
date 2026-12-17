@@ -83,7 +83,10 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertHero(overdue)
         XCTAssertTrue(dueTomorrow.waitForExistence(timeout: 5))
         let backToNext = app.buttons[language == "en" ? "Back to Next" : unicodeBackToNextTitle].firstMatch
-        if backToNext.exists { activate(backToNext) }
+        if backToNext.exists {
+            activate(backToNext)
+            XCTAssertTrue(backToNext.waitForNonExistence(timeout: 5))
+        }
         capture("\(evidence)-next-day", in: app)
     }
 
