@@ -9,6 +9,7 @@ struct FocusDialView: View {
 
     let engine: PomodoroEngine
     let now: Date
+    let accent: Color
     let inspection: RibbonInspection
     let busyEvents: [CalendarEvent]
 
@@ -87,8 +88,6 @@ struct FocusDialView: View {
         let info = active == nil
             ? idleInfo(for: currentPhase)
             : FocusDial.runningInfo(now: date, remainingSeconds: remaining, busyEvents: busyEvents)
-        let accent = isBreak ? YishiPalette.overrun : YishiPalette.focus
-
         return ZStack {
             FocusDialArtwork(
                 face: face,

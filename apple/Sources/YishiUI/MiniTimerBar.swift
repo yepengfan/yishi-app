@@ -13,7 +13,11 @@ struct MiniTimerBar: View {
                 let paused = phase == .paused
                 let overrun = phase == .overrun || (paused && engine.overrunSeconds(at: now) > 0)
                 let isBreak = phase == .breakTime || phase == .breakOver
+                #if os(iOS)
+                let color = YishiPalette.timerAccent(for: engine.timerAccent(at: now))
+                #else
                 let color = overrun || isBreak ? YishiPalette.overrun : YishiPalette.focus
+                #endif
                 let time = phase == .breakOver
                     ? String(localized: "Break over", bundle: .module) : engine.displayTimeText(at: now)
                 HStack(spacing: 4) {
@@ -26,6 +30,9 @@ struct MiniTimerBar: View {
                             Text(time)
                                 .monospacedDigit()
                                 .foregroundStyle(color)
+                                #if os(iOS)
+                                .animation(YishiPalette.timerAccentAnimation, value: color)
+                                #endif
                         }
                         .contentShape(Rectangle())
                     }
@@ -42,7 +49,13 @@ struct MiniTimerBar: View {
                                 .frame(width: 30, height: 30)
                                 .contentShape(Rectangle())
                         }
+                        #if os(iOS)
+                        .buttonStyle(.borderless)
+                        .tint(color)
+                        .animation(YishiPalette.timerAccentAnimation, value: color)
+                        #else
                         .buttonStyle(.plain)
+                        #endif
                         .accessibilityLabel(paused
                             ? String(localized: "Resume", bundle: .module)
                             : String(localized: "Pause", bundle: .module))

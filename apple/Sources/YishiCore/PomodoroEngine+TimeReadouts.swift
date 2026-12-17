@@ -1,5 +1,10 @@
 import Foundation
 
+public enum FocusTimerAccent: Sendable {
+    case terracotta
+    case slate
+}
+
 struct FocusTimerProjection {
     let phase: PomodoroPhase
     let rest: BreakContext?
@@ -38,6 +43,14 @@ extension PomodoroEngine {
     /// Computes the live phase without mutating state (safe during view rendering).
     public func effectivePhase(at now: Date) -> PomodoroPhase {
         timerProjection(at: now).phase
+    }
+
+    public func timerAccent(at now: Date) -> FocusTimerAccent {
+        switch effectivePhase(at: now) {
+        case .ready, .focusing: .terracotta
+        case .paused: overrunSeconds(at: now) > 0 ? .slate : .terracotta
+        case .breakTime, .breakOver, .overrun: .slate
+        }
     }
 
     func timerProjection(at now: Date) -> FocusTimerProjection {

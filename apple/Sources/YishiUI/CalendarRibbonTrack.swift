@@ -3,6 +3,7 @@ import YishiCore
 
 struct CalendarRibbonTrack: View {
     let now: Date
+    let nowMarkerColor: Color
     let dayBounds: ClosedRange<Date>
     let segments: [FocusRibbonSegment]
     let events: [CalendarEvent]
@@ -124,14 +125,15 @@ struct CalendarRibbonTrack: View {
         return ZStack(alignment: .top) {
             if inspection.showsReturnToNow {
                 Rectangle()
-                    .fill(YishiPalette.focus.opacity(0.25))
+                    .fill(nowMarkerColor.opacity(0.25))
                     .frame(width: 1, height: CalendarFocusRibbonView.ribbonHeight)
             }
             Circle()
-                .fill(YishiPalette.focus)
+                .fill(nowMarkerColor)
                 .frame(width: 4.5, height: 4.5)
                 .offset(y: 4)
         }
+        .animation(YishiPalette.timerAccentAnimation, value: nowMarkerColor)
         .offset(x: nowX - 2.25)
         .allowsHitTesting(false)
     }

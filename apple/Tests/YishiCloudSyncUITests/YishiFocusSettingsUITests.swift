@@ -47,7 +47,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
         capture("Timer break over", in: app)
         activate(play)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 4))
-        activate(app.buttons["focus-control-stop.fill"])
+        let stop = app.buttons["focus-control-stop.fill"]
+        activate(stop)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5), app.debugDescription)
 
         openSettings(in: app, language: "en")
         #if os(iOS)

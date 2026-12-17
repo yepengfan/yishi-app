@@ -7,6 +7,22 @@ import UIKit
 import AppKit
 #endif
 
+struct AnimatedTimerAccent<Content: View>: View, Animatable {
+    nonisolated var slateAmount: Double
+    @ViewBuilder let content: (Color) -> Content
+
+    nonisolated var animatableData: Double {
+        get { slateAmount }
+        set { slateAmount = newValue }
+    }
+
+    var body: some View {
+        let tint = YishiPalette.focus.mix(with: YishiPalette.overrun, by: slateAmount)
+        // The interpolated color updates independently of the native controls' layout and hit regions.
+        content(tint).transaction { $0.animation = nil }
+    }
+}
+
 /// Semantic adaptive color tokens for Next - 一事 across Focus (Palette D) and
 /// the 4-quadrant Planning radar (Palette A - Matte Semantic Tints).
 public enum YishiPalette {
@@ -215,6 +231,15 @@ public enum YishiPalette {
         case .mist: quadrantQ4Accent
         }
     }
+
+    static func timerAccent(for accent: FocusTimerAccent) -> Color {
+        switch accent {
+        case .terracotta: focus
+        case .slate: overrun
+        }
+    }
+
+    static let timerAccentAnimation = Animation.easeInOut(duration: 0.5)
 
     // MARK: - Neutral System Surfaces & Controls
 

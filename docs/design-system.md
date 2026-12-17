@@ -89,11 +89,12 @@ At zero, the default timer logs the planned focus duration and starts the config
 When the user chooses Keep counting, focus continues uninterrupted into flow overrun.
 
 - **Focus dial**. Keep turning past zero. Draw a slate annular band from the fixed pointer clockwise to zero, up to one full circle. Negative tick values show their absolute values in slate. Display elapsed overrun as slate `MM:SS` and show `已超出` below it.
+- **Timer accent**. The dial sector and pointer, primary play or pause control, timeline Now marker, and iPhone mini timer use terracotta for idle and focus and slate for break, break over, and overrun. Animate accent changes over 0.5 seconds. The iPhone mini timer retains the terracotta base ring beneath its slate overrun arc.
 - **Live Activity**. The Lock Screen and Dynamic Island continue to use their single ring with system-driven countdown updates.
 - **Overrun actions** (pure SF Symbols inside `GlassEffectContainer`):
   - `cup.and.saucer` (`.glass`): log session as completed and start a break of the configured length.
   - `checkmark` (`.glassProminent`, tinted `YishiPalette.focus`): log session as completed and finish the task.
-  - `play.fill` (`.glass`): log session as completed and immediately begin the next focus block.
+  - `play.fill` (`.glass`, tinted `YishiPalette.overrun`): log session as completed and immediately begin the next focus block.
 
 ## 4. Effort Pips & Quiet Overridable AI
 
