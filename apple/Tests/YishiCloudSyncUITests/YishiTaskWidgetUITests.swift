@@ -250,8 +250,9 @@ final class YishiTaskWidgetUITests: XCTestCase {
         } else if name.hasPrefix("manualToday-") {
             XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
             XCTAssertTrue(text.contains("movedfirst"), context)
-            XCTAssertTrue(text.contains("inbox"), context)
-            XCTAssertTrue(text.contains("newtodaytask"), context)
+            let previousHero = try XCTUnwrap(text.range(of: "report"), context)
+            let newTask = try XCTUnwrap(text.range(of: "newtodaytask"), context)
+            XCTAssertLessThan(previousHero.lowerBound, newTask.lowerBound, context)
         } else {
             XCTAssertTrue(text.contains("reading"), context)
             XCTAssertTrue(text.contains(oneLater), context)
