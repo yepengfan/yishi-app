@@ -29,18 +29,17 @@ struct PlanningPriorityHeader: View {
     let engine: PomodoroEngine
     let onBackToNext: () -> Void
 
+    private var title: LocalizedStringKey {
+        if groups.today.isEmpty { return "Priority order · \(groups.main.count)" }
+        return "Today · \(groups.today.count)"
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            Group {
-                if groups.today.isEmpty {
-                    Text("Priority order · \(groups.main.count)", bundle: .module)
-                } else {
-                    Text("Today · \(groups.today.count)", bundle: .module)
-                }
-            }
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .accessibilityAddTraits(.isHeader)
+            Text(title, bundle: .module)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 0)
             if engine.inspectedTaskID != nil && engine.inspectedTaskID != groups.nextID {
@@ -69,6 +68,8 @@ struct PlanningPriorityHeader: View {
                 .accessibilityIdentifier("task-restore-automatic-order")
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-priority-header")
     }
 }
 

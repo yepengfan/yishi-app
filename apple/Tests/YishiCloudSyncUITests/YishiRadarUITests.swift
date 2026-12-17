@@ -16,11 +16,14 @@ final class YishiRadarUITests: XCTestCase {
     func testTapOutsideRadarDismissesCallout() {
         let app = launch()
         let callout = inspectFirstDot(in: app)
-        let title = "Priority order"
-        let header = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title)
-        ).firstMatch
-        activate(header)
+        let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), app.debugDescription)
+        let heading = header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+        #if os(macOS)
+        heading.click()
+        #else
+        heading.tap()
+        #endif
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
     }
 
