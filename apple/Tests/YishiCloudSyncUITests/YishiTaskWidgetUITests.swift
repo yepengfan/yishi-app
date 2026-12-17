@@ -1,3 +1,9 @@
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+import Vision
 import XCTest
 
 final class YishiTaskWidgetUITests: XCTestCase {
@@ -77,11 +83,12 @@ final class YishiTaskWidgetUITests: XCTestCase {
             app.launchEnvironment["YISHI_WIDGET_RENDER_DIRECTORY"] = renders.path
             app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
             app.launch()
-            let written = matchingText("widget-render-result", in: app, equalTo: "72")
+            let written = matchingText("widget-render-result", in: app, equalTo: "80")
             XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
             let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
-            XCTAssertEqual(files.count, 72)
+            XCTAssertEqual(files.count, 80)
             XCTAssertTrue(try files.allSatisfy { try Data(contentsOf: $0).count > 500 })
+            try assertNextUpAlignment(in: renders)
             app.terminate()
         }
         let evidence = XCTAttachment(string: directory.path)
@@ -89,7 +96,150 @@ final class YishiTaskWidgetUITests: XCTestCase {
         evidence.lifetime = .keepAlways
         add(evidence)
     }
+
+    @MainActor
+    func testRenderWidgetDates() throws {
+        let directory = URL(filePath: "/tmp/yishi-evidence/widgets-renders/dates", directoryHint: .isDirectory)
+            .appending(component: UUID().uuidString, directoryHint: .isDirectory)
+        for language in ["en", "zh-Hans"] {
+            let app = widgetApp(language: language)
+            let renders = directory.appending(component: language, directoryHint: .isDirectory)
+            app.launchEnvironment["YISHI_WIDGET_RENDER_DIRECTORY"] = renders.path
+            app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
+            app.launchEnvironment["YISHI_WIDGET_RENDER_DATES"] = "1"
+            app.launch()
+            let written = matchingText("widget-render-result", in: app, equalTo: "24")
+            XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
+            let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
+            XCTAssertEqual(files.count, 24)
+            for file in files {
+                let name = file.deletingPathExtension().lastPathComponent
+                let image = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: file))?.cgImage, name)
+                try assertDateRender(image, name: name, language: language)
+            }
+            app.terminate()
+        }
+        let evidence = XCTAttachment(string: directory.path)
+        evidence.name = "Widget date renders"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+    }
+
+    private func assertNextUpAlignment(in directory: URL) throws {
+        for appearance in ["light", "dark"] {
+            for state in ["normal", "timing", "later-1", "later-2"] {
+                let name = "\(state)-\(appearance)"
+                let medium = try WidgetRender(directory: directory, name: "\(name)-nextMedium")
+                let heading = try XCTUnwrap(medium.firstInkRow(columns: 0.08...0.38, rows: 0.10...0.55), name)
+                let firstRow = try XCTUnwrap(medium.firstInkRow(columns: 0.57...0.90, rows: 0.10...0.75), name)
+                XCTAssertLessThanOrEqual(abs(firstRow - heading), 12, "Medium Next Up must align its first later row with the heading: \(name)")
+
+                let large = try WidgetRender(directory: directory, name: "\(name)-nextLarge")
+                let divider = try XCTUnwrap(large.listDivider(), name)
+                let largeFirstRow = try XCTUnwrap(large.firstInkRow(
+                    columns: 0.13...0.72, rows: Double(divider + 1) / Double(large.height)...0.86
+                ), name)
+                XCTAssertLessThanOrEqual(largeFirstRow - divider, 40, "Large Next Up must start its list below the divider: \(name)")
+            }
+        }
+    }
     #endif
+
+    #if os(iOS)
+    @MainActor
+    func testRenderWidgetDatesOnIPhone() throws {
+        for language in ["en", "zh-Hans"] {
+            let app = widgetApp(language: language)
+            app.launchEnvironment["YISHI_WIDGET_RENDER_DATES"] = "1"
+            app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
+            app.launch()
+            try captureDateFixtures(in: app, language: language)
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    private func captureDateFixtures(in app: XCUIApplication, language: String) throws {
+        let preview = app.descendants(matching: .any)["widget-date-preview"].firstMatch
+        let next = app.buttons["widget-date-next-image"]
+        let names = ["main", "later", "mixed", "overdue", "overdueToday", "repeating"].flatMap { fixture in
+            ["light", "dark"].flatMap { appearance in
+                ["nextMedium", "nextLarge"].map { "\(fixture)-\(appearance)-\($0)" }
+            }
+        }
+        for (index, name) in names.enumerated() {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: preview)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
+            let screenshot = preview.screenshot()
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = "Widget dates \(language) \(name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let image = try XCTUnwrap(screenshot.image.cgImage, name)
+            try assertDateRender(image, name: name, language: language)
+            if index + 1 < names.count { next.tap() }
+        }
+    }
+    #endif
+
+    private func assertDateRender(_ image: CGImage, name: String, language: String) throws {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLanguages = language == "en" ? ["en-US"] : ["zh-Hans", "en-US"]
+        request.recognitionLevel = .accurate
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        // Vision can mistake the small header's grain radical for a wood radical.
+        let recognized = lines.joined().lowercased().replacingOccurrences(of: "梢后", with: "稍后")
+        let text = String(recognized.filter { $0.isLetter || $0.isNumber })
+        let context = "\(language) \(name): \(lines)"
+        let chinese = language == "zh-Hans"
+        let later = chinese ? "稍后" : "later"
+        let oneLater = later + "1"
+        let twoLater = later + "2"
+        let hasLaterHeader = text.contains(oneLater) || text.contains(twoLater)
+        let futureDate = chinese ? "1月6" : "jan6"
+        let medium = name.hasSuffix("nextMedium")
+
+        if name.hasPrefix("main-") {
+            XCTAssertTrue(text.contains("undatedreport"), context)
+            XCTAssertTrue(text.contains("duethisevening"), context)
+            XCTAssertFalse(hasLaterHeader, context)
+        } else if name.hasPrefix("later-") {
+            XCTAssertTrue(text.contains(twoLater), context)
+            XCTAssertTrue(text.contains(medium ? "future" : "futurereport"), context)
+            let firstDate = try XCTUnwrap(text.range(of: futureDate), context)
+            let secondDate = try XCTUnwrap(text.range(of: chinese ? "1月7" : "jan7"), context)
+            XCTAssertLessThan(firstDate.lowerBound, secondDate.lowerBound, context)
+        } else if name.hasPrefix("mixed-") {
+            let main = try XCTUnwrap(text.range(of: "undatedreport"), context)
+            let header = try XCTUnwrap(text.range(of: oneLater), context)
+            XCTAssertLessThan(main.lowerBound, header.lowerBound, context)
+            XCTAssertTrue(text.contains(futureDate), context)
+        } else if name.hasPrefix("overdue-") {
+            XCTAssertTrue(text.contains("latereport"), context)
+            XCTAssertTrue(text.contains(chinese ? "1月4" : "jan4"), context)
+            if medium && !chinese {
+                XCTAssertFalse(text.contains("1000am"), context)
+            } else {
+                let fullStamp = chinese ? "1月4日1000" : "jan41000am"
+                let dayLine = lines.first { $0.contains(chinese ? "1月4" : "Jan 4") }
+                let timeLine = lines.first { $0.contains("10:00") }
+                if let timeLine { XCTAssertEqual(dayLine, timeLine, fullStamp + " " + context) }
+            }
+            XCTAssertFalse(hasLaterHeader, context)
+        } else if name.hasPrefix("overdueToday-") {
+            XCTAssertTrue(text.contains("readma"), context)
+            XCTAssertTrue(text.contains(chinese ? "900" : "900am"), context)
+            XCTAssertFalse(hasLaterHeader, context)
+            if let dayLine = lines.first(where: { $0.contains(chinese ? "今天" : "Today") }) {
+                XCTAssertTrue(dayLine.contains("9:00"), context)
+            }
+        } else {
+            XCTAssertTrue(text.contains("reading"), context)
+            XCTAssertTrue(text.contains(oneLater), context)
+            XCTAssertTrue(text.contains(futureDate), context)
+        }
+    }
 
     @MainActor
     private func textValue(_ element: XCUIElement) -> String {
@@ -131,3 +281,45 @@ final class YishiTaskWidgetUITests: XCTestCase {
         add(attachment)
     }
 }
+
+#if os(macOS)
+private struct WidgetRender {
+    let bitmap: NSBitmapImageRep
+    let background: NSColor
+
+    var height: Int { bitmap.pixelsHigh }
+
+    init(directory: URL, name: String) throws {
+        let data = try Data(contentsOf: directory.appending(component: "\(name).png"))
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: data), name)
+        self.bitmap = bitmap
+        background = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh - 8)?
+            .usingColorSpace(.deviceRGB), name)
+    }
+
+    func firstInkRow(columns: ClosedRange<Double>, rows: ClosedRange<Double>) -> Int? {
+        let width = Double(bitmap.pixelsWide)
+        let columns = Int(columns.lowerBound * width)...Int(columns.upperBound * width)
+        let height = Double(height)
+        let rows = Int(rows.lowerBound * height)...Int(rows.upperBound * height)
+        return rows.first { y in
+            columns.lazy.filter { contrast(x: $0, y: y) > 0.24 }.prefix(3).count == 3
+        }
+    }
+
+    func listDivider() -> Int? {
+        let width = bitmap.pixelsWide
+        let samples = stride(from: width / 5, through: width * 4 / 5, by: 12)
+        return (height * 38 / 100...height * 76 / 100).first { y in
+            samples.allSatisfy { contrast(x: $0, y: y) > 0.04 }
+        }
+    }
+
+    private func contrast(x: Int, y: Int) -> CGFloat {
+        guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return 0 }
+        return max(abs(color.redComponent - background.redComponent),
+                   abs(color.greenComponent - background.greenComponent),
+                   abs(color.blueComponent - background.blueComponent))
+    }
+}
+#endif

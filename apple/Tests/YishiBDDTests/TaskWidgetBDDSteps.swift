@@ -26,6 +26,12 @@ enum TaskWidgetBDDSteps {
             #expect(snapshot.nextTasks(at: world.clock.now(), calendar: calendar).map(\.title)
                 == ["Overdue", "Undated", "Tomorrow"])
         }
+        let groupStep = "the widget groups overdue and undated tasks in the main list and tomorrow's task under Later"
+        try registry.register(groupStep) { world, _ in
+            let groups = world.engine.taskWidgetSnapshot().taskGroups(at: world.clock.now(), calendar: calendar)
+            #expect(groups.main.map(\.title) == ["Overdue", "Undated"])
+            #expect(groups.later.map(\.title) == ["Tomorrow"])
+        }
         try registry.register("the widget keeps the radar's quadrant membership and counts") { world, _ in
             let snapshot = world.engine.taskWidgetSnapshot()
             let buckets = snapshot.quadrantBuckets(at: world.clock.now(), calendar: calendar, limit: 4)

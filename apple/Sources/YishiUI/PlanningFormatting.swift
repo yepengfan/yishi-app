@@ -3,10 +3,16 @@ import YishiCore
 
 /// Concise zero-DateFormatter formatting helpers for Planning radar callouts, rows, and add/edit previews.
 public enum PlanningFormatting {
-    public static func taskDayLabel(_ date: Date, relativeTo now: Date, calendar: Calendar, locale: Locale) -> String {
+    public static func taskDayLabel(
+        _ date: Date, relativeTo now: Date, calendar: Calendar, locale: Locale, showsCalendarDate: Bool = false
+    ) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        let monthDay = style.month(.abbreviated).day()
+        if showsCalendarDate {
+            return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? monthDay : monthDay.year())
+        }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date))
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         switch days.day ?? -1 {
         case 0:
             return String(localized: LocalizedStringResource("Today", locale: locale, bundle: bundle))
@@ -15,9 +21,13 @@ public enum PlanningFormatting {
         case 2...6:
             return date.formatted(style.weekday(.abbreviated))
         default:
-            let monthDay = style.month(.abbreviated).day()
             return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? monthDay : monthDay.year())
         }
+    }
+
+    public static func laterSectionTitle(count: Int, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        return String(localized: LocalizedStringResource("Later · \(count)", locale: locale, bundle: bundle))
     }
 
     public static func taskTimeLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {

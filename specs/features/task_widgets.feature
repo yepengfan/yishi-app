@@ -3,6 +3,7 @@ Feature: Task widgets
     Given widget tasks with different priority, due dates and quadrants
     Then the widget follows the current Tasks order
     And the widget keeps the radar's quadrant membership and counts
+    And the widget groups overdue and undated tasks in the main list and tomorrow's task under Later
 
   Scenario: Completing from a widget updates the completed list and the daily gauge
     Given a task due today in the widget

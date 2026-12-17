@@ -11,6 +11,7 @@ public enum TaskWidgetLayout: String, CaseIterable, Sendable {
 
 public struct TaskWidgetView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
     @Environment(\.widgetRenderingMode) private var renderingMode
     private let layout: TaskWidgetLayout
     private let snapshot: TaskWidgetSnapshot
@@ -70,28 +71,30 @@ public struct TaskWidgetView: View {
 
     @ViewBuilder
     private var nextUp: some View {
-        let tasks = nextTasks
-        if let next = tasks.first {
+        let groups = snapshot.taskGroups(at: date, calendar: calendar)
+        if let next = groups.main.first ?? groups.later.first {
+            let main = groups.main.dropFirst()
+            let later = groups.main.isEmpty ? groups.later.dropFirst() : groups.later[...]
             switch layout {
             case .nextLarge:
                 VStack(alignment: .leading, spacing: 8) {
                     TaskWidgetRadar(tasks: snapshot.tasks, nextID: next.id, usesColor: usesColor)
                         .frame(maxHeight: 110)
                     nextBlock(next, horizontalActions: true)
-                    if tasks.count > 1 {
+                    if !main.isEmpty || !later.isEmpty {
                         Divider()
-                        nextRows(tasks.dropFirst().prefix(4))
+                        nextList(main: main, later: later, slots: 4)
                     }
                     Spacer(minLength: 0)
                 }
             case .nextMedium:
                 GeometryReader { geometry in
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
                         nextBlock(next)
                             .frame(width: geometry.size.width * 0.44)
-                        if tasks.count > 1 {
+                        if !main.isEmpty || !later.isEmpty {
                             Divider()
-                            nextRows(tasks.dropFirst().prefix(3))
+                            nextList(main: main, later: later, slots: 3)
                         } else {
                             Spacer(minLength: 0)
                         }
@@ -161,17 +164,40 @@ public struct TaskWidgetView: View {
         }
     }
 
-    private func nextRows(_ tasks: ArraySlice<TaskWidgetItem>) -> some View {
-        VStack(alignment: .leading, spacing: layout == .nextLarge ? 5 : 3) {
-            ForEach(tasks) { task in
-                TaskWidgetRow(
-                    task: task, destination: TaskWidgetLink.tasks(task.id), focused: focus?.taskID == task.id,
-                    isNext: false, allowStart: false, showsQuadrant: true, compact: false, usesColor: usesColor
-                )
-                .frame(minHeight: layout == .nextLarge ? 23 : 18)
+    private func nextList(main: ArraySlice<TaskWidgetItem>, later: ArraySlice<TaskWidgetItem>, slots: Int) -> some View {
+        ViewThatFits(in: .vertical) {
+            nextRows(main: main, later: later, slots: slots)
+            nextRows(main: main, later: later, slots: slots - 1)
+            nextRows(main: main, later: later, slots: slots - 2)
+            Color.clear.frame(height: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func nextRows(main: ArraySlice<TaskWidgetItem>, later: ArraySlice<TaskWidgetItem>, slots: Int) -> some View {
+        let visibleMain = main.prefix(slots)
+        let visibleLater = later.prefix(max(0, slots - visibleMain.count - 1))
+
+        return VStack(alignment: .leading, spacing: layout == .nextLarge ? 5 : 3) {
+            ForEach(visibleMain) { nextRow($0, showsCalendarDate: false) }
+            if !visibleLater.isEmpty {
+                Text(verbatim: PlanningFormatting.laterSectionTitle(count: later.count, locale: locale))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(visibleLater) { nextRow($0, showsCalendarDate: true) }
             }
         }
-        .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func nextRow(_ task: TaskWidgetItem, showsCalendarDate: Bool) -> some View {
+        TaskWidgetRow(
+            task: task, destination: TaskWidgetLink.tasks(task.id), focused: focus?.taskID == task.id,
+            isNext: false, allowStart: false, showsQuadrant: true, compact: false, usesColor: usesColor,
+            due: TaskWidgetRowDue(date: date, showsCalendarDate: showsCalendarDate)
+        )
+        .frame(minHeight: layout == .nextLarge ? 23 : 18)
     }
 
     @ViewBuilder

@@ -114,6 +114,35 @@ struct TaskWidgetTests {
         #expect(bucket.overflow == 1)
     }
 
+    @Test func widgetGroupsMirrorTasksAfterCompletingTodaysOccurrence() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = clock.now()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let today = TaskItem.encodedAllDayDeadline(for: now, calendar: calendar)
+        let original = try #require(engine.addTask(
+            title: "Reading", deadline: today, isDueAllDay: true, repeatRule: TaskRepeatRule(.daily), calendar: calendar
+        ))
+        engine.addTask(title: "Undated")
+        engine.addTask(title: "Late", deadline: now.addingTimeInterval(-86_400))
+        engine.addTask(title: "Upcoming", deadline: now.addingTimeInterval(72 * 3_600))
+        engine.completeWidgetTask(original.id)
+
+        let page = PlanningTaskGroups(
+            tasks: engine.rankedPlan(at: now).map(\.task), now: now, calendar: calendar, timeZone: calendar.timeZone
+        )
+        let snapshot = engine.taskWidgetSnapshot()
+        let widget = snapshot.taskGroups(at: now, calendar: calendar)
+        #expect(widget.main.map(\.id) == page.main.map(\.id))
+        #expect(widget.later.map(\.id) == page.later.map(\.id))
+        #expect(widget.main.map(\.title) == ["Late", "Undated"])
+        #expect(widget.later.map(\.title) == ["Reading", "Upcoming"])
+        let nextReading = try #require(widget.later.first)
+        #expect(nextReading.id != original.id)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+        #expect(nextReading.displayDeadline(calendar: calendar) == tomorrow)
+    }
+
     @Test func publishesAfterRemoteApplyAndTimerTransitions() throws {
         let engine = PomodoroEngine(clock: clock, store: store)
         var published: [TaskWidgetSnapshot] = []
