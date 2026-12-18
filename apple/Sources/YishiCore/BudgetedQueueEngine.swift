@@ -107,14 +107,15 @@ public enum BudgetedQueueEngine {
         now: Date,
         calendar: Calendar = .current
     ) -> BudgetedQueueEvaluation {
-        let cycleBounds = queue.cadence.periodBounds(for: now, calendar: calendar)
+        let cadence = queue.hasBudget ? queue.cadence : nil
+        let cycleBounds = cadence?.periodBounds(for: now, calendar: calendar)
         let weekBounds = BudgetCadence.weekBounds(for: now, calendar: calendar)
 
         var cycleSpentSeconds: TimeInterval = 0
         var weeklySpentSeconds: TimeInterval = 0
 
         for session in sessions where session.queueID == queue.id {
-            if session.endedAt >= cycleBounds.start && session.endedAt < cycleBounds.end {
+            if let cycleBounds, session.endedAt >= cycleBounds.start && session.endedAt < cycleBounds.end {
                 cycleSpentSeconds += session.actualSeconds
             }
             if session.endedAt >= weekBounds.start && session.endedAt < weekBounds.end {
@@ -122,12 +123,12 @@ public enum BudgetedQueueEngine {
             }
         }
 
-        let targetMinutes = queue.cadence.targetMinutes
+        let targetMinutes = cadence?.targetMinutes ?? 0
         let targetSeconds = TimeInterval(targetMinutes * 60)
-        let isBudgetMet = cycleSpentSeconds >= targetSeconds
+        let isBudgetMet = cadence != nil && cycleSpentSeconds >= targetSeconds
         let cycleSpentMinutes = Int((cycleSpentSeconds / 60.0).rounded())
         let remainingCycleMinutes: Int
-        if isBudgetMet {
+        if cadence == nil || isBudgetMet {
             remainingCycleMinutes = 0
         } else {
             let remainingSeconds = max(0, targetSeconds - cycleSpentSeconds)
@@ -135,7 +136,7 @@ public enum BudgetedQueueEngine {
         }
         let cycleProgress = min(1.0, max(0.0, cycleSpentSeconds / max(1.0, targetSeconds)))
         let weeklySpentMinutes = Int((weeklySpentSeconds / 60.0).rounded())
-        let weeklyTargetMinutes = queue.cadence.weeklyEquivalentMinutes
+        let weeklyTargetMinutes = cadence?.weeklyEquivalentMinutes ?? 0
         let remainingRatio = Double(remainingCycleMinutes) / Double(max(1, targetMinutes))
 
         return BudgetedQueueEvaluation(
@@ -166,6 +167,7 @@ public enum BudgetedQueueEngine {
 
     /// Computes unified weekly summary across all weekly and daily queues.
     public static func weeklySummary(from evaluations: [BudgetedQueueEvaluation]) -> WeeklyQueueBudgetSummary {
+        let evaluations = evaluations.filter(\.queue.hasBudget)
         guard !evaluations.isEmpty else { return .empty }
         let totalSpent = evaluations.reduce(0) { $0 + $1.weeklySpentMinutes }
         let totalTarget = evaluations.reduce(0) { $0 + $1.weeklyTargetMinutes }
@@ -236,10 +238,11 @@ public enum BudgetedQueueEngine {
         return slots.reduce(0) { $0 + $1.durationMinutes }
     }
 
-    /// Returns at most `maxCount` (default 2) highest-priority unmet queue head items for Planning.
+    /// Returns at most `maxCount` (default 2) queue head items for Planning.
     /// - When `todayFreeMinutes` is known and `< minimumFreeMinutes`, returns `[]`.
-    /// - When `todayFreeMinutes` is `nil` (calendar not authorized/unknown), still surfaces top unmet candidates.
-    /// - Priority: unmet daily queues first, then highest remaining budget ratio, then larger remaining minutes.
+    /// - When `todayFreeMinutes` is `nil` (calendar not authorized/unknown), still surfaces candidates.
+    /// - Unmet budgets rank by cadence (daily first), remaining ratio, then remaining minutes.
+    /// - Unbudgeted queues fill spare slots in creation order.
     public static func planningCandidates(
         from evaluations: [BudgetedQueueEvaluation],
         todayFreeMinutes: Int? = nil,
@@ -257,14 +260,19 @@ public enum BudgetedQueueEngine {
         }
 
         let ranked = eligible.sorted { lhs, rhs in
-            if lhs.queue.cadence.isDaily != rhs.queue.cadence.isDaily {
-                return lhs.queue.cadence.isDaily
+            if lhs.queue.hasBudget != rhs.queue.hasBudget {
+                return lhs.queue.hasBudget
             }
-            if abs(lhs.evaluation.remainingBudgetRatio - rhs.evaluation.remainingBudgetRatio) > 1e-9 {
-                return lhs.evaluation.remainingBudgetRatio > rhs.evaluation.remainingBudgetRatio
-            }
-            if lhs.evaluation.remainingCycleMinutes != rhs.evaluation.remainingCycleMinutes {
-                return lhs.evaluation.remainingCycleMinutes > rhs.evaluation.remainingCycleMinutes
+            if lhs.queue.hasBudget {
+                if lhs.queue.cadence.isDaily != rhs.queue.cadence.isDaily {
+                    return lhs.queue.cadence.isDaily
+                }
+                if abs(lhs.evaluation.remainingBudgetRatio - rhs.evaluation.remainingBudgetRatio) > 1e-9 {
+                    return lhs.evaluation.remainingBudgetRatio > rhs.evaluation.remainingBudgetRatio
+                }
+                if lhs.evaluation.remainingCycleMinutes != rhs.evaluation.remainingCycleMinutes {
+                    return lhs.evaluation.remainingCycleMinutes > rhs.evaluation.remainingCycleMinutes
+                }
             }
             if lhs.queue.createdAt != rhs.queue.createdAt {
                 return lhs.queue.createdAt < rhs.queue.createdAt

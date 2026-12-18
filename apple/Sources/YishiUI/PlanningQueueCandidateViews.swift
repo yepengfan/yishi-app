@@ -26,8 +26,7 @@ struct PlanningQueueCandidateSection: View {
     }
 }
 
-/// Subtle Planning-tab section surfacing at most 1-2 unmet budgeted queue head items.
-/// Never plotted on the 2D Quadrant Radar; quietly disappears once all queue budgets are met.
+/// Subtle Planning-tab section surfacing up to two queue heads outside the radar.
 struct PlanningQueueCandidatesSection: View {
     let engine: PomodoroEngine
     let candidates: [QueuePlanningCandidate]
@@ -75,7 +74,7 @@ private struct PlanningQueueCandidateCard: View {
                 #if os(macOS)
                 ViewThatFits(in: .horizontal) {
                     metadataRow(accentColor: accentColor, showsBudget: true)
-                    metadataRow(accentColor: accentColor, showsBudget: false)
+                    metadataRow(accentColor: accentColor, showsBudget: !candidate.queue.hasBudget)
                 }
                 #else
                 metadataRow(accentColor: accentColor, showsBudget: true)

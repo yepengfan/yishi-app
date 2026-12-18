@@ -3255,6 +3255,40 @@
         }
       }
     },
+    "Items stay in order. This queue never counts as met and is suggested after budgeted queues when you have free time.": {
+      "comment": "Footer explaining how queues without a budget work.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items stay in order. This queue never counts as met and is suggested after budgeted queues when you have free time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设预算：项目按顺序排列，不计入达标。有空档时，会在有预算的队列之后推荐。"
+          }
+        }
+      }
+    },
+    "Keep activities like reading or language study in order. Set a time budget to count focus toward a target.": {
+      "comment": "Queue overview",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep activities like reading or language study in order. Set a time budget to count focus toward a target."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把阅读、语言学习等活动按顺序放入队列。设置时间预算后，专注时长会计入目标。"
+          }
+        }
+      }
+    },
     "Later · %lld": {
       "comment": "The disclosure for future tasks in the Tasks list.",
       "localizations": {
@@ -3729,6 +3763,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无 DDL"
+          }
+        }
+      }
+    },
+    "No budget": {
+      "comment": "Suggestion caption for a queue without a time budget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No budget"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设预算"
           }
         }
       }
@@ -4974,23 +5025,6 @@
         }
       }
     },
-    "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it.": {
-      "comment": "Queue overview",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为读书、论文、外语等长期投入设定周期预算，每个番茄钟自动扣减。"
-          }
-        }
-      }
-    },
     "Settings": {
       "comment": "Settings tab, sidebar row, and title.",
       "localizations": {
@@ -5463,6 +5497,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "本周累计 %@ / 折合 %@"
+          }
+        }
+      }
+    },
+    "This week: %lldh": {
+      "comment": "Weekly focused duration on a queue without a budget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %lldh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周 %lld小时"
+          }
+        }
+      }
+    },
+    "This week: %lldh %lldm": {
+      "comment": "Weekly focused duration on a queue without a budget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %lldh %lldm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周 %lld小时%lld分"
+          }
+        }
+      }
+    },
+    "This week: %lldm": {
+      "comment": "Weekly focused duration on a queue without a budget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %lldm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周 %lld分"
           }
         }
       }
@@ -6024,6 +6109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "分钟"
+          }
+        }
+      }
+    },
+    "queue.budget.period.none": {
+      "comment": "Budget period picker choice that disables the queue time budget.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设"
           }
         }
       }

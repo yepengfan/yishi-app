@@ -112,7 +112,8 @@ extension PomodoroEngine {
         name: String,
         cadence: BudgetCadence,
         accent: QueueAccentToken = .terracotta,
-        firstItemTitle: String? = nil
+        firstItemTitle: String? = nil,
+        hasBudget: Bool = true
     ) -> BudgetedQueue? {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return nil }
@@ -129,7 +130,8 @@ extension PomodoroEngine {
             cadence: cadence,
             accent: accent,
             items: items,
-            createdAt: now
+            createdAt: now,
+            hasBudget: hasBudget
         )
         queues.append(queue)
         persist()
@@ -140,7 +142,8 @@ extension PomodoroEngine {
         _ queueID: UUID,
         name: String? = nil,
         cadence: BudgetCadence? = nil,
-        accent: QueueAccentToken? = nil
+        accent: QueueAccentToken? = nil,
+        hasBudget: Bool? = nil
     ) {
         guard let index = queues.firstIndex(where: { $0.id == queueID }) else { return }
         if let name {
@@ -158,6 +161,9 @@ extension PomodoroEngine {
         }
         if let accent {
             queues[index].accent = accent
+        }
+        if let hasBudget {
+            queues[index].hasBudget = hasBudget
         }
         persist()
     }

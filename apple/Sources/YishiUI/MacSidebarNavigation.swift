@@ -127,6 +127,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                             Button(YishiTab.queue.title, systemImage: "chevron.backward") {
                                 destination = .queueOverview
                             }
+                            .accessibilityIdentifier("queue-overview-back")
                         }
                     }
                 }

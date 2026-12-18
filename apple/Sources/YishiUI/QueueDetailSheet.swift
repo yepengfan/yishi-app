@@ -225,11 +225,23 @@ public struct QueueDetailSheet: View {
             budgetProgress(queue: queue, evaluation: evaluation)
             QueueBudgetControls(engine: engine, queue: queue)
         } footer: {
-            QueueBudgetFooter(cadence: queue.cadence)
+            QueueBudgetFooter(cadence: queue.cadence, hasBudget: queue.hasBudget)
         }
     }
 
+    @ViewBuilder
     private func budgetProgress(queue: BudgetedQueue, evaluation: BudgetedQueueEvaluation) -> some View {
+        if queue.hasBudget {
+            budgetedProgress(queue: queue, evaluation: evaluation)
+        } else {
+            Text(QueueFormatting.cycleStatText(for: evaluation))
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("queue-detail-weekly-focus")
+        }
+    }
+
+    private func budgetedProgress(queue: BudgetedQueue, evaluation: BudgetedQueueEvaluation) -> some View {
         let accentColor = YishiPalette.queueAccent(for: queue.accent)
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -257,6 +269,7 @@ public struct QueueDetailSheet: View {
             }
         }
         .padding(.vertical, 2)
+        .accessibilityIdentifier("queue-detail-budget-progress")
     }
 
     private func quickAddSection(queue: BudgetedQueue) -> some View {

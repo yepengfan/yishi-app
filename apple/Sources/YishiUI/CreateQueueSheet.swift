@@ -1,7 +1,7 @@
 import SwiftUI
 import YishiCore
 
-/// Native sheet for creating a new themed Budgeted Queue with Weekly/Daily cadence conversion.
+/// Native sheet for creating a new themed Budgeted Queue with an optional time budget.
 public struct CreateQueueSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -9,8 +9,8 @@ public struct CreateQueueSheet: View {
     private let onCreated: ((UUID) -> Void)?
 
     @State private var name: String = ""
-    @State private var isDaily: Bool = false
-    @State private var targetMinutes: Int = 180
+    @State private var cadence: BudgetCadence = .weekly(targetMinutes: 180)
+    @State private var hasBudget = true
     @State private var accent: QueueAccentToken = .terracotta
     @State private var firstItemTitle: String = ""
 
@@ -20,10 +20,6 @@ public struct CreateQueueSheet: View {
     ) {
         self.engine = engine
         self.onCreated = onCreated
-    }
-
-    private var cadence: BudgetCadence {
-        isDaily ? .daily(targetMinutes: targetMinutes) : .weekly(targetMinutes: targetMinutes)
     }
 
     private var canSubmit: Bool {
@@ -40,6 +36,7 @@ public struct CreateQueueSheet: View {
                         prompt: Text("For example, Reading or Language Practice", bundle: .module)
                     )
                     .labelsHidden()
+                    .accessibilityIdentifier("queue-create-name")
 
                     HStack(spacing: 14) {
                         Text("Color", bundle: .module)
@@ -68,43 +65,14 @@ public struct CreateQueueSheet: View {
                 }
 
                 Section {
-                    Picker(String(localized: "Budget period", bundle: .module), selection: $isDaily) {
-                        Text("Weekly", bundle: .module).tag(false)
-                        Text("Daily", bundle: .module).tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: isDaily) { _, newIsDaily in
-                        let previous: BudgetCadence = newIsDaily
-                            ? .weekly(targetMinutes: targetMinutes)
-                            : .daily(targetMinutes: targetMinutes)
-                        targetMinutes = previous.converted(toDaily: newIsDaily).targetMinutes
-                    }
-
-                    let step = isDaily ? 5 : 15
-                    let range = isDaily
-                        ? 10...BudgetCadence.maxDailyMinutes
-                        : 30...BudgetCadence.maxWeeklyMinutes
-                    Stepper(value: $targetMinutes, in: range, step: step) {
-                        HStack {
-                            Text(isDaily
-                                ? String(localized: "Daily target", bundle: .module)
-                                : String(localized: "Weekly target", bundle: .module))
-                            Spacer()
-                            Text(QueueFormatting.compactMinutes(targetMinutes))
-                                .font(.body.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(.primary)
-                        }
+                    QueueBudgetControls(cadence: cadence, hasBudget: hasBudget) { cadence, hasBudget in
+                        self.cadence = cadence
+                        self.hasBudget = hasBudget
                     }
                 } header: {
                     Text("Time budget", bundle: .module)
                 } footer: {
-                    Text(
-                        String(
-                            localized: "\(QueueFormatting.cadencePillText(cadence)) · \(QueueFormatting.cadenceConversionHint(for: cadence))",
-                            bundle: .module
-                        )
-                    )
-                    .monospacedDigit()
+                    QueueBudgetFooter(cadence: cadence, hasBudget: hasBudget)
                 }
 
                 Section(String(localized: "First item (optional)", bundle: .module)) {
@@ -133,7 +101,8 @@ public struct CreateQueueSheet: View {
                             name: name,
                             cadence: cadence,
                             accent: accent,
-                            firstItemTitle: firstItemTitle
+                            firstItemTitle: firstItemTitle,
+                            hasBudget: hasBudget
                         ) {
                             onCreated?(created.id)
                             dismiss()

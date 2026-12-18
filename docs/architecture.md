@@ -123,7 +123,10 @@ The `Yishi` custom zone holds five record types. Stable, type-prefixed UUIDs ide
 across upgrades and retries. A `Task` has planning and completion fields. Each `TaskStep` stores
 a task reference, title, completion flag, and order. Checklist writes sync independently, and
 deleting a task tombstones its steps. A `Queue` stores
-its configuration. Each `QueueItem` stores its queue ID, order, title, notes, completion,
+its configuration. A queue with its budget disabled keeps the saved daily or weekly
+cadence and duration alongside a flag in the existing JSON payload. Older clients
+display the saved budget and preserve the flag when patching the server record.
+Each `QueueItem` stores its queue ID, order, title, notes, completion,
 and any carried-over time. A `FocusSession` stores the immutable settled interval, actual
 duration, and task or queue item IDs. Active sessions, selection, dial adjustments,
 calendar filters, and the in-memory `--seed-demo` store stay on the current device.

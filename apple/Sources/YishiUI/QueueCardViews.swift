@@ -81,17 +81,19 @@ struct QueueCardRow: View {
         VStack(alignment: .leading, spacing: 10) {
             headerSection(accentColor: accentColor, isMet: isMet)
 
-            VStack(alignment: .leading, spacing: 4) {
-                QueueProgressBar(
-                    progress: evaluation.cycleProgress,
-                    fillColor: isMet ? YishiPalette.quadrantQ2Accent : accentColor,
-                    height: 4
-                )
+            if evaluation.queue.hasBudget {
+                VStack(alignment: .leading, spacing: 4) {
+                    QueueProgressBar(
+                        progress: evaluation.cycleProgress,
+                        fillColor: isMet ? YishiPalette.quadrantQ2Accent : accentColor,
+                        height: 4
+                    )
 
-                if let rollup = QueueFormatting.dailyWeeklyRollupText(for: evaluation) {
-                    Text(rollup)
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    if let rollup = QueueFormatting.dailyWeeklyRollupText(for: evaluation) {
+                        Text(rollup)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
@@ -127,12 +129,14 @@ struct QueueCardRow: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                Text(QueueFormatting.cadencePillText(evaluation.queue.cadence))
-                    .font(.caption2.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(YishiPalette.subtleFill, in: Capsule())
+                if evaluation.queue.hasBudget {
+                    Text(QueueFormatting.cadencePillText(evaluation.queue.cadence))
+                        .font(.caption2.weight(.medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(YishiPalette.subtleFill, in: Capsule())
+                }
 
                 Spacer(minLength: 6)
 
@@ -154,6 +158,7 @@ struct QueueCardRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Open queue \(evaluation.queue.name)", bundle: .module))
+        .accessibilityValue(QueueFormatting.cycleStatText(for: evaluation))
     }
 
     @ViewBuilder

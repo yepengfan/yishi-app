@@ -162,7 +162,9 @@ public struct QueueScreenView: View {
             Label(String(localized: "No queues yet", bundle: .module), systemImage: "line.3.horizontal.decrease")
         } description: {
             Text(
-                "Set a recurring time budget for activities like reading or language study. Focus sessions count toward it.",
+                """
+                Keep activities like reading or language study in order. Set a time budget to count focus toward a target.
+                """,
                 bundle: .module
             )
         } actions: {
@@ -245,6 +247,7 @@ public struct QueueScreenView: View {
             #endif
         }
         .listStyle(.plain)
+        .accessibilityIdentifier("queue-overview")
         .scrollContentBackground(.hidden)
         #if os(iOS)
         .listSectionSpacing(.compact)
