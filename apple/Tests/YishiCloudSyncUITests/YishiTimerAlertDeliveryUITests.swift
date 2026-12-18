@@ -96,6 +96,34 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         assertTimerDelivery("None", in: app)
     }
 
+    func testCompletingAnotherTaskKeepsTheFocusAlert() throws {
+        continueAfterFailure = false
+        let app = try launchForTimerDelivery(arguments: ["--demo-keep-counting"])
+        let timer = app.buttons["task-timer-11111111-1111-1111-1111-111111111111"]
+        activate(timer)
+        activate(app.buttons["focus-control-play.fill"])
+        activate(app.buttons["collapse-timer"])
+        assertTimerDelivery("Focus time's up", in: app, timeout: 22)
+
+        let otherTask = app.buttons["task-complete-22222222-2222-2222-2222-222222222222"]
+        activate(otherTask)
+        XCTAssertTrue(otherTask.waitForNonExistence(timeout: 5))
+        let list = app.staticTexts["timer-delivered-alerts"]
+        let removed = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.timerDeliveryText(list) != "Focus time's up" }, object: nil
+        )
+        removed.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 2), .completed, timerDeliveryText(list))
+
+        #if os(iOS)
+        activate(app.buttons["mini-timer-open"])
+        #else
+        activate(timer)
+        #endif
+        activate(app.buttons["focus-control-checkmark"])
+        assertTimerDelivery("None", in: app)
+    }
+
     private func launchForTimerDelivery(
         language: String = "en", dark: Bool = false, arguments: [String] = []
     ) throws -> XCUIApplication {

@@ -278,7 +278,7 @@ extension PomodoroEngine {
         let wasSelected = selectedQueueID == queueID &&
             (selectedQueueItemID == itemID || selectedQueueItemID == nil)
         let now = currentDate
-        timerAlertsAcknowledgedThrough = now
+        if breakContext?.target == .queueItem(queueID: queueID, itemID: itemID) { timerAlertsAcknowledgedThrough = now }
         queues[qIdx].items[iIdx].isCompleted = true
         queues[qIdx].items[iIdx].completedAt = now
         let completed = queues[qIdx].items[iIdx]
