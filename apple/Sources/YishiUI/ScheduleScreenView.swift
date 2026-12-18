@@ -117,11 +117,10 @@ struct ScheduleScreenView: View {
         #else
         ToolbarItem(placement: .principal) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
-        if !isToday {
-            ToolbarItem(placement: .topBarTrailing) { todayButton }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if !isToday {
+                todayButton
+            }
             Button(String(localized: "Time by Task", bundle: .module), systemImage: "list.bullet") {
                 state.showsBreakdown = true
             }

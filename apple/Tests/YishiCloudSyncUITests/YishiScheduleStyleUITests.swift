@@ -33,6 +33,41 @@ final class YishiScheduleStyleUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForNonExistence(timeout: 4))
     }
     #else
+    func testTitleCenteredEnglishLight() { assertCenteredHeaders(language: "en", dark: false) }
+    func testTitleCenteredEnglishDark() { assertCenteredHeaders(language: "en", dark: true) }
+    func testTitleCenteredChineseLight() { assertCenteredHeaders(language: "zh-Hans", dark: false) }
+    func testTitleCenteredChineseDark() { assertCenteredHeaders(language: "zh-Hans", dark: true) }
+
+    private func assertCenteredHeaders(language: String, dark: Bool) {
+        let app = launch(language: language, dark: dark)
+        let title = app.buttons["schedule-date"].firstMatch
+        let today = app.buttons["schedule-today"].firstMatch
+        let breakdown = app.buttons["schedule-breakdown-open"].firstMatch
+        let timeline = app.scrollViews["schedule-scroll"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        XCTAssertEqual(title.label, language == "en" ? "Schedule" : "日程")
+        continueAfterFailure = true
+
+        func assertHeader(_ name: String, showsToday: Bool) {
+            XCTAssertEqual(today.exists, showsToday, name)
+            XCTAssertTrue(breakdown.isHittable, name)
+            capture("Centered header \(name)", app)
+            let bar = app.navigationBars.firstMatch.frame
+            XCTAssertEqual(bar.midX, app.frame.midX, accuracy: 0.5)
+            XCTAssertEqual(title.frame.midX, bar.midX, accuracy: 0.5, "\(name) title is off center in \(language).")
+        }
+
+        assertHeader("Today", showsToday: false)
+        timeline.swipeRight(velocity: .fast)
+        XCTAssertTrue(today.waitForExistence(timeout: 4))
+        assertHeader("Yesterday", showsToday: true)
+        today.tap()
+        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        timeline.swipeLeft(velocity: .fast)
+        XCTAssertTrue(today.waitForExistence(timeout: 4))
+        assertHeader("Tomorrow", showsToday: true)
+    }
+
     func testSystemCalendarEventIsReadOnly() {
         let app = launch("--demo-schedule-system-event")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -96,13 +131,15 @@ final class YishiScheduleStyleUITests: XCTestCase {
         return redPixels > count / 10
     }
 
-    private func launch(_ fixture: String) -> XCUIApplication {
+    private func launch(_ fixture: String? = nil, language: String = "en", dark: Bool = true) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-schedule", "--demo-tab=schedule", "--demo-no-live-activity", "--demo-dark",
-            fixture, "-AppleLanguages", "(en)", "-AppleLocale", "en_AU"
+            "--seed-demo", "--demo-schedule", "--demo-tab=schedule", "--demo-no-live-activity",
+            dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
         ]
+        if let fixture { app.launchArguments.append(fixture) }
         #if os(macOS)
         app.launchMacUITest()
         #else
