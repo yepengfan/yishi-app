@@ -43,6 +43,13 @@ public struct TimerDraft: Equatable, Sendable {
 }
 
 extension PomodoroEngine {
+    func prepareNextBlock(after rest: BreakContext) {
+        discardBreak()
+        if let target = rest.target, resolveTimerTarget(target) != nil {
+            timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
+        }
+    }
+
     public var activeTimerTarget: TimerTarget? {
         guard let activeSession else { return nil }
         if let queueID = activeSession.queueID, let itemID = activeSession.queueItemID {
@@ -89,6 +96,7 @@ extension PomodoroEngine {
         let now = currentDate
         tick(at: now)
         guard phase == .breakTime else { return }
+        timerAlertsAcknowledgedThrough = now
         finishBreak(at: now)
     }
 

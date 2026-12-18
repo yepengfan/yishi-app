@@ -104,3 +104,61 @@ Feature: Time's Up Alerts
     And I change the running timer's selected task
     Then the replacement focus alert uses the new task title
     And the focus alert keeps its original identifier
+
+  Scenario: Natural timer transitions keep alerts eligible for delivery
+    Given a two-minute task timer with automatic break is running
+    When the timer enters its break at second 120
+    And the break reaches its deadline
+    Then the timer acknowledgment has not changed since focus started
+
+  Scenario: A manual break acknowledges the focus alert
+    Given a two-minute task timer with keep counting is running
+    When I start a break after the focus deadline
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Continuing into another focus acknowledges the previous alert
+    Given a two-minute task timer with keep counting is running
+    When I start next focus after the focus deadline
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Skipping a break acknowledges the previous alert
+    Given a two-minute task timer with keep counting is running
+    When I skip the break after the focus deadline
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Completing a task acknowledges its timer alert
+    Given a two-minute task timer with keep counting is running
+    When I complete the task after the focus deadline
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Stopping a timer acknowledges its alert
+    Given a two-minute task timer with keep counting is running
+    When I stop the timer after the focus deadline
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Completing another task from a reminder leaves the focus alert
+    Given a two-minute task timer with keep counting is running
+    When I complete an unrelated task from a reminder after the focus deadline
+    Then the timer acknowledgment has not changed since focus started
+
+  Scenario: Completing another task from the widget leaves the focus alert
+    Given a two-minute task timer with keep counting is running
+    When I complete an unrelated task from the widget after the focus deadline
+    Then the timer acknowledgment has not changed since focus started
+
+  Scenario: Completing another queue item leaves the focus alert
+    Given a two-minute task timer with keep counting is running
+    When I complete an unrelated queue item after the focus deadline
+    Then the timer acknowledgment has not changed since focus started
+
+  Scenario: Completing the break's task from the timer acknowledges its alert
+    Given a two-minute task timer with automatic break is running
+    When the timer enters its break at second 120
+    And I complete the break task from the timer thirty seconds later
+    Then timer alerts through that action are acknowledged
+
+  Scenario: Completing the break's queue item acknowledges its alert
+    Given a two-minute queue timer with automatic break is running
+    When the timer enters its break at second 120
+    And I complete the break queue item thirty seconds later
+    Then timer alerts through that action are acknowledged

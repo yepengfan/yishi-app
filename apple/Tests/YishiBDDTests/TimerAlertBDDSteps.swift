@@ -10,6 +10,82 @@ enum TimerAlertBDDSteps {
         }
         try registerTimerSteps(on: registry)
         try registerAlertSteps(on: registry)
+        try registerAcknowledgmentSteps(on: registry)
+    }
+
+    private static func registerAcknowledgmentSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the break reaches its deadline") { world, _ in
+            world.clock.advance(by: 60)
+            world.engine.tick()
+        }
+        try registry.register("the timer acknowledgment has not changed since focus started") { world, _ in
+            #expect(world.engine.timerAlertsAcknowledgedThrough == YishiBDDWorld.referenceDate)
+        }
+        let actions = "(start a break|start next focus|skip the break|complete the task|stop the timer)"
+        try registry.register("I \(actions) after the focus deadline") { world, args in
+            world.clock.advance(by: 150)
+            world.engine.tick()
+            switch args[0] {
+            case "start a break": world.engine.logAndStartBreak()
+            case "start next focus": world.engine.logAndContinueFocus()
+            case "skip the break":
+                world.engine.logAndStartBreak()
+                world.clock.advance(by: 10)
+                world.engine.skipBreak()
+            case "complete the task": world.engine.completeTask(try #require(world.engine.activeSession?.taskID))
+            default: world.engine.stopFocusSession()
+            }
+        }
+        try registry.register("timer alerts through that action are acknowledged") { world, _ in
+            #expect(world.engine.timerAlertsAcknowledgedThrough == world.clock.now())
+        }
+        try registerUnrelatedCompletionSteps(on: registry)
+    }
+
+    private static func registerUnrelatedCompletionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let taskCompletion = "I complete an unrelated task from (a reminder|the widget) after the focus deadline"
+        try registry.register(taskCompletion) { world, args in
+            let otherTask = try #require(world.engine.addTask(title: "Review", select: false))
+            world.clock.advance(by: 150)
+            world.engine.tick()
+            if args[0] == "the widget" {
+                world.engine.completeWidgetTask(otherTask.id)
+            } else {
+                world.engine.completeTask(otherTask.id)
+            }
+            #expect(world.engine.tasks.first { $0.id == otherTask.id }?.isCompleted == true)
+        }
+        try registry.register("I complete an unrelated queue item after the focus deadline") { world, _ in
+            let queue = try #require(world.engine.addQueue(
+                name: "Reading", cadence: .weekly(targetMinutes: 60), firstItemTitle: "Review"
+            ))
+            let item = try #require(queue.headItem)
+            world.clock.advance(by: 150)
+            world.engine.tick()
+            #expect(world.engine.completeQueueItem(item.id, in: queue.id)?.isCompleted == true)
+        }
+        try registry.register("I complete the break task from the timer thirty seconds later") { world, _ in
+            world.clock.advance(by: 30)
+            #expect(world.engine.completeFocusedTask()?.isCompleted == true)
+        }
+        try registry.register("a two-minute queue timer with automatic break is running") { world, _ in
+            world.engine.settings = FocusSettings(focusMinutes: 2, breakMinutes: 1, endBehavior: .automaticBreak)
+            let queue = try #require(world.engine.addQueue(
+                name: "Reading", cadence: .weekly(targetMinutes: 60), firstItemTitle: "Draft"
+            ))
+            let item = try #require(queue.headItem)
+            #expect(world.engine.openTimer(for: .queueItem(queueID: queue.id, itemID: item.id)) == .opened)
+            world.engine.startFocus()
+        }
+        try registry.register("I complete the break queue item thirty seconds later") { world, _ in
+            world.clock.advance(by: 30)
+            let target = try #require(world.engine.breakContext?.target)
+            guard case let .queueItem(queueID, itemID) = target else {
+                Issue.record("Expected the break to retain the queue item")
+                return
+            }
+            #expect(world.engine.completeQueueItem(itemID, in: queueID)?.isCompleted == true)
+        }
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

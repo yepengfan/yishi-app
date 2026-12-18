@@ -181,6 +181,7 @@ extension PomodoroEngine {
             return tasks[index]
         }
         let completedAt = currentDate
+        if breakContext?.target == .task(taskID) { timerAlertsAcknowledgedThrough = completedAt }
         recordTaskCompletion(at: index, completedAt: completedAt)
         let completed = tasks[index]
         if inspectedTaskID == taskID {
@@ -310,6 +311,7 @@ extension PomodoroEngine {
         tick()
         if let target = timerDraft?.target ?? breakContext?.target {
             discardUnstartedTimer()
+            if breakContext?.target == target { timerAlertsAcknowledgedThrough = currentDate }
             if breakContext != nil { discardBreak() }
             return completeTimerTarget(target)
         }

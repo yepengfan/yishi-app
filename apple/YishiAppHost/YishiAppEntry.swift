@@ -35,9 +35,11 @@ struct YishiAppEntry: App {
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
         liveActivityCoordinator = YishiWidgetIntegration.makeLiveActivityCoordinator()
-        YishiWidgetIntegration.register(engine: launchState.engine, liveActivity: liveActivityCoordinator)
+        YishiWidgetIntegration.register(
+            engine: launchState.engine, reminders: launchState.reminders, liveActivity: liveActivityCoordinator
+        )
         #else
-        YishiWidgetIntegration.register(engine: launchState.engine)
+        YishiWidgetIntegration.register(engine: launchState.engine, reminders: launchState.reminders)
         #endif
         #if os(iOS)
         if AppleHealthMindfulBreakWriter.isSupported {
@@ -205,6 +207,7 @@ struct YishiAppEntry: App {
         }
         var useReminders = !TaskWidgetTestHost.isEnabled && !demosRunningOnce
             && !args.contains("--demo-optional-queue-budget")
+            && !args.contains(TimerAlertDeliveryProbe.seedArgument)
             && (!args.contains("--demo-settings") || args.contains("--demo-settings-notifications"))
         #if os(macOS)
         if MenuBarDemoState.from(args) != nil { useReminders = false }
@@ -285,6 +288,7 @@ struct YishiAppEntry: App {
         #if DEBUG
         .modifier(TaskWidgetTestHost(engine: launchState.engine))
         .environment(\.planningTestClock, planningTestClock)
+        .overlay(alignment: .bottomTrailing) { TimerAlertDeliveryProbe() }
         #if os(macOS)
         .macReminderTestOverlay(reminders: launchState.reminders, isHarnessRun: macUITestDefaults != nil)
         #endif
@@ -314,7 +318,7 @@ struct YishiAppEntry: App {
                 .task(id: scenePhase) {
                     if let sync = launchState.cloudSync { cloudNotifications.start(sync: sync) }
                     guard scenePhase == .active else { return }
-                    await launchState.reminders?.refreshAuthorization()
+                    await launchState.reminders?.appDidBecomeActive()
                     await launchState.cloudSync?.refresh()
                 }
         }
@@ -340,8 +344,8 @@ struct YishiAppEntry: App {
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
+                    await launchState.reminders?.appDidBecomeActive()
                     await launchState.engine.refreshMindfulBreaks()
-                    await launchState.reminders?.refreshAuthorization()
                     await launchState.cloudSync?.refresh()
                 }
                 .task(id: launchState.engine.mindfulBreakRecoveryDeadline) {
