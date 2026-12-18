@@ -254,8 +254,10 @@ public struct YishiRootView: View {
             ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
                 .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
                 .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                    if scheduleIsActive {
+                        ToolbarSpacer(.flexible)
+                        ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                    }
                 }
         }
         .onChange(of: destination) { _, _ in editingTask = nil }

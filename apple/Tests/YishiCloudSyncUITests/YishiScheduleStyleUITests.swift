@@ -22,7 +22,17 @@ final class YishiScheduleStyleUITests: XCTestCase {
         XCTAssertFalse(markerOverEvent, "The current-time line is visible inside the Reading block.")
     }
 
-    #if os(iOS)
+    #if os(macOS)
+    func testScheduleInspectorToggleIsScopedToSchedule() {
+        let app = launch("--demo-schedule-marker-overlap")
+        let toggle = app.buttons["schedule-breakdown-open"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let tasks = app.descendants(matching: .any)["sidebar-tasks"].firstMatch
+        tasks.click()
+        XCTAssertTrue(app.descendants(matching: .any)["task-new"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 4))
+    }
+    #else
     func testSystemCalendarEventIsReadOnly() {
         let app = launch("--demo-schedule-system-event")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
