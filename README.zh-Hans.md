@@ -6,9 +6,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-light.png" alt="Next 在 iPhone 和 Mac 上的任务页" width="980">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light-zh.png">
+    <img src="docs/images/hero-light-zh.png" alt="一事在 iPhone 和 Mac 上的任务页" width="980">
   </picture>
 </p>
 
@@ -28,9 +28,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/tasks-light.png">
-    <img src="docs/images/tasks-light.png" alt="iPhone 上的任务列表和四象限雷达图" width="430">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tasks-light-zh.png">
+    <img src="docs/images/tasks-light-zh.png" alt="iPhone 上的任务列表和四象限雷达图" width="430">
   </picture>
 </p>
 
@@ -40,9 +40,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/timer-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/timer-light.png">
-    <img src="docs/images/timer-light.png" alt="iPhone 上的专注和休息计时画面" width="680">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/timer-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/timer-light-zh.png">
+    <img src="docs/images/timer-light-zh.png" alt="iPhone 上的专注和休息计时画面" width="680">
   </picture>
 </p>
 
@@ -52,9 +52,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/schedule-light.png">
-    <img src="docs/images/schedule-light.png" alt="iPhone 和 Mac 上的日历安排与实际专注用时" width="980">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/schedule-light-zh.png">
+    <img src="docs/images/schedule-light-zh.png" alt="iPhone 和 Mac 上的日历安排与实际专注用时" width="980">
   </picture>
 </p>
 
@@ -64,9 +64,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/queue-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/queue-light.png">
-    <img src="docs/images/queue-light.png" alt="iPhone 上带有时间预算的队列" width="430">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/queue-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/queue-light-zh.png">
+    <img src="docs/images/queue-light-zh.png" alt="iPhone 上带有时间预算的队列" width="430">
   </picture>
 </p>
 
@@ -76,9 +76,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/always-at-hand-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/always-at-hand-light.png">
-    <img src="docs/images/always-at-hand-light.png" alt="锁定屏幕的实时活动、接下来小组件和 Mac 菜单栏面板" width="980">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/always-at-hand-dark-zh.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/always-at-hand-light-zh.png">
+    <img src="docs/images/always-at-hand-light-zh.png" alt="锁定屏幕的实时活动、接下来小组件和 Mac 菜单栏面板" width="980">
   </picture>
 </p>
 
