@@ -1,9 +1,16 @@
 <p align="center">English · <a href="README.zh-Hans.md">简体中文</a></p>
 
-[Next app icon]
+<p align="center"><img src="docs/images/app-icon.png" width="96" alt="Next app icon"></p>
 <h1 align="center">Next</h1>
 <p align="center"><b>Do the one right thing next.</b><br>A calm to-do list and focus timer for iPhone and Mac.</p>
-[Hero: iPhone Tasks screen + Mac window, side by side, light]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
+    <img src="docs/images/hero-light.png" alt="Next Tasks on iPhone and Mac" width="980">
+  </picture>
+</p>
 
 ## Why Next
 
@@ -19,23 +26,58 @@ Every block you time becomes a real record of how long things take.
 
 ### Plan with the four quadrants
 Sort tasks by importance and urgency. Break big tasks into steps, repeat them like Apple Reminders, add notes, and reorder today's list by hand.
-[Screenshot: Tasks with quadrant radar]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tasks-light.png">
+    <img src="docs/images/tasks-light.png" alt="Tasks and the four-quadrant radar on iPhone" width="430">
+  </picture>
+</p>
 
 ### Focus with a dial
 Turn the dial to set the time. Upcoming meetings show on the dial's edge, so you know how long you really have. Stop early or run over; Next records what actually happened. On iPhone, breaks can be saved to Apple Health as Mindful Minutes.
-[Screenshot: Timer page, focus and break]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/timer-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/timer-light.png">
+    <img src="docs/images/timer-light.png" alt="The iPhone timer during focus and during a break" width="680">
+  </picture>
+</p>
 
 ### See where the day went
 Schedule puts your calendar and the time you actually spent side by side.
-[Screenshot: Schedule, iPhone + Mac]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/schedule-light.png">
+    <img src="docs/images/schedule-light.png" alt="Calendar events and recorded focus time on iPhone and Mac" width="980">
+  </picture>
+</p>
 
 ### Queues for time you have
 Keep a reading list or any queue with a time budget. Next suggests the next item from queues that still have time left in their budget.
-[Screenshot: Queue]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/queue-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/queue-light.png">
+    <img src="docs/images/queue-light.png" alt="Time-budgeted queues on iPhone" width="430">
+  </picture>
+</p>
 
 ### Always at hand
 Lock Screen Live Activity and Dynamic Island, Home Screen and desktop widgets, and a Mac menu bar timer.
-[Screenshot strip: Live Activity · widget · menu bar]
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/always-at-hand-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/always-at-hand-light.png">
+    <img src="docs/images/always-at-hand-light.png" alt="Lock Screen Live Activity, Next Up widget, and Mac menu bar panel" width="980">
+  </picture>
+</p>
 
 ## Coming next
 

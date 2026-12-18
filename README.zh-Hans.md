@@ -1,12 +1,18 @@
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-[一事 App 图标]
+<p align="center"><img src="docs/images/app-icon.png" width="96" alt="一事 App 图标"></p>
 <h1 align="center">一事</h1>
 <p align="center"><b>做好眼下最该做的一件事。</b><br>为 iPhone 和 Mac 打造的待办清单与专注计时器，让你安心做事。</p>
 
-[主图：iPhone 的任务页与 Mac 窗口并排，浅色模式]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
+    <img src="docs/images/hero-light.png" alt="Next 在 iPhone 和 Mac 上的任务页" width="980">
+  </picture>
+</p>
 
-## 为什么做一事
+## 为什么用一事
 
 多数计划工具让你忙着管理计划。一事让你专心把事情做完。打开就知道现在该做什么。任务需要计时，就点一下播放。每次计时都会如实记录这件事花了多久。
 
@@ -20,31 +26,61 @@
 
 按重要程度和紧急程度整理任务。把大任务拆成小步骤，像在 Apple 提醒事项里一样设置重复，添加备注，也可以手动调整今天的任务顺序。
 
-[截图：任务页与四象限雷达图]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tasks-light.png">
+    <img src="docs/images/tasks-light.png" alt="iPhone 上的任务列表和四象限雷达图" width="430">
+  </picture>
+</p>
 
 ### 转动表盘，开始专注
 
 转动表盘设置时长。即将开始的会议会显示在表盘边缘，让你知道自己还有多少可用时间。提前结束或超时都可以，一事会记录实际用时。在 iPhone 上，可以把休息时间以「正念分钟」存入 Apple 健康。
 
-[截图：分别处于专注和休息状态的计时页]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/timer-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/timer-light.png">
+    <img src="docs/images/timer-light.png" alt="iPhone 上的专注和休息计时画面" width="680">
+  </picture>
+</p>
 
 ### 看看一天的时间花在哪儿
 
 在日程页，日历安排和实际用时并排显示。
 
-[截图：iPhone 和 Mac 上的日程页]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/schedule-light.png">
+    <img src="docs/images/schedule-light.png" alt="iPhone 和 Mac 上的日历安排与实际专注用时" width="980">
+  </picture>
+</p>
 
 ### 按空闲时间安排队列
 
 给阅读清单或其他队列设定时间预算。一事会从预算尚有剩余的队列中推荐下一项。
 
-[截图：队列页]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/queue-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/queue-light.png">
+    <img src="docs/images/queue-light.png" alt="iPhone 上带有时间预算的队列" width="430">
+  </picture>
+</p>
 
 ### 随手可用
 
 在锁定屏幕和灵动岛上查看实时活动，也可以用主屏幕和桌面小组件，或 Mac 菜单栏计时器。
 
-[截图组：实时活动 · 小组件 · 菜单栏]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/always-at-hand-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/always-at-hand-light.png">
+    <img src="docs/images/always-at-hand-light.png" alt="锁定屏幕的实时活动、接下来小组件和 Mac 菜单栏面板" width="980">
+  </picture>
+</p>
 
 ## 接下来
 
