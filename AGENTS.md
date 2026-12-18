@@ -42,7 +42,7 @@ All UI work must follow [docs/design-system.md](docs/design-system.md):
 - **BDD Specification-by-Example**: User-facing feature behaviors are specified in Gherkin `.feature` files under `specs/features/*.feature` and executed by the SwiftPM `YishiBDDTests` target (`apple/Tests/YishiBDDTests/`) during `swift test` and GitHub Actions CI. Every scenario step must remain bound with zero drift.
 - Write deterministic unit tests in `apple/Tests/` (using `ManualFocusClock` and `InMemoryFocusStore`) for every new domain rule or state transition.
 - Add a focused regression test for every bug fix.
-- Run all automated UI tests on the shared Mac mini through `python3 scripts/ui_lane.py ios --label <label> -- <xcodebuild test args>` or the corresponding `mac` command. The lane serializes iOS and Mac UI runs across worktrees, chooses the destination, and deletes the iOS simulator after each run. Use the [README commands](README.md#shared-mac-mini-ui-test-lane) for isolated cases, evidence, status and cleanup. Run each UI selection once.
+- Run all automated UI tests on the shared Mac mini through `python3 scripts/ui_lane.py ios --label <label> -- <xcodebuild test args>` or the corresponding `mac` command. The lane serializes iOS and Mac UI runs across worktrees, chooses the destination, and deletes the iOS simulator after each run. Use the [UI test lane commands](docs/development.md#shared-mac-mini-ui-test-lane) for isolated cases, evidence, status and cleanup. Run each UI selection once.
 - Run the local quality gates before opening or updating a PR:
 
 ```sh

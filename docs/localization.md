@@ -38,7 +38,7 @@ rules on Swift 6.3. Swift 6.4 and later select Swift Build by default.
    Xcode offers for that language, including `other`. Use Foundation format styles for dates, times,
    durations and numbers. Keep the original text for user-entered data.
 4. Build the Debug scheme for both platforms to extract their strings. Run
-   `python3 scripts/check_localization.py` and the [local quality gates](../README.md#quality-gates).
+   `python3 scripts/check_localization.py` and the [local quality gates](development.md#quality-gates).
    CI also compares compiler-extracted strings with the shared catalogs across the two builds.
 5. In Xcode's **Edit Scheme > Run > Options**, select the new App Language and run on both
    platforms. Then select **Double-Length Pseudolanguage** to check sizing. Check the app name,
@@ -63,4 +63,4 @@ ditto "$yishi_mac_demo/Build/Products/Debug/Next Dev.app" "$HOME/Desktop/Yishi-i
 codesign --force --sign - "$HOME/Desktop/Yishi-i18n-test.app"
 ```
 
-For the signed physical iPhone build, use the [device command in the README](../README.md).
+For physical iPhone localization testing, use [TestFlight](release.md).

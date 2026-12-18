@@ -1,146 +1,97 @@
-# 一事
+<p align="center">English · <a href="README.zh-Hans.md">简体中文</a></p>
 
-A low-cognitive-load personal planner (`yepengfan/yishi-app`) built around doing one right thing next.
+<p align="center"><img src="docs/images/app-icon.png" width="96" alt="Next app icon"></p>
+<h1 align="center">Next</h1>
+<p align="center"><b>Do the one right thing next.</b><br>A calm to-do list and focus timer for iPhone and Mac.</p>
 
-## Product Concept
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
+    <img src="docs/images/hero-light.png" alt="Next Tasks on iPhone and Mac" width="980">
+  </picture>
+</p>
 
-- **To Do + Eisenhower quadrants**: organize work by importance and urgency without heavy project-management overhead.
-- **Task-bound Pomodoro tracking**: tie focus sessions directly to tasks to record actual duration ground truth.
-- **AI duration estimation**: learn from historical task durations to estimate remaining effort and derive the urgency axis.
-- **Priority + time-budget queues**: maintain dedicated queues (such as reading) that surface the best item for the time available.
-- **MCP integration**: expose tasks, focus sessions, and queues through Model Context Protocol tools for agent workflows.
+## Why Next
 
-## Engineering Goal
+Most planners make you manage the plan. Next keeps you on the task.
+Open it and you see what to do now. Press play if the task deserves a timer.
+Every block you time becomes a real record of how long things take.
 
-Serve as a hands-on AI system design playground with first-class observability, monitoring, and offline/online evaluations.
+- **Tasks first.** The timer is optional. Plain to-dos work the way you expect.
+- **One glance.** Shape and color instead of text, so you see what matters at a glance.
+- **Native.** Built with SwiftUI for iPhone and Mac, synced through your own iCloud.
 
-## Documentation
+## What you can do
 
-- [Architecture](docs/architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
-- [Design System](docs/design-system.md): locked Apple-native iOS 26+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
-- [Development Roadmap](docs/roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
-- [Localization](docs/localization.md): String Catalogs, adding a language, and testing on both Apple platforms.
-- [Agent & Engineering Guardrails](AGENTS.md): architecture layering rules, testing standards, and PR hygiene (also referenced by [CLAUDE.md](CLAUDE.md)).
+### Plan with the four quadrants
+Sort tasks by importance and urgency. Break big tasks into steps, repeat them like Apple Reminders, add notes, and reorder today's list by hand.
 
-## Apple App (`apple/`)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tasks-light.png">
+    <img src="docs/images/tasks-light.png" alt="Tasks and the four-quadrant radar on iPhone" width="430">
+  </picture>
+</p>
 
-The native macOS 26+ / iOS 26+ SwiftUI Pomodoro vertical slice lives in `apple/` (`YishiCore`, `YishiUI`, the SwiftPM `YishiApp` executable, and the thin multiplatform `apple/Yishi.xcodeproj` host).
+### Focus with a dial
+Turn the dial to set the time. Upcoming meetings show on the dial's edge, so you know how long you really have. Stop early or run over; Next records what actually happened. On iPhone, breaks can be saved to Apple Health as Mindful Minutes.
 
-Run unit tests or launch on macOS from the command line:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/timer-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/timer-light.png">
+    <img src="docs/images/timer-light.png" alt="The iPhone timer during focus and during a break" width="680">
+  </picture>
+</p>
 
-```sh
-swift test --build-system swiftbuild --package-path apple
-swift run --build-system swiftbuild --package-path apple YishiApp
-```
+### See where the day went
+Schedule puts your calendar and the time you actually spent side by side.
 
-Run on a physical iPhone (or iOS Simulator / macOS) via Xcode:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/schedule-light.png">
+    <img src="docs/images/schedule-light.png" alt="Calendar events and recorded focus time on iPhone and Mac" width="980">
+  </picture>
+</p>
 
-1. Run `open apple/Yishi.xcodeproj`.
-2. Select the `Yishi` target (and `YishiWidgetsExtension` for physical iPhone Live Activities) -> **Signing & Capabilities** -> pick your Apple ID / Team.
-3. Choose your paired iPhone (or Simulator / My Mac) in the scheme destination bar and click **Run** (`Cmd+R`).
+### Queues for time you have
+Keep a reading list or any queue with a time budget. Next suggests the next item from queues that still have time left in their budget.
 
-Install the ink-blue-icon Dev build alongside the amber production app on the registered
-test iPhone. It appears as **Next Dev** in English and **一事 Dev** in Simplified Chinese.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/queue-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/queue-light.png">
+    <img src="docs/images/queue-light.png" alt="Time-budgeted queues on iPhone" width="430">
+  </picture>
+</p>
 
-```sh
-yishi_dev_build=$(mktemp -d)
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -configuration Debug \
-  -destination platform=iOS,id=00008120-000670D802D8C01E \
-  -derivedDataPath "$yishi_dev_build/build" \
-  DEVELOPMENT_TEAM=926CZZBG77 CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates \
-  YISHI_FLAVOR=Dev build
-xcrun devicectl device install app --device 00008120-000670D802D8C01E \
-  "$yishi_dev_build/build/Build/Products/Debug-iphoneos/Yishi.app"
-```
+### Always at hand
+Lock Screen Live Activity and Dynamic Island, Home Screen and desktop widgets, and a Mac menu bar timer.
 
-Testing iOS Live Activity & Dynamic Island in Simulator:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/always-at-hand-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/always-at-hand-light.png">
+    <img src="docs/images/always-at-hand-light.png" alt="Lock Screen Live Activity, Next Up widget, and Mac menu bar panel" width="980">
+  </picture>
+</p>
 
-1. Start a focus session in the app on an iPhone Simulator with Dynamic Island (such as `iPhone 18 Pro`).
-2. Press `Shift+Cmd+H` to return to the Home Screen and inspect the compact Dynamic Island pill (long-press the pill to expand it).
-3. Press `Cmd+L` to lock the Simulator and inspect the Lock Screen Live Activity banner. Tap it to reopen the active task's timer.
+## Coming next
 
-## Quality Gates
+- **AI time estimates** learned from your own history, to tell you what is really urgent.
+- **MCP integration** so AI agents can read and plan your tasks.
+- **Observability and evals** for the AI features, built in from day one.
 
-Every pull request and `main` push runs the required `verify` gate (`.github/workflows/ci.yml`), aggregating:
+## Availability
 
-- **Repository & architecture checks (`repo-checks`)**: `actionlint`, repository hygiene, architecture boundaries, and complete English and Simplified Chinese catalog translations.
-- **Apple native checks (`apple-checks`)**: strict SwiftLint, SwiftPM tests using Swift Build, and iOS and macOS builds with Swift warnings treated as errors.
+Next is in private testing on TestFlight. Requires iOS 26 or macOS 26.
+English and Simplified Chinese.
 
-Run the full local guardrail suite before opening a PR:
+## Under the hood
 
-```sh
-python3 scripts/check-architecture.py
-python3 scripts/check_localization.py
-python3 -m unittest discover -s scripts -p 'test_*.py'
-swiftlint lint --strict
-swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
-```
+SwiftUI, Swift Package shared by iPhone and Mac, CloudKit sync, EventKit, HealthKit, WidgetKit and ActivityKit. A planned AWS serverless backend hosts the AI and MCP services. See [Architecture](docs/architecture.md) and [Design System](docs/design-system.md).
 
-### Shared Mac mini UI test lane
-
-Run all local simulator and Mac UI automation through `scripts/ui_lane.py` from the repository root. The two platforms share one lock across worktrees. A waiting command prints the current holder's label, PID and start time. iOS runs require 30 GB free on the data volume and get a fresh iPhone 18 Pro on iOS 27.2. The lane waits for SpringBoard's initial notification source load before Xcode installs the app, then shuts down and deletes the simulator even when the run fails or is interrupted.
-
-Run the main iPhone UI suite with one test pass. The signed CloudKit suite uses a separate manual procedure. Run the isolated local cases below on fresh lane simulators.
-
-```sh
-python3 scripts/ui_lane.py ios --label iphone-full -- \
-  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  -skip-testing:YishiCloudSyncUITests/YishiCloudSyncUITests \
-  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testChineseLiveActivityWithLongTitle \
-  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
-  -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen \
-  -skip-testing:YishiCloudSyncUITests/YishiMindfulBreakUITests/testAuthorizationDenied test
-```
-
-Run the English Live Activity cases on a separate iPhone simulator. Lock Screen and Dynamic Island interactions can leave SpringBoard's animation wait pending across XCTest cases, allowing a subsequent task reminder banner to expire before XCTest presses it.
-
-```sh
-python3 scripts/ui_lane.py ios --label iphone-live-activity -- \
-  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
-  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen test
-```
-
-Run the Chinese Live Activity and Mindful Minutes permission-denial cases separately. The language flag applies only to the fresh simulator.
-
-```sh
-python3 scripts/ui_lane.py ios --label iphone-live-activity-zh --language zh-Hans -- \
-  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testChineseLiveActivityWithLongTitle test
-
-python3 scripts/ui_lane.py ios --label iphone-health-denied -- \
-  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-  -only-testing:YishiCloudSyncUITests/YishiMindfulBreakUITests/testAuthorizationDenied test
-```
-
-Run the Mac UI suite with the installed Apple Development certificate and the isolated notification-test bundle identifier. Clear the production entitlements and CloudKit container so this build can exercise local notification delivery without connecting to the owner's CloudKit account. The lane records `pmset -g log` remote-user activity before, during and after the run.
-
-```sh
-python3 scripts/ui_lane.py mac --label mac-full -- \
-  -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
-  'CODE_SIGN_IDENTITY=Apple Development' CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=926CZZBG77 \
-  CODE_SIGN_ENTITLEMENTS= YISHI_FLAVOR=Dev YISHI_CLOUDKIT_CONTAINER= \
-  YISHI_SUFFIX_Dev=.merged-reminder-proof test
-```
-
-Pass test selectors and build settings after `--`. The lane sets the destination, disables parallel testing, and controls the result and build directories. It rejects retry options.
-
-For menu bar evidence, build a dedicated Debug app with `YISHI_SEED_DEMO=MENU` and an isolated bundle suffix, then pass its path to `python3 scripts/ui_lane.py mac --label menu-bar --menu-bar-smoke APP`. The smoke test opens the native panel through the fixture command and captures the live status button's glyph and countdown offscreen. Set `YISHI_MENU_BAR_FOCUSED=1` for the English light fixtures and core interactions.
-
-Each invocation prints its evidence path under `/tmp/yishi-evidence/<label>/<git short head>/`. Each run has its own folder with `xcodebuild.log`, its last 40 lines in `result-tail.log`, `summary.json`, and exported screenshots when XCTest produced them. The counts are null when Xcode supplies no readable test summary. The lane removes build products and the result bundle after extraction. Add `--keep-xcresult` before `--` to retain the bundle until cleanup.
-
-```sh
-python3 scripts/ui_lane.py status
-python3 scripts/ui_lane.py cleanup --dry-run
-python3 scripts/ui_lane.py cleanup
-```
-
-`status` reports data-volume space, the lane holder, simulators and evidence sizes. `cleanup` waits for the shared lane, shuts down and deletes leftover `Yishi*` simulators, and reports free space before and after. It skips bulk deletion of unavailable simulators when CoreSimulator lists any unavailable non-Yishi device. Both test runs and cleanup prune evidence older than three days, including bundles retained with `--keep-xcresult`. Place a `KEEP` marker file in a run directory to retain it, or in a label or Git head directory to retain all runs below it.
-
-## Status
-
-Repository bootstrap, CI/review foundation, architecture, design system & automated quality guardrails, Phase 0-5 roadmap, and the pure Apple-native SwiftUI Pomodoro v0 vertical slice (`apple/`) are in place.
+Building, testing and contributing: [docs/development.md](docs/development.md).
