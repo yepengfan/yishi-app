@@ -3,7 +3,8 @@ Feature: macOS menu bar tasks
     Given a menu with overdue, timed, all-day and later tasks
     When I set the Tasks Today order to "All day, Afternoon, Overdue, Morning"
     Then the menu lists "All day, Afternoon, Overdue, Morning" in order
-    And the remaining menu rows are "All day, Afternoon, Morning"
+    And the next card shows "All day"
+    And the remaining menu rows are "Afternoon, Overdue, Morning"
     When I launch focus on "Afternoon"
     Then the remaining menu rows are "All day, Overdue, Morning"
 

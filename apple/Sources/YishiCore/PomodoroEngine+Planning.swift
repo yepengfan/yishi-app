@@ -28,6 +28,16 @@ extension PomodoroEngine {
         ).first
     }
 
+    public func planningTaskGroups(
+        for plan: [PlannedTaskEvaluation], at now: Date, calendar: Calendar
+    ) -> PlanningTaskGroups {
+        let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now)
+        return PlanningTaskGroups(
+            tasks: planningListOrder(for: plan), now: now, calendar: calendar,
+            resumeTaskID: stop?.taskID(on: now, calendar: calendar), urgentIDs: Set(plan.filter(\.isUrgent).map(\.id))
+        )
+    }
+
     /// Preserve the timed task's slot when a completed block changes its remaining estimate.
     public func planningListOrder(for plan: [PlannedTaskEvaluation]) -> [TaskItem] {
         var ordered = plan.map(\.task)

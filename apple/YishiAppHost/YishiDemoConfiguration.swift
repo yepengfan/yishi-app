@@ -114,6 +114,39 @@ struct MenuBarFixtureCommands: Commands {
 #endif
 
 extension YishiAppEntry {
+    static func resumeFirstDemoEngine(_ seeded: [TaskItem], clock: ManualFocusClock, args: [String]) -> PomodoroEngine {
+        let now = clock.now()
+        var primary = seeded[0]
+        primary.deadline = args.contains("--demo-resume-no-today") ? nil : now.addingTimeInterval(14 * 3_600)
+        primary.userOverrideMinutes = 10
+        var resumed = seeded[1]
+        resumed.deadline = nil
+        resumed.importanceScore = 0.2
+        resumed.userOverrideMinutes = 30
+        var tasks = [primary, resumed]
+        if args.contains("--demo-resume-urgent") || args.contains("--demo-resume-manual") {
+            var other = seeded[2]
+            other.deadline = now.addingTimeInterval(args.contains("--demo-resume-urgent") ? 1_800 : 13 * 3_600)
+            other.importanceScore = 0.6
+            other.userOverrideMinutes = 10
+            tasks.append(other)
+        }
+        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: primary.id))
+        let engine = PomodoroEngine(clock: clock, store: store)
+        if args.contains("--demo-resume-manual") {
+            engine.setTodayTaskOrder([tasks[2].id, primary.id])
+        }
+        if args.contains("--demo-resume-running") || args.contains("--demo-resume-stopped") {
+            engine.startMenuBarTimer(for: resumed.id)
+            clock.advance(by: 8 * 60)
+            if args.contains("--demo-resume-stopped") {
+                engine.stopFocusSession()
+                engine.clearPlanningInspection()
+            }
+        }
+        return engine
+    }
+
     static func todayOrderDemoTasks(_ seeded: [TaskItem], now: Date, calendar: Calendar) -> [TaskItem] {
         var overdue = seeded[0]
         overdue.deadline = calendar.date(byAdding: .day, value: -1, to: now)

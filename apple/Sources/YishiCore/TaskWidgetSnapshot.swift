@@ -63,6 +63,20 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         guard let deadline = displayDeadline(calendar: calendar) else { return false }
         return isDueAllDay ? calendar.startOfDay(for: deadline) < calendar.startOfDay(for: date) : deadline <= date
     }
+
+    func guardRailStarts(after date: Date, before midnight: Date, calendar: Calendar) -> Date? {
+        guard let due = displayDeadline(calendar: calendar), calendar.isDate(due, inSameDayAs: date),
+              !evaluate(at: date, calendar: calendar).isUrgent else { return nil }
+        var calm = date
+        var urgent = isDueAllDay ? midnight.addingTimeInterval(-1) : due
+        guard urgent > calm, evaluate(at: urgent, calendar: calendar).isUrgent else { return nil }
+        // With a fixed estimate, declining runway crosses the guard rail only once.
+        while urgent.timeIntervalSince(calm) > 1 {
+            let midpoint = calm.addingTimeInterval(urgent.timeIntervalSince(calm) / 2)
+            if evaluate(at: midpoint, calendar: calendar).isUrgent { urgent = midpoint } else { calm = midpoint }
+        }
+        return urgent
+    }
 }
 
 public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
@@ -70,11 +84,14 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public let completionDates: [Date]
     public let focus: Focus?
     public let breakEndsAt: Date?
+    var lastTaskStop: ResumeTaskStop?
+    var scheduledTaskStop: ResumeTaskStop?
 
     public struct Focus: Codable, Equatable, Sendable {
         public let taskID: UUID?
         public let title: String
         public let endsAt: Date?
+        var priorityIndex: Int?
     }
 
     public struct QuadrantBucket: Sendable {
@@ -86,13 +103,29 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
 
     public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
-        let groups = taskGroups(at: date, calendar: calendar)
+        let groups = partition(tasks, at: date, calendar: calendar)
         return groups.automaticMain + groups.later
     }
 
     public func taskGroups(at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
+        let nextStop = scheduledTaskStop.flatMap { stop in
+            stop.endedAt <= date && stop.endedAt >= (lastTaskStop?.endedAt ?? .distantPast) ? stop : nil
+        } ?? lastTaskStop
+        var ordered = tasks
+        if let active = focus(at: date), let slot = active.priorityIndex, slot >= 0,
+           let index = ordered.firstIndex(where: { $0.id == active.taskID }), index != slot {
+            let task = ordered.remove(at: index)
+            ordered.insert(task, at: min(slot, ordered.count))
+        }
+        return partition(ordered, at: date, calendar: calendar)
+            .prioritizingResume(nextStop?.taskID(on: date, calendar: calendar)) {
+                $0.evaluate(at: date, calendar: calendar).isUrgent
+            }
+    }
+
+    private func partition(_ items: [TaskWidgetItem], at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
         PlanningTaskGroups.partition(
-            tasks, now: date, calendar: calendar, deadline: { $0.displayDeadline(calendar: calendar) },
+            items, now: date, calendar: calendar, deadline: { $0.displayDeadline(calendar: calendar) },
             position: \.dailyOrderPosition
         )
     }
@@ -104,7 +137,8 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             tasks: ranked.map {
                 TaskWidgetItem(evaluation: $0.evaluation, effort: $0.item.effort, checklist: $0.item.checklist)
             },
-            completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt
+            completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
+            lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop
         )
     }
 
@@ -134,7 +168,12 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public func refreshDates(after date: Date, calendar: Calendar) -> [Date] {
         guard let midnight = calendar.dateInterval(of: .day, for: date)?.end else { return [] }
         let dueDates = tasks.compactMap { item in item.isDueAllDay ? nil : item.deadline }
-        let boundaries = dueDates + [focus?.endsAt, breakEndsAt].compactMap { $0 }
+        let resumeToday = lastTaskStop?.taskID(on: date, calendar: calendar) != nil
+            || scheduledTaskStop.map { calendar.isDate($0.endedAt, inSameDayAs: date) } == true
+        let urgencyChanges = resumeToday ? tasks.compactMap {
+            $0.guardRailStarts(after: date, before: midnight, calendar: calendar)
+        } : []
+        let boundaries = dueDates + urgencyChanges + [focus?.endsAt, breakEndsAt].compactMap { $0 }
         return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + [midnight])).sorted()
     }
 }
@@ -143,7 +182,8 @@ extension PomodoroEngine {
     public func taskWidgetSnapshot() -> TaskWidgetSnapshot {
         let now = currentDate
         let projection = timerProjection(at: now)
-        let items = rankedPlan(at: now).map { evaluation in
+        let plan = rankedPlan(at: now)
+        let items = plan.map { evaluation in
             TaskWidgetItem(
                 evaluation: evaluation,
                 effort: effortPips(for: evaluation.task, at: now).map(\.kind),
@@ -154,9 +194,10 @@ extension PomodoroEngine {
         switch projection.phase {
         case .focusing, .paused, .overrun:
             focus = activeSession.map {
-                TaskWidgetSnapshot.Focus(
-                    taskID: $0.queueID == nil ? $0.taskID : nil, title: $0.taskTitle,
-                    endsAt: scheduledBreak.map { systemDate(for: $0.startedAt) }
+                let taskID = $0.queueID == nil ? $0.taskID : nil
+                return TaskWidgetSnapshot.Focus(
+                    taskID: taskID, title: $0.taskTitle, endsAt: scheduledBreak.map { systemDate(for: $0.startedAt) },
+                    priorityIndex: taskID.flatMap { id in planningListOrder(for: plan).firstIndex { $0.id == id } }
                 )
             }
         case .ready, .breakTime, .breakOver:
@@ -164,7 +205,12 @@ extension PomodoroEngine {
         }
         return TaskWidgetSnapshot(
             tasks: items, completionDates: completedTasksSortedByRecency.compactMap(\.completedAt), focus: focus,
-            breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) }
+            breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) },
+            lastTaskStop: ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now),
+            scheduledTaskStop: scheduledBreak.flatMap { rest in
+                guard case .task(let id) = rest.target else { return nil }
+                return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
+            }
         )
     }
 

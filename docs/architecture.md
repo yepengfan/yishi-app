@@ -149,6 +149,11 @@ then appends unpositioned due-today and overdue tasks in automatic order. Reorde
 every task in the group so the existing timestamp and revision merge settles concurrent edits.
 Restoring automatic order clears that day's positions. This uses the existing CloudKit schema.
 
+The resume recommendation derives from the most recent stopped task session in existing sync
+history and applies to the device’s current calendar day. The Tasks page, Up Next widgets and
+Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
+end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds
