@@ -3968,23 +3968,6 @@
         }
       }
     },
-    "OK": {
-      "comment": "Dismiss a Schedule information alert.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好"
-          }
-        }
-      }
-    },
     "On Date": {
       "comment": "End the series on a chosen date.",
       "localizations": {

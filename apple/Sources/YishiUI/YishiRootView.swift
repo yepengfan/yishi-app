@@ -224,6 +224,42 @@ public struct YishiRootView: View {
     }
     #else
     private var navigator: some View {
+        macNavigationWithScheduleInspector
+            .onChange(of: destination) { _, _ in editingTask = nil }
+            .onChange(of: isTimerPresented) { _, presented in
+                if presented { editingTask = nil }
+            }
+            .onChange(of: macNavigation?.requestedSettings, initial: true) { _, requested in
+                guard requested == true else { return }
+                macNavigation?.requestedSettings = false
+                returnFromTimer(to: .settings)
+            }
+            .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
+                guard requested == true else { return }
+                macNavigation?.requestedTasks = false
+                returnFromTimer(to: .tasks)
+                editingTask = nil
+                engine.clearPlanningInspection()
+            }
+    }
+
+    @ViewBuilder
+    private var macNavigationWithScheduleInspector: some View {
+        if scheduleIsActive {
+            macNavigationContent.inspector(isPresented: scheduleInspectorPresented) {
+                ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
+                    .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
+                    .toolbar {
+                        ToolbarSpacer(.flexible)
+                        ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                    }
+            }
+        } else {
+            macNavigationContent
+        }
+    }
+
+    private var macNavigationContent: some View {
         MacSidebarNavigation(
             engine: engine,
             destination: $destination,
@@ -249,32 +285,6 @@ public struct YishiRootView: View {
                     .id(id)
                 }
             }
-        }
-        .inspector(isPresented: scheduleInspectorPresented) {
-            ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
-                .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
-                .toolbar {
-                    if scheduleIsActive {
-                        ToolbarSpacer(.flexible)
-                        ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
-                    }
-                }
-        }
-        .onChange(of: destination) { _, _ in editingTask = nil }
-        .onChange(of: isTimerPresented) { _, presented in
-            if presented { editingTask = nil }
-        }
-        .onChange(of: macNavigation?.requestedSettings, initial: true) { _, requested in
-            guard requested == true else { return }
-            macNavigation?.requestedSettings = false
-            returnFromTimer(to: .settings)
-        }
-        .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
-            guard requested == true else { return }
-            macNavigation?.requestedTasks = false
-            returnFromTimer(to: .tasks)
-            editingTask = nil
-            engine.clearPlanningInspection()
         }
     }
 
