@@ -32,6 +32,19 @@ final class YishiScheduleStyleUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["task-new"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(toggle.waitForNonExistence(timeout: 4))
     }
+
+    func testSidebarKeepsKeyboardFocusAcrossSchedule() {
+        let app = launch("--demo-schedule-marker-overlap")
+        let tasks = app.descendants(matching: .any)["task-new"].firstMatch
+        let schedule = app.buttons["schedule-date"].firstMatch
+        app.taskSidebarRow.click()
+        XCTAssertTrue(tasks.waitForExistence(timeout: 5))
+
+        app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(schedule.waitForExistence(timeout: 5), "Up Arrow should select Schedule.")
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(tasks.waitForExistence(timeout: 5), "Down Arrow should still select Tasks.")
+    }
     #else
     func testTitleCenteredEnglishLight() { assertCenteredHeaders(language: "en", dark: false) }
     func testTitleCenteredEnglishDark() { assertCenteredHeaders(language: "en", dark: true) }

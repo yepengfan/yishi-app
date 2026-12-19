@@ -146,7 +146,7 @@ struct ScheduleEventDetail: View {
         #endif
     }
 
-    static func calendarURL(for date: Date) -> URL? {
+    nonisolated static func calendarURL(for date: Date) -> URL? {
         // Calendar's long-standing calshow scheme is undocumented. Check for a handler before offering it.
         URL(string: "calshow:\(Int(date.timeIntervalSinceReferenceDate.rounded(.down)))")
     }

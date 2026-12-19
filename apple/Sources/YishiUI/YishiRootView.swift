@@ -224,7 +224,7 @@ public struct YishiRootView: View {
     }
     #else
     private var navigator: some View {
-        macNavigationWithScheduleInspector
+        macNavigationContent
             .onChange(of: destination) { _, _ in editingTask = nil }
             .onChange(of: isTimerPresented) { _, presented in
                 if presented { editingTask = nil }
@@ -243,22 +243,6 @@ public struct YishiRootView: View {
             }
     }
 
-    @ViewBuilder
-    private var macNavigationWithScheduleInspector: some View {
-        if scheduleIsActive {
-            macNavigationContent.inspector(isPresented: scheduleInspectorPresented) {
-                ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
-                    .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
-                    .toolbar {
-                        ToolbarSpacer(.flexible)
-                        ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
-                    }
-            }
-        } else {
-            macNavigationContent
-        }
-    }
-
     private var macNavigationContent: some View {
         MacSidebarNavigation(
             engine: engine,
@@ -272,6 +256,9 @@ public struct YishiRootView: View {
                 switch destination {
                 case .schedule:
                     schedule
+                        .inspector(isPresented: scheduleInspectorPresented) {
+                            scheduleInspector
+                        }
                 case .planning:
                     planning
                 case .queueOverview:
@@ -286,6 +273,15 @@ public struct YishiRootView: View {
                 }
             }
         }
+    }
+
+    private var scheduleInspector: some View {
+        ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
+            .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
+            .toolbar {
+                ToolbarSpacer(.flexible)
+                ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+            }
     }
 
     private var scheduleIsActive: Bool {
