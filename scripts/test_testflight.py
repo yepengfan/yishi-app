@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
+import plistlib
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 
 
@@ -8,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = "yepengfan/yishi-app/.github/workflows/release.yml"
 TAG = "refs/tags/v0.1.7"
 MAIN = "refs/heads/main"
+FEATURE = "refs/heads/yepengfan/cloud-signing"
 RELEASE_CONTEXT = {
     "GITHUB_ACTIONS": "true",
     "GITHUB_EVENT_NAME": "push",
@@ -61,17 +64,12 @@ class TestFlightGuardTests(unittest.TestCase):
                 "GITHUB_REF": malformed_tag,
                 "GITHUB_WORKFLOW_REF": f"{WORKFLOW}@{malformed_tag}",
             },
-            "manual dispatch on tag": {**RELEASE_CONTEXT, "GITHUB_EVENT_NAME": "workflow_dispatch"},
+            "dispatch without dry run on tag": {**RELEASE_CONTEXT, "GITHUB_EVENT_NAME": "workflow_dispatch"},
             "workflow from another ref": {
                 **RELEASE_CONTEXT,
                 "GITHUB_WORKFLOW_REF": f"{WORKFLOW}@{MAIN}",
             },
             "dispatch without dry run": {**DRY_RUN_CONTEXT, "RELEASE_MODE": ""},
-            "dry run off main": {
-                **DRY_RUN_CONTEXT,
-                "GITHUB_REF": feature,
-                "GITHUB_WORKFLOW_REF": f"{WORKFLOW}@{feature}",
-            },
         }
         for name, context in invalid_contexts.items():
             for command, input_error in COMMANDS:
@@ -89,14 +87,68 @@ class TestFlightGuardTests(unittest.TestCase):
                 self.assertIn(input_error, result.stderr)
                 self.assertNotIn("docs/release.md", result.stderr)
 
-    def test_main_dry_run_only_allows_build(self):
-        for command, input_error in COMMANDS:
-            with self.subTest(command=command):
-                result = self.run_script(command, DRY_RUN_CONTEXT)
-                self.assertNotEqual(result.returncode, 0)
-                if command == BUILD[0]:
-                    self.assertIn(input_error, result.stderr)
-                    self.assertNotIn("docs/release.md", result.stderr)
-                else:
-                    self.assertIn("docs/release.md", result.stderr)
-                    self.assertNotIn(input_error, result.stderr)
+    def test_dispatch_only_allows_build_on_any_ref(self):
+        for ref in (MAIN, FEATURE, TAG):
+            context = {**DRY_RUN_CONTEXT, "GITHUB_REF": ref, "GITHUB_WORKFLOW_REF": f"{WORKFLOW}@{ref}"}
+            for command, input_error in COMMANDS:
+                with self.subTest(ref=ref, command=command):
+                    result = self.run_script(command, context)
+                    self.assertNotEqual(result.returncode, 0)
+                    if command == BUILD[0]:
+                        self.assertIn(input_error, result.stderr)
+                        self.assertNotIn("docs/release.md", result.stderr)
+                    else:
+                        self.assertIn("docs/release.md", result.stderr)
+                        self.assertNotIn(input_error, result.stderr)
+
+    def test_archive_uses_ad_hoc_signing_without_export_credentials(self):
+        with TemporaryDirectory() as directory:
+            xcodebuild = Path(directory) / "xcodebuild"
+            xcodebuild.write_text(
+                '#!/bin/bash\n'
+                '[[ -z "${ASC_KEY_PATH:-}${ASC_KEY_ID:-}${ASC_ISSUER_ID:-}" ]] || exit 98\n'
+                'printf "%s\\n" "$@"\n'
+                'exit 99\n'
+            )
+            xcodebuild.chmod(0o755)
+            for platform in ("iOS", "macOS"):
+                with self.subTest(platform=platform):
+                    result = self.run_script(
+                        ["bash", "scripts/testflight.sh", "build", platform],
+                        {
+                            **DRY_RUN_CONTEXT,
+                            "PATH": f"{directory}:{os.environ['PATH']}",
+                            "RELEASE_DIR": directory,
+                            "MARKETING_VERSION": "0.1.14",
+                            "BUILD_NUMBER": "202612190900",
+                            "ASC_KEY_PATH": "/dummy",
+                            "ASC_KEY_ID": "dummy",
+                            "ASC_ISSUER_ID": "dummy",
+                        },
+                    )
+                    self.assertEqual(result.returncode, 99, result.stderr)
+                    args = result.stdout.splitlines()
+                    self.assertEqual(args[-1], "archive")
+                    self.assertIn(f"generic/platform={platform}", args)
+                    self.assertIn("CODE_SIGN_IDENTITY=-", args)
+                    self.assertIn("AD_HOC_CODE_SIGNING_ALLOWED=YES", args)
+                    self.assertIn("CODE_SIGNING_ALLOWED=YES", args)
+                    self.assertIn("CODE_SIGN_STYLE=Manual", args)
+                    self.assertIn("PROVISIONING_PROFILE_REQUIRED=NO", args)
+                    self.assertIn("PROVISIONING_PROFILE_SUPPORTED=NO", args)
+                    self.assertIn("MARKETING_VERSION=0.1.14", args)
+                    self.assertIn("CURRENT_PROJECT_VERSION=202612190900", args)
+                    self.assertNotIn("-allowProvisioningUpdates", args)
+                    self.assertFalse(any(arg.startswith("-authenticationKey") for arg in args))
+
+    def test_export_options_preserve_distribution_settings(self):
+        with (ROOT / "scripts/testflight-export.plist").open("rb") as options:
+            self.assertEqual(plistlib.load(options), {
+                "destination": "export",
+                "iCloudContainerEnvironment": "Production",
+                "manageAppVersionAndBuildNumber": False,
+                "method": "app-store-connect",
+                "signingStyle": "automatic",
+                "teamID": "926CZZBG77",
+                "testFlightInternalTestingOnly": True,
+            })

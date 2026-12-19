@@ -4,6 +4,8 @@ The **TestFlight** workflow is the sole release path for iOS and macOS. After th
 
 The workflow archives and exports both platforms with Xcode 27.2 (27B52), uploads them as internal TestFlight builds, and waits up to 45 minutes for App Store Connect processing results. Both builds use the marketing version from the tag and the same build number, a UTC timestamp in `YYYYMMDDHHMM` format. [GitHub runner image inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
 
+Release archives use manual ad hoc signing without provisioning profiles to retain entitlements. Xcode 27.2 documents in `xcodebuild -help` under `signingStyle` that automatic distribution signing can provision profiles and cloud-managed signing certificates for a manually signed archive. Export uses the existing App Store Connect API credentials for that step. [Apple's cloud-signing walkthrough](https://developer.apple.com/videos/play/wwdc2021/10204/?time=866)
+
 ## One-time owner setup
 
 1. In repository **Settings > Environments**, create `testflight`. Under **Deployment branches and tags**, choose **Selected branches and tags**. Add a **Branch** rule for `main` to allow dry runs and a **Tag** rule for `v*` to allow releases. Add `yepengfan` as the required reviewer, leave **Prevent self-review** off so the owner can approve their own releases, and disable administrator bypass of deployment protection rules. The owner approves the TestFlight job before it receives any Apple credentials. [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
@@ -32,7 +34,7 @@ On macOS, the app and widget use the team-prefixed groups `926CZZBG77.com.yepeng
 
 ## Validate signing and export
 
-Under **Actions > TestFlight > Run workflow**, select `main` and leave **Archive and export both platforms without uploading** enabled. The owner approves the `testflight` deployment. The job uses the project's Release marketing version and a UTC build number to sign and export both platforms. The summary shows both upload steps skipped.
+Under **Actions > TestFlight > Run workflow**, select the ref to verify and leave **Archive and export both platforms without uploading** enabled. The ref must be allowed by the `testflight` environment's deployment rules, and the owner approves the deployment. The job uses the project's Release marketing version and a UTC build number to sign and export both platforms. The summary shows both App Store Connect uploads skipped, and the job log records the exported bundles' signatures, entitlements, and build versions.
 
 ## Cut a release
 
