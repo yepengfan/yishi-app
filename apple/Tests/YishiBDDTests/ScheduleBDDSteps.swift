@@ -38,12 +38,47 @@ enum ScheduleBDDSteps {
             #expect(day.scheduledSeconds == 1800)
             #expect(day.focus.isEmpty)
         }
+        try registerDaySelection(on: registry)
+    }
+
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return calendar
+    }
+
+    private static func registerDaySelection(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I choose December 31 in the Schedule date picker") { world, _ in
+            let date = try #require(calendar.date(from: DateComponents(year: 2025, month: 12, day: 31)))
+            world.scheduleSelection.select(date, now: world.clock.now(), calendar: calendar)
+        }
+        try registry.register("Schedule displays December 31") { world, _ in
+            let day = world.scheduleSelection.day(at: world.clock.now(), calendar: calendar)
+            let expected = try #require(calendar.date(from: DateComponents(year: 2025, month: 12, day: 31)))
+            #expect(day == expected)
+        }
+        try registry.register("I move Schedule to the next day") { world, _ in
+            world.scheduleSelection.step(1, now: world.clock.now(), calendar: calendar)
+        }
+        try registry.register("Schedule displays January 1") { world, _ in
+            let day = world.scheduleSelection.day(at: world.clock.now(), calendar: calendar)
+            let expected = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 1)))
+            #expect(day == expected)
+        }
+        try registry.register("I move Schedule to the previous day") { world, _ in
+            world.scheduleSelection.step(-1, now: world.clock.now(), calendar: calendar)
+        }
+        try registry.register("I return Schedule to today") { world, _ in
+            world.scheduleSelection.select(world.clock.now(), now: world.clock.now(), calendar: calendar)
+        }
+        try registry.register("Schedule displays today") { world, _ in
+            let now = world.clock.now()
+            #expect(world.scheduleSelection.day(at: now, calendar: calendar) == calendar.startOfDay(for: now))
+        }
     }
 
     private static func project(_ world: YishiBDDWorld, day: Date) -> ScheduleDay {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        return ScheduleDay(
+        ScheduleDay(
             day: day, now: world.clock.now(), calendar: calendar, events: world.calendarEvents,
             sessions: world.recordedSessions, activeSession: world.engine.activeSession
         )

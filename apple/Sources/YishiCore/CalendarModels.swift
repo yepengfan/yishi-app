@@ -110,6 +110,34 @@ public struct CalendarEvent: Identifiable, Codable, Sendable, Equatable, Hashabl
     }
 }
 
+public enum CalendarEventRepeat: Sendable, Equatable {
+    public enum Frequency: Sendable {
+        case daily, weekly, monthly, yearly
+    }
+
+    case interval(Frequency, count: Int)
+    case weekly(interval: Int, weekdays: Set<Locale.Weekday>)
+    case custom
+}
+
+/// Read-only fields fetched when a Schedule event is opened.
+public struct CalendarEventDetails: Sendable, Equatable {
+    public let recurrence: CalendarEventRepeat?
+    public let location: String?
+    public let notes: String?
+
+    public init(recurrence: CalendarEventRepeat? = nil, location: String? = nil, notes: String? = nil) {
+        self.recurrence = recurrence
+        self.location = Self.nonempty(location)
+        self.notes = Self.nonempty(notes)
+    }
+
+    private static func nonempty(_ value: String?) -> String? {
+        let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed?.isEmpty == false ? trimmed : nil
+    }
+}
+
 /// sRGB components for the calendar's source color.
 public struct CalendarTint: Codable, Sendable, Hashable {
     public let red: Double
@@ -152,6 +180,11 @@ public protocol CalendarSourceProvider: Sendable {
     func requestAccess() async -> CalendarAuthorizationState
     func fetchCalendars() async -> [CalendarDescriptor]
     func fetchEvents(in range: ClosedRange<Date>) async -> [CalendarEvent]
+    func fetchDetails(for event: CalendarEvent) async -> CalendarEventDetails?
+}
+
+public extension CalendarSourceProvider {
+    func fetchDetails(for event: CalendarEvent) async -> CalendarEventDetails? { nil }
 }
 
 /// Merges and deduplicates calendars and events across one or more `CalendarSourceProvider` instances.
@@ -178,6 +211,13 @@ public struct CompositeCalendarAggregator: Sendable {
             collected.append(contentsOf: items)
         }
         return Self.mergeEvents(collected)
+    }
+
+    public func fetchDetails(for event: CalendarEvent) async -> CalendarEventDetails? {
+        for provider in providers {
+            if let details = await provider.fetchDetails(for: event) { return details }
+        }
+        return nil
     }
 
     public static func mergeCalendars(_ calendars: [CalendarDescriptor]) -> [CalendarDescriptor] {

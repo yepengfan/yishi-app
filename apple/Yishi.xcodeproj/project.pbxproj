@@ -43,6 +43,7 @@
 		A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000020 /* YishiMindfulBreakUITests.swift */; };
 		A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000018 /* YishiMacSidebarUITests.swift */; };
 		A10000040000000000000042 /* YishiScheduleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000042 /* YishiScheduleUITests.swift */; };
+		A100000400000000000002A0 /* YishiScheduleStyleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */; };
 		A10000040000000000000108 /* YishiRadarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000108 /* YishiRadarUITests.swift */; };
 		A1000004000000000000010A /* YishiQueueDetailUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000010A /* YishiQueueDetailUITests.swift */; };
 		A10000040000000000000213 /* YishiQueueBudgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000213 /* YishiQueueBudgetUITests.swift */; };
@@ -124,6 +125,7 @@
 		A10000030000000000000020 /* YishiMindfulBreakUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMindfulBreakUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000018 /* YishiMacSidebarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMacSidebarUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000042 /* YishiScheduleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiScheduleUITests.swift; sourceTree = SOURCE_ROOT; };
+		A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiScheduleStyleUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000108 /* YishiRadarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiRadarUITests.swift; sourceTree = SOURCE_ROOT; };
 		A1000003000000000000010A /* YishiQueueDetailUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiQueueDetailUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000213 /* YishiQueueBudgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiQueueBudgetUITests.swift; sourceTree = SOURCE_ROOT; };
@@ -185,6 +187,7 @@
 				A10000030000000000000020 /* YishiMindfulBreakUITests.swift */,
 				A10000030000000000000018 /* YishiMacSidebarUITests.swift */,
 				A10000030000000000000042 /* YishiScheduleUITests.swift */,
+				A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */,
 				A10000030000000000000108 /* YishiRadarUITests.swift */,
 				A10000030000000000000120 /* YishiMergedReminderUITests.swift */,
 				A10000030000000000000138 /* YishiTaskWidgetUITests.swift */,
@@ -404,6 +407,7 @@
 				A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */,
 				A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */,
 				A10000040000000000000042 /* YishiScheduleUITests.swift in Sources */,
+				A100000400000000000002A0 /* YishiScheduleStyleUITests.swift in Sources */,
 				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
 				A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */,
 				A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */,

@@ -119,6 +119,8 @@ struct YishiMacApp: App {
         .defaultLaunchBehavior(.presented)
         .commands {
             SidebarCommands()
+            InspectorCommands()
+            ScheduleCommands()
             YishiSettingsCommands(navigation: macNavigation)
         }
         .defaultSize(width: 840, height: 640)

@@ -206,6 +206,13 @@
         }
       }
     },
+    "schedule-event.demo-notes": {
+      "comment": "Notes on a demo Calendar event in the Schedule fixture.",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Bring the reading list and notes from the previous meeting. Review the unanswered questions, mark the passages to discuss, and leave time to agree on what to read next." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "带上阅读清单和上次会议的笔记。回顾讨论中还没解决的问题，标出想一起讨论的段落，并留些时间一起决定下一次阅读的内容。" } }
+      }
+    },
     "Chinese Holidays": {
       "comment": "Demo calendar or event title",
       "localizations": {
@@ -272,6 +279,13 @@
             "value": "课程学习"
           }
         }
+      }
+    },
+    "Demo Library": {
+      "comment": "Location of a demo Calendar event in the Schedule fixture.",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Demo Library" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "示例图书馆" } }
       }
     },
     "Design Critique": {

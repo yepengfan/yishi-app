@@ -1,8 +1,3 @@
-#if os(macOS)
-import AppKit
-#else
-import EventKitUI
-#endif
 import SwiftUI
 import YishiCore
 
@@ -15,6 +10,11 @@ enum ScheduleDetail: Identifiable {
     case event(CalendarEvent, inInspector: Bool)
     case focus(ScheduleDay.Focus)
 
+    var isEvent: Bool {
+        if case .event = self { return true }
+        return false
+    }
+
     var id: Route {
         switch self {
         case .event(let event, let inspector): .event(event.occurrenceID, inInspector: inspector)
@@ -26,18 +26,23 @@ enum ScheduleDetail: Identifiable {
 struct ScheduleDetailView: View {
     let detail: ScheduleDetail
     let engine: PomodoroEngine
-    let canOpenCalendar: Bool
+    let loadEventDetails: (CalendarEvent) async -> CalendarEventDetails?
     let onOpenTask: (UUID) -> Void
-    let onOpenEvent: (CalendarEvent) -> Void
     let onClose: () -> Void
 
     var body: some View {
+        switch detail {
+        case .event(let event, _):
+            ScheduleEventDetail(event: event, loadDetails: loadEventDetails, onClose: onClose)
+        case .focus(let block):
+            focusDetails(block)
+        }
+    }
+
+    private func focusDetails(_ block: ScheduleDay.Focus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                switch detail {
-                case .focus(let block): focus(block)
-                case .event(let event, _): eventDetails(event)
-                }
+                focus(block)
                 #if os(macOS)
                 Button(String(localized: "Done", bundle: .module), action: onClose)
                     .keyboardShortcut(.cancelAction)
@@ -73,31 +78,6 @@ struct ScheduleDetailView: View {
         }
     }
 
-    private func eventDetails(_ event: CalendarEvent) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(event.title)
-                .font(.title3.bold())
-                .accessibilityIdentifier("schedule-event-detail")
-            Text(ScheduleFormatting.timeRange(event.startDate, event.endDate))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            Label(event.calendarTitle, systemImage: "calendar")
-            if event.availability == .free {
-                Text("Free", bundle: .module)
-                    .accessibilityIdentifier("schedule-event-free-marker")
-            }
-            if canOpenCalendar {
-                #if os(macOS)
-                Button(String(localized: "Open Calendar", bundle: .module)) { onOpenEvent(event) }
-                    .buttonStyle(.borderedProminent)
-                #else
-                Button(String(localized: "Open in Calendar", bundle: .module)) { onOpenEvent(event) }
-                    .buttonStyle(.borderedProminent)
-                #endif
-            }
-        }
-    }
-
     static func label(for status: ScheduleDay.Focus.Status) -> String {
         switch status {
         case .completed: String(localized: "Completed", bundle: .module)
@@ -129,48 +109,3 @@ extension View {
         #endif
     }
 }
-
-#if os(macOS)
-enum ScheduleSystemCalendar {
-    static func open() {
-        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") else { return }
-        NSWorkspace.shared.openApplication(at: app, configuration: .init())
-    }
-}
-#else
-struct ScheduleSystemEventPresentation: Identifiable {
-    let id = UUID()
-    let event: EKEvent
-}
-
-struct ScheduleSystemEventView: UIViewControllerRepresentable {
-    @Environment(\.dismiss) private var dismiss
-    let event: EKEvent
-
-    func makeCoordinator() -> Coordinator { Coordinator(dismiss: dismiss) }
-
-    func makeUIViewController(context: Context) -> UINavigationController {
-        let controller = EKEventViewController()
-        controller.event = event
-        controller.allowsEditing = false
-        controller.allowsCalendarPreview = false
-        controller.delegate = context.coordinator
-        return UINavigationController(rootViewController: controller)
-    }
-
-    func updateUIViewController(_ controller: UINavigationController, context: Context) {}
-
-    @MainActor
-    final class Coordinator: NSObject, EKEventViewDelegate {
-        let dismiss: DismissAction
-
-        init(dismiss: DismissAction) { self.dismiss = dismiss }
-
-        nonisolated func eventViewController(
-            _ controller: EKEventViewController, didCompleteWith action: EKEventViewAction
-        ) {
-            Task { @MainActor in dismiss() }
-        }
-    }
-}
-#endif

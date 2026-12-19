@@ -15,6 +15,7 @@ final class YishiBDDWorld {
     var macDestination = MacSidebarDestination.planning
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
+    var scheduleSelection = ScheduleDaySelection()
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?
