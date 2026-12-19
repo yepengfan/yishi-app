@@ -36,8 +36,8 @@ jobs:
           set -euo pipefail
           commit=$(git rev-parse 'HEAD^{commit}')
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            if [[ "$GITHUB_REF" != refs/heads/main || "$DRY_RUN" != true ]]; then
-              echo "::error::Manual runs require main and dry_run=true."
+            if [[ "$DRY_RUN" != true ]]; then
+              echo "::error::Manual runs require dry_run=true."
               exit 1
             fi
             mode=dry-run
@@ -45,12 +45,12 @@ jobs:
           elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             mode=release
             version=${BASH_REMATCH[1]}
+            if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
+              echo "::error::The release commit must be on origin/main."
+              exit 1
+            fi
           else
             echo "::error::Expected a version tag in the form vX.Y.Z."
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
-            echo "::error::The release commit must be on origin/main."
             exit 1
           fi
           printf 'commit=%s\nversion=%s\nmode=%s\n' "$commit" "$version" "$mode" >> "$GITHUB_OUTPUT"
@@ -125,12 +125,12 @@ jobs:
 
       - name: Upload iOS
         id: upload_ios
-        if: ${{ success() && env.RELEASE_MODE == 'release' }}
+        if: ${{ success() && github.event_name == 'push' && env.RELEASE_MODE == 'release' }}
         run: bash scripts/testflight.sh upload iOS
 
       - name: Upload macOS
         id: upload_macos
-        if: ${{ !cancelled() && env.RELEASE_MODE == 'release' && steps.build_ios.outcome == 'success' && steps.build_macos.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'push' && env.RELEASE_MODE == 'release' && steps.build_ios.outcome == 'success' && steps.build_macos.outcome == 'success' }}
         run: bash scripts/testflight.sh upload macOS
 
       - name: Wait for App Store Connect processing
@@ -149,6 +149,72 @@ jobs:
         if: ${{ always() }}
         run: |
           if [[ -n "${ASC_KEY_DIR:-}" ]]; then rm -rf -- "$ASC_KEY_DIR"; fi
+
+      - name: Record dry-run signing evidence
+        if: ${{ !cancelled() && env.RELEASE_MODE == 'dry-run' && (steps.build_ios.outcome == 'success' || steps.build_macos.outcome == 'success') }}
+        env:
+          IOS_BUILD: ${{ steps.build_ios.outcome }}
+          MACOS_BUILD: ${{ steps.build_macos.outcome }}
+        run: |
+          set -euo pipefail
+          evidence=$(mktemp -d "$RUNNER_TEMP/yishi-signing.XXXXXX")
+
+          inspect_bundle() {
+            local bundle=$1 info=$2 profile=$3 key
+            codesign --verify --strict "$bundle"
+            codesign -dvv "$bundle"
+            codesign -d --entitlements - --xml "$bundle"
+            for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion; do
+              printf '%s=' "$key"
+              /usr/libexec/PlistBuddy -c "Print :$key" "$bundle/$info"
+            done
+            if [[ "$bundle" == *.app ]]; then
+              printf 'YishiCloudKitContainer='
+              /usr/libexec/PlistBuddy -c 'Print :YishiCloudKitContainer' "$bundle/$info"
+            fi
+            if [[ -f "$bundle/$profile" ]]; then
+              security cms -D -i "$bundle/$profile" > "$evidence/profile.plist"
+              for key in Name UUID Entitlements:get-task-allow Entitlements:com.apple.security.get-task-allow; do
+                printf '%s=' "$key"
+                /usr/libexec/PlistBuddy -c "Print :$key" "$evidence/profile.plist" || true
+              done
+              if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$evidence/profile.plist" >/dev/null 2>&1; then
+                echo "::error::Exported bundle contains a device provisioning profile."
+                return 1
+              fi
+            else
+              echo 'No embedded provisioning profile'
+            fi
+          }
+
+          echo "Checking archives for embedded provisioning profiles"
+          profiles=$(find "$RELEASE_DIR" -path '*/Products/*' \( -name embedded.mobileprovision -o -name embedded.provisionprofile \) -print)
+          if [[ -n "$profiles" ]]; then
+            printf 'Unexpected archive profiles:\n%s\n' "$profiles"
+            exit 1
+          fi
+          echo "No embedded archive provisioning profiles"
+
+          echo "Export options"
+          plutil -p scripts/testflight-export.plist
+          if [[ "$IOS_BUILD" == success ]]; then
+            ios_packages=("$RELEASE_DIR/build-iOS/"*.ipa)
+            [[ ${#ios_packages[@]} == 1 ]]
+            ditto -x -k "${ios_packages[0]}" "$evidence/ios"
+            inspect_bundle "$evidence/ios/Payload/Yishi.app" Info.plist embedded.mobileprovision
+            inspect_bundle "$evidence/ios/Payload/Yishi.app/PlugIns/YishiWidgetsExtension.appex" Info.plist embedded.mobileprovision
+          fi
+          if [[ "$MACOS_BUILD" == success ]]; then
+            mac_packages=("$RELEASE_DIR/build-macOS/"*.pkg)
+            [[ ${#mac_packages[@]} == 1 ]]
+            pkgutil --check-signature "${mac_packages[0]}"
+            pkgutil --expand-full "${mac_packages[0]}" "$evidence/mac"
+            app_path=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:ApplicationPath' "$RELEASE_DIR/macOS.xcarchive/Info.plist")
+            app=$(find "$evidence/mac" -type d -name "${app_path##*/}" -print -quit)
+            [[ -n "$app" ]]
+            inspect_bundle "$app" Contents/Info.plist Contents/embedded.provisionprofile
+            inspect_bundle "$app/Contents/PlugIns/YishiWidgetsExtension.appex" Contents/Info.plist Contents/embedded.provisionprofile
+          fi
 
       - name: Write release summary
         if: ${{ always() }}
