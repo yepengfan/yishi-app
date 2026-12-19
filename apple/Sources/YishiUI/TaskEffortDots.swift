@@ -9,13 +9,12 @@ public struct TaskEffortDots: View {
     let diameter: CGFloat
     let spacing: CGFloat
     let limit: Int
-    let highlightsActive: Bool
     let hasMore: Bool
 
     public init(
         pips: [EffortPip], ink: Color = YishiPalette.focus, activeInk: Color = YishiPalette.focus,
         remainingInk: Color = YishiPalette.taskEffortRemainingInk, diameter: CGFloat = 12,
-        spacing: CGFloat = 6, limit: Int = 8, highlightsActive: Bool = false, hasMore: Bool = false
+        spacing: CGFloat = 6, limit: Int = 8, hasMore: Bool = false
     ) {
         self.pips = pips
         self.ink = ink
@@ -24,7 +23,6 @@ public struct TaskEffortDots: View {
         self.diameter = diameter
         self.spacing = spacing
         self.limit = limit
-        self.highlightsActive = highlightsActive
         self.hasMore = hasMore
     }
 
@@ -53,15 +51,29 @@ public struct TaskEffortDots: View {
             case .active: break
             }
         }
-        return Self.effortAccessibilityValue(completed: completed, partialSeconds: partialSeconds, remaining: remaining)
+        return Self.effortAccessibilityValue(
+            completed: completed, partialSeconds: partialSeconds, remaining: remaining, isInProgress: hasActivePip
+        )
     }
 
-    public static func effortAccessibilityValue(completed: Int, partialSeconds: TimeInterval, remaining: Int) -> Text {
+    public static func effortAccessibilityValue(
+        completed: Int, partialSeconds: TimeInterval, remaining: Int, isInProgress: Bool
+    ) -> Text {
         let minutes = Int(partialSeconds / 60)
         let completedText = String(localized: "\(completed) completed blocks", bundle: .module)
         let partialText = String(localized: "\(minutes) partial minutes", bundle: .module)
         let remainingText = String(localized: "\(remaining) remaining blocks", bundle: .module)
-        return Text("\(completedText), \(partialText), \(remainingText)", bundle: .module)
+        let summary = Text("\(completedText), \(partialText), \(remainingText)", bundle: .module)
+        return includingInProgress(summary, isInProgress: isInProgress)
+    }
+
+    private var hasActivePip: Bool {
+        pips.contains { $0.kind == .active }
+    }
+
+    static func includingInProgress(_ summary: Text, isInProgress: Bool) -> Text {
+        guard isInProgress else { return summary }
+        return Text("\(summary), \(Text("In progress", bundle: .module))", bundle: .module)
     }
 
     var accessibleSummary: some View {
@@ -81,15 +93,9 @@ public struct TaskEffortDots: View {
         case .partial:
             sectorDot(fraction: pip.partialFillFraction ?? 0, color: ink)
         case .active:
-            if let fraction = pip.partialFillFraction {
-                sectorDot(fraction: fraction, color: activeInk)
-            } else {
-                Circle().fill(activeInk).background {
-                    if highlightsActive {
-                        Circle().fill(ink.opacity(0.35)).padding(-1.5)
-                    }
-                }
-            }
+            Circle()
+                .strokeBorder(activeInk, lineWidth: lineWidth)
+                .accessibilityLabel(Text("In progress", bundle: .module))
         case .remaining:
             let dash = diameter * (1.6 / 12)
             Circle().strokeBorder(remainingInk, style: StrokeStyle(lineWidth: lineWidth, dash: [dash, dash]))

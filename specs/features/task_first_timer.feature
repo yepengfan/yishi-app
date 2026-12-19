@@ -48,7 +48,7 @@ Feature: Task-first timers and reminders
     When I open the timer from the "Report" row
     And I start the timer and collapse it after 750 seconds
     Then the priority order remains "Inbox" then "Report"
-    And the "Report" row shows a solid dot, a half-filled live dot, and a dashed dot
+    And the "Report" row shows a solid dot, a solid-stroke hollow in-progress dot, and a dashed dot
     When I complete "Report" from its row
     Then the priority order contains only "Inbox"
 
