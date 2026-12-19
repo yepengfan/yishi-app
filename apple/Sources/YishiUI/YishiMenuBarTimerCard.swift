@@ -13,7 +13,6 @@ struct YishiMenuBarTimerCard: View {
 
     var body: some View {
         let now = readout.updatedAt ?? engine.currentDate
-        let isOverrun = phase == .overrun || (phase == .paused && engine.overrunSeconds(at: now) > 0)
         let accent = CompactTimerStyle.accent(for: engine, at: now)
         VStack(alignment: .leading, spacing: 7) {
             Text(verbatim: caption)
@@ -26,12 +25,7 @@ struct YishiMenuBarTimerCard: View {
             }
 
             HStack(spacing: 8) {
-                MiniTimerDial(
-                    fraction: isOverrun ? engine.overrunProgress(at: now) : engine.ringProgress(at: now),
-                    color: accent, pointerColor: accent
-                )
-                .frame(width: 34, height: 34)
-                .accessibilityHidden(true)
+                CompactTimerRing(state: CompactTimerRingState(engine: engine, now: now), size: 34)
 
                 CompactTimerStyle.readout(for: engine, at: now, fallback: readout.text(for: engine))
                     .font(.system(size: 28, weight: .light))

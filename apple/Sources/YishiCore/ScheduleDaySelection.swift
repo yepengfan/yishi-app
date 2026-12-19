@@ -10,6 +10,10 @@ public struct ScheduleDaySelection: Sendable {
         calendar.startOfDay(for: selectedDay ?? now)
     }
 
+    public func isToday(at now: Date, calendar: Calendar) -> Bool {
+        calendar.isDate(day(at: now, calendar: calendar), inSameDayAs: now)
+    }
+
     public mutating func select(_ date: Date, now: Date, calendar: Calendar) {
         selectedDay = calendar.isDate(date, inSameDayAs: now) ? nil : calendar.startOfDay(for: date)
     }

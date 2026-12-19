@@ -62,7 +62,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         XCTAssertFalse(toggle.exists)
         #endif
         let initialTime = try XCTUnwrap(readout.value as? String)
-        XCTAssertNotNil(initialTime.wholeMatch(of: /[0-9]{1,2}:[0-9]{2}/))
+        XCTAssertNotNil(initialTime.wholeMatch(of: readout == mini ? /Remaining time: .+/ : /[0-9]{1,2}:[0-9]{2}/))
         let countdownTicks = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == true AND value != %@", initialTime), object: readout
         )

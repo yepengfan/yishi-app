@@ -23,6 +23,34 @@ final class YishiScheduleStyleUITests: XCTestCase {
     }
 
     #if os(macOS)
+    func testTodayStaysBetweenDayArrows() {
+        let app = launch(dark: false)
+        let previous = app.buttons["schedule-previous"].firstMatch
+        let next = app.buttons["schedule-next"].firstMatch
+        let today = app.buttons["schedule-today"].firstMatch
+        let date = app.buttons["schedule-date"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(today.exists)
+        XCTAssertLessThan(previous.frame.maxX, next.frame.maxX)
+        XCTAssertLessThan(next.frame.maxX, date.frame.midX)
+
+        XCTContext.runActivity(named: "Schedule Today moves between the day arrows") { _ in
+            next.click()
+            XCTAssertTrue(today.waitForExistence(timeout: 4))
+            XCTAssertLessThan(previous.frame.midX, today.frame.midX)
+            XCTAssertLessThan(today.frame.midX, next.frame.midX)
+            XCTAssertLessThan(next.frame.maxX, date.frame.midX)
+            capture("Mac Schedule Tomorrow", app)
+            previous.click()
+            XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+            next.click()
+            XCTAssertTrue(today.waitForExistence(timeout: 4))
+            today.click()
+            XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+            capture("Mac Schedule Today", app)
+        }
+    }
+
     func testScheduleInspectorToggleIsScopedToSchedule() {
         let app = launch("--demo-schedule-marker-overlap")
         let toggle = app.buttons["schedule-breakdown-open"].firstMatch
@@ -79,6 +107,14 @@ final class YishiScheduleStyleUITests: XCTestCase {
         timeline.swipeLeft(velocity: .fast)
         XCTAssertTrue(today.waitForExistence(timeout: 4))
         assertHeader("Tomorrow", showsToday: true)
+        timeline.swipeRight(velocity: .fast)
+        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        assertHeader("Swiped back to Today", showsToday: false)
+        timeline.swipeLeft(velocity: .fast)
+        XCTAssertTrue(today.waitForExistence(timeout: 4))
+        today.tap()
+        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        assertHeader("Tapped Today", showsToday: false)
     }
 
     func testSystemCalendarEventIsReadOnly() {

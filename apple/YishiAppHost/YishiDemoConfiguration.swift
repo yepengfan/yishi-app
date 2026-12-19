@@ -214,7 +214,7 @@ extension YishiAppEntry {
 
     #if os(macOS)
     enum MenuBarDemoState: String {
-        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty, reordered
+        case idle, focusing, paused, rest = "break", breakOver = "break-over", overrun, empty, reordered
 
         static func from(_ arguments: [String]) -> Self? {
             let prefix = "--demo-menu-state="
@@ -225,7 +225,7 @@ extension YishiAppEntry {
         var elapsedSeconds: TimeInterval? {
             switch self {
             case .idle, .empty, .reordered: nil
-            case .focusing: 6 * 60
+            case .focusing, .paused: 6 * 60
             case .rest: 25 * 60 + 48
             case .breakOver: 30 * 60
             case .overrun: 28 * 60 + 20
@@ -246,6 +246,7 @@ extension YishiAppEntry {
                 engine.startMenuBarTimer(for: id)
                 clock.advance(by: elapsed)
                 engine.tick()
+                if menuState == .paused { engine.pauseFocus() }
             }
             return engine
         }
@@ -354,6 +355,9 @@ extension YishiAppEntry {
 
     static func seedRunningOnceTimer(in engine: PomodoroEngine, clock: any FocusClock, args: [String]) -> Bool {
         guard let phase = runningOncePhase(args), let clock = clock as? ManualFocusClock else { return false }
+        if phase == .overrun {
+            engine.settings = FocusSettings(endBehavior: .keepCounting)
+        }
         if args.contains("--demo-tab=queue") {
             engine.launchFocus(onQueueID: DebugQueueSeedData.readingQueueID)
         } else {
@@ -372,7 +376,8 @@ extension YishiAppEntry {
             clock.advance(by: 10 * 60)
             engine.pauseFocus()
         case .breakTime: clock.advance(by: 26 * 60)
-        case .ready, .overrun, .breakOver: return false
+        case .overrun, .breakOver: clock.advance(by: 30 * 60)
+        case .ready: return false
         }
         engine.tick()
         engine.clearPlanningInspection()
@@ -394,6 +399,8 @@ extension YishiAppEntry {
         case "focus": return .focusing
         case "paused": return .paused
         case "break": return .breakTime
+        case "overrun": return .overrun
+        case "break-over": return .breakOver
         default: return nil
         }
     }

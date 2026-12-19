@@ -7,6 +7,7 @@ struct ScheduleScreenView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
 
     let engine: PomodoroEngine
@@ -55,7 +56,7 @@ struct ScheduleScreenView: View {
     }
 
     private func mainContent(_ model: ScheduleDay, bounds: DateInterval, now: Date) -> some View {
-        let isToday = calendar.isDate(bounds.start, inSameDayAs: now)
+        let isToday = state.daySelection.isToday(at: now, calendar: calendar)
         let range = calendarLoadRange(for: bounds)
         return dayContent(model, bounds: bounds, now: now, isToday: isToday)
             .navigationTitle(YishiTab.schedule.title)
@@ -96,43 +97,83 @@ struct ScheduleScreenView: View {
     private func dayToolbar(day: Date, isToday: Bool) -> some ToolbarContent {
         #if os(macOS)
         ToolbarItemGroup(placement: .navigation) {
-            Button(String(localized: "Previous Day", bundle: .module), systemImage: "chevron.backward") {
-                moveDay(-1)
+            // One content host keeps the text button and both arrows on the same native glass background.
+            HStack(spacing: 0) {
+                dayArrow("chevron.backward", title: Text("Previous Day", bundle: .module), id: "schedule-previous", offset: -1)
+                if !isToday { todayButton }
+                dayArrow("chevron.forward", title: Text("Next Day", bundle: .module), id: "schedule-next", offset: 1)
             }
-            .labelStyle(.iconOnly)
-            .accessibilityIdentifier("schedule-previous")
-            Button(String(localized: "Next Day", bundle: .module), systemImage: "chevron.forward") {
-                moveDay(1)
-            }
-            .labelStyle(.iconOnly)
-            .accessibilityIdentifier("schedule-next")
+            .buttonStyle(.borderless)
+            .tint(.primary)
         }
+        .sharedBackgroundVisibility(.visible)
         ToolbarItem(placement: .navigation) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
-        if !isToday {
-            ToolbarSpacer(.flexible)
-            ToolbarItem { todayButton }
-            ToolbarSpacer(.fixed)
-        }
         #else
         ToolbarItem(placement: .principal) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if !isToday {
-                todayButton
-            }
-            Button(String(localized: "Time by Task", bundle: .module), systemImage: "list.bullet") {
-                state.showsBreakdown = true
-            }
-                .labelStyle(.iconOnly)
-                .accessibilityIdentifier("schedule-breakdown-open")
+        // Keep the toolbar host mounted so its glass can resize as Today fades.
+        ToolbarItem(placement: .topBarTrailing) {
+            trailingControls(isToday: isToday)
         }
         #endif
     }
 
+    #if os(iOS)
+    private func trailingControls(isToday: Bool) -> some View {
+        HStack(spacing: 16) {
+            if !isToday {
+                todayButton
+            }
+            Button {
+                state.showsBreakdown = true
+            } label: {
+                Label(String(localized: "Time by Task", bundle: .module), systemImage: "list.bullet")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 36, height: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityIdentifier("schedule-breakdown-open")
+        }
+        .padding(.trailing, isToday ? 0 : 2)
+        .buttonStyle(.borderless)
+    }
+    #endif
+
+    #if os(macOS)
+    private func dayArrow(_ symbol: String, title: Text, id: String, offset: Int) -> some View {
+        Button {
+            moveDay(offset)
+        } label: {
+            Label { title } icon: { Image(systemName: symbol) }
+                .labelStyle(.iconOnly)
+                .imageScale(.large)
+                .frame(width: 36, height: 36)
+                .contentShape(.rect)
+        }
+        .accessibilityIdentifier(id)
+    }
+    #endif
+
     private var todayButton: some View {
-        Button(String(localized: "Today", bundle: .module)) { changeDay(to: engine.currentDate) }
-            .accessibilityIdentifier("schedule-today")
+        Button {
+            changeDay(to: engine.currentDate)
+        } label: {
+            Text("Today", bundle: .module)
+                .fixedSize()
+                #if os(iOS)
+                .padding(.leading, 8)
+                .padding(.trailing, 10)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+                #else
+                .padding(.horizontal, 8)
+                .frame(minHeight: 36)
+                .contentShape(.rect)
+                #endif
+        }
+        .accessibilityIdentifier("schedule-today")
+        .transition(.opacity)
     }
 
     #if os(macOS)
@@ -333,12 +374,25 @@ struct ScheduleScreenView: View {
     }
 
     private func moveDay(_ offset: Int) {
-        state.daySelection.step(offset, now: engine.currentDate, calendar: calendar)
-        clearDayInteraction()
+        let now = engine.currentDate
+        var selection = state.daySelection
+        selection.step(offset, now: now, calendar: calendar)
+        changeDay(to: selection, now: now)
     }
 
     private func changeDay(to day: Date) {
-        state.daySelection.select(day, now: engine.currentDate, calendar: calendar)
+        let now = engine.currentDate
+        var selection = state.daySelection
+        selection.select(day, now: now, calendar: calendar)
+        changeDay(to: selection, now: now)
+    }
+
+    private func changeDay(to selection: ScheduleDaySelection, now: Date) {
+        let animation = ScheduleScreenState.todayButtonAnimation(
+            from: state.daySelection.isToday(at: now, calendar: calendar),
+            to: selection.isToday(at: now, calendar: calendar), reduceMotion: reduceMotion
+        )
+        withAnimation(animation) { state.daySelection = selection }
         clearDayInteraction()
     }
 

@@ -2,14 +2,44 @@ import Foundation
 import Testing
 import YishiCore
 import YishiSync
+@testable import YishiUI
 
 @MainActor
 enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
+        try registerCompactRingSteps(on: registry)
         try registerRunningRowSteps(on: registry)
         try registerReminderSteps(on: registry)
+    }
+
+    private static func registerCompactRingSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I pause the compact timer for ([0-9]+) seconds") { world, captures in
+            world.engine.pauseFocus()
+            world.clock.advance(by: try #require(Double(captures[0])))
+        }
+        try registry.register("I resume the compact timer and ([0-9]+) seconds pass") { world, captures in
+            world.engine.resumeFocus()
+            world.clock.advance(by: try #require(Double(captures[0])))
+        }
+        try registry.register("([0-9]+) timer seconds pass") { world, captures in
+            world.clock.advance(by: try #require(Double(captures[0])))
+        }
+        try registry.register("the compact timer ring is ([0-9]+) percent full and (terracotta|slate)") { world, captures in
+            let ring = CompactTimerRingState(engine: world.engine, now: world.clock.now())
+            let percent = try #require(Double(captures[0]))
+            #expect(ring.fraction == percent / 100)
+            #expect(ring.accent == (captures[1] == "slate" ? .slate : .terracotta))
+        }
+        try registry.register("the compact timer ring is dimmed") { world, _ in
+            #expect(CompactTimerRingState(engine: world.engine, now: world.clock.now()).opacity < 1)
+        }
+        try registry.register("the compact timer ring breathes only with motion enabled") { world, _ in
+            let ring = CompactTimerRingState(engine: world.engine, now: world.clock.now())
+            #expect(ring.breathes(reduceMotion: false))
+            #expect(!ring.breathes(reduceMotion: true))
+        }
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

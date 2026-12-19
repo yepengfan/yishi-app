@@ -849,6 +849,23 @@
         }
       }
     },
+    "%@. Overtime: %@": {
+      "comment": "VoiceOver ring value. The first duration is time remaining and the second is elapsed overtime.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Overtime: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@。已超出：%2$@"
+          }
+        }
+      }
+    },
     "%lld completed": {
       "comment": "Focus screen accessibility description. Placeholders in English order: id)",
       "localizations": {
@@ -1494,6 +1511,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息结束"
+          }
+        }
+      }
+    },
+    "Break over. Remaining time: %@": {
+      "comment": "VoiceOver value for the mini timer after a break ends. The duration is zero.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break over. Remaining time: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息结束。剩余时间：%@"
           }
         }
       }
@@ -4780,6 +4814,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "松手设为：%@（%@ · X 轴锁死）"
+          }
+        }
+      }
+    },
+    "Remaining time": {
+      "comment": "VoiceOver label for the compact timer ring.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余时间"
+          }
+        }
+      }
+    },
+    "Remaining time: %@": {
+      "comment": "VoiceOver value for the mini timer. The placeholder describes the time remaining and any overtime.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining time: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余时间：%@"
           }
         }
       }
