@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum ScheduleBDDSteps {
@@ -50,6 +51,7 @@ enum ScheduleBDDSteps {
     private static func registerDaySelection(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I choose December 31 in the Schedule date picker") { world, _ in
             let date = try #require(calendar.date(from: DateComponents(year: 2025, month: 12, day: 31)))
+            world.priorScheduleSelection = world.scheduleSelection
             world.scheduleSelection.select(date, now: world.clock.now(), calendar: calendar)
         }
         try registry.register("Schedule displays December 31") { world, _ in
@@ -58,6 +60,7 @@ enum ScheduleBDDSteps {
             #expect(day == expected)
         }
         try registry.register("I move Schedule to the next day") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
             world.scheduleSelection.step(1, now: world.clock.now(), calendar: calendar)
         }
         try registry.register("Schedule displays January 1") { world, _ in
@@ -66,14 +69,24 @@ enum ScheduleBDDSteps {
             #expect(day == expected)
         }
         try registry.register("I move Schedule to the previous day") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
             world.scheduleSelection.step(-1, now: world.clock.now(), calendar: calendar)
         }
         try registry.register("I return Schedule to today") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
             world.scheduleSelection.select(world.clock.now(), now: world.clock.now(), calendar: calendar)
         }
         try registry.register("Schedule displays today") { world, _ in
             let now = world.clock.now()
             #expect(world.scheduleSelection.day(at: now, calendar: calendar) == calendar.startOfDay(for: now))
+        }
+        try registry.register("the Today button (appears|disappears) with animation when motion is enabled") { world, captures in
+            let now = world.clock.now()
+            let before = world.priorScheduleSelection.isToday(at: now, calendar: calendar)
+            let after = world.scheduleSelection.isToday(at: now, calendar: calendar)
+            #expect(after == (captures[0] == "disappears"))
+            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: false) != nil)
+            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: true) == nil)
         }
     }
 

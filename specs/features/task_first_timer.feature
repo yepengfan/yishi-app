@@ -19,6 +19,20 @@ Feature: Task-first timers and reminders
     When I reopen it from the mini timer
     Then the mini timer still shows 23 minutes left for "Algorithm"
 
+  Scenario: The compact timer ring counts down, freezes on pause, and empties after the break
+    Given a task named "Algorithm" with no estimate
+    When I open the timer from the "Algorithm" row
+    And I start the timer and collapse it after 750 seconds
+    Then the compact timer ring is 50 percent full and terracotta
+    When I pause the compact timer for 30 seconds
+    Then the compact timer ring is 50 percent full and terracotta
+    And the compact timer ring is dimmed
+    When I resume the compact timer and 900 seconds pass
+    Then the compact timer ring is 50 percent full and slate
+    When 150 timer seconds pass
+    Then the compact timer ring is 0 percent full and slate
+    And the compact timer ring breathes only with motion enabled
+
   Scenario: The running task stays in the first card after collapsing its timer
     Given I add a daily all-day task "Skill" due today
     When I open the timer from the "Skill" row

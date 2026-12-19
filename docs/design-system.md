@@ -49,6 +49,7 @@ Hard constraints:
 
 - **Zero custom `Canvas` or hand-rolled chrome**: do not introduce `Canvas`, custom glass/blur shaders, bespoke floating tab bars, custom segmented controls, or custom button press animations unless explicitly approved in a design review by the owner.
 - **No cross-platform visual lowest-common-denominator**: adopt native iOS patterns (`TabView`, `.swipeActions`, `.navigationBarTitleDisplayMode(.inline)`) and native macOS patterns (`.windowToolbarStyle(.unified)`, `.toolbar`, `MenuBarExtra`, `.onContinuousHover`) cleanly under `#if os(iOS)` / `#if os(macOS)`.
+- **Schedule toolbar**. Today appears only while browsing another day. The native glass group resizes as Today fades, with animation disabled under Reduce Motion. iPhone keeps the title centered and Today beside Time by Task. Mac places Today between the previous and next arrows, with the title and date immediately after the group.
 
 ## 2. Graphic-First, Minimize Text Interference
 
@@ -89,7 +90,8 @@ At zero, the default timer logs the planned focus duration and starts the config
 When the user chooses Keep counting, focus continues uninterrupted into flow overrun.
 
 - **Focus dial**. Keep turning past zero. Draw a slate annular band from the fixed pointer clockwise to zero, up to one full circle. Negative tick values show their absolute values in slate. Display elapsed overrun as slate `MM:SS` and show `已超出` below it.
-- **Timer accent**. The dial sector and pointer, primary play or pause control, timeline Now marker, and iPhone mini timer use terracotta for idle and focus and slate for break, break over, and overrun. Animate accent changes over 0.5 seconds. The iPhone mini timer retains the terracotta base ring beneath its slate overrun arc.
+- **Timer accent**. The dial sector and pointer, primary play or pause control, timeline Now marker, and compact timer use terracotta for idle and focus and slate for break, break over, and overrun. Animate accent changes over 0.5 seconds.
+- **Compact timer ring**. The iPhone tab bar accessory and Mac menu bar timer panel use a native SwiftUI circular capacity gauge. Focus and break empty as their remaining time decreases. The slate overrun arc fills over one planned focus duration. Pausing freezes and dims the ring. The empty slate ring breathes after a break with Reduce Motion off. VoiceOver reads the remaining time and includes elapsed overtime when applicable.
 - **Live Activity**. The Lock Screen and Dynamic Island continue to use their single ring with system-driven countdown updates.
 - **Overrun actions** (pure SF Symbols inside `GlassEffectContainer`):
   - `cup.and.saucer` (`.glass`): log session as completed and start a break of the configured length.
@@ -104,7 +106,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
   - Active block: an outlined circle in the timer accent, with a sector filled by elapsed active time divided by the planned block duration. The fill freezes on pause and caps at one full circle in overrun.
   - Remaining estimate: dashed circles, with one slot deducted for each displayed block. Interrupted and remaining circles use the same outline weight.
   - Cap visible inline pips (10 on Focus screen, 8 in task rows) with an `ellipsis` symbol when exceeded.
-- **Running task placement**. Keep the task in its list and show In progress in the hero kicker or on its row. On iPhone, the native tab bar accessory owns the countdown and pause/resume. Its dial uses a sector and fixed pointer, sized for expanded or inline placement. On Mac, the card or row owns the countdown and pause/resume, and the menu bar still shows the system timer.
+- **Running task placement**. Keep the task in its list and show In progress in the hero kicker or on its row. On iPhone, the native tab bar accessory owns the countdown and pause/resume. Its ring fits both expanded and inline placement. On Mac, the card or row owns the countdown and pause/resume, and the menu bar still shows the system timer.
 - **Native detail popover**: tapping the pips opens a native `.popover` showing actual minutes, session count, and estimate details (`P50` / `P80` and concise rationale once Phase 4 AI estimation lands) with a direct one-tap user override.
 - **Quiet, overridable AI aesthetic**:
   - **No purple/magenta AI gradients, no sparkle icons (`sparkles`), no pulsing glow halos, and no conversational assistant chrome**.

@@ -200,7 +200,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         let timer = app.buttons[fromBreak ? "mini-timer-open" : seededTimerID].firstMatch
         XCTAssertTrue(timer.waitForExistence(timeout: 8), app.debugDescription)
         if fromBreak {
-            XCTAssertEqual(timer.value as? String, "Break over")
+            XCTAssertEqual(timer.value as? String, "Break over. Remaining time: 0 seconds")
             XCTAssertFalse(app.buttons[seededTimerID].exists)
         }
         timer.tap()

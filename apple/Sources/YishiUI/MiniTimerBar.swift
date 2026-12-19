@@ -4,24 +4,31 @@ import YishiCore
 #if os(iOS)
 struct MiniTimerBar: View {
     let engine: PomodoroEngine
+    let showsRing: Bool
     let onOpen: () -> Void
 
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.locale) private var locale
 
     var body: some View {
         let inline = placement == .inline
+        let size: CGFloat = inline ? 24 : 34
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             if engine.presentedTimerTarget != nil {
                 let now = engine.currentDate
-                let phase = engine.effectivePhase(at: now)
-                let overrun = phase == .overrun || (phase == .paused && engine.overrunSeconds(at: now) > 0)
+                let ring = CompactTimerRingState(engine: engine, now: now)
+                let accessibilityReadout = showsRing ? Text(verbatim: ring.accessibilitySummary(locale: locale)) : nil
                 CompactTimerControls(engine: engine, now: now, identifier: "mini-timer-open",
-                                     toggleIdentifier: "mini-timer-toggle", onOpen: onOpen) {
-                    MiniTimerDial(
-                        fraction: overrun ? engine.overrunProgress(at: now) : engine.ringProgress(at: now),
-                        color: CompactTimerStyle.accent(for: engine, at: now)
-                    )
-                    .frame(width: inline ? 24 : 34, height: inline ? 24 : 34)
+                                     toggleIdentifier: "mini-timer-toggle", onOpen: onOpen,
+                                     accessibilityReadout: accessibilityReadout) {
+                    Group {
+                        if showsRing {
+                            CompactTimerRing(state: ring, size: size)
+                        } else {
+                            MiniTimerDial(fraction: ring.fraction, color: YishiPalette.timerAccent(for: ring.accent))
+                                .frame(width: size, height: size)
+                        }
+                    }
                     .accessibilityHidden(true)
                 }
                 .font(inline ? .subheadline.weight(.medium) : .body.weight(.medium))
@@ -31,12 +38,10 @@ struct MiniTimerBar: View {
         }
     }
 }
-#endif
 
-struct MiniTimerDial: View {
+private struct MiniTimerDial: View {
     let fraction: Double
     let color: Color
-    var pointerColor: Color = .primary
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -46,7 +51,7 @@ struct MiniTimerDial: View {
                 .padding(2)
                 .animation(YishiPalette.timerAccentAnimation, value: color)
             MiniTimerPointer()
-                .fill(pointerColor)
+                .fill(.primary)
                 .frame(width: 6, height: 5)
         }
     }
@@ -62,6 +67,7 @@ private struct MiniTimerPointer: Shape {
         }
     }
 }
+#endif
 
 struct RowPlayButton: View {
     let label: Text

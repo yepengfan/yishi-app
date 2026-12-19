@@ -474,8 +474,8 @@ extension YishiScheduleUITests {
         let today = element("schedule-today", in: app)
         XCTAssertEqual(window.toolbars.buttons.count, today.exists ? 6 : 5)
         if today.exists {
-            XCTAssertGreaterThan(today.frame.midX, window.frame.midX)
-            XCTAssertLessThan(today.frame.midX, toggle.frame.midX)
+            XCTAssertLessThan(previous.frame.midX, today.frame.midX)
+            XCTAssertLessThan(today.frame.midX, next.frame.midX)
         }
         let calendarSummary = element("schedule-calendar-summary", in: app)
         XCTAssertGreaterThanOrEqual(calendarSummary.frame.minY, date.frame.maxY)

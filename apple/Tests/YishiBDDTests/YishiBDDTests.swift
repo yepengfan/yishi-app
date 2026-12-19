@@ -16,6 +16,7 @@ final class YishiBDDWorld {
     var recordedRadarX: [String: Double] = [:]
     var calendarEvents: [CalendarEvent] = []
     var scheduleSelection = ScheduleDaySelection()
+    var priorScheduleSelection = ScheduleDaySelection()
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?

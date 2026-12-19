@@ -73,12 +73,12 @@ private struct MenuBarSmokeTest {
     }
 
     private enum SceneState: String, CaseIterable {
-        case idle, focusing, rest = "break", breakOver = "break-over", overrun, empty, reordered
+        case idle, focusing, paused, rest = "break", breakOver = "break-over", overrun, empty, reordered
 
         var readout: String? {
             switch self {
             case .idle, .empty, .reordered: nil
-            case .focusing: "19:00"
+            case .focusing, .paused: "19:00"
             case .rest: "04:12"
             case .breakOver: "00:00"
             case .overrun: "03:20"
@@ -91,6 +91,13 @@ private struct MenuBarSmokeTest {
         try require(timerText(in: panel) == state.readout, "Unexpected card readout for \(state.rawValue)")
         if state.readout != nil {
             _ = try element("menu-current-title", in: panel)
+            let ring = try element("compact-timer-ring", in: panel)
+            try require(title(ring) == (chinese ? "剩余时间" : "Remaining time"), "Missing localized ring label")
+            if state == .overrun {
+                let value = attribute(ring, kAXValueDescriptionAttribute) as? String
+                    ?? attribute(ring, kAXValueAttribute) as? String ?? ""
+                try require(value.contains(chinese ? "已超出" : "Overtime"), "Missing overtime ring value: \(value)")
+            }
         } else if state == .empty {
             let expected = chinese ? "今天没有到期的任务" : "No tasks due today"
             try require(title(element("menu-no-tasks", in: panel)) == expected, "Missing localized empty state")
@@ -100,12 +107,13 @@ private struct MenuBarSmokeTest {
         if state != .empty {
             let heading = chinese ? "今天 · 7" : "Today · 7"
             try require(title(element("menu-today-heading", in: panel)) == heading, "Unexpected Today heading")
-            try require(find("menu-task-row-\(first)", in: panel) == nil, "The card task repeats in the list")
+            let cardTask = state == .reordered ? reading : first
+            try require(find("menu-task-row-\(cardTask)", in: panel) == nil, "The card task repeats in the list")
         }
         if state == .reordered {
-            let readingRow = try frame(of: element("menu-task-row-\(reading)", in: panel))
+            let firstRow = try frame(of: element("menu-task-row-\(first)", in: panel))
             let recurringRow = try frame(of: element("menu-task-row-\(recurring)", in: panel))
-            try require(readingRow.minY < recurringRow.minY, "The menu does not reflect the manual Today order")
+            try require(firstRow.minY < recurringRow.minY, "The menu does not reflect the manual Today order")
         }
     }
 
@@ -159,7 +167,7 @@ private struct MenuBarSmokeTest {
                 panelWindow(app).flatMap { timerText(in: $0) == "25:00" ? $0 : nil }
             }
             print("Passed Skip Break and Start Next Focus")
-        case .breakOver, .empty, .reordered:
+        case .paused, .breakOver, .empty, .reordered:
             break
         }
     }

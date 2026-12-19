@@ -179,7 +179,8 @@ extension YishiTaskFirstUITests {
         }
 
         let showsBreakOver = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value == %@", "Break over"), object: mini
+            predicate: NSPredicate(format: "exists == true AND value == %@", "Break over. Remaining time: 0 seconds"),
+            object: mini
         )
         XCTAssertEqual(XCTWaiter.wait(for: [showsBreakOver], timeout: timeout), .completed, app.debugDescription)
         show(row, in: app)
@@ -491,7 +492,7 @@ extension YishiTaskFirstUITests {
 
     private func captureRunningOnceFixture(language: String, dark: Bool, tab proofTab: String) {
         let queueHead = "B1000002-0000-0000-0000-000000000002"
-        for (phase, expectedTime) in [("focus", "15:00"), ("paused", "15:00"), ("break", "04:00")] {
+        for (phase, time, minutes) in [("focus", "15:00", 15), ("paused", "15:00", 15), ("break", "04:00", 4)] {
             let app = launch(language: language, dark: dark, arguments: [
                 "--demo-running-once=\(phase)", "--demo-tab=\(proofTab)"
             ])
@@ -502,11 +503,11 @@ extension YishiTaskFirstUITests {
             XCTAssertTrue(details.label.contains(language == "en" ? "In progress" : "进行中"))
             let mini = app.buttons["mini-timer-open"].firstMatch
             #if os(macOS)
-            let control = app.buttons[timerID]
+            let (control, expectedTime) = (app.buttons[timerID], time)
             let toggle = app.buttons["\(timerID)-toggle"]
             XCTAssertFalse(mini.exists)
             #else
-            let control = mini
+            let (control, expectedTime) = (mini, language == "en" ? "Remaining time: \(minutes) minutes" : "剩余时间：\(minutes)分钟")
             let toggle = app.buttons["mini-timer-toggle"].firstMatch
             XCTAssertFalse(app.buttons[timerID].exists)
             #endif

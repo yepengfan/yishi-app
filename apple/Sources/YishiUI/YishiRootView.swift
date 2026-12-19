@@ -351,7 +351,7 @@ public struct YishiRootView: View {
 
     #if os(iOS)
     private var miniTimer: some View {
-        MiniTimerBar(engine: engine, onOpen: reopenTimer)
+        MiniTimerBar(engine: engine, showsRing: isPhone, onOpen: reopenTimer)
     }
     #endif
 

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import YishiCore
 
 @MainActor
@@ -28,5 +29,9 @@ final class ScheduleScreenState {
 
     init(calendarController: CalendarTimelineController?) {
         controller = calendarController ?? CalendarTimelineController()
+    }
+
+    static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
+        wasToday != isToday && !reduceMotion ? .smooth(duration: 0.35) : nil
     }
 }

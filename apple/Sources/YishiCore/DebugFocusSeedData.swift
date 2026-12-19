@@ -85,6 +85,7 @@ public enum FocusSeedData {
     #if os(macOS)
     public static func setMenuBarPanelFixture(in snapshot: inout FocusStoreSnapshot, now: Date, empty: Bool) {
         setMenuBarDeadlines(in: &snapshot, now: now, includeDueTasks: !empty)
+        if empty { snapshot.sessions.removeAll() }
         guard !empty, let first = snapshot.tasks.firstIndex(where: { $0.id == q1TaskID }) else { return }
         let title = String(localized: "Quarterly review report", bundle: .module)
         snapshot.tasks[first].title = title

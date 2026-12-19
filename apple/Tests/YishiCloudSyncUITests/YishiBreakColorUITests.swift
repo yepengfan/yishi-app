@@ -7,6 +7,88 @@ final class YishiBreakColorUITests: XCTestCase {
     func testChineseLight() { captureTimerStates(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureTimerStates(language: "zh-Hans", dark: true) }
 
+    #if os(iOS)
+    func testCompactRingEnglishLight() { captureCompactRing(language: "en", dark: false) }
+    func testCompactRingEnglishDark() { captureCompactRing(language: "en", dark: true) }
+    func testCompactRingChineseLight() { captureCompactRing(language: "zh-Hans", dark: false) }
+    func testCompactRingChineseDark() { captureCompactRing(language: "zh-Hans", dark: true) }
+
+    func testCompactRingPauseResumeWhileRunning() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--demo-settings", "--demo-tab=focus", "--demo-light", "--demo-no-live-activity",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_AU",
+        ]
+        app.launch()
+        activate(app.buttons["focus-control-play.fill"].firstMatch)
+        activate(app.buttons["collapse-timer"].firstMatch)
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let toggle = app.buttons["mini-timer-toggle"].firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8))
+        XCTContext.runActivity(named: "Compact ring counts down, pauses and resumes") { _ in
+            let running = mini.value as? String
+            waitForReadoutChange(in: mini, from: running)
+            activate(toggle)
+            XCTAssertEqual(toggle.label, "Resume")
+            let paused = mini.value as? String
+            XCTAssertNotNil(paused)
+            capture("ring-live-paused", window: app.windows.firstMatch)
+            XCTAssertEqual(mini.value as? String, paused)
+            activate(toggle)
+            XCTAssertEqual(toggle.label, "Pause")
+            waitForReadoutChange(in: mini, from: paused)
+            capture("ring-live-resumed", window: app.windows.firstMatch)
+        }
+    }
+
+    private func waitForReadoutChange(in mini: XCUIElement, from previous: String?) {
+        let changes = NSPredicate { _, _ in
+            guard let current = mini.value as? String else { return false }
+            return previous != current
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: changes, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+    }
+
+    private func captureCompactRing(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let toggle = app.buttons["mini-timer-toggle"].firstMatch
+        let chinese = language == "zh-Hans"
+        let variant = "\(language)-\(dark ? "dark" : "light")"
+        for phase in ["focus", "break", "overrun", "break-over"] {
+            app.launchArguments = [
+                "--seed-demo", "--demo-running-once=\(phase)", "--demo-tab=schedule", "--demo-no-live-activity",
+                dark ? "--demo-dark" : "--demo-light",
+                "-AppleLanguages", "(\(language))", "-AppleLocale", chinese ? "zh_CN" : "en_AU",
+            ]
+            app.launch()
+            XCTAssertTrue(mini.waitForExistence(timeout: 8))
+            let value = mini.value as? String ?? ""
+            XCTAssertTrue(value.contains(chinese ? "剩余时间" : "Remaining time"), value)
+            if phase == "overrun" {
+                XCTAssertTrue(value.contains(chinese ? "已超出" : "Overtime"), value)
+                XCTAssertTrue(value.contains(chinese ? "0秒" : "0 seconds"), value)
+            }
+            if phase == "break-over" {
+                XCTAssertTrue(value.contains(chinese ? "休息结束" : "Break over"), value)
+            }
+            capture("ring-\(variant)-\(phase)", window: app.windows.firstMatch)
+            if phase == "focus" {
+                toggle.tap()
+                XCTAssertEqual(toggle.label, chinese ? "继续" : "Resume")
+                XCTAssertEqual(mini.value as? String, value)
+                capture("ring-\(variant)-paused", window: app.windows.firstMatch)
+                toggle.tap()
+                XCTAssertEqual(toggle.label, chinese ? "暂停" : "Pause")
+            }
+            app.terminate()
+        }
+    }
+    #endif
+
     private func captureTimerStates(language: String, dark: Bool) {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -51,8 +133,8 @@ final class YishiBreakColorUITests: XCTestCase {
             XCTFail("Expected a mini timer after collapse. \(app.debugDescription)")
             return
         }
-        let isCountingDown = NSPredicate(format: "value MATCHES %@", "[0-9]+:[0-9]{2}")
-        XCTAssertTrue(isCountingDown.evaluate(with: miniTimer), miniTimer.debugDescription)
+        let remaining = language == "en" ? "Remaining time" : "剩余时间"
+        XCTAssertTrue((miniTimer.value as? String)?.contains(remaining) == true, miniTimer.debugDescription)
         XCTAssertFalse(miniToggle.exists)
         capture("\(variant)-break-mini", window: window)
         activate(miniTimer)

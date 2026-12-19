@@ -24,6 +24,7 @@ struct CompactTimerControls<Leading: View>: View {
     let identifier: String
     let toggleIdentifier: String
     let onOpen: () -> Void
+    var accessibilityReadout: Text?
     @ViewBuilder let leading: () -> Leading
 
     private var phase: PomodoroPhase { engine.effectivePhase(at: now) }
@@ -47,8 +48,8 @@ struct CompactTimerControls<Leading: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Open timer", bundle: .module))
-            .accessibilityValue(phase == .breakOver
-                ? Text("Break over", bundle: .module) : Text(verbatim: engine.displayTimeText(at: now)))
+            .accessibilityValue(accessibilityReadout ?? (phase == .breakOver
+                ? Text("Break over", bundle: .module) : Text(verbatim: engine.displayTimeText(at: now))))
             .accessibilityIdentifier(identifier)
 
             if phase == .focusing || phase == .paused || phase == .overrun {
