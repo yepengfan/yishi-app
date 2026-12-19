@@ -20,7 +20,7 @@ enum DailyTaskOrderBDDSteps {
                 title: captures[0], deadline: due, userOverrideMinutes: minutes
             ))
         }
-        try registry.register("I set today's task order to \"([^\"]+)\"") { world, captures in
+        try registry.register("I reorder the Today rows to \"([^\"]+)\"") { world, captures in
             let taskIDs = try captures[0].components(separatedBy: ", ").map { try world.task(titled: $0).id }
             #expect(world.engine.setTodayTaskOrder(taskIDs, calendar: calendar))
         }
