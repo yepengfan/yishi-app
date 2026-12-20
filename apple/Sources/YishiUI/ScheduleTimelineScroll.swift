@@ -14,13 +14,21 @@ struct ScheduleTimelineScroll<Timeline: View, Header: View>: View {
     var body: some View {
         let readyDay = viewportHeight > 0 && reference != nil ? bounds.start : nil
         ScrollView { timeline }
+        #if os(macOS)
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        #endif
         .accessibilityIdentifier("schedule-scroll")
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            max(0, geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom)
+            // The scroll container already excludes the pinned bars.
+            geometry.containerSize.height
         } action: { _, height in
             viewportHeight = height
         }
+        #if os(macOS)
+        // Keep ticks within the timeline viewport before macOS activates the scroll edge effect.
+        .clipped()
+        #endif
         .safeAreaBar(edge: .top, spacing: 0, content: header)
         .task(id: readyDay) {
             guard let readyDay, readyDay != positionedDay, let reference else { return }

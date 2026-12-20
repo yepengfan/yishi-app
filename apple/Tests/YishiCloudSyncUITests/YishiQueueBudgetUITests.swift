@@ -182,8 +182,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
 
     private func selectPeriod(_ label: String, in app: XCUIApplication) {
         #if os(macOS)
-        let radio = app.radioButtons[label].firstMatch
-        activate(radio.exists ? radio : app.buttons[label].firstMatch)
+        activate(app.radioButtons[label].firstMatch)
         #else
         activate(app.buttons[label].firstMatch)
         #endif
