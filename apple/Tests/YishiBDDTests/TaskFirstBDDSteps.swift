@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import YishiCore
 import YishiSync
@@ -145,13 +146,20 @@ enum TaskFirstBDDSteps {
         try registry.register(#"the priority order remains "([^"]+)" then "([^"]+)""#) { world, captures in
             #expect(world.engine.planningListOrder(for: world.engine.rankedPlan()).map(\.title) == captures)
         }
-        let liveStep = #"the "([^"]+)" row shows a solid dot, a half-filled live dot, and a dashed dot"#
+        let liveStep = #"the "([^"]+)" row shows a solid dot, a solid-stroke hollow in-progress dot, and a dashed dot"#
         try registry.register(liveStep) { world, captures in
             let task = try world.task(titled: captures[0])
             let pips = world.engine.effortPips(for: task)
             #expect(world.engine.presentedTimerTarget == .task(task.id))
             #expect(pips.map(\.kind) == [.completed, .active, .remaining])
-            #expect(pips.compactMap(\.partialFillFraction) == [0.5])
+            let active = try #require(pips.first { $0.kind == .active })
+            let rendered = ImageRenderer(content: TaskEffortDots(pips: [active]))
+            let expected = ImageRenderer(content: Circle()
+                .strokeBorder(YishiPalette.focus, lineWidth: 1.2)
+                .frame(width: 12, height: 12))
+            let pixels = try #require(rendered.cgImage?.dataProvider?.data)
+            let ringPixels = try #require(expected.cgImage?.dataProvider?.data)
+            #expect(pixels == ringPixels)
         }
         try registry.register(#"I complete "([^"]+)" from its row"#) { world, captures in
             let task = try world.task(titled: captures[0])

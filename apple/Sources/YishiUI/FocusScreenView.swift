@@ -316,7 +316,10 @@ public struct FocusScreenView: View {
             )
         }
         .accessibilityLabel(String(localized: "Task effort", bundle: .module))
-        .accessibilityValue(String(localized: "\(completedCount) completed", bundle: .module))
+        .accessibilityValue(TaskEffortDots.includingInProgress(
+            Text("\(completedCount) completed", bundle: .module),
+            isInProgress: pips.contains { $0.kind == .active }
+        ))
     }
 }
 
