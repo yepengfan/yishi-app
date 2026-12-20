@@ -36,7 +36,7 @@ Testing iOS Live Activity & Dynamic Island in Simulator:
 Every pull request and `main` push runs the required `verify` gate (`.github/workflows/ci.yml`), aggregating:
 
 - **Repository & architecture checks (`repo-checks`)**: `actionlint`, repository hygiene, architecture boundaries, and complete English and Simplified Chinese catalog translations.
-- **Apple native checks (`apple-checks`)**: strict SwiftLint, SwiftPM tests using Swift Build, and iOS and macOS builds with Swift warnings treated as errors.
+- **Apple native checks (`apple-checks`)**: strict SwiftLint, SwiftPM tests using Swift Build, and iOS and macOS builds with Swift warnings treated as errors. `scripts/check_build_warnings.py` also fails the build steps on any warning from other build tools, such as `appintentsmetadataprocessor` or `ld`.
 
 Run the full local guardrail suite before opening a PR:
 
@@ -46,8 +46,11 @@ python3 scripts/check_localization.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 swiftlint lint --strict
 swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+set -o pipefail
+xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-ios-build.log
+python3 scripts/check_build_warnings.py /tmp/yishi-ios-build.log
+xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-macos-build.log
+python3 scripts/check_build_warnings.py /tmp/yishi-macos-build.log
 ```
 
 ### Shared Mac mini UI test lane
