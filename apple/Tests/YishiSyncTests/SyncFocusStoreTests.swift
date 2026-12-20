@@ -26,6 +26,22 @@ struct SyncFocusStoreTests {
         #expect(reopened.catchUpCursor == CloudCatchUpCursor())
     }
 
+    @Test func queueItemStepUpgradeRefetchesRecordsSkippedByVersionOne() throws {
+        let path = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        let store = try SyncFocusStore(fileURL: path)
+        try store.save(FocusStoreSnapshot(tasks: [TaskItem(title: "Report", createdAt: Date(timeIntervalSince1970: 1))]))
+        _ = try store.receive([], catchUpCursor: CloudCatchUpCursor(database: Data([1]), zone: Data([2])))
+        var fields = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: Any])
+        #expect(fields["cloudRecordTypeVersion"] as? Int == 2)
+        fields["cloudRecordTypeVersion"] = 1
+        try JSONSerialization.data(withJSONObject: fields).write(to: path)
+
+        let reopened = try SyncFocusStore(fileURL: path)
+        #expect(reopened.catchUpCursor == CloudCatchUpCursor())
+        #expect(reopened.state == nil)
+    }
+
     @Test func activeTimerStaysInTheLocalSnapshotOutsideTheReplica() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let clock = ManualFocusClock(initialDate: now)

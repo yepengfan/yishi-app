@@ -90,6 +90,8 @@ private struct PlanningQueueCandidateCard: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                 }
+
+                TaskNextStepLine(item: candidate.headItem)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

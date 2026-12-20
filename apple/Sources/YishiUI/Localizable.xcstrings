@@ -310,6 +310,74 @@
         }
       }
     },
+    "Checked “%@” and its steps": {
+      "comment": "Undo toast after checking a step that still had unchecked child steps, which were checked with it. The placeholder is the step title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked “%@” and its steps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已勾选「%@」和下一层步骤"
+          }
+        }
+      }
+    },
+    "Checked “%@”; “%@” is done too": {
+      "comment": "Undo toast after checking a step's last open child step. The placeholders are the checked step and its parent step, which was checked automatically.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked “%1$@”; “%2$@” is done too"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已勾选「%1$@」，「%2$@」也勾上了"
+          }
+        }
+      }
+    },
+    "Complete Item": {
+      "comment": "Alert button that completes the queue item after its last step is checked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成条目"
+          }
+        }
+      }
+    },
+    "Step": {
+      "comment": "Navigation title of one step's own detail page.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步骤"
+          }
+        }
+      }
+    },
     "Checked “%@”": {
       "comment": "Timer undo toast message. The placeholder is the checked step title.",
       "localizations": {
@@ -1409,6 +1477,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动约 %@"
+          }
+        }
+      }
+    },
+    "Back to %@": {
+      "comment": "Help tag and accessibility label of the Mac back button on a step page. The placeholder is the title of the parent task, queue item, or step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回「%@」"
           }
         }
       }

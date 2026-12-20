@@ -16,6 +16,7 @@ extension View {
 struct TaskNotesField: View {
     @ScaledMetric(relativeTo: .body) private var editorHeight = 64.0
     @Binding var notes: String
+    var identifier = "task-detail-notes"
 
     var body: some View {
         let label = Text("Notes", bundle: .module)
@@ -25,7 +26,7 @@ struct TaskNotesField: View {
                 .lineSpacing(2)
                 .padding(.horizontal, -5)
                 .accessibilityLabel(label)
-                .accessibilityIdentifier("task-detail-notes")
+                .accessibilityIdentifier(identifier)
             if notes.isEmpty {
                 label
                     .foregroundStyle(.tertiary)

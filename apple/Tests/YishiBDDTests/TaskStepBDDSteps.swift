@@ -46,7 +46,7 @@ enum TaskStepBDDSteps {
             let task = try world.task(titled: captures[0])
             var askingToComplete = false
             for step in task.steps {
-                askingToComplete = world.engine.checkTaskStep(step.id, in: task.id, offersUndo: false)
+                askingToComplete = world.engine.checkStep(step.id, in: .task(task.id), offersUndo: false)
                 #expect(askingToComplete == (step.id == task.steps.last?.id))
             }
             #expect(askingToComplete)
@@ -59,7 +59,7 @@ enum TaskStepBDDSteps {
             let task = try world.task(titled: captures[0])
             world.engine.launchFocus(on: task.id)
             let step = try #require(task.nextStep)
-            #expect(!world.engine.checkTaskStep(step.id, in: task.id, offersUndo: true))
+            #expect(!world.engine.checkStep(step.id, in: .task(task.id), offersUndo: true))
             world.clock.advance(by: 1)
             world.engine.tick()
             #expect(world.engine.activeSession?.elapsedActiveSeconds(at: world.clock.now()) == 1)
@@ -74,7 +74,7 @@ enum TaskStepBDDSteps {
             let task = try world.evaluation(titled: captures[0]).task
             #expect(task.nextStep?.title == captures[1])
             #expect(task.doneStepCount == Int(captures[2]))
-            #expect(task.steps.count == Int(captures[3]))
+            #expect(task.stepProgress.total == Int(captures[3]))
         }
         try registry.register("task \"([^\"]+)\" has no next step") { world, captures in
             let task = try world.evaluation(titled: captures[0]).task

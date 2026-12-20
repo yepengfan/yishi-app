@@ -192,6 +192,8 @@ struct QueueCardRow: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+
+                        TaskNextStepLine(item: head)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())

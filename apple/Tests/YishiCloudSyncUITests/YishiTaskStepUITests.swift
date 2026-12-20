@@ -89,36 +89,63 @@ extension YishiTaskFirstUITests {
         add.typeText("Draft\n")
         add.typeText("Review\n")
 
-        let fields = app.descendants(matching: .any).matching(identifier: "task-step-title")
-        XCTAssertEqual(fields.count, 3)
-        let review = fields.element(boundBy: 2)
-        #if os(macOS)
-        tap(review)
-        review.typeKey("a", modifierFlags: .command)
-        #else
-        let keyboard = app.keyboards.firstMatch
-        if keyboard.exists, review.frame.maxY > keyboard.frame.minY - 64 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46))
-            start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -136)),
-                withVelocity: .slow, thenHoldForDuration: 0.15
-            )
-        }
-        tap(review)
-        review.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).doubleTap()
-        #endif
-        review.typeText("Proofread\n")
+        let rows = app.descendants(matching: .any).matching(identifier: "task-step-open")
+        XCTAssertEqual(rows.count, 3)
+        renameStep(rows.element(boundBy: 2), to: "Proofread", in: app)
 
         let toggle = app.descendants(matching: .any).matching(identifier: "task-step-toggle").firstMatch
+        XCTAssertEqual(toggle.label, "Outline")
         tap(toggle)
-        let checked = app.buttons["task-step-completed-title"].firstMatch
-        XCTAssertTrue(checked.waitForExistence(timeout: 3))
-        XCTAssertEqual(checked.label, "Outline")
+        XCTAssertTrue(isChecked(toggle), toggle.debugDescription)
         #if os(iOS)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
         app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
         #endif
         capture("Task steps detail", app)
         tap(app.buttons["task-detail-save"].firstMatch)
+    }
+
+    /// Renames a step on its own page, which a tap on the step's row opens.
+    private func renameStep(_ row: XCUIElement, to title: String, in app: XCUIApplication) {
+        #if os(macOS)
+        row.doubleClick()
+        #else
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, row.frame.maxY > keyboard.frame.minY - 64 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -136)),
+                withVelocity: .slow, thenHoldForDuration: 0.15
+            )
+        }
+        row.tap()
+        #endif
+        let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+        tap(field)
+        #if os(macOS)
+        field.typeKey("a", modifierFlags: .command)
+        #else
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).doubleTap()
+        #endif
+        field.typeText("\(title)\n")
+        XCTAssertTrue(waitForFieldValue(field, title), String(describing: field.value))
+        #if os(macOS)
+        app.typeKey("[", modifierFlags: .command)
+        #else
+        app.navigationBars.buttons.firstMatch.tap()
+        #endif
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+    }
+
+    private func waitForFieldValue(_ field: XCUIElement, _ value: String) -> Bool {
+        let matches = NSPredicate(format: "value == %@", value)
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: field)], timeout: 5) == .completed
+    }
+
+    private func isChecked(_ toggle: XCUIElement) -> Bool {
+        // iOS reports the spoken state and macOS reports a number.
+        let checked = NSPredicate { _, _ in ["Checked", "已勾选", "1"].contains(toggle.value.map { "\($0)" } ?? "") }
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: checked, object: nil)], timeout: 3) == .completed
     }
 }

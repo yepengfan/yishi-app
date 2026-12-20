@@ -43,6 +43,7 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | 2D Quadrant Slack Radar & Next List | Native `GeometryReader` + `Circle`/`RoundedRectangle` shapes + `ScrollViewReader` | `PlanningRadarView`, `PlanningScreenView`, `PlanningQueueCandidateViews` |
 | Budgeted Queues & Contacts A-Z Rail | Native `List` + `Section` + `.sectionIndexLabel(...)` + `.listSectionIndexVisibility(.visible)` + `.sheet` (`Form` / `List` + `.onMove` / `.onDelete`) | `QueueScreenView`, `QueueCardViews`, `QueueDetailSheet`, `CreateQueueSheet` |
 | Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
+| Nested steps | iOS: `NavigationStack(path:)` + `navigationDestination(for:)`, and rows are `NavigationLink(value:)`. macOS: the inspector swaps step pages in place with `.transition(.push(from:))` and a `Button` back control on Command-[, because a stack inside `.inspector` pushes over the whole detail column. macOS rows open on double-click or Return, and `onKeyPress` handles Tab and Shift-Tab. Both use `Form`, `Toggle`, `TextField`, `.onMove`, `.onDelete`, `.alert` | `StepEditorNavigation`, `StepDetailPage`, `TaskStepsSection` |
 | Iconography | Apple SF Symbols only | All `YishiUI` views |
 
 Hard constraints:

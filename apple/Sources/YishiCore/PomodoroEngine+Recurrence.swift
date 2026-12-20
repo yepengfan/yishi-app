@@ -97,9 +97,7 @@ extension TaskItem {
             deadline: next, isDueAllDay: isDueAllDay, reminder: reminder, userOverrideMinutes: userOverrideMinutes,
             createdAt: completedAt, notes: notes, recurrence: recurrence,
             recurrenceSeriesID: recurrenceSeriesID ?? id, recurrencePredecessorID: id,
-            steps: steps.map { step in
-                TaskStep(id: Self.successorStepID(step.id, from: id, to: nextID), title: step.title, order: step.order)
-            }
+            steps: steps.resetForNextOccurrence { Self.successorStepID($0, from: id, to: nextID) }
         )
     }
 

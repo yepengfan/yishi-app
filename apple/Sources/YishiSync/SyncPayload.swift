@@ -50,23 +50,64 @@ enum SyncPayload: Codable, Equatable, Sendable {
     }
 }
 
+/// One step of a task or a queue item. Exactly one of `taskID` and `queueItemID` is set.
 struct TaskStepEntry: Codable, Equatable, Sendable {
     let id: UUID
-    let taskID: UUID
+    let taskID: UUID?
+    let queueItemID: UUID?
+    let parentStepID: UUID?
     let title: String
+    let notes: String?
     let isDone: Bool
     let order: Double
 
-    init(_ step: TaskStep, taskID: UUID) {
+    init(_ step: TaskStep, owner: StepOwner) {
         id = step.id
-        self.taskID = taskID
+        switch owner {
+        case .task(let id):
+            taskID = id
+            queueItemID = nil
+        case .queueItem(let id):
+            taskID = nil
+            queueItemID = id
+        }
+        parentStepID = step.parentID
         title = step.title
+        notes = step.notes.isEmpty ? nil : step.notes
         isDone = step.isDone
         order = step.order
     }
 
+    var owner: StepOwner? {
+        switch (taskID, queueItemID) {
+        case (let id?, nil): .task(id)
+        case (nil, let id?): .queueItem(id)
+        default: nil
+        }
+    }
+
     var step: TaskStep {
-        TaskStep(id: id, title: title, isDone: isDone, order: order)
+        TaskStep(id: id, title: title, isDone: isDone, order: order, notes: notes ?? "", parentID: parentStepID)
+    }
+}
+
+enum StepOwner: Hashable, Sendable {
+    case task(UUID)
+    case queueItem(UUID)
+
+    var key: RecordKey {
+        switch self {
+        case .task(let id): RecordKey(.task, id)
+        case .queueItem(let id): RecordKey(.queueItem, id)
+        }
+    }
+
+    /// The CloudKit reference field that points at the owner record.
+    var referenceField: String {
+        switch self {
+        case .task: "task"
+        case .queueItem: "queueItem"
+        }
     }
 }
 

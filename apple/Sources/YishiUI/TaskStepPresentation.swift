@@ -6,26 +6,56 @@ enum TaskStepText {
         String(localized: "\(done) of \(total) done", bundle: .module)
     }
 
-    static func next(_ step: TaskStep, in task: TaskItem) -> String {
-        String(localized: "Next step: \(step.title), \(progress(done: task.doneStepCount, total: task.steps.count))", bundle: .module)
+    static func next(_ step: TaskStep, in owner: some StepContainer) -> String {
+        let progress = owner.stepProgress
+        return String(
+            localized: "Next step: \(step.title), \(Self.progress(done: progress.done, total: progress.total))",
+            bundle: .module
+        )
     }
 
-    static func rowProgress(for task: TaskItem, effort: Text) -> Text {
-        guard let step = task.nextStep else { return effort }
-        return Text("\(Text(verbatim: next(step, in: task))) · \(effort)", bundle: .module)
+    static func rowProgress(for owner: some StepContainer, effort: Text) -> Text {
+        guard let step = owner.nextStep else { return effort }
+        return Text("\(Text(verbatim: next(step, in: owner))) · \(effort)", bundle: .module)
+    }
+
+    /// The undo toast message after checking a step, naming any step checked along with it.
+    static func checked(_ title: String, autoChecked ancestor: String?, withDescendants: Bool) -> String {
+        if let ancestor {
+            return String(localized: "Checked “\(title)”; “\(ancestor)” is done too", bundle: .module)
+        }
+        if withDescendants {
+            return String(localized: "Checked “\(title)” and its steps", bundle: .module)
+        }
+        return String(localized: "Checked “\(title)”", bundle: .module)
     }
 }
 
-struct TaskNextStepLine: View {
-    let task: TaskItem
+/// The "Next" line on task, queue item, and suggested queue item rows: the deepest first unchecked
+/// step with progress counted on the top-level steps.
+struct TaskNextStepLine<Owner: StepContainer>: View {
+    let owner: Owner
+    /// Task rows speak the step in their accessibility value; queue rows read this line itself.
+    private let speaksStep: Bool
+
+    init(task: Owner) {
+        owner = task
+        speaksStep = false
+    }
+
+    init(item: Owner) {
+        owner = item
+        speaksStep = true
+    }
 
     var body: some View {
-        if let step = task.nextStep {
+        let progress = owner.stepProgress
+        if let step = owner.nextStep {
             HStack(spacing: 5) {
                 ZStack {
                     Circle().strokeBorder(.secondary.opacity(0.35), lineWidth: 1.5)
                     Circle()
-                        .trim(from: 0, to: Double(task.doneStepCount) / Double(task.steps.count))
+                        .trim(from: 0, to: Double(progress.done) / Double(max(1, progress.total)))
                         .stroke(YishiPalette.focus, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .padding(0.75)
@@ -34,43 +64,105 @@ struct TaskNextStepLine: View {
 
                 Text("Next: \(step.title)", bundle: .module)
                     .lineLimit(1)
-                Text("· \(task.doneStepCount)/\(task.steps.count)", bundle: .module)
+                Text("· \(progress.done)/\(progress.total)", bundle: .module)
                     .monospacedDigit()
                     .fixedSize()
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: TaskStepText.next(step, in: owner)))
+            .accessibilityHidden(!speaksStep)
         }
     }
 }
 
-struct TaskTimerStepButton: View {
-    let task: TaskItem
+extension StepContainer {
+    /// The timer keeps room for the ancestor path so the dial stays put while moving between levels.
+    var hasNestedSteps: Bool { steps.contains { $0.parentID != nil } }
+}
+
+/// The timer page's current step: its ancestor path in small gray text above a tappable step line.
+struct TaskTimerStepButton<Owner: StepContainer>: View {
+    let owner: Owner
     let step: TaskStep
     let action: () -> Void
 
+    init(task: Owner, step: TaskStep, action: @escaping () -> Void) {
+        owner = task
+        self.step = step
+        self.action = action
+    }
+
     var body: some View {
+        let progress = owner.stepProgress
+        let path = owner.nextStepPath
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "circle")
-                    .foregroundStyle(.secondary)
-                Text(step.title)
-                    .lineLimit(1)
-                Text("· \(task.doneStepCount + 1)/\(task.steps.count)", bundle: .module)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
+            VStack(spacing: 2) {
+                if !path.isEmpty {
+                    Text(path.joined(separator: " › "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("focus-current-step-path")
+                }
+                HStack(spacing: 6) {
+                    Image(systemName: "circle")
+                        .foregroundStyle(.secondary)
+                    Text(step.title)
+                        .lineLimit(1)
+                    Text("· \(min(progress.total, progress.done + 1))/\(progress.total)", bundle: .module)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+                .font(.subheadline)
             }
-            .font(.subheadline)
             .padding(.horizontal, 8)
-            .frame(minHeight: 28)
+            .frame(minHeight: owner.hasNestedSteps ? 44 : 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(TaskStepText.next(step, in: task))
+        .accessibilityLabel(path.isEmpty
+            ? TaskStepText.next(step, in: owner)
+            : "\(path.joined(separator: ", ")), \(TaskStepText.next(step, in: owner))")
         .accessibilityIdentifier("focus-current-step")
     }
+}
+
+/// Sizes the timer page's dial so a short window still shows every control.
+struct TimerPageLayout {
+    let diameter: CGFloat
+    let topSpace: CGFloat
+    let bottomSpace: CGFloat
+    /// Checking a step shows its undo message at the bottom, so a page with a step keeps its buttons above it.
+    let undoSpace: CGFloat
+
+    init(space: CGSize, target: FocusTarget?, maxDiameter: CGFloat) {
+        // The step line's height, plus the ancestor path when nested and a queue item's extra readout line.
+        let stepSpace: CGFloat = switch target {
+        case .task(let task) where task.nextStep != nil: task.hasNestedSteps ? 61 : 45
+        case .queueItem(_, let item) where item.nextStep != nil: item.hasNestedSteps ? 73 : 57
+        default: 0
+        }
+        let showsStep = stepSpace > 0
+        topSpace = showsStep ? 4 : 0
+        undoSpace = showsStep ? 52 : 0
+        bottomSpace = min(30, space.height * 0.06)
+        diameter = max(1, min(maxDiameter, space.width - 32, space.height - 138 - stepSpace - undoSpace - topSpace))
+    }
+}
+
+/// Steps detached from their task or queue item, for readouts that only need the tree.
+struct StepList: StepContainer, Equatable {
+    let steps: [TaskStep]
+}
+
+/// The owner to complete once its last top-level step was checked outside its editor.
+struct StepCompletionRequest: Equatable {
+    let target: TimerTarget
+    let title: String
+    let completeLabel: String
 }
 
 struct TaskStepUndoOverlay: ViewModifier {
@@ -109,7 +201,9 @@ struct TaskStepUndoOverlay: ViewModifier {
         Group {
             if let notice = engine.pendingStepUndo {
                 TaskUndoToastPill(
-                    message: String(localized: "Checked “\(notice.title)”", bundle: .module),
+                    message: TaskStepText.checked(
+                        notice.title, autoChecked: notice.autoCheckedTitle, withDescendants: notice.checkedDescendants
+                    ),
                     undoLabel: String(localized: "Undo checking \(notice.title)", bundle: .module),
                     undoID: "task-step-undo",
                     onUndo: engine.undoTaskStepCheck
@@ -122,12 +216,13 @@ struct TaskStepUndoOverlay: ViewModifier {
 extension View {
     func confirmTaskStepCompletion(
         _ title: String,
+        completeLabel: String = String(localized: "Complete Task", bundle: .module),
         isPresented: Binding<Bool>,
         complete: @escaping () -> Void
     ) -> some View {
         alert(String(localized: "All steps done", bundle: .module), isPresented: isPresented) {
             Button(String(localized: "Not Now", bundle: .module), role: .cancel) {}
-            Button(String(localized: "Complete Task", bundle: .module), action: complete)
+            Button(completeLabel, action: complete)
                 .keyboardShortcut(.defaultAction)
         } message: {
             Text("Mark \"\(title)\" as complete too?", bundle: .module)

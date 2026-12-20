@@ -446,6 +446,8 @@ private extension QueueDetailSheet {
                 Text(QueueFormatting.itemSpentLabel(for: item))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
+
+                TaskNextStepLine(item: item)
             }
             Spacer(minLength: 0)
             if !isHead {

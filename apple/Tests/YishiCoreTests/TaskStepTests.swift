@@ -20,7 +20,7 @@ struct TaskStepTests {
         ]))
         var edited = task.steps
         edited[1].title = "Write"
-        _ = engine.checkTaskStep(task.steps[0].id, in: task.id, offersUndo: false)
+        _ = engine.checkStep(task.steps[0].id, in: .task(task.id), offersUndo: false)
         let synced = try #require(engine.tasks.first)
         let merged = synced.steps.applyingStepEdits(from: task.steps, to: edited)
         engine.updateTask(
@@ -36,7 +36,7 @@ struct TaskStepTests {
         let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
         let task = try #require(engine.addTask(title: "Report", steps: [TaskStep(title: "Draft", order: 0)]))
         engine.launchFocus(on: task.id)
-        #expect(engine.checkTaskStep(task.steps[0].id, in: task.id, offersUndo: true))
+        #expect(engine.checkStep(task.steps[0].id, in: .task(task.id), offersUndo: true))
         clock.advance(by: 4)
         engine.undoTaskStepCheck()
         #expect(engine.tasks[0].doneStepCount == 1)

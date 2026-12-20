@@ -20,7 +20,7 @@ public struct FocusScreenView: View {
     @State private var appliedDemoSheet: Bool = false
     @State private var inspectStart: Date?
     @State private var confirmingStepCompletion = false
-    @State private var stepCompletionTask: TaskItem?
+    @State private var stepCompletion: StepCompletionRequest?
     #if os(iOS)
     @State private var focusTickAnchor = Self.tickAnchor
     #endif
@@ -97,8 +97,14 @@ public struct FocusScreenView: View {
             )
         }
         .modifier(TaskStepUndoOverlay(engine: engine))
-        .confirmTaskStepCompletion(stepCompletionTask?.title ?? "", isPresented: $confirmingStepCompletion) {
-            if let id = stepCompletionTask?.id, engine.completeTaskWithDoneSteps(id) != nil {
+        .confirmTaskStepCompletion(
+            stepCompletion?.title ?? "", completeLabel: stepCompletion?.completeLabel ?? "",
+            isPresented: $confirmingStepCompletion
+        ) {
+            guard let request = stepCompletion, engine.completeWithDoneSteps(request.target) else { return }
+            if case .queueItem = request.target {
+                (onReturnToQueue ?? onReturnToPlanning)?()
+            } else {
                 onReturnToPlanning?()
             }
         }
@@ -150,29 +156,32 @@ public struct FocusScreenView: View {
                     FocusDialArtwork.size
                     #endif
                 }()
-                let stepSpace: CGFloat = if case .task(let task) = focusTarget, task.nextStep != nil { 38 } else { 0 }
-                let diameter = max(1, min(maxDiameter, space.size.width - 32, space.size.height - 138 - stepSpace))
-                VStack(spacing: 12) {
-                    FocusDialView(
-                        engine: engine,
-                        now: now,
-                        accent: accent,
-                        inspection: inspection,
-                        busyEvents: busyEvents
-                    )
-                    .scaleEffect(diameter / FocusDialArtwork.size)
-                    .frame(width: diameter, height: diameter)
+                let layout = TimerPageLayout(space: space.size, target: focusTarget, maxDiameter: maxDiameter)
+                VStack(spacing: 0) {
+                    Spacer(minLength: layout.topSpace)
+                    VStack(spacing: 12) {
+                        FocusDialView(
+                            engine: engine,
+                            now: now,
+                            accent: accent,
+                            inspection: inspection,
+                            busyEvents: busyEvents
+                        )
+                        .scaleEffect(layout.diameter / FocusDialArtwork.size)
+                        .frame(width: layout.diameter, height: layout.diameter)
 
-                    focusTargetSection(target: focusTarget, at: now)
-                        .padding(.horizontal, 24)
+                        focusTargetSection(target: focusTarget, at: now)
+                            .padding(.horizontal, 24)
 
-                    AnimatedTimerAccent(slateAmount: accentRole == .slate ? 1 : 0) { tint in
-                        actionControls(phase: phase, focusTarget: focusTarget, accent: tint)
+                        AnimatedTimerAccent(slateAmount: accentRole == .slate ? 1 : 0) { tint in
+                            actionControls(phase: phase, focusTarget: focusTarget, accent: tint)
+                        }
+                        .animation(YishiPalette.timerAccentAnimation, value: accentRole)
                     }
-                    .animation(YishiPalette.timerAccentAnimation, value: accentRole)
+                    Spacer(minLength: max(0, layout.undoSpace - layout.bottomSpace))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.bottom, min(30, space.size.height * 0.06))
+                .padding(.bottom, layout.bottomSpace)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -186,10 +195,7 @@ public struct FocusScreenView: View {
                 taskTitleRow(selectedTask: task)
                 if let step = task.nextStep, !task.isCompleted {
                     TaskTimerStepButton(task: task, step: step) {
-                        if engine.checkTaskStep(step.id, in: task.id, offersUndo: true) {
-                            stepCompletionTask = task
-                            confirmingStepCompletion = true
-                        }
+                        checkCurrentStep(step, of: .task(task.id), title: task.title)
                     }
                 }
                 effortPipsButton(for: task, at: now)
@@ -236,6 +242,12 @@ public struct FocusScreenView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
 
+                if let step = item.nextStep, !item.isCompleted {
+                    TaskTimerStepButton(task: item, step: step) {
+                        checkCurrentStep(step, of: .queueItem(queueID: queue.id, itemID: item.id), title: item.title)
+                    }
+                }
+
                 Text(QueueFormatting.itemSpentLabel(for: item))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -243,6 +255,18 @@ public struct FocusScreenView: View {
         case nil:
             taskTitleRow(selectedTask: nil)
         }
+    }
+
+    /// Checks the timer's current step; time keeps recording on the task or queue item.
+    private func checkCurrentStep(_ step: TaskStep, of target: TimerTarget, title: String) {
+        guard engine.checkStep(step.id, in: target, offersUndo: true) else { return }
+        let label = if case .queueItem = target {
+            String(localized: "Complete Item", bundle: .module)
+        } else {
+            String(localized: "Complete Task", bundle: .module)
+        }
+        stepCompletion = StepCompletionRequest(target: target, title: title, completeLabel: label)
+        confirmingStepCompletion = true
     }
 
     @ViewBuilder

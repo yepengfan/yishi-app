@@ -25,10 +25,8 @@ public struct NewTaskSheet: View {
 
     @State private var title: String
     @State private var notes: String
-    @State private var steps: [TaskStep]
-    @State private var originalSteps: [TaskStep]
-    @State private var newStepTitle = ""
-    @State private var confirmingStepCompletion = false
+    @State private var stepModel: StepEditorModel
+    private let originalSteps: [TaskStep]
     @State private var repeatRule: TaskRepeatRule
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
@@ -64,8 +62,8 @@ public struct NewTaskSheet: View {
         _dueTime = State(initialValue: editingTask?.isDueAllDay == false ? editingTask?.deadline ?? defaultTime : defaultTime)
         _reminder = State(initialValue: editingTask?.reminder)
         _notes = State(initialValue: editingTask?.notes ?? "")
-        _steps = State(initialValue: editingTask?.steps ?? [])
-        _originalSteps = State(initialValue: editingTask?.steps ?? [])
+        _stepModel = State(initialValue: StepEditorModel(steps: editingTask?.steps ?? []))
+        originalSteps = editingTask?.steps ?? []
         _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
 
         if let task = editingTask {
@@ -153,37 +151,42 @@ public struct NewTaskSheet: View {
 
     public var body: some View {
         if embedded {
-            form
+            stepNavigation { form }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    VStack(spacing: 0) {
-                        Divider()
-                        HStack {
-                            cancelButton
-                            Spacer()
-                            saveButton.buttonStyle(.borderedProminent)
-                        }
-                        .padding(12)
-                    }
-                    .background(.bar)
+                    EditorActionBar { cancelButton } save: { saveButton }
                 }
         } else {
-            NavigationStack {
-                form
-                    .navigationTitle(editingTask == nil
-                        ? String(localized: "New Task", bundle: .module)
-                        : String(localized: "Edit Task", bundle: .module))
-                    #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                    #endif
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { cancelButton }
-                        ToolbarItem(placement: .confirmationAction) { saveButton }
-                    }
-            }
             #if os(macOS)
-            .frame(minWidth: 380, minHeight: 480)
+            NavigationStack { sheetChrome(stepNavigation { form }) }
+                .frame(minWidth: 380, minHeight: 480)
+            #else
+            stepNavigation { sheetChrome(form) }
             #endif
         }
+    }
+
+    private func sheetChrome(_ content: some View) -> some View {
+        content
+            .navigationTitle(editingTask == nil
+                ? String(localized: "New Task", bundle: .module)
+                : String(localized: "Edit Task", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { cancelButton }
+                ToolbarItem(placement: .confirmationAction) { saveButton }
+            }
+    }
+
+    private func stepNavigation(@ViewBuilder _ content: () -> some View) -> some View {
+        StepEditorNavigation(
+            model: stepModel, ownerTitle: trimmedTitle,
+            completeLabel: String(localized: "Complete Task", bundle: .module),
+            canComplete: editingTask?.isCompleted != true && !trimmedTitle.isEmpty,
+            onComplete: { submit(completing: true) },
+            content: content
+        )
     }
 
     private var form: some View {
@@ -197,11 +200,7 @@ public struct NewTaskSheet: View {
                 TaskNotesField(notes: $notes)
             }
 
-            TaskStepsSection(steps: $steps, newTitle: $newStepTitle) {
-                if editingTask?.isCompleted != true, !trimmedTitle.isEmpty {
-                    confirmingStepCompletion = true
-                }
-            }
+            TaskStepsSection(model: stepModel, parentID: nil)
 
             Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
                 importanceChips
@@ -259,9 +258,6 @@ public struct NewTaskSheet: View {
             #endif
         }
         .task { await reminders?.refreshAuthorization() }
-        .confirmTaskStepCompletion(trimmedTitle, isPresented: $confirmingStepCompletion) {
-            submit(completing: true)
-        }
     }
 
     private var titleField: some View {
@@ -450,9 +446,7 @@ private extension NewTaskSheet {
 
     func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
-        var edited = steps
-        for step in steps { edited.editStepTitle(step.id, title: step.title) }
-        edited.appendStepTitles([newStepTitle])
+        let edited = stepModel.committedSteps()
 
         let savedID: UUID
         if let existing = editingTask {

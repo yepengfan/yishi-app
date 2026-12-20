@@ -15,6 +15,16 @@ causes an older app to rebuild a missing record from that snapshot, the re-creat
 its notes and recurrence metadata. An updated app can advance a completion uploaded with a repeat
 rule still attached. Use updated builds for other changes to repeating tasks.
 
+## Rolling out nested steps
+
+Nested steps add one field, `queueItem` (`REFERENCE`) on the existing `TaskStep` record type, for
+steps owned by a queue item. Deploy the schema below before shipping a build with queue item steps.
+Notes, the parent step ID, and the queue item ID are optional keys in the existing `TaskStep` JSON
+payload, and `taskID` becomes optional there. Task step records never write the new field.
+The record type version is now 2, so an upgraded app refetches the zone once and picks up queue
+item steps that an older build skipped. Older builds ignore queue item steps and show nested task
+steps as one flat list, so update both the iPhone and Mac before nesting steps.
+
 ## Deploy the production schema before TestFlight
 
 1. Sign in as an administrator of Apple Developer team `926CZZBG77`. In

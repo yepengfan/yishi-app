@@ -13,11 +13,17 @@ enum CloudRecordMapper {
         record["revision"] = entity.revision.uuidString
         record["schemaVersion"] = max(1, record["schemaVersion"] as? Int ?? 1)
         record["isDeleted"] = entity.payload == nil ? 1 : 0
-        if case .taskStep(let entry) = entity.payload {
-            let parent = CKRecord.ID(recordName: RecordKey(.task, entry.taskID).name, zoneID: zone)
-            record["task"] = CKRecord.Reference(recordID: parent, action: .none)
-        } else if entity.key.kind == .taskStep {
-            record["task"] = nil
+        if entity.key.kind == .taskStep {
+            let owner: StepOwner? = if case .taskStep(let entry) = entity.payload { entry.owner } else { nil }
+            for field in ["task", "queueItem"] where field != owner?.referenceField && record[field] != nil {
+                // Leave fields a record never had untouched, so task steps save before the
+                // production schema gains the queue item reference.
+                record[field] = nil
+            }
+            if let owner {
+                let parent = CKRecord.ID(recordName: owner.key.name, zoneID: zone)
+                record[owner.referenceField] = CKRecord.Reference(recordID: parent, action: .none)
+            }
         }
         let updated = try entity.payload.map { try JSONEncoder().encode($0.value) }
             ?? (entity.isRecurrenceUndo == true ? JSONSerialization.data(withJSONObject: ["recurrenceUndo": true]) : nil)
@@ -45,9 +51,9 @@ enum CloudRecordMapper {
         let payload = try SyncPayload(kind: key.kind, data: data)
         guard payload.id == key.id else { throw MappingError.invalidRecord }
         if case .taskStep(let entry) = payload {
-            let parent = record["task"] as? CKRecord.Reference
-            guard parent?.recordID.recordName == RecordKey(.task, entry.taskID).name,
-                  parent?.recordID.zoneID == record.recordID.zoneID else { throw MappingError.invalidRecord }
+            guard let owner = entry.owner, let parent = record[owner.referenceField] as? CKRecord.Reference,
+                  parent.recordID.recordName == owner.key.name,
+                  parent.recordID.zoneID == record.recordID.zoneID else { throw MappingError.invalidRecord }
         }
         return SyncEntity(key: key, modifiedAt: timestamp, revision: revision, payload: payload)
     }
@@ -84,7 +90,7 @@ enum CloudRecordMapper {
              "isCompleted", "createdAt", "completedAt", "isDueAllDay", "reminder", "notes", "recurrence",
              "recurrenceSeriesID", "recurrencePredecessorID", "recurrenceUndo", "dailyOrderPosition"]
         case .taskStep:
-            ["id", "taskID", "title", "isDone", "order", "recurrenceUndo"]
+            ["id", "taskID", "queueItemID", "parentStepID", "title", "notes", "isDone", "order", "recurrenceUndo"]
         case .queue:
             ["id", "name", "cadence", "accent", "createdAt"]
         case .queueItem:
