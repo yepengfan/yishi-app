@@ -197,43 +197,47 @@ final class YishiTaskWidgetUITests: XCTestCase {
     #endif
 
     private func assertDateRender(_ image: CGImage, name: String, language: String) throws {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLanguages = language == "en" ? ["en-US"] : ["zh-Hans", "en-US"]
-        request.recognitionLevel = .accurate
-        try VNImageRequestHandler(cgImage: image).perform([request])
-        let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-        // Vision can mistake the small header's grain radical for a wood radical.
-        let recognized = lines.joined().lowercased().replacingOccurrences(of: "梢后", with: "稍后")
-        let text = String(recognized.filter { $0.isLetter || $0.isNumber })
-        let context = "\(language) \(name): \(lines)"
         let chinese = language == "zh-Hans"
+        let dateObservations = try recognizeWidgetText(image, languages: chinese ? ["zh-Hans", "en-US"] : ["en-US"])
+        // The task titles are English in both locales. Use the English model for them.
+        let titleObservations = chinese ? try recognizeWidgetText(image, languages: ["en-US"]) : dateObservations
+        let lines = dateObservations.compactMap { $0.topCandidates(1).first?.string }
+        let titleLines = titleObservations.compactMap { $0.topCandidates(1).first?.string }
+        let dates = normalizedWidgetText(lines.joined())
+        let titles = normalizedWidgetText(titleLines.joined())
+        let context = "\(language) \(name): dates \(lines), titles \(titleLines)"
         let later = chinese ? "稍后" : "later"
         let oneLater = later + "1"
         let twoLater = later + "2"
-        let hasLaterHeader = text.contains(oneLater) || text.contains(twoLater)
+        let hasLaterHeader = dates.contains(oneLater) || dates.contains(twoLater)
         let futureDate = chinese ? "1月6" : "jan6"
         let medium = name.hasSuffix("nextMedium")
 
         if name.hasPrefix("main-") {
-            XCTAssertTrue(text.contains("undatedreport"), context)
-            XCTAssertTrue(text.contains("evening"), context)
+            XCTAssertTrue(titles.contains("undatedreport"), context)
+            XCTAssertTrue(titles.contains("evening"), context)
             XCTAssertFalse(hasLaterHeader, context)
         } else if name.hasPrefix("later-") {
-            XCTAssertTrue(text.contains(twoLater), context)
-            XCTAssertTrue(text.contains(medium ? "future" : "futurereport"), context)
-            let firstDate = try XCTUnwrap(text.range(of: futureDate), context)
-            let secondDate = try XCTUnwrap(text.range(of: chinese ? "1月7" : "jan7"), context)
+            XCTAssertTrue(dates.contains(twoLater), context)
+            XCTAssertTrue(titles.contains(medium ? "future" : "futurereport"), context)
+            let firstDate = try XCTUnwrap(dates.range(of: futureDate), context)
+            let secondDate = try XCTUnwrap(dates.range(of: chinese ? "1月7" : "jan7"), context)
             XCTAssertLessThan(firstDate.lowerBound, secondDate.lowerBound, context)
         } else if name.hasPrefix("mixed-") {
-            let main = try XCTUnwrap(text.range(of: "undatedreport"), context)
-            let header = try XCTUnwrap(text.range(of: oneLater), context)
-            XCTAssertLessThan(main.lowerBound, header.lowerBound, context)
-            XCTAssertTrue(text.contains(futureDate), context)
+            let main = try XCTUnwrap(widgetTextBounds("undatedreport", in: titleObservations), context)
+            let header = try XCTUnwrap(widgetTextBounds(oneLater, in: dateObservations), context)
+            let sameRow = max(main.minY, header.minY) <= min(main.maxY, header.maxY)
+            if sameRow {
+                XCTAssertLessThan(main.minX, header.minX, context)
+            } else {
+                XCTAssertGreaterThan(main.midY, header.midY, context)
+            }
+            XCTAssertTrue(dates.contains(futureDate), context)
         } else if name.hasPrefix("overdue-") {
-            XCTAssertTrue(text.contains("latereport"), context)
-            XCTAssertTrue(text.contains(chinese ? "1月4" : "jan4"), context)
+            XCTAssertTrue(titles.contains("latereport"), context)
+            XCTAssertTrue(dates.contains(chinese ? "1月4" : "jan4"), context)
             if medium && !chinese {
-                XCTAssertFalse(text.contains("1000am"), context)
+                XCTAssertFalse(dates.contains("1000am"), context)
             } else {
                 let fullStamp = chinese ? "1月4日1000" : "jan41000am"
                 let dayLine = lines.first { $0.contains(chinese ? "1月4" : "Jan 4") }
@@ -242,8 +246,8 @@ final class YishiTaskWidgetUITests: XCTestCase {
             }
             XCTAssertFalse(hasLaterHeader, context)
         } else if name.hasPrefix("overdueToday-") {
-            XCTAssertTrue(text.contains("readma"), context)
-            XCTAssertTrue(text.contains(chinese ? "900" : "900am"), context)
+            XCTAssertTrue(titles.contains("readma"), context)
+            XCTAssertTrue(dates.contains(chinese ? "900" : "900am"), context)
             XCTAssertFalse(hasLaterHeader, context)
             let day = chinese ? "今天" : "today"
             if let dayLine = lines.first(where: {
@@ -253,26 +257,47 @@ final class YishiTaskWidgetUITests: XCTestCase {
                 XCTAssertTrue(dayLine.contains("9:00"), context)
             }
         } else if ["manualToday-", "resume"].contains(where: name.hasPrefix) {
-            try assertPriorityRender(text, name: name, chinese: chinese, context: context)
+            try assertPriorityRender(titles: titles, dates: dates, name: name, chinese: chinese, context: context)
         } else {
-            XCTAssertTrue(text.contains("reading"), context)
-            XCTAssertTrue(text.contains(oneLater), context)
-            XCTAssertTrue(text.contains(futureDate), context)
+            XCTAssertTrue(titles.contains("reading"), context)
+            XCTAssertTrue(dates.contains(oneLater), context)
+            XCTAssertTrue(dates.contains(futureDate), context)
         }
     }
 
-    private func assertPriorityRender(_ text: String, name: String, chinese: Bool, context: String) throws {
+    private func recognizeWidgetText(_ image: CGImage, languages: [String]) throws -> [VNRecognizedTextObservation] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLanguages = languages
+        request.recognitionLevel = .accurate
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        return request.results ?? []
+    }
+
+    private func normalizedWidgetText(_ text: String) -> String {
+        // Vision can mistake the small header's grain radical for a wood radical.
+        let recognized = text.lowercased().replacingOccurrences(of: "梢后", with: "稍后")
+        return String(recognized.filter { $0.isLetter || $0.isNumber })
+    }
+
+    private func widgetTextBounds(_ text: String, in observations: [VNRecognizedTextObservation]) -> CGRect? {
+        observations.first {
+            let line = $0.topCandidates(1).first?.string ?? ""
+            return normalizedWidgetText(line).contains(text)
+        }?.boundingBox
+    }
+
+    private func assertPriorityRender(titles: String, dates: String, name: String, chinese: Bool, context: String) throws {
         if name.hasPrefix("resume") {
-            XCTAssertEqual(text.contains(chinese ? "今天2" : "today2"), name.hasPrefix("resumeToday-"), context)
-            XCTAssertTrue(text.contains("resumenote"), context)
-            XCTAssertTrue(text.contains("report"), context)
+            XCTAssertEqual(dates.contains(chinese ? "今天2" : "today2"), name.hasPrefix("resumeToday-"), context)
+            XCTAssertTrue(titles.contains("resumenote"), context)
+            XCTAssertTrue(titles.contains("report"), context)
             return
         }
-        XCTAssertTrue(text.contains("movedfirst"), context)
+        XCTAssertTrue(titles.contains("movedfirst"), context)
         if name.hasSuffix("-inline") || name.hasSuffix("-rectangular") { return }
-        XCTAssertTrue(text.contains(chinese ? "今天3" : "today3"), context)
-        let previousHero = try XCTUnwrap(text.range(of: "report"), context)
-        let newTask = try XCTUnwrap(text.range(of: "newtodaytask"), context)
+        XCTAssertTrue(dates.contains(chinese ? "今天3" : "today3"), context)
+        let previousHero = try XCTUnwrap(titles.range(of: "report"), context)
+        let newTask = try XCTUnwrap(titles.range(of: "newtodaytask"), context)
         XCTAssertLessThan(previousHero.lowerBound, newTask.lowerBound, context)
     }
 
