@@ -3,6 +3,122 @@ import XCTest
 
 @MainActor
 final class YishiScheduleStyleUITests: XCTestCase {
+    func testSummaryHeaderEnglishLight() throws { try verifySummaryHeader(language: "en", dark: false) }
+    func testSummaryHeaderEnglishDark() throws { try verifySummaryHeader(language: "en", dark: true) }
+    func testSummaryHeaderChineseLight() throws { try verifySummaryHeader(language: "zh-Hans", dark: false) }
+    func testSummaryHeaderChineseDark() throws { try verifySummaryHeader(language: "zh-Hans", dark: true) }
+
+    private func verifySummaryHeader(language: String, dark: Bool) throws {
+        let app = launch(language: language, dark: dark)
+        let scroll = app.scrollViews["schedule-scroll"].firstMatch
+        let column = scheduleElement("schedule-calendar-column", app)
+        let running = app.buttons["schedule-focus-running"].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        #if os(macOS)
+        app.buttons["schedule-breakdown-open"].firstMatch.click()
+        #endif
+        waitUntilHittable(running)
+
+        let midnight = scheduleElement("schedule-hour-0", app)
+        let atTop = NSPredicate { _, _ in
+            midnight.exists && column.exists && (0...25).contains(midnight.frame.minY - column.frame.maxY)
+        }
+        #if os(macOS)
+        scroll.scroll(byDeltaX: 0, deltaY: 1200)
+        #else
+        for _ in 0..<3 where !atTop.evaluate(with: nil) { scroll.swipeDown(velocity: .fast) }
+        #endif
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: atTop, object: nil)], timeout: 5),
+                       .completed, "Midnight should be directly below the pinned header.")
+        let fixture = "\(language)-\(dark ? "dark" : "light")"
+        continueAfterFailure = true
+        try assertNoGridInSummary("\(fixture)-today-at-top", app, scroll: scroll)
+
+        #if os(macOS)
+        let summary = scheduleElement("schedule-calendar-summary", app)
+        let target = summary.frame.minY + 12
+        let followingHour = scheduleElement("schedule-hour-1", app)
+        let distance = midnight.frame.midY - target
+        let targetFollowingHour = followingHour.frame.midY - distance
+        scroll.scroll(byDeltaX: 0, deltaY: -distance)
+        let scrolled = NSPredicate { _, _ in abs(followingHour.frame.midY - targetFollowingHour) < 6 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: scrolled, object: nil)], timeout: 5),
+                       .completed, "The midnight grid line should have scrolled behind the summary.")
+        try assertNoGridInSummary("\(fixture)-today-under-summary", app, scroll: scroll)
+        app.buttons["schedule-next"].firstMatch.click()
+        #else
+        let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.63))
+        let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.63))
+        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        #endif
+
+        waitUntilHittable(app.buttons["schedule-event-tomorrow"].firstMatch)
+        let firstHour = scheduleElement("schedule-hour-7", app)
+        XCTAssertTrue(firstHour.exists)
+        let gap = firstHour.frame.minY - column.frame.maxY
+        XCTAssertTrue((0...25).contains(gap), "7:00 should land directly below the pinned header. Gap: \(gap).")
+        try assertNoGridInSummary("\(fixture)-tomorrow", app, scroll: scroll)
+    }
+
+    private func scheduleElement(_ identifier: String, _ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement) {
+        let ready = NSPredicate { _, _ in element.exists && element.isHittable }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 5),
+                       .completed, element.debugDescription)
+    }
+
+    private func assertNoGridInSummary(_ name: String, _ app: XCUIApplication, scroll: XCUIElement) throws {
+        #if os(macOS)
+        let surface = app.mainTestWindow
+        #else
+        let surface = app
+        #endif
+        let summary = scheduleElement("schedule-calendar-summary", app)
+        XCTAssertTrue(summary.exists)
+        let screenshot = surface.screenshot()
+        attach(name, screenshot)
+        #if os(macOS)
+        let image = try XCTUnwrap(screenshot.image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #else
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        #endif
+        // The trailing part of the summary is clear above the duration bars. A timeline grid line spans it.
+        let frame = surface.frame
+        let viewport = scroll.frame
+        let sample = CGRect(x: viewport.minX + viewport.width * 0.8, y: summary.frame.minY - 8,
+                            width: viewport.width * 0.12, height: 33)
+        let scale = CGFloat(image.width) / frame.width
+        let crop = try XCTUnwrap(image.cropping(to: CGRect(
+            x: (sample.minX - frame.minX) * scale, y: (sample.minY - frame.minY) * scale,
+            width: sample.width * scale, height: sample.height * scale
+        ).integral))
+        let contrast = try maximumGridLineContrast(in: crop, scale: scale)
+        XCTAssertLessThan(contrast, 8, "Timeline grid line is visible inside the summary in \(name).")
+    }
+
+    private func maximumGridLineContrast(in image: CGImage, scale: CGFloat) throws -> Double {
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let data = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        let rowBrightness = (0..<image.height).map { row in
+            let rowStart = row * bitmap.bytesPerRow
+            let brightness = (0..<image.width).reduce(0) { sum, column in sum + Int(data[rowStart + column * 4 + 1]) }
+            return Double(brightness) / Double(image.width)
+        }
+        let offset = max(1, Int((2 * scale).rounded()))
+        return (offset..<(image.height - offset)).map { row in
+            let above = rowBrightness[row - offset] - rowBrightness[row]
+            let below = rowBrightness[row + offset] - rowBrightness[row]
+            return max(0, min(above, below), min(-above, -below))
+        }.max() ?? 0
+    }
+
     func testNowMarkerAtFourMinutesPastTheHour() throws {
         let app = launch("--demo-schedule-marker-overlap")
         let reading = app.buttons["schedule-event-marker-overlap"].firstMatch
@@ -203,6 +319,10 @@ final class YishiScheduleStyleUITests: XCTestCase {
         #else
         let screenshot = app.screenshot()
         #endif
+        attach(name, screenshot)
+    }
+
+    private func attach(_ name: String, _ screenshot: XCUIScreenshot) {
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
