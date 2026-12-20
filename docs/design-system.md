@@ -91,7 +91,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 
 - **Focus dial**. Keep turning past zero. Draw a slate annular band from the fixed pointer clockwise to zero, up to one full circle. Negative tick values show their absolute values in slate. Display elapsed overrun as slate `MM:SS` and show `已超出` below it.
 - **Timer accent**. The dial sector and pointer, primary play or pause control, timeline Now marker, and compact timer use terracotta for idle and focus and slate for break, break over, and overrun. Animate accent changes over 0.5 seconds.
-- **Compact timer ring**. The iPhone tab bar accessory and Mac menu bar timer panel use a native SwiftUI circular capacity gauge. Focus and break empty as their remaining time decreases. The slate overrun arc fills over one planned focus duration. Pausing freezes and dims the ring. The empty slate ring breathes after a break with Reduce Motion off. VoiceOver reads the remaining time and includes elapsed overtime when applicable.
+- **Compact timer ring**. The iPhone and iPad tab bar accessory and the Mac menu bar timer panel use a native SwiftUI circular capacity gauge. Focus and break empty as their remaining time decreases. The slate overrun arc fills over one planned focus duration. Pausing freezes and dims the ring. The empty slate ring breathes after a break with Reduce Motion off. VoiceOver reads the remaining time and includes elapsed overtime when applicable.
 - **Live Activity**. The Lock Screen and Dynamic Island continue to use their single ring with system-driven countdown updates.
 - **Overrun actions** (pure SF Symbols inside `GlassEffectContainer`):
   - `cup.and.saucer` (`.glass`): log session as completed and start a break of the configured length.
