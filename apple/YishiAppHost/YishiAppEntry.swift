@@ -291,6 +291,9 @@ struct YishiAppEntry: App {
         .transaction {
             if Self.disablesDemoAnimations { $0.disablesAnimations = true }
         }
+        .transformEnvironment(\.openURL) {
+            if Self.failsCalendarHandoff { $0 = OpenURLAction { _ in .discarded } }
+        }
         #endif
         #if DEBUG
         .modifier(TaskWidgetTestHost(engine: launchState.engine))
@@ -305,6 +308,10 @@ struct YishiAppEntry: App {
     #if DEBUG && os(iOS) && targetEnvironment(simulator)
     private static var disablesDemoAnimations: Bool {
         ProcessInfo.processInfo.arguments.contains("--demo-no-animations")
+    }
+
+    private static var failsCalendarHandoff: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo-calendar-handoff-fails")
     }
     #endif
 

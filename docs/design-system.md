@@ -1,6 +1,6 @@
 # Design System & Visual Constitution
 
-This document is the authoritative visual and interaction specification for **一事** (`yepengfan/yishi-app`) across iOS 26+ and macOS 26+. Its purpose is to keep the product calm, unmistakable, and free from aesthetic or structural drift over long-term development.
+This document is the authoritative visual and interaction specification for **一事** (`yepengfan/yishi-app`) across iOS/iPadOS 27+ and macOS 26+. Its purpose is to keep the product calm, unmistakable, and free from aesthetic or structural drift over long-term development.
 
 ## App Icon
 
@@ -26,7 +26,7 @@ for the side-by-side 一事 Dev build.
 
 ## 1. Pure Apple-Native SwiftUI First
 
-Build exclusively with official Apple-native iOS 26+ and macOS 26+ SwiftUI primitives so the app inherits platform ergonomics, Dynamic Type, Light/Dark adaptation, Liquid Glass optics, and accessibility for free:
+Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftUI primitives so the app inherits platform ergonomics, Dynamic Type, Light/Dark adaptation, Liquid Glass optics, and accessibility for free:
 
 | Surface / Pattern | Required Native Primitive | Current Implementation |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ At least 95% of any screen stays in neutral Apple system surfaces and semantic g
 
 Both human reviewers and automated Claude Review verify every UI change against this checklist:
 
-- [ ] **Apple-native only**: Uses official iOS 26+ / macOS 26+ SwiftUI components (`Swift Charts`, `Circle.trim`, `GlassEffectContainer`, native `TabView` / `.toolbar` / `MenuBarExtra` / `Menu` / `.popover` / `.sheet`, SF Symbols); zero unapproved `Canvas` or custom chrome.
+- [ ] **Apple-native only**: Uses official iOS/iPadOS 27+ / macOS 26+ SwiftUI components (`Swift Charts`, `Circle.trim`, `GlassEffectContainer`, native `TabView` / `.toolbar` / `MenuBarExtra` / `Menu` / `.popover` / `.sheet`, SF Symbols); zero unapproved `Canvas` or custom chrome.
 - [ ] **Graphic-first Focus screen**: Use the active task title, dial readout and caption, and ribbon labels. Use icon-only circular glass action buttons.
 - [ ] **Overrun contract preserved**: Focus shows elapsed `MM:SS` with no `+` prefix and a slate band that sweeps clockwise from 12 o'clock, capped at one lap.
 - [ ] **Effort pips & quiet AI**: Task effort uses SwiftUI shapes or SF Symbols with a native Focus `.popover`. Any AI estimate surface is calm, overridable, and free of purple gradients or `sparkles` icons.

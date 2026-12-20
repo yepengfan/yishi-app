@@ -90,7 +90,7 @@
 
 ## 如何体验
 
-一事目前通过 TestFlight 进行内部测试。需要 iOS 26 或 macOS 26。支持英语和简体中文。
+一事目前通过 TestFlight 进行内部测试。需要 iOS 27、iPadOS 27 或 macOS 26。支持英语和简体中文。
 
 ## 技术实现
 

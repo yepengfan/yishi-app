@@ -7,7 +7,7 @@ Engineering and design guardrails for coding agents working in `yepengfan/yishi-
 Read the relevant spec before changing architecture, UI, or phase scope:
 
 - [docs/architecture.md](docs/architecture.md): C4 Level 1/2 architecture, domain entities, urgency slack math, AWS Serverless design, observability, and offline evals contract.
-- [docs/design-system.md](docs/design-system.md): Locked iOS 26+ / macOS 26+ SwiftUI design constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet AI rules, and PR Design Review Checklist.
+- [docs/design-system.md](docs/design-system.md): Locked iOS/iPadOS 27+ / macOS 26+ SwiftUI design constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet AI rules, and PR Design Review Checklist.
 - [docs/roadmap.md](docs/roadmap.md): Phased delivery plan (Phases 0-5) and exit criteria.
 
 ## Architecture Layering Rules
@@ -31,7 +31,7 @@ Preserve strict dependency boundaries (mechanically verified by `scripts/check-a
 
 All UI work must follow [docs/design-system.md](docs/design-system.md):
 
-- Use official Apple-native iOS 26+ / macOS 26+ SwiftUI primitives only (`Swift Charts`, `Circle.trim`, `GlassEffectContainer`, native `TabView` / `.toolbar` / `MenuBarExtra` / `Menu` / `.popover` / `.sheet`, SF Symbols). Do not add custom `Canvas` rendering or hand-rolled chrome without explicit approval.
+- Use official Apple-native iOS/iPadOS 27+ / macOS 26+ SwiftUI primitives only (`Swift Charts`, `Circle.trim`, `GlassEffectContainer`, native `TabView` / `.toolbar` / `MenuBarExtra` / `Menu` / `.popover` / `.sheet`, SF Symbols). Do not add custom `Canvas` rendering or hand-rolled chrome without explicit approval.
 - Keep the Focus screen graphic-first: task title only, no status words (`READY`/`FOCUSING`), pure SF Symbol glass buttons, and no `+` sign on flow overrun digits.
 - Apply `.monospacedDigit()` to all timers, durations, minute readouts, and time ticks.
 - Keep AI quiet and overridable: no purple AI gradients, no `sparkles` icons, and user overrides always take precedence.

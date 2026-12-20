@@ -151,14 +151,28 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
         capture("06 Timer accessory with minimized tab bar", app)
     }
+
+    func testFailedCalendarHandoffHidesOpenInCalendar() {
+        continueAfterFailure = false
+        let app = launchScheduleFixture(language: "en", dark: false, arguments: ["--demo-calendar-handoff-fails"])
+        openSchedule(in: app, language: "en")
+        activate(app.buttons["schedule-event-free"].firstMatch)
+        XCTAssertTrue(element("schedule-event-detail", in: app).waitForExistence(timeout: 4))
+        let openCalendar = app.buttons["schedule-open-calendar"].firstMatch
+        activate(openCalendar)
+        XCTAssertTrue(openCalendar.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(element("schedule-event-detail", in: app).exists)
+        capture("14 Calendar handoff failed", app)
+    }
     #endif
 
-    private func launchScheduleFixture(language: String, dark: Bool) -> XCUIApplication {
+    private func launchScheduleFixture(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-schedule", "--demo-no-live-activity", dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN"
-        ]
+        ] + arguments
         #if os(macOS)
         app.launchMacUITest()
         #else

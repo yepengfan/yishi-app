@@ -162,6 +162,10 @@ class RerunOnRunnerCapacityTests(unittest.TestCase):
         self.annotations = []
         self.assert_decision(False, "annotations do not confirm")
 
+    def test_capacity_failure_on_hosted_xcode_runner(self):
+        self.jobs[0]["labels"] = ["xcode-27"]
+        self.assert_decision(True, "hosted runner capacity")
+
     def test_wrong_runner_label(self):
         self.jobs[0]["labels"] = ["ubuntu-24.04"]
         self.assert_decision(False, "macOS runner label")

@@ -1,7 +1,5 @@
 #if os(macOS)
 import AppKit
-#else
-import UIKit
 #endif
 import SwiftUI
 import YishiCore
@@ -130,8 +128,7 @@ struct ScheduleEventDetail: View {
         }
         .padding(12)
         #else
-        if !calendarHandoffFailed,
-           let url = Self.calendarURL(for: event.startDate), UIApplication.shared.canOpenURL(url) {
+        if !calendarHandoffFailed, let url = Self.calendarURL(for: event.startDate) {
             Button {
                 openURL(url) { accepted in calendarHandoffFailed = !accepted }
             } label: {
@@ -147,7 +144,7 @@ struct ScheduleEventDetail: View {
     }
 
     nonisolated static func calendarURL(for date: Date) -> URL? {
-        // Calendar's long-standing calshow scheme is undocumented. Check for a handler before offering it.
+        // Calendar's long-standing calshow scheme is undocumented. The button hides if opening it fails.
         URL(string: "calshow:\(Int(date.timeIntervalSinceReferenceDate.rounded(.down)))")
     }
 

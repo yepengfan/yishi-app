@@ -87,7 +87,7 @@ Lock Screen Live Activity and Dynamic Island, Home Screen and desktop widgets, a
 
 ## Availability
 
-Next is in private testing on TestFlight. Requires iOS 26 or macOS 26.
+Next is in private testing on TestFlight. Requires iOS 27, iPadOS 27 or macOS 26.
 English and Simplified Chinese.
 
 ## Under the hood

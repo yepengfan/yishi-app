@@ -4,7 +4,7 @@ import Foundation
 import YishiCore
 
 /// Native Apple EventKit provider reading all system calendars (Apple iCloud, synced Google, Exchange, CalDAV)
-/// offline on iOS 26+ and macOS 26+.
+/// offline on iOS/iPadOS 27+ and macOS 26+.
 public final class EventKitCalendarProvider: CalendarSourceProvider, @unchecked Sendable {
     private let store: EKEventStore
     private let lock = NSLock()

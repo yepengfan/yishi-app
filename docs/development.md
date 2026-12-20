@@ -7,14 +7,14 @@ Serve as a hands-on AI system design playground with first-class observability, 
 ## Documentation
 
 - [Architecture](architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
-- [Design System](design-system.md): locked Apple-native iOS 26+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
+- [Design System](design-system.md): locked Apple-native iOS/iPadOS 27+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
 - [Development Roadmap](roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
 - [Localization](localization.md): String Catalogs, adding a language, and testing on both Apple platforms.
 - [Agent & Engineering Guardrails](../AGENTS.md): architecture layering rules, testing standards, and PR hygiene (also referenced by [CLAUDE.md](../CLAUDE.md)).
 
 ## Apple App (`apple/`)
 
-Next is a native SwiftUI task planner and focus timer for iOS 26+ and macOS 26+, with a calendar timeline, time-budgeted queues, and iCloud sync. The code lives in `apple/`, with shared domain logic in `YishiCore`, shared views in `YishiUI`, and entry points in the SwiftPM `YishiApp` executable and `apple/Yishi.xcodeproj`.
+Next is a native SwiftUI task planner and focus timer for iOS/iPadOS 27+ and macOS 26+, with a calendar timeline, time-budgeted queues, and iCloud sync. The code lives in `apple/`, with shared domain logic in `YishiCore`, shared views in `YishiUI`, and entry points in the SwiftPM `YishiApp` executable and `apple/Yishi.xcodeproj`.
 
 Run unit tests or launch on macOS from the command line:
 
