@@ -35,6 +35,59 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
             assertHero(overdue)
         }
     }
+    #elseif os(macOS)
+    func testTodayRowMouseDragAndControls() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let overdueID = "11111111-1111-1111-1111-111111111111"
+        let todayID = "22222222-2222-2222-2222-222222222222"
+        let undatedID = "33333333-3333-3333-3333-333333333333"
+        let overdue = app.buttons["task-details-\(overdueID)"]
+        let dueToday = app.buttons["task-details-\(todayID)"]
+        let play = app.buttons["task-timer-\(todayID)"]
+        let undatedPlay = app.buttons["task-timer-\(undatedID)"]
+        let restore = app.buttons["task-restore-automatic-order"]
+
+        assertHero(overdue)
+        XCTAssertTrue(dueToday.isHittable && play.isHittable && undatedPlay.isHittable)
+        dueToday.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).hover()
+        capture("today-mouse-hover", in: app)
+        let todayPlayEdge = play.frame.maxX
+        let undatedPlayEdge = undatedPlay.frame.maxX
+
+        drag(dueToday, onto: overdue)
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        assertHero(dueToday)
+        capture("today-mouse-reordered", in: app)
+        activate(restore)
+        assertHero(overdue)
+
+        let editor = app.buttons["task-detail-save"].firstMatch
+        let cancel = app.buttons["task-detail-cancel"].firstMatch
+        activate(dueToday)
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        // AppKit exposes the inspector footer button without an XCTest hit point.
+        cancel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+
+        dueToday.rightClick()
+        let edit = app.menuItems["pencil"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        cancel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+
+        activate(play)
+        let start = app.buttons["focus-control-play.fill"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        activate(app.buttons["collapse-timer"])
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
+
+        activate(app.buttons["task-complete-\(todayID)"])
+        XCTAssertTrue(dueToday.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(todayPlayEdge, undatedPlayEdge, accuracy: 1, "Today rows should have no extra trailing inset.")
+    }
     #endif
 
     private func exerciseOrder(language: String, dark: Bool) {

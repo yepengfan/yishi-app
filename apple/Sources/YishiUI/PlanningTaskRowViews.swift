@@ -2,9 +2,6 @@ import SwiftUI
 import YishiCore
 
 struct PlanningTaskRow: View {
-    #if os(macOS)
-    @State private var isPointerOverRow = false
-    #endif
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let now: Date
@@ -25,9 +22,6 @@ struct PlanningTaskRow: View {
             card
                 .draggable(TodayTaskDrag(taskID: evaluation.id))
                 .contextMenu { menu }
-                #if os(macOS)
-                .onHover { isPointerOverRow = $0 }
-                #endif
         } else {
             card.contextMenu { menu }
         }
@@ -46,27 +40,6 @@ struct PlanningTaskRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-row-\(evaluation.id)")
-        #if os(macOS)
-        .overlay(alignment: .trailing) {
-            if allowsReorder && isPointerOverRow {
-                Image(systemName: "line.3.horizontal")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32)
-                    .padding(.trailing, 7)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-            }
-        }
-        #endif
-    }
-
-    private var reservesGripSpace: Bool {
-        #if os(macOS)
-        allowsReorder
-        #else
-        false
-        #endif
     }
 
     @ViewBuilder
@@ -97,14 +70,14 @@ struct PlanningTaskRow: View {
         if isNext {
             PlanningNextHeroRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
-                isSelected: isSelected, now: date, reservesGripSpace: reservesGripSpace,
+                isSelected: isSelected, now: date,
                 onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         } else {
             PlanningStandardTaskRow(
                 engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
                 isSelected: isSelected, now: date,
-                showsCalendarDate: showsCalendarDate, reservesGripSpace: reservesGripSpace,
+                showsCalendarDate: showsCalendarDate,
                 onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
             )
         }
@@ -130,14 +103,13 @@ struct PlanningNextHeroRow: View {
     let runningAccent: Color?
     let isSelected: Bool
     let now: Date
-    let reservesGripSpace: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
 
     var body: some View {
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
-        PlanningTaskRowLayout(reservesGripSpace: reservesGripSpace) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -208,7 +180,6 @@ struct PlanningStandardTaskRow: View {
     let isSelected: Bool
     let now: Date
     let showsCalendarDate: Bool
-    let reservesGripSpace: Bool
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
@@ -219,7 +190,7 @@ struct PlanningStandardTaskRow: View {
             : YishiPalette.hairline
         let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
 
-        PlanningTaskRowLayout(reservesGripSpace: reservesGripSpace) {
+        PlanningTaskRowLayout {
             Button(action: onComplete) {
                 TaskCompletionCircle(completed: false)
             }
@@ -288,7 +259,6 @@ struct PlanningStandardTaskRow: View {
 
 private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let reservesGripSpace: Bool
     @ViewBuilder let details: () -> Details
     @ViewBuilder let timer: () -> Timer
 
@@ -300,7 +270,6 @@ private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
             HStack(spacing: 10, content: details)
             timer()
         }
-        .padding(.trailing, reservesGripSpace ? 26 : 0)
     }
 }
 

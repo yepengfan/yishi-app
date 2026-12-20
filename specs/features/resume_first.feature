@@ -47,7 +47,7 @@ Feature: Resume the most recently timed task today
   Scenario: Restore automatic order brings back the resume rule
     Given a resume workspace with a calm task due today
     And a second calm resume task due today
-    When I set today's task order to "Second, Primary"
+    When I reorder the Today rows to "Second, Primary"
     And I start timing "Continue" for resume
     And I stop the resume timer
     Then the resume priority list is "Second, Primary, Continue"
