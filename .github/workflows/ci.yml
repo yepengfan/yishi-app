@@ -71,12 +71,15 @@ jobs:
           python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
 
   apple-checks:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
 
       - name: Inspect Xcode and Swift toolchain
         run: |

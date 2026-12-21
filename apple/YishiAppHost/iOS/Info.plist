@@ -21,10 +21,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>calshow</string>
-	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>$(INFOPLIST_KEY_CFBundleDisplayName) reads your calendars to show open focus time and meeting conflicts on the timeline.</string>
 	<key>NSHealthShareUsageDescription</key>

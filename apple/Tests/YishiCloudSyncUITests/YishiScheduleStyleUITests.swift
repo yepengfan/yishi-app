@@ -261,6 +261,21 @@ final class YishiScheduleStyleUITests: XCTestCase {
         let calendar = XCUIApplication(bundleIdentifier: "com.apple.mobilecal")
         XCTAssertTrue(calendar.wait(for: .runningForeground, timeout: 6))
     }
+
+    func testFailedCalendarHandoffHidesOpenInCalendar() {
+        let app = launch("--demo-calendar-handoff-fails", dark: false)
+        let event = app.buttons["schedule-event-free"].firstMatch
+        XCTAssertTrue(event.waitForExistence(timeout: 8))
+        event.tap()
+        XCTAssertTrue(app.staticTexts["schedule-event-detail"].firstMatch.waitForExistence(timeout: 4))
+        let openCalendar = app.buttons["schedule-open-calendar"].firstMatch
+        XCTAssertTrue(openCalendar.waitForExistence(timeout: 4))
+        openCalendar.tap()
+        XCTAssertTrue(openCalendar.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.staticTexts["schedule-event-detail"].firstMatch.exists)
+        capture("Calendar handoff failed", app)
+    }
     #endif
 
     private func hasMarkerInk(in event: CGRect, nearY y: CGFloat, app: XCUIApplication) throws -> Bool {

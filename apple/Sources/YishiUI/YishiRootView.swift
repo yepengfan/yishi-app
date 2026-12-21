@@ -173,28 +173,19 @@ public struct YishiRootView: View {
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     private var showsMiniTimer: Bool { engine.presentedTimerTarget != nil }
 
-    @ViewBuilder
     private var navigator: some View {
-        Group {
-            if #available(iOS 26.1, *) {
-                tabs.tabViewBottomAccessory(isEnabled: showsMiniTimer) { miniTimerZoomSource }
-                    .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
-            } else if showsMiniTimer {
-                tabs.tabViewBottomAccessory { miniTimerZoomSource }
-                    .tabBarMinimizeBehavior(isPhone ? .onScrollDown : .never)
-            } else {
-                tabs.tabBarMinimizeBehavior(.never)
+        tabs
+            .tabViewBottomAccessory(isEnabled: showsMiniTimer) { miniTimerZoomSource }
+            .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
+            .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
+            .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
+                let timer = timerSwitchDialog(on: focusScreen, inCover: true)
+                if isPhone {
+                    timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
+                } else {
+                    timer
+                }
             }
-        }
-        .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
-        .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
-            let timer = timerSwitchDialog(on: focusScreen, inCover: true)
-            if isPhone {
-                timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
-            } else {
-                timer
-            }
-        }
     }
 
     private var tabs: some View {

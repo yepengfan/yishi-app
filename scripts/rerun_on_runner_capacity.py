@@ -63,7 +63,7 @@ def rerun_if_eligible(run, repository, request):
     apple = apple_jobs[0]
     if apple["status"] != "completed" or apple["conclusion"] != "cancelled":
         return f"Skip because apple-checks concluded {apple['conclusion']} (status {apple['status']})."
-    if not any(label.startswith("macos-") for label in apple["labels"]):
+    if not any(label.startswith(("macos-", "xcode-")) for label in apple["labels"]):
         return "Skip because apple-checks has no macOS runner label."
     if apple["runner_id"] or apple["runner_name"]:
         return "Skip because apple-checks had a runner assigned."
