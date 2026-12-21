@@ -33,5 +33,10 @@ Feature: Today widget
     Then the Today widget is scheduled to refresh at midnight
     And after midnight it has no sessions and no finished tasks
 
+  Scenario: A session across midnight counts once
+    Given a timer that starts 10 minutes before midnight and completes after 25 minutes
+    Then the Today widget counted 0 focus sessions and 10 minutes on the day it started
+    And the Today widget counts 1 focus session and 15 minutes on the day it ended
+
   Scenario: A day without sessions or tasks
     Then the Today widget has no sessions and no tasks

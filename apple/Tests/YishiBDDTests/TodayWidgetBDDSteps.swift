@@ -87,8 +87,11 @@ enum TodayWidgetBDDSteps {
             #expect(!snapshot.canStart(at: world.clock.now()))
         }
         try registry.register("three tasks due today in a manual order") { world, _ in
-            let deadline = world.clock.now().addingTimeInterval(3_600)
-            let ids = ["First", "Second", "Third"].compactMap { world.engine.addTask(title: $0, deadline: deadline)?.id }
+            // Distinct deadlines fix the automatic order, so the manual one always differs from it.
+            let ids = ["First", "Second", "Third"].enumerated().compactMap { index, title in
+                let deadline = world.clock.now().addingTimeInterval(3_600 + Double(index) * 600)
+                return world.engine.addTask(title: title, deadline: deadline)?.id
+            }
             #expect(world.engine.setTodayTaskOrder([ids[2], ids[0], ids[1]], calendar: calendar))
         }
         try registry.register("I complete the first Today task from the widget") { world, _ in
@@ -123,6 +126,23 @@ enum TodayWidgetBDDSteps {
             #expect(!snapshot.scheduleDay(at: world.clock.now(), calendar: calendar).focus.isEmpty)
             #expect(snapshot.scheduleDay(at: midnight, calendar: calendar).focus.isEmpty)
             #expect(snapshot.todayTasks(at: midnight, calendar: calendar).done.isEmpty)
+        }
+        try registry.register("a timer that starts 10 minutes before midnight and completes after 25 minutes") { world, _ in
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+            let task = try #require(world.engine.addTask(title: "Late"))
+            world.clock.set(date(world, hour: 24).addingTimeInterval(-600))
+            world.engine.startWidgetTask(task.id)
+            world.clock.advance(by: 1_500)
+            world.engine.tick()
+            world.engine.stopFocusSession()
+        }
+        try registry.register(
+            "the Today widget count(?:ed|s) (\\d+) focus sessions? and (\\d+) minutes on the day it (started|ended)"
+        ) { world, captures in
+            let day = captures[2] == "ended" ? world.clock.now() : date(world, hour: 0).addingTimeInterval(-1)
+            let widget = world.engine.taskWidgetSnapshot().scheduleDay(at: day, calendar: calendar)
+            #expect(widget.completedPomodoros == Int(captures[0]))
+            #expect(Int(widget.spentSeconds / 60) == Int(captures[1]))
         }
         try registry.register("the Today widget has no sessions and no tasks") { world, _ in
             let day = widgetDay(world)

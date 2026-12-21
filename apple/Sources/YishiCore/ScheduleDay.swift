@@ -40,6 +40,7 @@ public struct ScheduleDay: Sendable {
 
     public var busyEvents: [Event] { events.filter { !$0.isFree } }
     public var scheduledSeconds: TimeInterval { busyEvents.reduce(0) { $0 + $1.interval.duration } }
+    /// Sessions that ended on this day after finishing. A session across midnight counts once.
     public var completedPomodoros: Int { focus.count { $0.pip == .completed } }
     public var spentSeconds: TimeInterval { tasks.reduce(0) { $0 + $1.spentSeconds } }
 
@@ -125,10 +126,16 @@ public struct ScheduleDay: Sendable {
         } else {
             nil
         }
-        let pip: EffortPip.Kind = switch status {
-        case .paused, .running: .active
-        case .stoppedEarly: .partial(actualSeconds: spentSeconds)
-        case .completed, .overrun: .completed
+        // A session belongs to the day it ends. An earlier day keeps its own minutes as partial effort,
+        // so a session across midnight is one completion.
+        let pip: EffortPip.Kind = if full.end > bounds.end {
+            .partial(actualSeconds: spentSeconds)
+        } else {
+            switch status {
+            case .paused, .running: .active
+            case .stoppedEarly: .partial(actualSeconds: spentSeconds)
+            case .completed, .overrun: .completed
+            }
         }
         return Focus(
             id: session.id, taskID: session.taskID, title: session.taskTitle,
