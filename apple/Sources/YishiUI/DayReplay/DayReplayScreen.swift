@@ -1,0 +1,266 @@
+import SwiftUI
+import YishiCore
+
+/// Plays one ended day back as a 3D room with a clock, a timeline and transport controls. Read-only.
+struct DayReplayScreen: View {
+    let replay: DayReplay
+    let quadrants: [UUID: EisenhowerQuadrant]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dayReplayRoom) private var room
+    @State private var clock: DayReplayClock
+    @State private var opened = Date.now
+    @State private var roomFailed = false
+    @State private var isWindowVisible = true
+    @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 46
+
+    init(replay: DayReplay, quadrants: [UUID: EisenhowerQuadrant]) {
+        self.replay = replay
+        self.quadrants = quadrants
+        _clock = State(initialValue: DayReplayClock(length: replay.length))
+    }
+
+    private var text: DayReplayText { DayReplayText(replay: replay) }
+    private var isVisible: Bool { scenePhase != .background && isWindowVisible }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            stage
+                .padding(.horizontal, Layout.stageMargin)
+                .padding(.top, 4)
+            live { minute in
+                VStack(spacing: 10) {
+                    label(at: minute)
+                    DayReplayTimeline(
+                        replay: replay, minute: minute, clockText: text.clock(at: minute),
+                        onSeek: { clock.seek(to: $0, at: .now) }, onStep: { clock.step(hours: $0, at: .now) }
+                    )
+                }
+                .padding(.horizontal, 24)
+            }
+            live { _ in controls }
+                .padding(.top, Layout.controlsTop)
+                .padding(.bottom, Layout.controlsBottom)
+        }
+        .background(YishiPalette.canvasBackground.ignoresSafeArea())
+        .navigationTitle(Text(
+            replay.interval.start,
+            format: Date.FormatStyle(calendar: replay.calendar, timeZone: replay.calendar.timeZone)
+                .weekday(.abbreviated).month(.abbreviated).day()
+        ))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #else
+        .background { escapeButton }
+        .background { WindowVisibilityReader(isVisible: $isWindowVisible) }
+        #endif
+        .task(id: clock.isPlaying) {
+            guard clock.isPlaying else { return }
+            try? await Task.sleep(for: .seconds(clock.remainingTime(at: .now)))
+            clock.settle(at: .now)
+        }
+        .onChange(of: isVisible) { _, visible in
+            if !visible, clock.isPlaying { clock.pause(at: .now) }
+        }
+        .onDisappear {
+            if clock.isPlaying { clock.pause(at: .now) }
+        }
+    }
+
+    // MARK: - Time
+
+    /// The minute on screen. Reduce Motion moves in whole hours.
+    private func shownMinute(at date: Date) -> Double {
+        let minute = clock.minute(at: date)
+        guard reduceMotion, minute < replay.length else { return minute }
+        return (minute / 60 + 1e-6).rounded(.down) * 60
+    }
+
+    private func instant() -> DayReplayInstant {
+        let now = Date.now, minute = shownMinute(at: now)
+        guard reduceMotion else { return DayReplayInstant(minute: minute, idle: now.timeIntervalSince(opened), step: nil) }
+        return DayReplayInstant(minute: minute, idle: minute / 60 * 1.3, step: Int(minute))
+    }
+
+    private func live(@ViewBuilder _ content: @escaping (Double) -> some View) -> some View {
+        TimelineView(.animation(paused: !clock.isPlaying)) { context in
+            content(shownMinute(at: context.date))
+        }
+    }
+
+    // MARK: - Stage
+
+    private var stage: some View {
+        ZStack {
+            live { minute in
+                YishiPalette.replayBackdrop(hour: replay.hour(at: minute))
+            }
+            if let room, !roomFailed {
+                room(DayReplayStage(replay: replay, isVisible: isVisible, instant: instant, onFailure: { roomFailed = true }))
+            } else {
+                unavailable
+            }
+        }
+        .overlay(alignment: .topLeading) { live(clockLabel) }
+        .clipShape(RoundedRectangle(cornerRadius: Layout.stageCorner, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .modifier(SceneDescription(isPlaying: clock.isPlaying) { date in
+            let scene = text.scene(at: shownMinute(at: date))
+            return roomFailed ? "\(String(localized: "Room Unavailable", bundle: .module)). \(scene)" : scene
+        })
+        .accessibilityAddTraits([.isImage, .updatesFrequently])
+        .accessibilityIdentifier("replay-room")
+    }
+
+    /// The timeline and the summary work without the room.
+    private var unavailable: some View {
+        ContentUnavailableView {
+            Label(String(localized: "Room Unavailable", bundle: .module), systemImage: "cube.transparent")
+        } description: {
+            Text("The timeline and summary still work.", bundle: .module)
+        }
+        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 320)
+        .padding()
+    }
+
+    private func clockLabel(_ minute: Double) -> some View {
+        let hour = replay.hour(at: minute)
+        return Text(text.clock(at: minute))
+            .font(.system(size: clockSize, weight: .light))
+            .tracking(-1)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(YishiPalette.replayClockInk(hour: hour))
+            .background {
+                // Wider than the digits, so the soft edge stays outside them.
+                RoundedRectangle(cornerRadius: 40, style: .continuous)
+                    .fill(YishiPalette.replayClockVeil(hour: hour))
+                    .padding(-30)
+                    .blur(radius: 14)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .allowsHitTesting(false)
+    }
+
+    // MARK: - Label
+
+    private func label(at minute: Double) -> some View {
+        let quadrant = text.isFinished(at: minute) ? nil : replay.span(at: minute).taskID.flatMap { quadrants[$0] }
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 8) {
+                if let quadrant {
+                    Circle().fill(YishiPalette.quadrantDot(for: quadrant)).frame(width: 9, height: 9)
+                }
+                Text(text.title(at: minute))
+                    .font(.headline)
+                    .lineLimit(1)
+            }
+            // The empty line keeps the page still when there is no detail.
+            Text(verbatim: text.detail(at: minute).isEmpty ? " " : text.detail(at: minute))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.top, 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("replay-label")
+    }
+
+    // MARK: - Transport
+
+    private var controls: some View {
+        let isFinished = clock.isFinished(at: .now), isPlaying = clock.isPlaying && !isFinished
+        return HStack(spacing: Layout.controlSpacing) {
+            stepButton(
+                hours: -1, symbol: "gobackward", key: .leftArrow, title: Text("Back One Hour", bundle: .module), id: "replay-back"
+            )
+            Button { clock.toggle(at: .now) } label: {
+                Image(systemName: isPlaying ? "pause.fill" : isFinished ? "arrow.counterclockwise" : "play.fill")
+                    .font(.system(size: Layout.playGlyph, weight: .semibold))
+                    .frame(width: Layout.playSide, height: Layout.playSide)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .tint(YishiPalette.focus)
+            .keyboardShortcut(.space, modifiers: [])
+            .accessibilityLabel(playTitle(isPlaying: isPlaying, isFinished: isFinished))
+            .accessibilityIdentifier("replay-play")
+            stepButton(
+                hours: 1, symbol: "goforward", key: .rightArrow,
+                title: Text("Forward One Hour", bundle: .module), id: "replay-forward"
+            )
+        }
+    }
+
+    private func playTitle(isPlaying: Bool, isFinished: Bool) -> Text {
+        if isPlaying { return Text("Pause", bundle: .module) }
+        return isFinished ? Text("Play Again", bundle: .module) : Text("Play", bundle: .module)
+    }
+
+    private func stepButton(hours: Int, symbol: String, key: KeyEquivalent, title: Text, id: String) -> some View {
+        Button { clock.step(hours: hours, at: .now) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: Layout.stepGlyph))
+                .overlay {
+                    // SF Symbols has no variant for one hour.
+                    Text(verbatim: "1").font(.system(size: Layout.stepGlyph * 0.42, weight: .semibold)).offset(y: 1)
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(key, modifiers: [])
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(id)
+    }
+
+    #if os(macOS)
+    private var escapeButton: some View {
+        Button(String(localized: "Back", bundle: .module)) { dismiss() }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .accessibilityHidden(true)
+    }
+    #endif
+
+    private enum Layout {
+        #if os(iOS)
+        static let stageCorner: CGFloat = 26
+        static let stageMargin: CGFloat = 12
+        static let controlsTop: CGFloat = 10
+        static let controlsBottom: CGFloat = 12
+        static let controlSpacing: CGFloat = 30
+        static let playSide: CGFloat = 46
+        static let playGlyph: CGFloat = 24
+        static let stepGlyph: CGFloat = 26
+        #else
+        static let stageCorner: CGFloat = 12
+        static let stageMargin: CGFloat = 14
+        static let controlsTop: CGFloat = 4
+        static let controlsBottom: CGFloat = 14
+        static let controlSpacing: CGFloat = 22
+        static let playSide: CGFloat = 32
+        static let playGlyph: CGFloat = 17
+        static let stepGlyph: CGFloat = 20
+        #endif
+    }
+}
+
+/// Keeps the spoken description in step with playback, one sentence a second.
+private struct SceneDescription: ViewModifier {
+    let isPlaying: Bool
+    let description: (Date) -> String
+
+    func body(content: Content) -> some View {
+        TimelineView(.animation(minimumInterval: 1, paused: !isPlaying)) { context in
+            content.accessibilityLabel(description(context.date))
+        }
+    }
+}

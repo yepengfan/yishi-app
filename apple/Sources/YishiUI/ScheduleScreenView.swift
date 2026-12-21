@@ -1,11 +1,9 @@
-import EventKit
 import SwiftUI
 import YishiCore
 
 struct ScheduleScreenView: View {
     @Environment(\.calendar) private var systemCalendar
     @Environment(\.timeZone) private var timeZone
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
@@ -15,18 +13,11 @@ struct ScheduleScreenView: View {
     let onOpenTask: (UUID) -> Void
 
     @Bindable var state: ScheduleScreenState
-    @State private var calendarChanges = 0
     @State private var showsDatePicker = false
     #if os(iOS)
     @State private var pagePosition = ScrollPosition(idType: Date.self)
     @State private var isPaging = false
     #endif
-
-    private struct CalendarRequest: Equatable {
-        let interval: DateInterval
-        let changes: Int
-        let scenePhase: ScenePhase
-    }
 
     private var calendar: Calendar {
         var calendar = systemCalendar
@@ -47,46 +38,28 @@ struct ScheduleScreenView: View {
             }
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
-        .task {
-            guard !rendersInspector, !state.controller.isDemoMode else { return }
-            for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged) {
-                calendarChanges += 1
-            }
-        }
+        .modifier(ReplayDestination(isEnabled: !rendersInspector, day: $state.replayedDay) { day in
+            DayReplayPage(day: day, engine: engine, state: state, loadRange: calendarLoadRange(for: day.interval))
+        })
     }
 
     private func mainContent(_ model: ScheduleDay, bounds: DateInterval, now: Date) -> some View {
         let isToday = state.daySelection.isToday(at: now, calendar: calendar)
-        let range = calendarLoadRange(for: bounds)
+        let endedDay = state.daySelection.endedDay(at: now, calendar: calendar)
         return dayContent(model, bounds: bounds, now: now, isToday: isToday)
             .navigationTitle(YishiTab.schedule.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #else
             .toolbar(removing: .title)
-            .focusedSceneValue(\.scheduleCommands, commandActions)
+            .focusedSceneValue(\.scheduleCommands, commandActions(endedDay: endedDay))
             #endif
-            .toolbar { dayToolbar(day: bounds.start, isToday: isToday) }
-            .task(id: CalendarRequest(interval: range, changes: calendarChanges, scenePhase: scenePhase)) {
-                await load(range)
-            }
+            .toolbar { dayToolbar(day: bounds.start, isToday: isToday, endedDay: endedDay) }
+            .modifier(ScheduleCalendarLoading(state: state, range: calendarLoadRange(for: bounds)))
     }
 
     private func projection(bounds: DateInterval, now: Date) -> ScheduleDay {
-        let events = state.loadedDays?.includes(bounds) == true ? state.loadedDays?.events ?? [] : []
-        let titles = Dictionary(uniqueKeysWithValues: engine.tasks.map { ($0.id, $0.title) })
-        return ScheduleDay(
-            day: bounds.start, now: now, calendar: calendar, events: events,
-            hiddenCalendarIDs: engine.hiddenCalendarIDs, sessions: engine.sessions, activeSession: engine.activeSession,
-            taskTitles: titles
-        )
-    }
-
-    private func load(_ range: DateInterval) async {
-        let authorization = state.controller.scheduleAuthorization
-        let events = await state.controller.loadScheduleEvents(in: range)
-        guard !Task.isCancelled else { return }
-        state.loadedDays = ScheduleScreenState.LoadedDays(interval: range, authorization: authorization, events: events)
+        state.projection(bounds, now: now, calendar: calendar, engine: engine)
     }
 
     private func titleWithDate(_ day: Date) -> some View {
@@ -94,7 +67,7 @@ struct ScheduleScreenView: View {
     }
 
     @ToolbarContentBuilder
-    private func dayToolbar(day: Date, isToday: Bool) -> some ToolbarContent {
+    private func dayToolbar(day: Date, isToday: Bool, endedDay: DateInterval?) -> some ToolbarContent {
         #if os(macOS)
         ToolbarItemGroup(placement: .navigation) {
             // One content host keeps the text button and both arrows on the same native glass background.
@@ -109,9 +82,15 @@ struct ScheduleScreenView: View {
         .sharedBackgroundVisibility(.visible)
         ToolbarItem(placement: .navigation) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
+        if let endedDay {
+            ToolbarItem(placement: Self.replayPlacement) { replayButton(endedDay) }
+        }
         #else
         ToolbarItem(placement: .principal) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
+        if let endedDay {
+            ToolbarItem(placement: Self.replayPlacement) { replayButton(endedDay) }
+        }
         // Keep the toolbar host mounted so its glass can resize as Today fades.
         ToolbarItem(placement: .topBarTrailing) {
             trailingControls(isToday: isToday)
@@ -155,6 +134,25 @@ struct ScheduleScreenView: View {
     }
     #endif
 
+    /// iPhone has no room for a third button on the right without pushing the title off center.
+    private static var replayPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .primaryAction
+        #endif
+    }
+
+    private func replayButton(_ day: DateInterval) -> some View {
+        Button(String(localized: "Replay Day", bundle: .module), systemImage: "play.rectangle") { replay(day) }
+            .accessibilityIdentifier("schedule-replay")
+    }
+
+    private func replay(_ day: DateInterval) {
+        clearDayInteraction()
+        state.replayedDay = ReplayedDay(interval: day, calendar: calendar)
+    }
+
     private var todayButton: some View {
         Button {
             changeDay(to: engine.currentDate)
@@ -177,10 +175,11 @@ struct ScheduleScreenView: View {
     }
 
     #if os(macOS)
-    private var commandActions: ScheduleCommandActions {
+    private func commandActions(endedDay: DateInterval?) -> ScheduleCommandActions {
         ScheduleCommandActions(
             previous: { moveDay(-1) }, next: { moveDay(1) },
-            today: { changeDay(to: engine.currentDate) }, showPicker: { showsDatePicker = true }
+            today: { changeDay(to: engine.currentDate) }, showPicker: { showsDatePicker = true },
+            replay: endedDay.map { day in { replay(day) } }
         )
     }
     #endif
@@ -357,7 +356,7 @@ struct ScheduleScreenView: View {
             Button(String(localized: "Allow Calendar Access", bundle: .module)) {
                 Task {
                     await state.controller.requestAccess(for: engine.currentDate)
-                    calendarChanges += 1
+                    state.calendarChanges += 1
                 }
             }
             .buttonStyle(.bordered)

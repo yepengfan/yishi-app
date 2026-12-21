@@ -25,13 +25,13 @@ public struct DayReplayJourney: Sendable, Equatable {
 
     public init(_ replay: DayReplay) {
         self.replay = replay
-        var stays: [(station: Double, start: Double, end: Double)] = []
+        var stays: [(station: Double, range: Range<Double>)] = []
         for scene in replay.scenes {
             let station = Self.station(scene.kind)
             if let last = stays.last, last.station == station {
-                stays[stays.count - 1].end = scene.range.upperBound
+                stays[stays.count - 1].range = last.range.lowerBound..<scene.range.upperBound
             } else {
-                stays.append((station, scene.range.lowerBound, scene.range.upperBound))
+                stays.append((station, scene.range))
             }
         }
         moves = zip(stays, stays.dropFirst()).map { previous, next in
@@ -39,8 +39,8 @@ public struct DayReplayJourney: Sendable, Equatable {
             // The walk happens inside whichever stay is not at the desk.
             let leavesDesk = previous.station == Self.desk
             let host = leavesDesk ? next : previous
-            let width = min(isFar ? 66 : 44, (host.end - host.start) * 0.46)
-            let start = leavesDesk ? next.start : next.start - width
+            let width = min(isFar ? 66 : 44, (host.range.upperBound - host.range.lowerBound) * 0.46)
+            let start = leavesDesk ? next.range.lowerBound : next.range.lowerBound - width
             return Move(start: start, end: start + width, from: previous.station, to: next.station)
         }
         lastStation = stays.last?.station ?? 1

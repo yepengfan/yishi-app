@@ -20,7 +20,10 @@ final class ScheduleScreenState {
     var daySelection = ScheduleDaySelection()
     var highlightedTask: UUID?
     var loadedDays: LoadedDays?
+    var calendarChanges = 0
     var detail: ScheduleDetail?
+    /// The ended day on the replay page, while that page is open.
+    var replayedDay: ReplayedDay?
     #if os(macOS)
     var showsBreakdown = true
     #else
@@ -29,6 +32,23 @@ final class ScheduleScreenState {
 
     init(calendarController: CalendarTimelineController?) {
         controller = calendarController ?? CalendarTimelineController()
+    }
+
+    func projection(_ bounds: DateInterval, now: Date, calendar: Calendar, engine: PomodoroEngine) -> ScheduleDay {
+        let events = loadedDays?.includes(bounds) == true ? loadedDays?.events ?? [] : []
+        let titles = Dictionary(uniqueKeysWithValues: engine.tasks.map { ($0.id, $0.title) })
+        return ScheduleDay(
+            day: bounds.start, now: now, calendar: calendar, events: events,
+            hiddenCalendarIDs: engine.hiddenCalendarIDs, sessions: engine.sessions, activeSession: engine.activeSession,
+            taskTitles: titles
+        )
+    }
+
+    func load(_ range: DateInterval) async {
+        let authorization = controller.scheduleAuthorization
+        let events = await controller.loadScheduleEvents(in: range)
+        guard !Task.isCancelled else { return }
+        loadedDays = LoadedDays(interval: range, authorization: authorization, events: events)
     }
 
     static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {

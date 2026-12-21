@@ -6,6 +6,8 @@ struct ScheduleCommandActions {
     let next: () -> Void
     let today: () -> Void
     let showPicker: () -> Void
+    /// Nil while the day on screen has not ended.
+    let replay: (() -> Void)?
 }
 
 extension FocusedValues {
@@ -29,6 +31,8 @@ public struct ScheduleCommands: Commands {
                 Button(action: actions.showPicker) { Text("Go to Date", bundle: .module) }
                     .keyboardShortcut("t", modifiers: [.shift, .command])
             }
+            Button { actions?.replay?() } label: { Text("Replay Day", bundle: .module) }
+                .disabled(actions?.replay == nil)
         }
     }
 }
