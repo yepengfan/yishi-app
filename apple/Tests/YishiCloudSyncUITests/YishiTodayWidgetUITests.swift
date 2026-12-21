@@ -49,7 +49,7 @@ final class YishiTodayWidgetUITests: XCTestCase {
             let page = app.descendants(matching: .any)["today-widget-page"].firstMatch
             let next = app.buttons["today-widget-next-page"]
             for state in Self.states {
-                for appearance in ["light", "dark", "tinted", "largeText"] {
+                for appearance in ["light", "dark", "tinted", "largeText", "padMini"] {
                     let name = "\(state)-\(appearance)"
                     let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: page)
                     XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
@@ -87,7 +87,10 @@ final class YishiTodayWidgetUITests: XCTestCase {
     @MainActor
     private func widgetApp(language: String, mode: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--seed-demo", "--demo-no-animations", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = [
+            "--seed-demo", "--demo-no-animations", "-AppleLanguages", "(\(language))",
+            "-AppleLocale", language == "en" ? "en_US" : "zh_CN"
+        ]
         #if os(macOS)
         app.launchArguments += ["--mac-ui-test", "--mac-ui-test-reset"]
         #endif

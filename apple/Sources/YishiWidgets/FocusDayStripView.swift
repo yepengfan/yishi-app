@@ -5,6 +5,7 @@ import YishiUI
 
 struct FocusDayStripView: View {
     let strip: FocusDayStrip
+    let height: CGFloat
     let usesColor: Bool
 
     // A 25-minute block is about 3 points wide in the small widget, so an outline needs a floor to stay open.
@@ -29,7 +30,7 @@ struct FocusDayStripView: View {
                 }
                 .clipShape(.rect(cornerRadius: 6))
             }
-            .frame(height: 22)
+            .frame(height: height)
             ticks
         }
         .accessibilityHidden(true)
@@ -88,7 +89,8 @@ struct FocusDayStripView: View {
                     }
                 }
             }
-            .font(.caption2)
+            // Axis labels keep one size, like the strip they measure. Larger ones would overlap.
+            .font(.system(size: 11))
             .monospacedDigit()
             .foregroundStyle(.secondary)
     }
