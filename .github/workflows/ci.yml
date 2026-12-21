@@ -104,31 +104,35 @@ jobs:
       - name: Run SwiftPM unit tests (warnings as errors)
         run: swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-errors
 
-      - name: Build iOS target (warnings as errors)
-        run: >-
-          xcodebuild
-          -project apple/Yishi.xcodeproj
-          -scheme Yishi
-          -destination 'generic/platform=iOS'
-          -derivedDataPath '${{ runner.temp }}/yishi-ios'
-          CODE_SIGNING_ALLOWED=NO
-          SWIFT_SUPPRESS_WARNINGS=NO
-          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
-          -quiet
-          build
+      - name: Build iOS target (zero warnings)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project apple/Yishi.xcodeproj \
+            -scheme Yishi \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath '${{ runner.temp }}/yishi-ios' \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_SUPPRESS_WARNINGS=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            -quiet \
+            build 2>&1 | tee '${{ runner.temp }}/yishi-ios-build.log'
+          python3 -B scripts/check_build_warnings.py '${{ runner.temp }}/yishi-ios-build.log'
 
-      - name: Build macOS target (warnings as errors)
-        run: >-
-          xcodebuild
-          -project apple/Yishi.xcodeproj
-          -scheme Yishi
-          -destination 'platform=macOS'
-          -derivedDataPath '${{ runner.temp }}/yishi-macos'
-          CODE_SIGNING_ALLOWED=NO
-          SWIFT_SUPPRESS_WARNINGS=NO
-          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
-          -quiet
-          build
+      - name: Build macOS target (zero warnings)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project apple/Yishi.xcodeproj \
+            -scheme Yishi \
+            -destination 'platform=macOS' \
+            -derivedDataPath '${{ runner.temp }}/yishi-macos' \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_SUPPRESS_WARNINGS=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            -quiet \
+            build 2>&1 | tee '${{ runner.temp }}/yishi-macos-build.log'
+          python3 -B scripts/check_build_warnings.py '${{ runner.temp }}/yishi-macos-build.log'
 
       - name: Check compiler extraction against String Catalogs
         run: >-
