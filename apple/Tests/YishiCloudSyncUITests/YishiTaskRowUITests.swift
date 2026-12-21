@@ -300,6 +300,7 @@ extension YishiTaskFirstUITests {
             "--demo-recurring",
             "-UIPreferredContentSizeCategoryName", size,
         ])
+        respondToPermissionPrompt()
         let recurring = app.buttons["task-details-\(report)"]
         show(recurring, in: app)
         let list = app.scrollViews["task-planning-scroll"].firstMatch

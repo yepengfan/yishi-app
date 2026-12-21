@@ -461,9 +461,9 @@ extension YishiTaskFirstUITests {
 
     func respondToPermissionPrompt() {
         #if os(iOS)
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = system.alerts.buttons["Allow"].firstMatch
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 2) { allow.tap() }
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
         #endif
     }
 
