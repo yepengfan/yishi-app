@@ -53,6 +53,41 @@
         }
       }
     },
+    "%lld focus sessions": {
+      "comment": "Today widget headline. The number of focus sessions completed today; the number is shown in large type.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld focus session"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld focus sessions"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 次专注"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more": {
       "comment": "Number of additional tasks in a quadrant that do not fit in the widget.",
       "localizations": {
@@ -81,41 +116,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "还有 %lld 件"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld pomodoros": {
-      "comment": "Today widget headline. The number of pomodoros completed today; the number is shown in large type.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pomodoro"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pomodoros"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld 个番茄"
                 }
               }
             }
@@ -204,6 +204,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已完成"
+          }
+        }
+      }
+    },
+    "Focus sessions": {
+      "comment": "VoiceOver label for the task effort indicators.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus sessions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注次数"
           }
         }
       }
@@ -310,6 +327,23 @@
         }
       }
     },
+    "No focus yet today": {
+      "comment": "Today widget before the first focus session of the day.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No focus yet today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还没开始专注"
+          }
+        }
+      }
+    },
     "No tasks today": {
       "comment": "Today widget with no tasks due today.",
       "localizations": {
@@ -323,23 +357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天没有任务"
-          }
-        }
-      }
-    },
-    "Nothing yet today": {
-      "comment": "Today widget before the first focus session of the day.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing yet today"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今天还没打卡"
           }
         }
       }
@@ -361,23 +378,6 @@
         }
       }
     },
-    "Pomodoros": {
-      "comment": "VoiceOver label for the task effort indicators.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pomodoros"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "番茄钟"
-          }
-        }
-      }
-    },
     "Quadrants": {
       "comment": "Name in the widget gallery.",
       "localizations": {
@@ -395,19 +395,19 @@
         }
       }
     },
-    "See today’s pomodoros and tasks.": {
+    "See today’s focus sessions and tasks.": {
       "comment": "Today widget gallery description.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See today’s pomodoros and tasks."
+            "value": "See today’s focus sessions and tasks."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查看今天的番茄和任务。"
+            "value": "查看今天的专注和任务。"
           }
         }
       }

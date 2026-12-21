@@ -4,7 +4,7 @@ Feature: Today widget
   Scenario: The time strip matches the Schedule page
     Given a day with a completed session, an early stop and an overtime session
     Then the Today widget shows the same blocks and spent time as the Schedule page
-    And the Today widget counts 2 completed pomodoros
+    And the Today widget counts 2 completed focus sessions
     And the overtime block turns slate blue after its planned end
 
   Scenario: An early session extends the time strip

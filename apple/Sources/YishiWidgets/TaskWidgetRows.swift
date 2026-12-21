@@ -252,7 +252,7 @@ struct TaskWidgetEffort: View {
             dots(pips, diameter: 5, spacing: 2, limit: 4)
         }
         .accessibilityRepresentation {
-            Text("Pomodoros", bundle: .module)
+            Text("Focus sessions", bundle: .module)
                 .accessibilityValue(regular.effortAccessibilityValue)
         }
     }

@@ -6,7 +6,7 @@ import YishiCore
 @MainActor
 struct TodayWidgetFixture {
     enum State: String, CaseIterable {
-        case normal, running, overtime, stepsAndMore, longTitles, early, notStarted, empty
+        case normal, running, overtime, stepsAndMore, longTitles, early, notStarted, empty, firstSession, twelveSessions
     }
 
     struct Titles: Codable {
@@ -55,9 +55,15 @@ struct TodayWidgetFixture {
             engine.tick()
             engine.stopFocusSession()
         }
-        if state == .empty || state == .notStarted {
+        switch state {
+        case .empty, .notStarted:
             clock.set(time(7.5))
-        } else {
+        case .firstSession:
+            focus(0, from: 8.5, minutes: 25)
+        case .twelveSessions:
+            // The widest headline: two digits before the longer plural.
+            for index in 0..<12 { focus(index % 3, from: 7 + Double(index), minutes: 25) }
+        default:
             if state == .early { focus(0, from: 4 + 2.0 / 3, minutes: 25) }
             focus(0, from: 8.5, minutes: 25)
             focus(0, from: 9, minutes: 25)

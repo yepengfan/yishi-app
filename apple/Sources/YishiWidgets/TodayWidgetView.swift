@@ -87,11 +87,16 @@ public struct TodayWidgetView: View {
             Text("Today", bundle: .module)
                 .font(TodayWidgetFont.label)
                 .foregroundStyle(.secondary)
-            Text(countLabel(day.completedPomodoros, size: metrics.countSize))
-                .monospacedDigit()
+            // A narrow widget makes the unit smaller before it touches the number.
+            ViewThatFits(in: .horizontal) {
+                ForEach(TodayWidgetFont.units, id: \.self) { unit in
+                    Text(countLabel(day.completedPomodoros, size: metrics.countSize, unit: unit))
+                }
+            }
+            .monospacedDigit()
             Group {
                 if day.focus.isEmpty {
-                    Text("Nothing yet today", bundle: .module)
+                    Text("No focus yet today", bundle: .module)
                 } else {
                     Text(verbatim: ScheduleFormatting.duration(day.spentSeconds, locale: locale))
                 }
@@ -108,11 +113,11 @@ public struct TodayWidgetView: View {
     }
 
     /// The catalog owns the plural and the word order. Only the number gets the large type.
-    private func countLabel(_ count: Int, size: CGFloat) -> AttributedString {
+    private func countLabel(_ count: Int, size: CGFloat, unit: Font) -> AttributedString {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let resource = LocalizedStringResource("\(count) pomodoros", locale: locale, bundle: bundle)
+        let resource = LocalizedStringResource("\(count) focus sessions", locale: locale, bundle: bundle)
         var label = AttributedString(localized: resource)
-        label.font = TodayWidgetFont.unit
+        label.font = unit.weight(.medium)
         if let number = label.range(of: count.formatted(.number.locale(locale))) {
             label[number].font = .system(size: size, weight: .semibold)
         }
@@ -188,12 +193,12 @@ struct TodayWidgetMetrics {
 enum TodayWidgetFont {
     #if os(macOS)
     static let label = Font.body.weight(.semibold)
-    static let unit = Font.body.weight(.medium)
+    static let units: [Font] = [.body, .callout, .subheadline, .caption]
     static let detail = Font.callout
     static let title = Font.body
     #else
     static let label = Font.footnote.weight(.semibold)
-    static let unit = Font.subheadline.weight(.medium)
+    static let units: [Font] = [.subheadline, .footnote, .caption, .caption2]
     static let detail = Font.caption
     static let title = Font.subheadline
     #endif

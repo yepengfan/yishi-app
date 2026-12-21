@@ -40,7 +40,7 @@ enum TodayWidgetBDDSteps {
             #expect(widget.focus.map(\.interval) == page.focus.map(\.interval))
             #expect(widget.focus.map(\.status) == [.completed, .stoppedEarly, .overrun])
         }
-        try registry.register("the Today widget counts 2 completed pomodoros") { world, _ in
+        try registry.register("the Today widget counts 2 completed focus sessions") { world, _ in
             #expect(widgetDay(world).completedPomodoros == 2)
         }
         try registry.register("the overtime block turns slate blue after its planned end") { world, _ in

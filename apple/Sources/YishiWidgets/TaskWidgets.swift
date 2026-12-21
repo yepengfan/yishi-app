@@ -82,7 +82,7 @@ public struct TodayWidget: Widget {
             TodayWidgetContent(entry: entry)
         }
         .configurationDisplayName(Text("Today", bundle: .module))
-        .description(Text("See today’s pomodoros and tasks.", bundle: .module))
+        .description(Text("See today’s focus sessions and tasks.", bundle: .module))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

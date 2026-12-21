@@ -2,7 +2,8 @@ import XCTest
 
 final class YishiTodayWidgetUITests: XCTestCase {
     private static let states = [
-        "normal", "running", "overtime", "stepsAndMore", "longTitles", "early", "notStarted", "empty"
+        "normal", "running", "overtime", "stepsAndMore", "longTitles", "early", "notStarted", "empty",
+        "firstSession", "twelveSessions"
     ]
 
     private static let chineseTitles = [
