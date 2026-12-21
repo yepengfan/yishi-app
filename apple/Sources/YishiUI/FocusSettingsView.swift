@@ -24,6 +24,7 @@ struct SettingsRootView: View {
                 }
                 .navigationLinkIndicatorVisibility(.visible)
                 .accessibilityIdentifier("focus-settings-link")
+                SleepSettingsSection(engine: engine)
             }
             .formStyle(.grouped)
             .navigationTitle(YishiTab.settings.title)

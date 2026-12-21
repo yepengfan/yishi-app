@@ -6364,6 +6364,74 @@
           }
         }
       }
+    },
+    "Sleep": {
+      "comment": "Settings group for usual sleep times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作息"
+          }
+        }
+      }
+    },
+    "Usual Bedtime": {
+      "comment": "Settings label for the time the user usually goes to sleep.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual Bedtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常几点睡"
+          }
+        }
+      }
+    },
+    "Usual Wake Time": {
+      "comment": "Settings label for the time the user usually wakes up.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual Wake Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常几点起"
+          }
+        }
+      }
+    },
+    "Used in Replay Day. Set both to the same time to leave sleep out.": {
+      "comment": "Settings footer under the usual sleep times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used in Replay Day. Set both to the same time to leave sleep out."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于「回放这一天」。两个时间设成一样，就不画睡眠。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
