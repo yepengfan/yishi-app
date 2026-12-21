@@ -130,12 +130,12 @@ public struct TaskWidgetView: View {
                     nextHeading(task)
                     widgetActions(task)
                 }
-                TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
+                TaskWidgetEffort(effort: task.effort, focusing: focus?.taskID == task.id, usesColor: usesColor)
             } else {
                 nextHeading(task)
                 Spacer(minLength: 2)
                 HStack(spacing: 5) {
-                    TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
+                    TaskWidgetEffort(effort: task.effort, focusing: focus?.taskID == task.id, usesColor: usesColor)
                     Spacer(minLength: 0)
                     widgetActions(task)
                 }

@@ -157,6 +157,11 @@ history and applies to the device’s current calendar day. The Tasks page, Up N
 Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
 end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
 
+The snapshot also holds the last 48 hours of focus sessions, the active session and the tasks
+finished in that window. The Today widget projects them with `ScheduleDay`, the model behind the
+Schedule page, so its blocks and totals match the page for the same day. One timeline runs to
+midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds

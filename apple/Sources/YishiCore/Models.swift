@@ -289,6 +289,15 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         }
         return accumulatedActiveSeconds + max(0, now.timeIntervalSince(lastResumedAt))
     }
+
+    /// The history record for a block that stops at `date`.
+    func recorded(endingAt date: Date, outcome: SessionOutcome) -> FocusSession {
+        FocusSession(
+            id: sessionID, taskID: taskID, taskTitle: taskTitle, startedAt: startedAt,
+            endedAt: max(date, startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
+            actualSeconds: elapsedActiveSeconds(at: date), outcome: outcome, queueID: queueID, queueItemID: queueItemID
+        )
+    }
 }
 
 /// In-flight state for a short break between focus blocks.

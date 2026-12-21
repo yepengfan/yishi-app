@@ -40,6 +40,7 @@ public struct TaskWidgetStore: Sendable {
             try JSONEncoder().encode(snapshot).write(to: file, options: .atomic)
             WidgetCenter.shared.reloadTimelines(ofKind: NextUpWidget.kind)
             WidgetCenter.shared.reloadTimelines(ofKind: QuadrantsWidget.kind)
+            WidgetCenter.shared.reloadTimelines(ofKind: TodayWidget.kind)
         } catch {
             Self.logger.error("Widget snapshot write failed: \(error.localizedDescription, privacy: .private)")
         }

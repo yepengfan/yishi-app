@@ -1,0 +1,148 @@
+import Foundation
+import Testing
+@testable import YishiCore
+
+@MainActor
+enum TodayWidgetBDDSteps {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registerStripSteps(on: registry)
+        try registerTaskSteps(on: registry)
+        try registerDaySteps(on: registry)
+    }
+
+    private static func registerStripSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("a day with a completed session, an early stop and an overtime session") { world, _ in
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+            let task = try #require(world.engine.addTask(title: "Review", deadline: world.clock.now().addingTimeInterval(86_400)))
+            world.clock.set(date(world, hour: 8))
+            for minutes in [25, 10, 35] {
+                world.engine.startWidgetTask(task.id)
+                world.clock.advance(by: Double(minutes * 60))
+                world.engine.tick()
+                world.engine.finishSession(outcome: minutes == 10 ? .interrupted : .completed)
+                world.clock.advance(by: 300)
+            }
+        }
+        try registry.register("the Today widget shows the same blocks and spent time as the Schedule page") { world, _ in
+            let page = ScheduleDay(
+                day: world.clock.now(), now: world.clock.now(), calendar: calendar, events: [],
+                sessions: world.engine.sessions, activeSession: world.engine.activeSession
+            )
+            let widget = widgetDay(world)
+            #expect(widget.spentSeconds == 70 * 60)
+            #expect(widget.spentSeconds == page.spentSeconds)
+            #expect(widget.focus.map(\.interval) == page.focus.map(\.interval))
+            #expect(widget.focus.map(\.status) == [.completed, .stoppedEarly, .overrun])
+        }
+        try registry.register("the Today widget counts 2 completed pomodoros") { world, _ in
+            #expect(widgetDay(world).completedPomodoros == 2)
+        }
+        try registry.register("the overtime block turns slate blue after its planned end") { world, _ in
+            let strip = try strip(world)
+            let block = try #require(strip.blocks.last)
+            let overrunStart = try #require(block.overrunStart)
+            #expect(abs((overrunStart - block.start) / (block.end - block.start) - 25.0 / 35) < 0.0001)
+            #expect(strip.blocks.dropLast().allSatisfy { $0.overrunStart == nil })
+        }
+        try registry.register("a focus session at 4:40 today") { world, _ in
+            let task = try #require(world.engine.addTask(title: "Early"))
+            world.clock.set(date(world, hour: 4).addingTimeInterval(40 * 60))
+            world.engine.startWidgetTask(task.id)
+            world.clock.advance(by: 600)
+            world.engine.stopFocusSession()
+            world.clock.set(date(world, hour: 9))
+        }
+        try registry.register("the time strip runs from hour (\\d+) to 24") { world, captures in
+            let ticks = try strip(world).ticks
+            #expect(ticks.first?.hour == Int(captures[0]))
+            #expect(ticks.first?.position == 0)
+            #expect(ticks.last?.hour == 24)
+            #expect(ticks.last?.position == 1)
+        }
+        try registry.register("the widget's day has no session before 6:00") { world, _ in
+            world.clock.set(date(world, hour: 24 + 9))
+        }
+        try registry.register("ten minutes pass in the Today widget") { world, _ in
+            world.clock.advance(by: 600)
+        }
+        try registry.register("the time strip outlines one ten-minute running block") { world, _ in
+            let day = widgetDay(world)
+            #expect(day.focus.map(\.interval.duration) == [600])
+            let blocks = try strip(world).blocks
+            #expect(blocks.map(\.isRunning) == [true])
+        }
+    }
+
+    private static func registerTaskSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the Today widget marks that task in progress and offers no play button") { world, _ in
+            let snapshot = world.engine.taskWidgetSnapshot()
+            let tasks = snapshot.todayTasks(at: world.clock.now(), calendar: calendar)
+            #expect(snapshot.focus(at: world.clock.now())?.taskID == tasks.open.first?.id)
+            #expect(!snapshot.canStart(at: world.clock.now()))
+        }
+        try registry.register("three tasks due today in a manual order") { world, _ in
+            let deadline = world.clock.now().addingTimeInterval(3_600)
+            let ids = ["First", "Second", "Third"].compactMap { world.engine.addTask(title: $0, deadline: deadline)?.id }
+            #expect(world.engine.setTodayTaskOrder([ids[2], ids[0], ids[1]], calendar: calendar))
+        }
+        try registry.register("I complete the first Today task from the widget") { world, _ in
+            let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
+            world.engine.completeWidgetTask(try #require(tasks.open.first).id)
+        }
+        try registry.register("the Today widget lists the other two in order and the finished task last") { world, _ in
+            let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
+            let page = world.engine.planningTaskGroups(
+                for: world.engine.rankedPlan(), at: world.clock.now(), calendar: calendar
+            )
+            #expect(tasks.open.map(\.title) == ["First", "Second"])
+            #expect(tasks.open.map(\.id) == page.today.map(\.id))
+            #expect(tasks.done.map(\.title) == ["Third"])
+        }
+        try registry.register("the Today widget shows 1 of 3 tasks done") { world, _ in
+            let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
+            #expect(tasks.done.count == 1)
+            #expect(tasks.total == 3)
+        }
+    }
+
+    private static func registerDaySteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the Today widget is scheduled to refresh at midnight") { world, _ in
+            let dates = world.engine.taskWidgetSnapshot().todayRefreshDates(after: world.clock.now(), calendar: calendar)
+            #expect(dates.last == date(world, hour: 24))
+        }
+        try registry.register("after midnight it has no sessions and no finished tasks") { world, _ in
+            let midnight = date(world, hour: 24)
+            let snapshot = world.engine.taskWidgetSnapshot()
+            #expect(snapshot.todayTasks(at: world.clock.now(), calendar: calendar).done.count == 1)
+            #expect(!snapshot.scheduleDay(at: world.clock.now(), calendar: calendar).focus.isEmpty)
+            #expect(snapshot.scheduleDay(at: midnight, calendar: calendar).focus.isEmpty)
+            #expect(snapshot.todayTasks(at: midnight, calendar: calendar).done.isEmpty)
+        }
+        try registry.register("the Today widget has no sessions and no tasks") { world, _ in
+            let day = widgetDay(world)
+            #expect(day.focus.isEmpty)
+            #expect(day.completedPomodoros == 0)
+            let blocks = try strip(world).blocks
+            #expect(blocks.isEmpty)
+            #expect(world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar).total == 0)
+        }
+    }
+
+    private static func date(_ world: YishiBDDWorld, hour: Double) -> Date {
+        calendar.startOfDay(for: world.clock.now()).addingTimeInterval(hour * 3_600)
+    }
+
+    private static func widgetDay(_ world: YishiBDDWorld) -> ScheduleDay {
+        world.engine.taskWidgetSnapshot().scheduleDay(at: world.clock.now(), calendar: calendar)
+    }
+
+    private static func strip(_ world: YishiBDDWorld) throws -> FocusDayStrip {
+        try #require(FocusDayStrip(day: widgetDay(world), now: world.clock.now(), calendar: calendar))
+    }
+}

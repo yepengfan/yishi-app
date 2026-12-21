@@ -40,6 +40,7 @@ public struct ScheduleDay: Sendable {
 
     public var busyEvents: [Event] { events.filter { !$0.isFree } }
     public var scheduledSeconds: TimeInterval { busyEvents.reduce(0) { $0 + $1.interval.duration } }
+    public var completedPomodoros: Int { focus.count { $0.pip == .completed } }
     public var spentSeconds: TimeInterval { tasks.reduce(0) { $0 + $1.spentSeconds } }
 
     public init(

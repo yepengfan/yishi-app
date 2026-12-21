@@ -4,6 +4,8 @@ import YishiCore
 import YishiUI
 
 enum TaskWidgetLink {
+    static let schedule = URL(string: "yishi://schedule")
+
     static func tasks(_ id: UUID? = nil) -> URL? {
         URL(string: id.map { "yishi://tasks/\($0.uuidString)" } ?? "yishi://tasks")
     }
@@ -234,15 +236,16 @@ struct TaskWidgetRowDue {
 }
 
 struct TaskWidgetEffort: View {
-    let task: TaskWidgetItem
+    let effort: [EffortPip.Kind]
     let focusing: Bool
     let usesColor: Bool
+    var diameter: CGFloat = 6
 
     var body: some View {
-        let pips = task.effort.enumerated().map { index, kind in
+        let pips = effort.enumerated().map { index, kind in
             EffortPip(id: index, kind: kind == .active && !focusing ? .completed : kind)
         }
-        let regular = dots(pips, diameter: 6, spacing: 4, limit: 12)
+        let regular = dots(pips, diameter: diameter, spacing: 4, limit: 12)
         ViewThatFits(in: .horizontal) {
             regular
             dots(pips, diameter: 5, spacing: 2, limit: 8)

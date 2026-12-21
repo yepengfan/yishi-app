@@ -88,6 +88,41 @@
         }
       }
     },
+    "%lld pomodoros": {
+      "comment": "Today widget headline. The number of pomodoros completed today; the number is shown in large type.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pomodoro"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pomodoros"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 个番茄"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld/%lld": {
       "comment": "Daily gauge reading for completed tasks over completed plus still due today.",
       "localizations": {
@@ -156,6 +191,23 @@
         }
       }
     },
+    "Completed": {
+      "comment": "VoiceOver label for the checkmark of a task finished today.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
     "Focusing": {
       "comment": "Status for the task bound to the focus timer.",
       "localizations": {
@@ -169,6 +221,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "专注中"
+          }
+        }
+      }
+    },
+    "In progress": {
+      "comment": "Shown on the task whose timer is running.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
           }
         }
       }
@@ -241,6 +310,40 @@
         }
       }
     },
+    "No tasks today": {
+      "comment": "Today widget with no tasks due today.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tasks today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有任务"
+          }
+        }
+      }
+    },
+    "Nothing yet today": {
+      "comment": "Today widget before the first focus session of the day.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还没打卡"
+          }
+        }
+      }
+    },
     "Overdue": {
       "comment": "Due label after the task deadline has passed.",
       "localizations": {
@@ -288,6 +391,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "四象限"
+          }
+        }
+      }
+    },
+    "See today’s pomodoros and tasks.": {
+      "comment": "Today widget gallery description.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See today’s pomodoros and tasks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看今天的番茄和任务。"
           }
         }
       }
@@ -356,6 +476,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "步骤都勾完了 · 再点 ○ 完成"
+          }
+        }
+      }
+    },
+    "Steps done: %lld/%lld": {
+      "comment": "VoiceOver label for a task's checklist count. First value is finished steps, second is all steps.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps done: %1$lld/%2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成步骤：%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Tasks done %lld/%lld": {
+      "comment": "Today widget. First value is tasks finished today, second is all of today's tasks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks done %1$lld/%2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务完成 %1$lld/%2$lld"
           }
         }
       }

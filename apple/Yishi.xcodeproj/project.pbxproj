@@ -58,7 +58,10 @@
 		A10000040000000000000139 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
 		A10000040000000000000136 /* YishiWidgetIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000136 /* YishiWidgetIntegration.swift */; };
 		A10000040000000000000137 /* TaskWidgetTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000137 /* TaskWidgetTestHost.swift */; };
+		A10000040000000000000900 /* TodayWidgetTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000900 /* TodayWidgetTestHost.swift */; };
+		A10000040000000000000901 /* TodayWidgetFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000901 /* TodayWidgetFixtures.swift */; };
 		A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000138 /* YishiTaskWidgetUITests.swift */; };
+		A10000040000000000000902 /* YishiTodayWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000902 /* YishiTodayWidgetUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -139,7 +142,10 @@
 		A10000030000000000000134 /* WidgetIntents.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = WidgetIntents.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000136 /* YishiWidgetIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiWidgetIntegration.swift; sourceTree = "<group>"; };
 		A10000030000000000000137 /* TaskWidgetTestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWidgetTestHost.swift; sourceTree = "<group>"; };
+		A10000030000000000000900 /* TodayWidgetTestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidgetTestHost.swift; sourceTree = "<group>"; };
+		A10000030000000000000901 /* TodayWidgetFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidgetFixtures.swift; sourceTree = "<group>"; };
 		A10000030000000000000138 /* YishiTaskWidgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTaskWidgetUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000902 /* YishiTodayWidgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTodayWidgetUITests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -194,6 +200,7 @@
 				A10000030000000000000108 /* YishiRadarUITests.swift */,
 				A10000030000000000000120 /* YishiMergedReminderUITests.swift */,
 				A10000030000000000000138 /* YishiTaskWidgetUITests.swift */,
+				A10000030000000000000902 /* YishiTodayWidgetUITests.swift */,
 				A1000003000000000000010A /* YishiQueueDetailUITests.swift */,
 				A10000030000000000000213 /* YishiQueueBudgetUITests.swift */,
 				A10000030000000000000133 /* YishiFormPlaceholderUITests.swift */,
@@ -211,6 +218,8 @@
 				A10000030000000000000002 /* YishiAppEntry.swift */,
 				A10000030000000000000136 /* YishiWidgetIntegration.swift */,
 				A10000030000000000000137 /* TaskWidgetTestHost.swift */,
+				A10000030000000000000900 /* TodayWidgetTestHost.swift */,
+				A10000030000000000000901 /* TodayWidgetFixtures.swift */,
 				A1000003000000000000002D /* YishiDemoConfiguration.swift */,
 				A1000003000000000000023A /* TimerAlertDeliveryProbe.swift */,
 				A10000030000000000000043 /* YishiScheduleDemoConfiguration.swift */,
@@ -415,6 +424,7 @@
 				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
 				A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */,
 				A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */,
+				A10000040000000000000902 /* YishiTodayWidgetUITests.swift in Sources */,
 				A1000004000000000000010A /* YishiQueueDetailUITests.swift in Sources */,
 				A10000040000000000000213 /* YishiQueueBudgetUITests.swift in Sources */,
 				A10000040000000000000133 /* YishiFormPlaceholderUITests.swift in Sources */,
@@ -428,6 +438,8 @@
 				A10000040000000000000001 /* YishiAppEntry.swift in Sources */,
 				A10000040000000000000136 /* YishiWidgetIntegration.swift in Sources */,
 				A10000040000000000000137 /* TaskWidgetTestHost.swift in Sources */,
+				A10000040000000000000900 /* TodayWidgetTestHost.swift in Sources */,
+				A10000040000000000000901 /* TodayWidgetFixtures.swift in Sources */,
 				A1000004000000000000002D /* YishiDemoConfiguration.swift in Sources */,
 				A1000004000000000000023A /* TimerAlertDeliveryProbe.swift in Sources */,
 				A10000040000000000000043 /* YishiScheduleDemoConfiguration.swift in Sources */,
