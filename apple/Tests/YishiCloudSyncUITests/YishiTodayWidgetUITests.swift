@@ -123,7 +123,12 @@ final class YishiTodayWidgetUITests: XCTestCase {
 
     @MainActor
     private func capture(_ name: String, app: XCUIApplication) {
+        #if os(macOS)
+        // An app screenshot on the Mac covers the whole display, including other apps.
+        attach(app.windows.firstMatch.screenshot(), name: name)
+        #else
         attach(app.screenshot(), name: name)
+        #endif
     }
 
     @MainActor
