@@ -36,6 +36,10 @@ final class ScheduleScreenState {
         daySelection = ScheduleDaySelection()
         highlightedTask = nil
         detail = nil
+        #if os(iOS)
+        // The breakdown is a sheet here and would cover the day. On Mac it is the inspector.
+        showsBreakdown = false
+        #endif
     }
 
     static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
