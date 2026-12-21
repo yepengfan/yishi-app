@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-WARNING = re.compile(r"(?:^|: )warning: ")
+WARNING = re.compile(r"(?:^|[:\]] )warning: ")
 
 
 def warnings(path: Path) -> list[str]:

@@ -50,6 +50,15 @@ class BuildWarningsTests(unittest.TestCase):
         self.assertIn(compiler, result.stdout)
         self.assertIn(linker, result.stdout)
 
+    def test_reports_warnings_logged_with_a_process_prefix(self) -> None:
+        tool = (
+            "2026-12-21 17:13:36.501 appintentsmetadataprocessor[5507:7242480] warning: "
+            "Metadata extraction skipped, no AppIntents.framework dependency found"
+        )
+        result = run_checker(f"{tool}\n")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(tool, result.stdout)
+
     def test_accepts_a_clean_build_that_mentions_warning_settings(self) -> None:
         log = (
             "    export SWIFT_SUPPRESS_WARNINGS\\=NO\n"
