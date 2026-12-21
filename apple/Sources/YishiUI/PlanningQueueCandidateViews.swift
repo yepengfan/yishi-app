@@ -22,6 +22,7 @@ struct PlanningQueueCandidateSection: View {
                 }
             }
             .id(PlanningScrollTarget.candidates)
+            .planningListRow()
         }
     }
 }

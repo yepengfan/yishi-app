@@ -52,7 +52,7 @@ final class YishiRadarUITests: XCTestCase {
         let visible = NSPredicate { _, _ in row.isHittable && row.isSelected }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
         XCTAssertEqual(result, .completed)
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         let originalY = row.frame.minY
         #if os(macOS)
         list.scroll(byDeltaX: 0, deltaY: 380)
@@ -171,7 +171,9 @@ final class YishiRadarUITests: XCTestCase {
         attachScreenshot("accessibility-\(language)-before", app: app)
         let callout = inspectFirstDot(in: app)
         attachScreenshot("accessibility-\(language)-callout", app: app)
-        XCTAssertTrue(selectedDot.exists)
+        // The radar scrolls with the list at this text size, so revealing the row must not hide the new callout.
+        XCTAssertTrue(selectedDot.exists && selectedDot.isHittable)
+        XCTAssertTrue(callout.isHittable)
         XCTAssertFalse(callout.frame.intersects(selectedDot.frame))
         XCTAssertEqual(selectedDot.frame.midY - quadrant.frame.midY, positionInPlot, accuracy: 1)
     }
@@ -190,7 +192,7 @@ final class YishiRadarUITests: XCTestCase {
         attachScreenshot("\(name)-callout", app: app)
 
         let label = language == "en" ? "Completed · 1" : "已完成 · 1 项"
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         #if os(macOS)
         let completed = app.disclosureTriangles[label].firstMatch
         #else

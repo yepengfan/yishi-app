@@ -32,6 +32,7 @@ public struct PlanningScreenView: View {
     @AppStorage("planning.laterExpanded") private var isLaterExpanded = false
     @State private var groupingDate: Date
     @State private var scrollTarget: PlanningScrollTarget?
+    @State private var taskSelectedInRadar: UUID?
     @State private var laterHighlight: UUID?
     @State private var isCompletedExpanded: Bool = false
 
@@ -243,11 +244,12 @@ public struct PlanningScreenView: View {
             onDismissCallout: { dismissRadarInspection() },
             onClearSelection: { dismissRadarInspection(scrollTo: .top) },
             onCommitImportance: { taskID, newScore in
+                if engine.inspectedTaskID != taskID { taskSelectedInRadar = taskID }
                 withAnimation(.easeInOut(duration: 0.22)) {
                     engine.updateImportance(for: taskID, importanceScore: newScore)
                     engine.inspectPlanningTask(taskID)
                 }
-                revealTask(taskID)
+                revealRadarSelection(taskID)
             }
         )
     }
@@ -279,10 +281,10 @@ public struct PlanningScreenView: View {
             }
             #endif
         } rows: {
-            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext, allowsReorder in
-                taskRow(for: evaluation, now: now, isNext: isNext, allowsReorder: allowsReorder)
+            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext, reorder in
+                taskRow(for: evaluation, now: now, isNext: isNext, reorder: reorder)
             }
-            if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true } }
+            if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true }.planningListRow() }
         } footer: {
             PlanningQueueCandidateSection(
                 engine: engine, calendarController: calendarController, now: now,
@@ -294,16 +296,7 @@ public struct PlanningScreenView: View {
                 ) {
                     ForEach(groups.later) { evaluation in
                         taskRow(for: evaluation, now: now, showsCalendarDate: true)
-                            .background {
-                                if scrollTarget == .laterTask(evaluation.id) {
-                                    GeometryReader { geometry in
-                                        Color.clear.preference(
-                                            key: PlanningLaterRowPosition.self,
-                                            value: geometry.frame(in: .named(PlanningLaterRowPosition.coordinateSpace)).midY
-                                        )
-                                    }
-                                }
-                            }
+                            .reportsLaterRowPosition(scrollTarget == .laterTask(evaluation.id))
                     }
                 }
             }
@@ -327,7 +320,9 @@ public struct PlanningScreenView: View {
             revealScheduleTask(target)
         }
         .onChange(of: engine.inspectedTaskID) { _, target in
-            guard scrollTarget == nil, let target else { return }
+            let isRadarSelection = target == taskSelectedInRadar
+            taskSelectedInRadar = nil
+            guard scrollTarget == nil, !isRadarSelection, let target else { return }
             revealTask(target)
         }
         .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
@@ -364,11 +359,11 @@ public struct PlanningScreenView: View {
 
     private func taskRow(
         for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false,
-        showsCalendarDate: Bool = false, allowsReorder: Bool = false
+        showsCalendarDate: Bool = false, reorder: PlanningRowReorder = .none
     ) -> some View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
-            allowsReorder: allowsReorder,
+            reorder: reorder,
             isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
@@ -379,6 +374,7 @@ public struct PlanningScreenView: View {
             onDelete: { deleteTask(evaluation.task) }
         )
         .id(evaluation.id)
+        .planningListRow()
     }
 }
 
@@ -418,8 +414,9 @@ private extension PlanningScreenView {
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.toggleRadarTaskInspection(id)
         }
+        taskSelectedInRadar = engine.inspectedTaskID
         if let inspected = engine.inspectedTaskID {
-            revealTask(inspected)
+            revealRadarSelection(inspected)
         } else {
             scrollTarget = .top
         }
@@ -438,6 +435,12 @@ private extension PlanningScreenView {
         guard !reminderPresentation.wrappedValue.highlightedTaskIDs.isEmpty else { return }
         reminderPresentation.wrappedValue.dismissHighlights()
         if scrollTarget?.isTaskReveal == true { scrollTarget = nil }
+    }
+
+    /// At accessibility text sizes the radar is part of the list, so scrolling to a row would hide the new callout.
+    func revealRadarSelection(_ id: UUID) {
+        guard !dynamicTypeSize.isAccessibilitySize || isTaskInLater(id) else { return }
+        revealTask(id)
     }
 
     func revealTask(_ id: UUID) {

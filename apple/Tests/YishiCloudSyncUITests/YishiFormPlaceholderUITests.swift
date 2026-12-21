@@ -131,6 +131,15 @@ final class YishiFormPlaceholderUITests: XCTestCase {
 
 @MainActor
 extension XCUIApplication {
+    /// The Tasks list: a native `List` on iPhone and iPad, a scroll view on Mac.
+    var taskPlanningList: XCUIElement {
+        #if os(macOS)
+        scrollViews["task-planning-scroll"].firstMatch
+        #else
+        collectionViews["task-planning-scroll"].firstMatch
+        #endif
+    }
+
     func revealTaskEditorControl(_ control: XCUIElement) {
         let form = descendants(matching: .any)["task-detail-form"].firstMatch
         XCTAssertTrue(form.waitForExistence(timeout: 5))

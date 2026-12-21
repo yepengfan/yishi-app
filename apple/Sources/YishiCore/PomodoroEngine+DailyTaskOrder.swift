@@ -42,3 +42,27 @@ extension PomodoroEngine {
         persist()
     }
 }
+
+extension PomodoroEngine {
+    /// Moves Today tasks into the slot before `destination`, or to the end of Today when it is nil.
+    /// Rows that cannot be ordered manually keep their visible slot and only anchor the drop position.
+    @discardableResult
+    public func moveTodayTasks(_ sources: [UUID], before destination: UUID?, calendar: Calendar = .current) -> Bool {
+        let now = currentDate
+        let visible = planningTaskGroups(for: rankedPlan(at: now), at: now, calendar: calendar).today
+        let orderable = Set(visible.filter { $0.deadline != nil }.map(\.id))
+        let moving = visible.map(\.id).filter { orderable.contains($0) && sources.contains($0) }
+        guard !moving.isEmpty else { return false }
+
+        let visibleIDs = visible.map(\.id)
+        var remaining = visibleIDs.filter { !moving.contains($0) }
+        let anchor = destination.flatMap { destination in
+            visibleIDs.firstIndex(of: destination).flatMap { index in
+                visibleIDs[index...].first { !moving.contains($0) }
+            }
+        }
+        let insertion = anchor.flatMap { remaining.firstIndex(of: $0) } ?? remaining.endIndex
+        remaining.insert(contentsOf: moving, at: insertion)
+        return setTodayTaskOrder(remaining.filter(orderable.contains), calendar: calendar)
+    }
+}

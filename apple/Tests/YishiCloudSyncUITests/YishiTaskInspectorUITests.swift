@@ -307,7 +307,7 @@ private extension YishiTaskFirstUITests {
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
 
-        expandLaterForSuccessor(titled: title, chinese: chinese, in: app)
+        expandLaterForSuccessor(chinese: chinese, in: app)
         let successor = recurrenceDetails(titled: title, in: app)
         reachRecurrenceControl(successor, in: app)
         XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
@@ -379,7 +379,7 @@ private extension YishiTaskFirstUITests {
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
     }
 
-    func expandLaterForSuccessor(titled title: String, chinese: Bool, in app: XCUIApplication) {
+    func expandLaterForSuccessor(chinese: Bool, in app: XCUIApplication) {
         let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "稍后 · " : "Later · ")
         #if os(macOS)
         let later = app.disclosureTriangles.matching(label).firstMatch
@@ -388,9 +388,10 @@ private extension YishiTaskFirstUITests {
             later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
         }
         #else
-        if recurrenceDetails(titled: title, in: app).exists { return }
         let later = app.buttons.matching(label).firstMatch
         reachRecurrenceControl(later, in: app)
+        // The list builds only rows near the viewport, so ask the disclosure instead of looking for the row.
+        if (later.value as? String) == (chinese ? "已展开" : "Expanded") { return }
         later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
         #endif
     }
@@ -448,7 +449,7 @@ private extension YishiTaskFirstUITests {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
         let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "已完成 · " : "Completed · ")
         #if os(macOS)
-        app.scrollViews["task-planning-scroll"].firstMatch.scroll(byDeltaX: 0, deltaY: -420)
+        app.taskPlanningList.scroll(byDeltaX: 0, deltaY: -420)
         let disclosure = app.disclosureTriangles.matching(label).firstMatch
         reachRecurrenceControl(disclosure, in: app)
         XCTAssertEqual(disclosure.value as? Int, 0)
@@ -499,27 +500,31 @@ private extension YishiTaskFirstUITests {
             app.revealTaskEditorControl(element)
             return
         }
-        for _ in 0..<6 {
-            if element.exists && element.isHittable { return }
-            let list = app.scrollViews["task-planning-scroll"].firstMatch
-            let target = list.exists ? list : app
-            let frame = target.frame
-            let needsEarlierRows = element.exists ? element.frame.minY < frame.minY : towardTop
-            let direction: CGFloat = needsEarlierRows ? 1 : -1
-            let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let distance = frame.height * 0.3
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: direction * distance)))
+        let list = app.taskPlanningList
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        // Judge by position, as on Mac. Right after a scroll, XCTest sometimes fails to find a hit point for a row that is
+        // fully visible.
+        let headerHeight: CGFloat = 32
+        for attempt in 0...8 {
+            let bounds = list.frame
+            let top = bounds.minY + headerHeight
+            let bottom = min(bounds.maxY, app.tabBars.firstMatch.frame.minY)
+            let frame = element.exists ? element.frame : nil
+            if let frame, frame.minY >= top - 1, frame.maxY <= bottom + 1 { return }
+            guard attempt < 8 else { break }
+            let needsEarlierRows = frame.map { $0.minY < top } ?? towardTop
+            let distance = bounds.height * (needsEarlierRows ? 0.3 : -0.3)
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
         }
-        if !element.exists || !element.isHittable {
-            XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
-        }
+        XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
         #endif
     }
 
     #if os(macOS)
     func reachMacRecurrenceControl(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool, editor: Bool) {
         let target = editor ? app.descendants(matching: .any)["task-detail-form"].firstMatch
-            : app.scrollViews["task-planning-scroll"].firstMatch
+            : app.taskPlanningList
         for attempt in 0...5 {
             guard target.exists || target.waitForExistence(timeout: 5) else { break }
             let frame = element.exists ? element.frame : nil

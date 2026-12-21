@@ -283,6 +283,8 @@ public struct PlanningRadarView: View {
         return interactiveDot(dot, evaluation: evaluation, size: size, padY: padY, onTap: onTap)
         .position(position)
         .accessibilityElement(children: .ignore)
+        // Without this, the menu version reports an infinite activation point to VoiceOver.
+        .accessibilityActivationPoint(.center)
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
             Text(
@@ -469,11 +471,9 @@ private extension PlanningRadarView {
         onTap: @escaping () -> Void
     ) -> some View {
         if usesImportanceMenu {
-            Button(action: onTap) { dot }
+            // The dots share one list row at these text sizes, and a list row shows only one context menu.
+            Menu { importancePicker(for: evaluation) } label: { dot } primaryAction: { onTap() }
                 .buttonStyle(.plain)
-                .contextMenu {
-                    importancePicker(for: evaluation)
-                }
         } else {
             dot.gesture(
                 dotDragGesture(for: evaluation, size: size, padY: padY)

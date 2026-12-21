@@ -180,11 +180,11 @@ final class YishiLaterUITests: XCTestCase {
     private func makeVisible(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
         if element.exists && element.isHittable { return }
         #if os(macOS)
-        let scroll = app.scrollViews["task-planning-scroll"].firstMatch
+        let scroll = app.taskPlanningList
         if scroll.exists { scroll.scroll(byDeltaX: 0, deltaY: towardTop ? 380 : -380) }
         #else
         let form = app.collectionViews["task-detail-form"].firstMatch
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         let scroll = form.exists && form.isHittable ? form : list
         for _ in 0..<4 {
             if towardTop { scroll.swipeDown() } else { scroll.swipeUp() }

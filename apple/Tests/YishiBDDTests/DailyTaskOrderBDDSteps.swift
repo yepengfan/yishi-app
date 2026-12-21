@@ -24,6 +24,23 @@ enum DailyTaskOrderBDDSteps {
             let taskIDs = try captures[0].components(separatedBy: ", ").map { try world.task(titled: $0).id }
             #expect(world.engine.setTodayTaskOrder(taskIDs, calendar: calendar))
         }
+        try registry.register("an undated task \"([^\"]+)\"") { world, captures in
+            _ = try #require(world.engine.addTask(title: captures[0], deadline: nil))
+        }
+        try registry.register("I release \"([^\"]+)\" in the slot before \"([^\"]+)\"") { world, captures in
+            let source = try world.task(titled: captures[0]).id
+            let destination = try world.task(titled: captures[1]).id
+            world.engine.moveTodayTasks([source], before: destination, calendar: calendar)
+        }
+        try registry.register("I release \"([^\"]+)\" at the end of Today") { world, captures in
+            world.engine.moveTodayTasks([try world.task(titled: captures[0]).id], before: nil, calendar: calendar)
+        }
+        try registry.register("the undated tasks are \"([^\"]+)\"") { world, captures in
+            let groups = PlanningTaskGroups(
+                tasks: world.engine.rankedPlan().map(\.task), now: world.clock.now(), calendar: calendar, timeZone: .gmt
+            )
+            #expect(groups.undated.map(\.title) == captures[0].components(separatedBy: ", "))
+        }
         try registry.register("I reopen the focus store") { world, _ in world.reloadEngineFromStore() }
         try registry.register("I restore today's automatic task order") { world, _ in
             world.engine.restoreAutomaticTodayTaskOrder(calendar: calendar)

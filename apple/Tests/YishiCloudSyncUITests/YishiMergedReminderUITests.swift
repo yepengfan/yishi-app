@@ -9,7 +9,7 @@ private let reminderTitles = [
 
 @MainActor
 private func assertLaterReminderStaysHighlighted(in app: XCUIApplication, row: XCUIElement) {
-    let list = app.scrollViews["task-planning-scroll"].firstMatch
+    let list = app.taskPlanningList
     let laterLabel = NSPredicate(format: "label BEGINSWITH %@", "Later · ")
     #if os(macOS)
     let later = app.disclosureTriangles.matching(laterLabel).firstMatch

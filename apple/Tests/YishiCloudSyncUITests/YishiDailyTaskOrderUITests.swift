@@ -9,7 +9,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     func testChineseDark() { exerciseOrder(language: "zh-Hans", dark: true) }
 
     #if os(iOS)
-    func testCardLiftAndContextMenu() {
+    func testHoldLiftsRowAndReordersInPlace() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
         let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
@@ -18,23 +18,96 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
 
         assertHero(overdue)
         dueToday.press(forDuration: 1)
-        let editTask = app.buttons["Edit Task"].firstMatch
-        let menuOpened = editTask.waitForExistence(timeout: 5)
-        capture(menuOpened ? "card-hold-context-menu" : "card-hold-no-context-menu", in: app)
-        XCTAssertTrue(menuOpened, "Holding the task title should open the native context menu.")
-        app.staticTexts["Tasks"].firstMatch.tap()
-        XCTAssertTrue(editTask.waitForNonExistence(timeout: 5))
+        capture("today-hold", in: app)
+        XCTAssertFalse(app.buttons["Edit Task"].firstMatch.waitForExistence(timeout: 1),
+                       "Holding a Today row should lift it for reordering instead of opening a context menu.")
+        XCTAssertFalse(app.buttons["task-detail-save"].firstMatch.exists, "Holding a row should not open the task.")
+        XCTAssertFalse(restore.exists)
 
         for attempt in 1...3 {
-            drag(dueToday, onto: overdue)
+            // Release into the open slot above Next #1, not onto another row.
+            let start = dueToday.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
+            let slot = overdue.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0))
+                .withOffset(CGVector(dx: 0, dy: -6))
+            start.press(forDuration: 0.8, thenDragTo: slot, withVelocity: .slow, thenHoldForDuration: 0.5)
             let didReorder = restore.waitForExistence(timeout: 5)
-            capture(didReorder ? "card-lift-reordered-\(attempt)" : "card-lift-failed-\(attempt)", in: app)
-            XCTAssertTrue(didReorder, "Title drag attempt \(attempt) should enable restore.")
+            capture(didReorder ? "today-reordered-in-place-\(attempt)" : "today-reorder-failed-\(attempt)", in: app)
+            XCTAssertTrue(didReorder, "Attempt \(attempt): releasing in the slot above Next #1 should reorder Today.")
             assertHero(dueToday)
+            assertRows([dueToday, overdue])
             activate(restore)
+            XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
             assertHero(overdue)
         }
+
+        // Taps keep their own actions on a reorderable row.
+        let todayID = "22222222-2222-2222-2222-222222222222"
+        let editor = app.buttons["task-detail-save"].firstMatch
+        activate(dueToday)
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        activate(app.buttons["task-detail-cancel"].firstMatch)
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        activate(app.buttons["task-timer-\(todayID)"])
+        let start = app.buttons["focus-control-play.fill"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        activate(app.buttons["collapse-timer"])
+        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(restore.exists, "Taps should not reorder Today.")
+        activate(app.buttons["task-complete-\(todayID)"])
+        XCTAssertTrue(dueToday.waitForNonExistence(timeout: 5))
     }
+
+    func testRunningRowMovesToFirstPlace() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let todayID = "22222222-2222-2222-2222-222222222222"
+        let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
+        let running = app.buttons["task-details-\(todayID)"]
+        let restore = app.buttons["task-restore-automatic-order"]
+
+        activate(app.buttons["task-timer-\(todayID)"])
+        activate(app.buttons["focus-control-play.fill"])
+        activate(app.buttons["collapse-timer"])
+        XCTAssertTrue(app.buttons["mini-timer-open"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(running.waitForExistence(timeout: 5))
+
+        // The running row and the mini timer refresh every second. Each hold spans at least one refresh.
+        for (attempt, hold) in [2.0, 1.3, 0.6].enumerated() {
+            let start = running.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
+            let slot = overdue.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2))
+            start.press(forDuration: 0.8, thenDragTo: slot, withVelocity: .slow, thenHoldForDuration: hold)
+            let didReorder = restore.waitForExistence(timeout: 5)
+            capture("today-running-\(didReorder ? "first" : "failed")-\(attempt + 1)", in: app)
+            XCTAssertTrue(didReorder, "Attempt \(attempt + 1): the running row should land in first place.")
+            assertRows([running, overdue])
+            activate(restore)
+            XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
+            assertRows([overdue, running])
+        }
+    }
+
+    func testDragStaysInsideToday() {
+        continueAfterFailure = false
+        let app = launch(language: "en", dark: false)
+        let overdue = app.buttons["task-details-11111111-1111-1111-1111-111111111111"]
+        let dueToday = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
+        let undated = app.buttons["task-details-33333333-3333-3333-3333-333333333333"]
+        assertRows([overdue, dueToday, undated])
+
+        // Release the first Today row below the undated row.
+        let start = overdue.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
+        let below = undated.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.9))
+        start.press(forDuration: 0.8, thenDragTo: below, withVelocity: .slow, thenHoldForDuration: 0.5)
+        capture("today-released-below-undated", in: app)
+        XCTAssertLessThan(overdue.frame.midY, undated.frame.midY, "A Today row should not leave the Today group.")
+        XCTAssertLessThan(dueToday.frame.midY, undated.frame.midY)
+
+        // Rows outside Today keep their context menu and never start a reorder.
+        undated.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Edit Task"].firstMatch.waitForExistence(timeout: 5))
+        capture("undated-context-menu", in: app)
+    }
+
     #elseif os(macOS)
     func testTodayRowMouseDragAndControls() {
         continueAfterFailure = false
