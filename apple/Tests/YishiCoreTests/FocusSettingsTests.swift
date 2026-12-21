@@ -9,6 +9,17 @@ struct FocusSettingsTests {
         let decoded = try JSONDecoder().decode(FocusSettings.self, from: priorSettings)
         #expect(decoded == FocusSettings(focusMinutes: 32, breakMinutes: 7, endBehavior: .keepCounting, timerAlertsEnabled: true))
         #expect(decoded.timerAlertsEnabled)
+        #expect(decoded.sleep == SleepSchedule())
+    }
+
+    @Test func editingOneSettingKeepsTheOthersAndItsLimits() {
+        var settings = FocusSettings(focusMinutes: 40, timerAlertsEnabled: false)
+        settings.sleep = SleepSchedule(bedtime: 30, wakeTime: 510)
+        settings.breakMinutes = 90
+        settings.focusMinutes = 0
+        #expect(settings == FocusSettings(
+            focusMinutes: 1, breakMinutes: 30, timerAlertsEnabled: false, sleep: SleepSchedule(bedtime: 30, wakeTime: 510)
+        ))
     }
 
     private let date = Date(timeIntervalSinceReferenceDate: 0)
