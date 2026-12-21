@@ -82,7 +82,8 @@ enum PlanningScrollTarget: Hashable {
     }
 }
 
-struct PlanningLaterRowPosition: PreferenceKey {
+#if os(macOS)
+private struct PlanningLaterRowPosition: PreferenceKey {
     static let coordinateSpace = "planning-task-list-content"
     static let defaultValue: CGFloat? = nil
 
@@ -131,12 +132,7 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
                         footer()
                     }
                     .simultaneousGesture(TapGesture().onEnded(onUserInteraction))
-                    #if os(iOS)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 2)
-                    #else
                     .padding(.trailing, 4)
-                    #endif
                 }
                 .coordinateSpace(name: PlanningLaterRowPosition.coordinateSpace)
             }
@@ -180,6 +176,7 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
         }
     }
 }
+#endif
 
 struct PlanningLaterDisclosure<Rows: View>: View {
     @Environment(\.locale) private var locale
@@ -190,62 +187,70 @@ struct PlanningLaterDisclosure<Rows: View>: View {
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
+        #if os(iOS)
+        PlanningDisclosureRows(isExpanded: $isExpanded, id: .later, label: label, rows: rows)
+        #else
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(spacing: 8, content: rows)
                 .padding(.top, 4)
         } label: {
-            PlanningDisclosureLabel(
-                title: Text(verbatim: PlanningFormatting.laterSectionTitle(count: count, locale: locale)),
-                highlightLabel: isHighlighted
-                    ? Text("Later · \(count), recently updated", bundle: .module)
-                    : nil
-            )
+            label
         }
-        .planningDisclosureStyle()
+        .tint(.secondary)
         .id(PlanningScrollTarget.later)
+        #endif
+    }
+
+    private var label: PlanningDisclosureLabel {
+        PlanningDisclosureLabel(
+            title: Text(verbatim: PlanningFormatting.laterSectionTitle(count: count, locale: locale)),
+            highlightLabel: isHighlighted
+                ? Text("Later · \(count), recently updated", bundle: .module)
+                : nil
+        )
     }
 }
 
 extension View {
-    func planningDisclosureStyle() -> some View {
+    /// Places a view as one plain row of the iOS task list. The macOS list is a scroll view and needs no row traits.
+    func planningListRow(horizontal: CGFloat = 16, spacing: CGFloat = 8) -> some View {
         #if os(iOS)
-        disclosureGroupStyle(PlanningDisclosureStyle())
+        listRowInsets(EdgeInsets(top: 0, leading: horizontal, bottom: spacing, trailing: horizontal))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
         #else
-        tint(.secondary)
+        self
+        #endif
+    }
+
+    /// Lifts only the rounded card, not its full-width list row, in the iOS reorder and context menu previews.
+    func planningCardPreviewShape(cornerRadius: CGFloat) -> some View {
+        #if os(iOS)
+        contentShape([.dragPreview, .contextMenuPreview], RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        #else
+        self
+        #endif
+    }
+
+    /// Reports where a Later row sits so the macOS scroll view can center it.
+    @ViewBuilder
+    func reportsLaterRowPosition(_ isReported: Bool) -> some View {
+        #if os(macOS)
+        background {
+            if isReported {
+                GeometryReader { geometry in
+                    Color.clear.preference(
+                        key: PlanningLaterRowPosition.self,
+                        value: geometry.frame(in: .named(PlanningLaterRowPosition.coordinateSpace)).midY
+                    )
+                }
+            }
+        }
+        #else
+        self
         #endif
     }
 }
-
-#if os(iOS)
-private struct PlanningDisclosureStyle: DisclosureGroupStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation { configuration.isExpanded.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    configuration.label
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
-                        .accessibilityHidden(true)
-                }
-                .padding(.trailing, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(configuration.isExpanded
-                ? Text("Expanded", bundle: .module)
-                : Text("Collapsed", bundle: .module))
-
-            if configuration.isExpanded {
-                configuration.content
-            }
-        }
-    }
-}
-#endif
 
 struct PlanningDisclosureLabel: View {
     let title: Text

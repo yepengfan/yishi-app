@@ -303,7 +303,7 @@ extension YishiTaskFirstUITests {
         respondToPermissionPrompt()
         let recurring = app.buttons["task-details-\(report)"]
         show(recurring, in: app)
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         let tabBarTop = app.tabBars.firstMatch.frame.minY
         for _ in 0..<3 where recurring.frame.maxY > tabBarTop {
             let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
@@ -374,7 +374,7 @@ extension YishiTaskFirstUITests {
     }
 
     private func scrollTasks(in app: XCUIApplication, towardEnd: Bool) {
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         let lower = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
         let upper = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))

@@ -7,7 +7,7 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let showsCalendarDate: Bool
-    var allowsReorder = false
+    var reorder = PlanningRowReorder.none
     var isReminderHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
@@ -18,19 +18,26 @@ struct PlanningTaskRow: View {
 
     @ViewBuilder
     var body: some View {
-        if allowsReorder {
+        switch reorder {
+        case .none:
+            card.contextMenu { menu }
+        #if os(macOS)
+        case .dragAndDrop:
             card
                 .draggable(TodayTaskDrag(taskID: evaluation.id))
                 .contextMenu { menu }
-        } else {
-            card.contextMenu { menu }
+        #else
+        case .inPlace:
+            // The list's native reorder owns touch and hold, so no context menu competes with the lift.
+            card
+        #endif
         }
     }
 
     private var card: some View {
         Group {
             if isRunning {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                RunningRowClock { _ in
                     let liveNow = engine.currentDate
                     row(at: liveNow, accent: CompactTimerStyle.accent(for: engine, at: liveNow))
                 }
@@ -40,6 +47,7 @@ struct PlanningTaskRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-row-\(evaluation.id)")
+        .planningCardPreviewShape(cornerRadius: isNext ? 18 : 15)
     }
 
     @ViewBuilder
@@ -82,6 +90,43 @@ struct PlanningTaskRow: View {
             )
         }
     }
+}
+
+/// Refreshes the running task row once a second.
+private struct RunningRowClock<Content: View>: View {
+    @ViewBuilder let content: (Int) -> Content
+
+    #if os(macOS)
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in content(0) }
+    }
+    #else
+    @State private var tick = 0
+
+    /// A repeating `TimelineView` in a `List` row redraws the row without pause, which keeps the app busy and makes
+    /// the list cancel a reorder on release. A plain state change refreshes the row once and lets the list settle.
+    var body: some View {
+        content(tick)
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    tick &+= 1
+                }
+            }
+    }
+    #endif
+}
+
+/// How a task row takes part in manual Today ordering.
+enum PlanningRowReorder {
+    case none
+    #if os(macOS)
+    /// The row is a mouse drag source for the per-row Today drop targets.
+    case dragAndDrop
+    #else
+    /// The enclosing `List` lifts the row in place and opens a slot between rows.
+    case inPlace
+    #endif
 }
 
 struct TaskCompletionCircle: View {
@@ -432,15 +477,21 @@ struct PlanningCompletedDisclosureSection: View {
     let onDelete: (UUID) -> Void
 
     var body: some View {
-        DisclosureGroup(isExpanded: Binding(get: { isExpanded }, set: { expanded in
+        let isExpanded = Binding(get: { isExpanded }, set: { expanded in
             if expanded != isExpanded { onToggleExpanded() }
-        })) {
+        })
+        let label = PlanningDisclosureLabel(title: Text("Completed · \(completedTasks.count)", bundle: .module))
+        #if os(iOS)
+        PlanningDisclosureRows(isExpanded: isExpanded, label: label) { rows }
+        #else
+        DisclosureGroup(isExpanded: isExpanded) {
             VStack(spacing: 8) { rows }
                 .padding(.top, 4)
         } label: {
-            PlanningDisclosureLabel(title: Text("Completed · \(completedTasks.count)", bundle: .module))
+            label
         }
-        .planningDisclosureStyle()
+        .tint(.secondary)
+        #endif
     }
 
     @ViewBuilder
@@ -453,6 +504,7 @@ struct PlanningCompletedDisclosureSection: View {
                 onRestore: { onRestore(task.id) },
                 onInspect: { onInspect(task) }
             )
+            .planningCardPreviewShape(cornerRadius: 14)
             .id(PlanningScrollTarget.completedTask(task.id))
             .contextMenu {
                 Button {
@@ -470,10 +522,12 @@ struct PlanningCompletedDisclosureSection: View {
                     }
                 }
             }
+            .planningListRow()
         }
 
         Color.clear
             .frame(height: 1)
             .id(PlanningScrollTarget.completed)
+            .planningListRow(spacing: 0)
     }
 }

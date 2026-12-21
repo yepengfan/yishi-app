@@ -1,5 +1,7 @@
 import SwiftUI
+#if os(macOS)
 import UniformTypeIdentifiers
+#endif
 import YishiCore
 
 struct PlanningVisibleTaskGroups {
@@ -80,20 +82,41 @@ struct PlanningPriorityRows<Row: View>: View {
 
     let engine: PomodoroEngine
     let groups: PlanningVisibleTaskGroups
-    @ViewBuilder let row: (PlannedTaskEvaluation, Bool, Bool) -> Row
+    @ViewBuilder let row: (PlannedTaskEvaluation, Bool, PlanningRowReorder) -> Row
 
     var body: some View {
-        let reorderableIDs = groups.today.filter { $0.task.deadline != nil }.map(\.id)
+        #if os(iOS)
+        let todayIDs = groups.today.map(\.id)
         ForEach(groups.today) { evaluation in
-            let canReorder = reorderableIDs.count > 1 && reorderableIDs.contains(evaluation.id)
-            row(evaluation, evaluation.id == groups.nextID, canReorder)
+            let canReorder = groups.canReorder(evaluation)
+            row(evaluation, evaluation.id == groups.nextID, canReorder ? .inPlace : .none)
+                .moveDisabled(!canReorder)
+        }
+        .onMove { sources, destination in
+            engine.moveTodayTasks(
+                sources.map { todayIDs[$0] },
+                before: destination < todayIDs.count ? todayIDs[destination] : nil,
+                calendar: localCalendar
+            )
+        }
+        #else
+        dropTargetRows
+        #endif
+        ForEach(groups.undated) { evaluation in
+            row(evaluation, evaluation.id == groups.nextID, .none)
+        }
+    }
+
+    #if os(macOS)
+    private var dropTargetRows: some View {
+        let reorderableIDs = groups.reorderableTodayIDs
+        return ForEach(groups.today) { evaluation in
+            let canReorder = groups.canReorder(evaluation)
+            row(evaluation, evaluation.id == groups.nextID, canReorder ? .dragAndDrop : .none)
                 .dropDestination(for: TodayTaskDrag.self, isEnabled: canReorder) { payloads, _ in
                     guard payloads.count == 1, let payload = payloads.first else { return }
                     move(payload.taskID, to: evaluation.id, in: reorderableIDs)
                 }
-        }
-        ForEach(groups.undated) { evaluation in
-            row(evaluation, evaluation.id == groups.nextID, false)
         }
     }
 
@@ -106,6 +129,7 @@ struct PlanningPriorityRows<Row: View>: View {
             _ = engine.setTodayTaskOrder(order, calendar: localCalendar)
         }
     }
+    #endif
 
     private var localCalendar: Calendar {
         var calendar = calendar
@@ -114,6 +138,17 @@ struct PlanningPriorityRows<Row: View>: View {
     }
 }
 
+extension PlanningVisibleTaskGroups {
+    /// Today rows with a due date. Only these take part in the manual order.
+    var reorderableTodayIDs: [UUID] { today.filter { $0.task.deadline != nil }.map(\.id) }
+
+    func canReorder(_ evaluation: PlannedTaskEvaluation) -> Bool {
+        let ids = reorderableTodayIDs
+        return ids.count > 1 && ids.contains(evaluation.id)
+    }
+}
+
+#if os(macOS)
 struct TodayTaskDrag: Codable, Transferable {
     let taskID: UUID
 
@@ -124,3 +159,4 @@ struct TodayTaskDrag: Codable, Transferable {
         .visibility(.ownProcess)
     }
 }
+#endif

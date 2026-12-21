@@ -11,7 +11,7 @@ extension YishiTaskFirstUITests {
 
     private func checkShortPriorityList(language: String, dark: Bool) {
         let app = launchShortPriorityList(language: language, dark: dark)
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         let card = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         let timer = app.buttons["task-timer-\(report)"]
         let collapse = app.buttons["collapse-timer"]
@@ -59,7 +59,7 @@ extension YishiTaskFirstUITests {
     func testLongPriorityListRemainsScrollable() {
         let app = launchShortPriorityList(language: "en", dark: false)
         tap(app.buttons["Later · 4"])
-        let list = app.scrollViews["task-planning-scroll"].firstMatch
+        let list = app.taskPlanningList
         let card = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         let timer = app.buttons["task-timer-\(report)"]
         show(timer, in: app)
@@ -73,6 +73,44 @@ extension YishiTaskFirstUITests {
         XCTAssertLessThan(card.frame.minY, initialTop - 8)
         scrollPriorityList(list, points: -180)
         tap(app.buttons["Later · 4"])
+    }
+
+    func testHeldRadarDotChangesOnlyItsTaskEnglish() { checkHeldRadarDot(language: "en", dark: false) }
+    func testHeldRadarDotChangesOnlyItsTaskChinese() { checkHeldRadarDot(language: "zh-Hans", dark: true) }
+
+    /// The radar is one list row at accessibility text sizes, so each dot must still open the menu of its own task.
+    private func checkHeldRadarDot(language: String, dark: Bool) {
+        let app = launch(language: language, dark: dark, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let (important, normal) = language == "en" ? ("Important", "Normal priority") : ("重要", "常规")
+        let held = "radar-task-66666666-6666-6666-6666-666666666666"
+        let dot = app.buttons[held].firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 5))
+        var expected = radarDotValues(in: app)
+        XCTAssertGreaterThan(expected.count, 2)
+        XCTAssertEqual(expected[held]?.hasPrefix("Q3"), true)
+
+        dot.press(forDuration: 0.65)
+        XCTAssertTrue(app.buttons[normal].firstMatch.waitForExistence(timeout: 5))
+        capture("Held radar dot menu \(language)", app)
+        XCTAssertTrue(app.buttons[normal].firstMatch.isSelected, "The menu must show the held task's importance.")
+        tap(app.buttons[important].firstMatch)
+
+        let callout = app.buttons[held.replacingOccurrences(of: "task", with: "callout")].firstMatch
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        // The callout can cover other dots. Tapping the selected dot closes it.
+        tap(dot)
+        XCTAssertTrue(callout.waitForNonExistence(timeout: 5))
+        let changed = radarDotValues(in: app)
+        XCTAssertEqual(changed[held]?.hasPrefix("Q1"), true)
+        expected[held] = changed[held]
+        XCTAssertEqual(changed, expected, "Only the held task may change.")
+    }
+
+    private func radarDotValues(in app: XCUIApplication) -> [String: String] {
+        let dots = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'radar-task-'"))
+        return Dictionary(dots.allElementsBoundByIndex.map { ($0.identifier, $0.value as? String ?? "") }) { first, _ in first }
     }
     #endif
 
