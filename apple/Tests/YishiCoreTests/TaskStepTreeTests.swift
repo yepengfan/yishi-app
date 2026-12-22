@@ -132,6 +132,42 @@ struct TaskStepTreeTests {
         #expect(!outdentedTop)
     }
 
+    @Test func addingAStepUnderACheckedStepReopensItAndItsCheckedAncestors() throws {
+        let book = Book()
+        var steps = book.steps
+        let checked = steps.checkStep(book.five.id)
+        #expect(checked != nil)
+        steps.appendStepTitles(["Example"], under: book.second.id)
+        let example = try #require(steps.children(of: book.second.id).first)
+        #expect(!example.isDone)
+        #expect(steps.step(book.second.id)?.isDone == false)
+        #expect(steps.step(book.five.id)?.isDone == false)
+        #expect(steps.step(book.third.id)?.isDone == true)
+        #expect(steps.currentStep?.id == example.id)
+        #expect(steps.topLevelProgress == StepProgress(done: 1, total: 3))
+
+        var blank = book.steps
+        _ = blank.checkStep(book.five.id)
+        blank.appendStepTitles(["  "], under: book.second.id)
+        #expect(blank.step(book.five.id)?.isDone == true)
+    }
+
+    @Test func indentingAnOpenStepUnderACheckedStepReopensIt() {
+        let book = Book()
+        var steps = book.steps
+        let indentedFive = steps.indentStep(book.five.id)
+        #expect(indentedFive)
+        #expect(steps.step(book.one.id)?.isDone == false)
+        #expect(steps.currentStep?.id == book.second.id)
+
+        // A checked step can move under a checked step without reopening it.
+        var done = book.steps
+        _ = done.checkStep(book.five.id)
+        let indentedDone = done.indentStep(book.five.id)
+        #expect(indentedDone)
+        #expect(done.step(book.one.id)?.isDone == true)
+    }
+
     @Test func detachedStepsAreHiddenAndCyclesAreBrokenDeterministically() {
         let missingParent = TaskStep(title: "Orphan", order: 0, parentID: UUID())
         let first = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()

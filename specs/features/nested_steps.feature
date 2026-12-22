@@ -36,6 +36,19 @@ Feature: Nested steps
     And steps "Lead time,Q1" of task "Report" are checked
     And task "Report" shows next step "Q2" with 0 of 2 done
 
+  Scenario: Adding or indenting an open step under a checked step reopens it and its checked parents
+    Given I add a task titled "Report" with title only
+    When I add the steps "Draw charts,Write summary,Appendix" to task "Report"
+    And I split step "Draw charts" of task "Report" into "Defect rate"
+    And I check step "Draw charts" of task "Report"
+    And I check step "Write summary" of task "Report"
+    And I split step "Defect rate" of task "Report" into "Q1"
+    Then steps "Q1,Defect rate,Draw charts" of task "Report" are unchecked
+    And task "Report" shows next step "Q1" with 1 of 3 done
+    When I indent step "Appendix" of task "Report"
+    Then steps "Appendix,Write summary" of task "Report" are unchecked
+    And task "Report" shows next step "Q1" with 0 of 2 done
+
   Scenario: A step keeps its notes and deleting it deletes its child steps
     Given I add a task titled "Report" with title only
     When I add the steps "Draw charts,Write summary" to task "Report"

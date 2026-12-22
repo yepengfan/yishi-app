@@ -65,6 +65,12 @@ enum NestedStepBDDSteps {
             steps.editStepNotes(try step(captures[1], in: steps).id, notes: captures[0])
             try save(steps, to: target, in: world)
         }
+        try registry.register(#"I indent step "([^"]+)" of "# + owner) { world, captures in
+            var (target, steps) = try resolve(captures[1], captures[2], in: world)
+            let indented = steps.indentStep(try step(captures[0], in: steps).id)
+            try #require(indented, "Step '\(captures[0])' has no step above it")
+            try save(steps, to: target, in: world)
+        }
         try registry.register(#"I delete step "([^"]+)" of "# + owner) { world, captures in
             var (target, steps) = try resolve(captures[1], captures[2], in: world)
             steps.deleteStep(try step(captures[0], in: steps).id)

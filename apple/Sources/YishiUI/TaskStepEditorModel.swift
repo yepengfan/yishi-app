@@ -23,6 +23,8 @@ final class StepEditorModel {
     var path: [StepRoute] = []
     var undo: StepEditorUndo?
     var confirmingCompletion = false
+    /// False for a completed owner or a draft without a title, so checking every step does not ask to complete it.
+    var canCompleteOwner = true
     private var newTitles: [UUID?: String] = [:]
     private var savedTitles: [UUID: String]
 
@@ -50,11 +52,18 @@ final class StepEditorModel {
     func addPendingTitle(under parentID: UUID?) {
         steps.appendStepTitles([newTitles[parentID] ?? ""], under: parentID)
         newTitles[parentID] = nil
+        rememberAddedTitles()
     }
 
     func addPastedTitles(_ text: String, under parentID: UUID?) {
         steps.appendStepTitles(TaskStep.pastedTitles(text), under: parentID)
         newTitles[parentID] = nil
+        rememberAddedTitles()
+    }
+
+    /// A step added in this edit keeps its first title when its field is cleared, like a saved step.
+    private func rememberAddedTitles() {
+        for step in steps where savedTitles[step.id] == nil { savedTitles[step.id] = step.title }
     }
 
     /// Keeps the previous title when a step page's title is cleared, so a step with notes or
@@ -71,15 +80,16 @@ final class StepEditorModel {
         }
     }
 
-    /// Applies a checkbox change with the nested check rules. Returns true when every top-level step is done.
+    /// Applies a checkbox change with the nested check rules. Returns true when it asks to complete the owner.
     @discardableResult
     func setDone(_ id: UUID, _ isDone: Bool) -> Bool {
         guard isDone else {
             steps.uncheckStep(id)
+            confirmingCompletion = false
             return false
         }
         guard let change = steps.checkStep(id) else { return false }
-        if steps.hasDoneAllTopLevelSteps {
+        if steps.hasDoneAllTopLevelSteps, canCompleteOwner {
             undo = nil
             confirmingCompletion = true
             return true
@@ -107,9 +117,13 @@ final class StepEditorModel {
         path.removeAll { !remaining.contains($0.id) }
     }
 
-    func indent(_ id: UUID) { steps.indentStep(id) }
+    /// Returns false when there is no step above to move into.
+    @discardableResult
+    func indent(_ id: UUID) -> Bool { steps.indentStep(id) }
 
-    func outdent(_ id: UUID) { steps.outdentStep(id) }
+    /// Returns false for a top-level step.
+    @discardableResult
+    func outdent(_ id: UUID) -> Bool { steps.outdentStep(id) }
 
     func open(_ id: UUID) { path.append(StepRoute(id: id)) }
 
@@ -189,6 +203,7 @@ struct StepEditorNavigation<Content: View>: View {
             ),
             complete: onComplete
         )
+        .onChange(of: canComplete, initial: true) { _, value in model.canCompleteOwner = value }
     }
 
     private var pages: some View {

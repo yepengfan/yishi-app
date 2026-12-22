@@ -42,6 +42,45 @@ struct StepEditorModelTests {
         #expect(steps.children(of: section.id).map(\.title) == ["Child"])
     }
 
+    @Test func clearingTheTitleOfAStepAddedInThisEditKeepsItAndItsChildren() throws {
+        let model = StepEditorModel(steps: [])
+        model.newTitle(under: nil).wrappedValue = "Appendix"
+        model.addPendingTitle(under: nil)
+        let added = try #require(model.steps.first)
+        model.open(added.id)
+        model.newTitle(under: added.id).wrappedValue = "Figures"
+        model.addPendingTitle(under: added.id)
+
+        // Saving while the cleared field still has focus keeps the step.
+        model.title(of: added.id).wrappedValue = ""
+        let saved = model.committedSteps()
+        #expect(saved.step(added.id)?.title == "Appendix")
+        #expect(saved.children(of: added.id).map(\.title) == ["Figures"])
+
+        // Leaving the page restores the title on screen too.
+        model.commitTitle(of: added.id)
+        #expect(model.steps.step(added.id)?.title == "Appendix")
+        model.title(of: added.id).wrappedValue = "Appendix A"
+        model.commitTitle(of: added.id)
+        model.title(of: added.id).wrappedValue = " "
+        model.commitTitle(of: added.id)
+        #expect(model.steps.step(added.id)?.title == "Appendix A")
+    }
+
+    @Test func checkingEveryStepAsksToCompleteOnlyWhenTheOwnerCanComplete() {
+        let model = StepEditorModel(steps: [chapter])
+        model.canCompleteOwner = false
+        model.setDone(chapter.id, true)
+        #expect(!model.confirmingCompletion)
+        // Typing a title later must not bring the question back.
+        model.canCompleteOwner = true
+        #expect(!model.confirmingCompletion)
+
+        model.setDone(chapter.id, false)
+        model.setDone(chapter.id, true)
+        #expect(model.confirmingCompletion)
+    }
+
     @Test func pagesPushForwardAndBackAndStayStillUnderReduceMotion() {
         #expect(StepEditorModel.pageEdge(from: 0, to: 1) == .trailing)
         #expect(StepEditorModel.pageEdge(from: 2, to: 1) == .leading)

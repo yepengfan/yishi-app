@@ -134,15 +134,15 @@ struct TaskStepsSection: View {
             moveSelection(step.id, press: press)
         }
         .onKeyPress(keys: [.tab, Self.backTab], phases: [.down, .repeat]) { press in
-            let siblings = model.steps.children(of: parentID)
-            let above = siblings.firstIndex { $0.id == step.id }.flatMap { $0 > 0 ? siblings[$0 - 1].id : nil }
+            // A step that cannot move a level lets Tab and Shift-Tab move the focus as usual.
             if press.key == Self.backTab || press.modifiers.contains(.shift) {
-                model.outdent(step.id)
-            } else if let above {
-                // The step moves into the row above it, which keeps the selection.
-                model.indent(step.id)
-                focused = .toggle(above)
+                return model.outdent(step.id) ? .handled : .ignored
             }
+            let siblings = model.steps.children(of: parentID)
+            let position = siblings.firstIndex { $0.id == step.id }
+            guard let position, position > 0, model.indent(step.id) else { return .ignored }
+            // The step moves into the row above it, which keeps the selection.
+            focused = .toggle(siblings[position - 1].id)
             return .handled
         }
         .onDeleteCommand { model.delete(step.id) }

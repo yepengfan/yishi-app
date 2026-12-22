@@ -240,9 +240,12 @@ extension Array where Element == TaskStep {
 
     // MARK: Editing
 
+    /// Adds open steps under a parent, which reopens the parent and its checked ancestors.
     package mutating func appendStepTitles(_ titles: [String], under parentID: UUID? = nil) {
         if let parentID, step(parentID) == nil { return }
+        let before = count
         editSiblings(under: parentID) { $0.appendFlatTitles(titles) }
+        if let parentID, count > before { uncheckStep(parentID) }
     }
 
     package mutating func editStepTitle(_ id: UUID, title: String) {
@@ -271,7 +274,7 @@ extension Array where Element == TaskStep {
         editSiblings(under: parentID) { $0.moveFlatSteps(from: offsets, to: destination) }
     }
 
-    /// Makes a step the last child of the sibling above it.
+    /// Makes a step the last child of the sibling above it. An open step reopens its new parent.
     @discardableResult
     package mutating func indentStep(_ id: UUID) -> Bool {
         guard let moving = step(id) else { return false }
@@ -283,6 +286,7 @@ extension Array where Element == TaskStep {
             children.append(moving)
             children.assignStepOrder(in: (children.count - 1)..<children.count)
         }
+        if !moving.isDone { uncheckStep(newParent) }
         return true
     }
 
