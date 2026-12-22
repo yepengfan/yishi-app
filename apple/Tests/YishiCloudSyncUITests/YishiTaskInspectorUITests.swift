@@ -162,7 +162,7 @@ extension YishiTaskFirstUITests {
 
     func testInspectorKeepsPlanningUsableWhenResizing() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false)
+        let app = launchRadar(language: "en", dark: false)
         let window = app.mainTestWindow
         let sidebar = app.taskSidebarRow
         if !sidebar.exists { tap(app.sidebarToolbarButton) }
