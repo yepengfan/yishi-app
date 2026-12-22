@@ -205,6 +205,7 @@ class RemoteUserHoldTests(unittest.TestCase):
         self.assertions = QUIET
         self.log = LOG_ENDED
         self.log_reads = 0
+        self.log_seconds = 0
         for target, name, value in (
             (ui_lane, "capture", self.pmset), (ui_lane.time, "time", lambda: self.now),
         ):
@@ -215,7 +216,9 @@ class RemoteUserHoldTests(unittest.TestCase):
 
     def pmset(self, *command, timeout=60):
         self.assertEqual(command[:2], ("pmset", "-g"))
-        self.log_reads += command[2] == "log"
+        if command[2] == "log":
+            self.log_reads += 1
+            self.now += self.log_seconds
         output = {"assertions": self.assertions, "log": self.log}[command[2]]
         if isinstance(output, Exception):
             raise output
@@ -284,6 +287,14 @@ class RemoteUserHoldTests(unittest.TestCase):
                 self.assertIsNotNone(self.hold.check())
                 self.assertIsNotNone(self.reason_at(595))
                 self.assertIsNone(self.reason_at(605))
+
+    def test_log_that_times_out_does_not_restart_the_ten_minutes(self):
+        self.log = subprocess.TimeoutExpired("pmset", 30)
+        self.log_seconds = 30
+        self.assertIsNotNone(self.hold.check())
+        self.assertIsNotNone(self.reason_at(595))
+        self.assertIsNone(self.reason_at(605))
+        self.assertEqual(self.log_reads, 1)
 
     def test_unreadable_assertions_hold_the_run_until_they_can_be_read(self):
         self.log = LOG_WITHOUT_REMOTE_USER

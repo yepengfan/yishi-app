@@ -130,6 +130,8 @@ class RemoteUserHold:
             return "a remote user is active on this Mac"
         if self.quiet_since is None:
             self.quiet_since = max(self.last_active, remote_user_left_at(now))
+            # Reading the log can be slow. That is not a gap in polling.
+            self.checked_at = time.time()
         free_at = self.quiet_since + REMOTE_USER_QUIET_SECONDS
         if now >= free_at:
             return None
