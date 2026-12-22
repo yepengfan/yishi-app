@@ -75,6 +75,64 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["Later · 4"])
     }
 
+    func testTodayHeaderCoversScrolledRowsEnglishLight() throws { try checkTodayHeader(language: "en", dark: false) }
+    func testTodayHeaderCoversScrolledRowsEnglishDark() throws { try checkTodayHeader(language: "en", dark: true) }
+    func testTodayHeaderCoversScrolledRowsChineseLight() throws { try checkTodayHeader(language: "zh-Hans", dark: false) }
+    func testTodayHeaderCoversScrolledRowsChineseDark() throws { try checkTodayHeader(language: "zh-Hans", dark: true) }
+
+    /// Rows that scroll under the "Today" header must not show through it.
+    private func checkTodayHeader(language: String, dark: Bool) throws {
+        let app = launch(language: language, dark: dark)
+        let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
+        let title = app.staticTexts["task-priority-title"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5) && title.waitForExistence(timeout: 5))
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'task-row-'"))
+        let first = try XCTUnwrap(rows.allElementsBoundByIndex.min { $0.frame.minY < $1.frame.minY })
+        let row = app.descendants(matching: .any)[first.identifier].firstMatch
+        XCTAssertGreaterThan(row.frame.minY, header.frame.maxY, "The first row should start below the header.")
+        capture("Today header at top \(language) \(dark ? "dark" : "light")", app)
+
+        // Drag from the leading gutter so the gesture cannot hold or tap a row.
+        let start = app.taskPlanningList.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0.6))
+        let distance = row.frame.midY - header.frame.midY
+        start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+                    withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssertLessThan(row.frame.minY, header.frame.minY, "The first row should pass under the header.")
+        XCTAssertGreaterThan(row.frame.maxY, header.frame.maxY, "The first row should span the header.")
+
+        let screenshot = app.screenshot()
+        capture("Today header over a scrolled row \(language) \(dark ? "dark" : "light")", app)
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let scale = CGFloat(image.width) / app.frame.width
+        // The band right of the title holds no header content, so anything drawn there comes from the rows.
+        let band = CGRect(
+            x: title.frame.maxX + 12, y: header.frame.minY + 2,
+            width: row.frame.maxX - title.frame.maxX - 24, height: header.frame.height - 4
+        )
+        let detail = try visibleDetail(in: image, rect: band.applying(CGAffineTransform(scaleX: scale, y: scale)))
+        XCTAssertLessThan(detail, 0.02, "Row content shows through the header in \(band): \(detail) of the pixels.")
+    }
+
+    /// The share of pixels in a rectangle that differ clearly from its median luminance.
+    private func visibleDetail(in image: CGImage, rect: CGRect) throws -> Double {
+        let crop = try XCTUnwrap(image.cropping(to: rect.integral))
+        let width = crop.width
+        let height = crop.height
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        bitmap.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        let luminance = (0..<(width * height)).map { pixel -> Int in
+            let offset = pixel * 4
+            return (299 * Int(pixels[offset]) + 587 * Int(pixels[offset + 1]) + 114 * Int(pixels[offset + 2])) / 1000
+        }
+        let median = luminance.sorted()[luminance.count / 2]
+        let differing = luminance.filter { abs($0 - median) > 10 }.count
+        return Double(differing) / Double(luminance.count)
+    }
+
     func testHeldRadarDotChangesOnlyItsTaskEnglish() { checkHeldRadarDot(language: "en", dark: false) }
     func testHeldRadarDotChangesOnlyItsTaskChinese() { checkHeldRadarDot(language: "zh-Hans", dark: true) }
 

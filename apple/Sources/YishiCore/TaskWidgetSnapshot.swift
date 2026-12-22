@@ -104,8 +104,8 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
 
     public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
-        let groups = partition(tasks, at: date, calendar: calendar)
-        return groups.automaticMain + groups.later
+        let groups = taskGroups(at: date, calendar: calendar)
+        return groups.main + groups.later
     }
 
     public func taskGroups(at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {

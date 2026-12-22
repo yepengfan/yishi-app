@@ -213,6 +213,8 @@ public struct PlanningScreenView: View {
                 list.safeAreaBar(edge: .top, spacing: 10) {
                     listHeader(groups: groups)
                         .padding(.horizontal, 20)
+                        // Rows scroll under the header. The screen's own background keeps them from showing through.
+                        .background(YishiPalette.canvasBackground)
                 }
             }
         }
