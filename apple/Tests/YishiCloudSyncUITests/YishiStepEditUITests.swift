@@ -171,7 +171,6 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["task-detail-cancel"].firstMatch)
     }
 
-    #if os(macOS)
     /// Tab and Shift-Tab fall through to the next control when the step cannot move a level.
     func testMacTabLeavesAStepThatCannotMove() {
         let text = NestedStepText("en")
