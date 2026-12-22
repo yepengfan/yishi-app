@@ -190,7 +190,9 @@ struct PlanningNextHeroRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(TaskStepText.rowProgress(for: evaluation.task, effort: effort.effortAccessibilityValue))
+            .accessibilityValue(TaskStepText.rowProgress(
+                for: evaluation.task, effort: effort.effortAccessibilityValue(includingInProgress: runningAccent == nil)
+            ))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(
@@ -276,7 +278,9 @@ struct PlanningStandardTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(TaskStepText.rowProgress(for: evaluation.task, effort: effort.effortAccessibilityValue))
+            .accessibilityValue(TaskStepText.rowProgress(
+                for: evaluation.task, effort: effort.effortAccessibilityValue(includingInProgress: runningAccent == nil)
+            ))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } timer: {
             TimerRowButton(

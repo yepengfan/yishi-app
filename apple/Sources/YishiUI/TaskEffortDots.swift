@@ -39,7 +39,10 @@ public struct TaskEffortDots: View {
         }
     }
 
-    public var effortAccessibilityValue: Text {
+    public var effortAccessibilityValue: Text { effortAccessibilityValue(includingInProgress: true) }
+
+    /// Pass `false` where a visible "In progress" mark already says it, so VoiceOver reads it once.
+    func effortAccessibilityValue(includingInProgress: Bool) -> Text {
         var completed = 0
         var remaining = 0
         var partialSeconds: TimeInterval = 0
@@ -52,7 +55,8 @@ public struct TaskEffortDots: View {
             }
         }
         return Self.effortAccessibilityValue(
-            completed: completed, partialSeconds: partialSeconds, remaining: remaining, isInProgress: hasActivePip
+            completed: completed, partialSeconds: partialSeconds, remaining: remaining,
+            isInProgress: includingInProgress && hasActivePip
         )
     }
 

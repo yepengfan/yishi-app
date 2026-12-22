@@ -66,6 +66,17 @@ enum ResumeFirstBDDSteps {
         try registry.register("the resume menu bar next task is \"([^\"]+)\"") { world, captures in
             #expect(world.engine.menuBarTaskSelection(calendar: calendar).next?.task.title == captures[0])
         }
+        try registry.register("every resume next marker shows \"([^\"]+)\"") { world, captures in
+            let now = world.clock.now()
+            let app = world.engine.planningTaskGroups(for: world.engine.rankedPlan(at: now), at: now, calendar: calendar)
+            let widget = world.engine.taskWidgetSnapshot()
+            #expect((app.today.first ?? app.undated.first)?.title == captures[0], "Tasks list NEXT #1")
+            #expect(app.main.first?.title == captures[0], "Tasks radar")
+            let upNext = widget.taskGroups(at: now, calendar: calendar)
+            #expect((upNext.today.first ?? upNext.undated.first)?.title == captures[0], "Up Next widget")
+            #expect(widget.nextTasks(at: now, calendar: calendar).first?.title == captures[0], "Widget radar and quadrants")
+            #expect(world.engine.menuBarTaskSelection(calendar: calendar).next?.task.title == captures[0], "Menu bar")
+        }
         try registry.register("the resume menu bar remaining tasks are \"([^\"]+)\"") { world, captures in
             let remaining = world.engine.menuBarTaskSelection(calendar: calendar).remaining
             #expect(remaining.map(\.task.title) == captures[0].components(separatedBy: ", "))

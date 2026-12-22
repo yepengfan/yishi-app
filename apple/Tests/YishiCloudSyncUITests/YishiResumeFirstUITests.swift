@@ -64,6 +64,65 @@ final class YishiResumeFirstUITests: XCTestCase {
         capture("\(evidence)-restored", in: app)
     }
 
+    func testRunningRowsSayInProgressOnceEnglish() { checkInProgressSpokenOnce(language: "en") }
+    func testRunningRowsSayInProgressOnceChinese() { checkInProgressSpokenOnce(language: "zh-Hans") }
+
+    /// The running row shows an "In progress" mark, so its spoken value must not repeat it.
+    private func checkInProgressSpokenOnce(language: String) {
+        continueAfterFailure = false
+        let inProgress = language == "en" ? "In progress" : "进行中"
+        let app = launch(language: language, dark: false, arguments: ["--demo-resume-running"])
+        assertHero(primaryID, in: app)
+        assertSpokenOnce(inProgress, row: row(resumedID, in: app), evidence: "in-progress-standard-row-\(language)", in: app)
+
+        _ = launch(language: language, dark: false, arguments: ["--demo-resume-stopped"])
+        assertHero(resumedID, in: app)
+        activate(app.buttons["task-timer-\(resumedID)"].firstMatch)
+        activate(app.buttons["focus-control-play.fill"].firstMatch)
+        let collapse = app.buttons["collapse-timer"].firstMatch
+        activate(collapse)
+        XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
+        // A running row shows "In progress" in place of "Next #1", so check that it kept the first place.
+        XCTAssertLessThan(row(resumedID, in: app).frame.midY, row(primaryID, in: app).frame.midY)
+        assertSpokenOnce(inProgress, row: row(resumedID, in: app), evidence: "in-progress-next-row-\(language)", in: app)
+    }
+
+    #if os(iOS)
+    func testHeaderRowTapKeepsManualOrderEnglish() { checkHeaderRowTapKeepsManualOrder(language: "en") }
+    func testHeaderRowTapKeepsManualOrderChinese() { checkHeaderRowTapKeepsManualOrder(language: "zh-Hans") }
+
+    /// At accessibility text sizes the header is a list row. Only the button may restore the automatic order.
+    private func checkHeaderRowTapKeepsManualOrder(language: String) {
+        continueAfterFailure = false
+        let app = launch(language: language, dark: false, arguments: [
+            "--demo-resume-manual", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let restore = app.buttons["task-restore-automatic-order"].firstMatch
+        let title = app.staticTexts["task-priority-title"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 5) && title.waitForExistence(timeout: 5))
+        XCTAssertFalse(title.frame.intersects(restore.frame), "The title must lie outside the button.")
+        // Lift the header clear of the tab bar. Drag in the leading margin, outside the radar.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)),
+                    withVelocity: .slow, thenHoldForDuration: 0.4)
+        capture("header-row-manual-order-\(language)", in: app)
+
+        activate(title)
+        XCTAssertFalse(restore.waitForNonExistence(timeout: 2), "Tapping the header title must keep the manual order.")
+        capture("header-row-after-title-tap-\(language)", in: app)
+
+        activate(restore)
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 5), "The button itself must still restore the order.")
+    }
+    #endif
+
+    private func assertSpokenOnce(_ text: String, row: XCUIElement, evidence: String, in app: XCUIApplication) {
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let spoken = "\(row.label) | \(row.value as? String ?? "")"
+        capture(evidence, in: app)
+        XCTAssertEqual(spoken.components(separatedBy: text).count - 1, 1, "VoiceOver reads: \(spoken)")
+    }
+
     private func launch(language: String, dark: Bool, arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         if app.state != .notRunning && app.state != .unknown { app.terminate() }
