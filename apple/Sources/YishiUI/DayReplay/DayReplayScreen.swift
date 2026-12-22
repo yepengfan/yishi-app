@@ -14,7 +14,11 @@ struct DayReplayScreen: View {
     @State private var opened = Date.now
     @State private var roomFailed = false
     @State private var isWindowVisible = true
+    @State private var viewportHeight: CGFloat = 0
+    @State private var transportHeight: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 46
+    @ScaledMetric(relativeTo: .headline) private var dotSize: CGFloat = 9
 
     init(replay: DayReplay, quadrants: [UUID: EisenhowerQuadrant]) {
         self.replay = replay
@@ -23,13 +27,69 @@ struct DayReplayScreen: View {
     }
 
     private var text: DayReplayText { DayReplayText(replay: replay) }
+    private var showsRoom: Bool { room != nil && !roomFailed }
     private var isVisible: Bool { scenePhase != .background && isWindowVisible }
 
     var body: some View {
+        page
+            .background(YishiPalette.canvasBackground.ignoresSafeArea())
+            .navigationTitle(Text(
+                replay.interval.start,
+                format: Date.FormatStyle(calendar: replay.calendar, timeZone: replay.calendar.timeZone)
+                    .weekday(.abbreviated).month(.abbreviated).day()
+            ))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #else
+            .background { escapeButton }
+            .background { WindowVisibilityReader(isVisible: $isWindowVisible) }
+            #endif
+            .task(id: clock.isPlaying) {
+                guard clock.isPlaying else { return }
+                try? await Task.sleep(for: .seconds(clock.remainingTime(at: .now)))
+                clock.settle(at: .now)
+            }
+            .onChange(of: isVisible) { _, visible in
+                if !visible, clock.isPlaying { clock.pause(at: .now) }
+            }
+            .onDisappear {
+                if clock.isPlaying { clock.pause(at: .now) }
+            }
+    }
+
+    // MARK: - Layout
+
+    @ViewBuilder private var page: some View {
+        if typeSize.isAccessibilitySize {
+            // Large text can leave the room no space. As on Planning, the page then scrolls and the room keeps a
+            // usable height.
+            ScrollView {
+                column(stageHeight: max(Layout.minimumStage, viewportHeight - transportHeight - Layout.stageTop))
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+            } action: { _, height in
+                viewportHeight = height
+            }
+        } else {
+            column(stageHeight: nil)
+        }
+    }
+
+    private func column(stageHeight: CGFloat?) -> some View {
         VStack(spacing: 0) {
             stage
+                .frame(height: stageHeight)
                 .padding(.horizontal, Layout.stageMargin)
-                .padding(.top, 4)
+                .padding(.top, Layout.stageTop)
+            transport
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
+        }
+    }
+
+    private var transport: some View {
+        VStack(spacing: 0) {
             live { minute in
                 VStack(spacing: 10) {
                     label(at: minute)
@@ -43,29 +103,6 @@ struct DayReplayScreen: View {
             live { _ in controls }
                 .padding(.top, Layout.controlsTop)
                 .padding(.bottom, Layout.controlsBottom)
-        }
-        .background(YishiPalette.canvasBackground.ignoresSafeArea())
-        .navigationTitle(Text(
-            replay.interval.start,
-            format: Date.FormatStyle(calendar: replay.calendar, timeZone: replay.calendar.timeZone)
-                .weekday(.abbreviated).month(.abbreviated).day()
-        ))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #else
-        .background { escapeButton }
-        .background { WindowVisibilityReader(isVisible: $isWindowVisible) }
-        #endif
-        .task(id: clock.isPlaying) {
-            guard clock.isPlaying else { return }
-            try? await Task.sleep(for: .seconds(clock.remainingTime(at: .now)))
-            clock.settle(at: .now)
-        }
-        .onChange(of: isVisible) { _, visible in
-            if !visible, clock.isPlaying { clock.pause(at: .now) }
-        }
-        .onDisappear {
-            if clock.isPlaying { clock.pause(at: .now) }
         }
     }
 
@@ -97,7 +134,7 @@ struct DayReplayScreen: View {
             live { minute in
                 YishiPalette.replayBackdrop(hour: replay.hour(at: minute))
             }
-            if let room, !roomFailed {
+            if let room, showsRoom {
                 room(DayReplayStage(replay: replay, isVisible: isVisible, instant: instant, onFailure: { roomFailed = true }))
             } else {
                 unavailable
@@ -105,13 +142,19 @@ struct DayReplayScreen: View {
         }
         .overlay(alignment: .topLeading) { live(clockLabel) }
         .clipShape(RoundedRectangle(cornerRadius: Layout.stageCorner, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .modifier(SceneDescription(isPlaying: clock.isPlaying) { date in
-            let scene = text.scene(at: shownMinute(at: date))
-            return roomFailed ? "\(String(localized: "Room Unavailable", bundle: .module)). \(scene)" : scene
-        })
-        .accessibilityAddTraits([.isImage, .updatesFrequently])
-        .accessibilityIdentifier("replay-room")
+        // The clock's veil reaches past the stage, so the spoken picture gets its own element of the stage's size.
+        .accessibilityHidden(true)
+        .overlay {
+            Color.clear
+                .accessibilityElement()
+                .modifier(SceneDescription(isPlaying: clock.isPlaying) { date in
+                    let scene = text.scene(at: shownMinute(at: date))
+                    return roomFailed ? "\(String(localized: "Room Unavailable", bundle: .module)). \(scene)" : scene
+                })
+                .accessibilityAddTraits([.isImage, .updatesFrequently])
+                .accessibilityIdentifier("replay-room")
+                .allowsHitTesting(false)
+        }
     }
 
     /// The timeline and the summary work without the room.
@@ -121,25 +164,25 @@ struct DayReplayScreen: View {
         } description: {
             Text("The timeline and summary still work.", bundle: .module)
         }
-        .background(.regularMaterial, in: .rect(cornerRadius: 16))
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 320)
-        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.regularMaterial)
     }
 
     private func clockLabel(_ minute: Double) -> some View {
         let hour = replay.hour(at: minute)
         return Text(text.clock(at: minute))
-            .font(.system(size: clockSize, weight: .light))
+            // Grows with the text size, but stops before it covers the room.
+            .font(.system(size: min(clockSize, 56), weight: .light))
             .tracking(-1)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .foregroundStyle(YishiPalette.replayClockInk(hour: hour))
+            // Without the room the digits sit on plain material, which the primary color reads on.
+            .foregroundStyle(!showsRoom ? AnyShapeStyle(.primary) : AnyShapeStyle(YishiPalette.replayClockInk(hour: hour)))
             .background {
                 // Wider than the digits, so the soft edge stays outside them.
                 RoundedRectangle(cornerRadius: 40, style: .continuous)
-                    .fill(YishiPalette.replayClockVeil(hour: hour))
+                    .fill(!showsRoom ? .clear : YishiPalette.replayClockVeil(hour: hour))
                     .padding(-30)
                     .blur(radius: 14)
             }
@@ -150,21 +193,31 @@ struct DayReplayScreen: View {
 
     // MARK: - Label
 
+    /// Long titles and time ranges wrap at accessibility sizes. The space stays reserved, so playback does not shift
+    /// the page.
+    private var labelLines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
+
     private func label(at minute: Double) -> some View {
         let quadrant = text.isFinished(at: minute) ? nil : replay.span(at: minute).taskID.flatMap { quadrants[$0] }
+        let dotLift = dotSize * 0.05
         return VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if let quadrant {
-                    Circle().fill(YishiPalette.quadrantDot(for: quadrant)).frame(width: 9, height: 9)
+                    Circle()
+                        .fill(YishiPalette.quadrantDot(for: quadrant))
+                        .frame(width: dotSize, height: dotSize)
+                        // Sits on the first line when a long title wraps.
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] + dotLift }
                 }
                 Text(text.title(at: minute))
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(labelLines, reservesSpace: true)
             }
             // The empty line keeps the page still when there is no detail.
             Text(verbatim: text.detail(at: minute).isEmpty ? " " : text.detail(at: minute))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .lineLimit(labelLines, reservesSpace: true)
         }
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -231,6 +284,9 @@ struct DayReplayScreen: View {
     #endif
 
     private enum Layout {
+        static let stageTop: CGFloat = 4
+        /// The smallest room that still reads as a room.
+        static let minimumStage: CGFloat = 200
         #if os(iOS)
         static let stageCorner: CGFloat = 26
         static let stageMargin: CGFloat = 12

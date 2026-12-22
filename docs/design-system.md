@@ -44,13 +44,16 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Budgeted Queues & Contacts A-Z Rail | Native `List` + `Section` + `.sectionIndexLabel(...)` + `.listSectionIndexVisibility(.visible)` + `.sheet` (`Form` / `List` + `.onMove` / `.onDelete`) | `QueueScreenView`, `QueueCardViews`, `QueueDetailSheet`, `CreateQueueSheet` |
 | Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
 | Nested steps | iOS: `NavigationStack(path:)` + `navigationDestination(for:)`, and rows are `NavigationLink(value:)`. macOS: the inspector swaps step pages in place with `.transition(.push(from:))` and a `Button` back control on Command-[, because a stack inside `.inspector` pushes over the whole detail column. macOS rows open on double-click or Return, and `onKeyPress` handles Tab and Shift-Tab. Both use `Form`, `Toggle`, `TextField`, `.onMove`, `.onDelete`, `.alert` | `StepEditorNavigation`, `StepDetailPage`, `TaskStepsSection` |
+| Replay Day | `ToolbarItem`, `.navigationDestination(item:)` with the system back button, `Button` with `.glassProminent`, `.keyboardShortcut`, `TimelineView`, `ContentUnavailableView`. The 3D room (`RealityView`) and the segmented timeline have no system counterpart and were approved by the owner | `DayReplayScreen`, `DayReplayTimeline`, `YishiReplayRoom` |
+| Sleep times | `Form` section with two time-only `DatePicker`s | `SleepSettingsSection` |
 | Iconography | Apple SF Symbols only | All `YishiUI` views |
 
 Hard constraints:
 
 - **Zero custom `Canvas` or hand-rolled chrome**: do not introduce `Canvas`, custom glass/blur shaders, bespoke floating tab bars, custom segmented controls, or custom button press animations unless explicitly approved in a design review by the owner.
 - **No cross-platform visual lowest-common-denominator**: adopt native iOS patterns (`TabView`, `.swipeActions`, `.navigationBarTitleDisplayMode(.inline)`) and native macOS patterns (`.windowToolbarStyle(.unified)`, `.toolbar`, `MenuBarExtra`, `.onContinuousHover`) cleanly under `#if os(iOS)` / `#if os(macOS)`.
-- **Schedule toolbar**. Today appears only while browsing another day. The native glass group resizes as Today fades, with animation disabled under Reduce Motion. iPhone keeps the title centered and Today beside Time by Task. Mac places Today between the previous and next arrows, with the title and date immediately after the group.
+- **Schedule toolbar**. Today appears only while browsing another day. The native glass group resizes as Today fades, with animation disabled under Reduce Motion. iPhone keeps the title centered on every day and Today beside Time by Task. On a day that has ended, Replay Day stands alone at the top left on iPhone and iPad, and left of Show Breakdown on Mac. Mac places Today between the previous and next arrows, with the title and date immediately after the group.
+- **Replay page at accessibility text sizes**. The label keeps two lines so playback does not move the page. When the text leaves the room under 200 points, the page scrolls and the room keeps 200 points, as Planning does.
 
 ## 2. Graphic-First, Minimize Text Interference
 
