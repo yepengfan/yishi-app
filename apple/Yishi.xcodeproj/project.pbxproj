@@ -15,6 +15,7 @@
 		A10000040000000000000003 /* YishiCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000001 /* YishiCore */; };
 		A10000040000000000000004 /* YishiUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000002 /* YishiUI */; };
 		A10000040000000000000005 /* YishiLiveActivity in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000003 /* YishiLiveActivity */; };
+		A100000400000000000001C0 /* YishiReplayRoom in Frameworks */ = {isa = PBXBuildFile; productRef = A100000800000000000001C0 /* YishiReplayRoom */; };
 		A10000040000000000000006 /* YishiWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000030000000000000005 /* YishiWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000040000000000000007 /* YishiWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000006 /* YishiWidgetsBundle.swift */; };
 		A10000040000000000000008 /* FocusLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000007 /* FocusLiveActivityWidget.swift */; platformFilters = (ios, ); };
@@ -45,6 +46,7 @@
 		A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000018 /* YishiMacSidebarUITests.swift */; };
 		A10000040000000000000042 /* YishiScheduleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000042 /* YishiScheduleUITests.swift */; };
 		A100000400000000000002A0 /* YishiScheduleStyleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */; };
+		A100000400000000000001C1 /* YishiDayReplayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000300000000000001C1 /* YishiDayReplayUITests.swift */; };
 		A10000040000000000000108 /* YishiRadarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000108 /* YishiRadarUITests.swift */; };
 		A1000004000000000000010A /* YishiQueueDetailUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003000000000000010A /* YishiQueueDetailUITests.swift */; };
 		A10000040000000000000213 /* YishiQueueBudgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000213 /* YishiQueueBudgetUITests.swift */; };
@@ -128,6 +130,7 @@
 		A10000030000000000000018 /* YishiMacSidebarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMacSidebarUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000042 /* YishiScheduleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiScheduleUITests.swift; sourceTree = SOURCE_ROOT; };
 		A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiScheduleStyleUITests.swift; sourceTree = SOURCE_ROOT; };
+		A100000300000000000001C1 /* YishiDayReplayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiDayReplayUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000108 /* YishiRadarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiRadarUITests.swift; sourceTree = SOURCE_ROOT; };
 		A1000003000000000000010A /* YishiQueueDetailUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiQueueDetailUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000213 /* YishiQueueBudgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiQueueBudgetUITests.swift; sourceTree = SOURCE_ROOT; };
@@ -150,6 +153,7 @@
 				A10000040000000000000003 /* YishiCore in Frameworks */,
 				A10000040000000000000004 /* YishiUI in Frameworks */,
 				A10000040000000000000005 /* YishiLiveActivity in Frameworks */,
+				A100000400000000000001C0 /* YishiReplayRoom in Frameworks */,
 				A1000004000000000000000E /* YishiSync in Frameworks */,
 				A10000040000000000000130 /* YishiWidgets in Frameworks */,
 			);
@@ -191,6 +195,7 @@
 				A10000030000000000000018 /* YishiMacSidebarUITests.swift */,
 				A10000030000000000000042 /* YishiScheduleUITests.swift */,
 				A100000300000000000002A0 /* YishiScheduleStyleUITests.swift */,
+				A100000300000000000001C1 /* YishiDayReplayUITests.swift */,
 				A10000030000000000000108 /* YishiRadarUITests.swift */,
 				A10000030000000000000120 /* YishiMergedReminderUITests.swift */,
 				A10000030000000000000138 /* YishiTaskWidgetUITests.swift */,
@@ -282,6 +287,7 @@
 				A10000080000000000000001 /* YishiCore */,
 				A10000080000000000000002 /* YishiUI */,
 				A10000080000000000000003 /* YishiLiveActivity */,
+				A100000800000000000001C0 /* YishiReplayRoom */,
 				A10000080000000000000007 /* YishiSync */,
 				A10000080000000000000008 /* YishiWidgets */,
 			);
@@ -412,6 +418,7 @@
 				A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */,
 				A10000040000000000000042 /* YishiScheduleUITests.swift in Sources */,
 				A100000400000000000002A0 /* YishiScheduleStyleUITests.swift in Sources */,
+				A100000400000000000001C1 /* YishiDayReplayUITests.swift in Sources */,
 				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
 				A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */,
 				A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */,
@@ -816,6 +823,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
 			productName = YishiWidgets;
+		};
+		A100000800000000000001C0 /* YishiReplayRoom */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000070000000000000001 /* XCLocalSwiftPackageReference "." */;
+			productName = YishiReplayRoom;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

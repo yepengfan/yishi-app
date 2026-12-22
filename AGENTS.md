@@ -21,6 +21,8 @@ Preserve strict dependency boundaries (mechanically verified by `scripts/check-a
   - Thin, declarative SwiftUI views bound to `YishiCore`. Keep business logic and time math in `YishiCore`.
   - Never perform direct file I/O (`FileManager`) in views.
   - All brand colors MUST come from `YishiPalette` (`apple/Sources/YishiUI/YishiPalette.swift`); neutral surfaces and text use Apple system semantic colors (`.primary`, `.secondary`, system materials). Never hardcode `Color(red:)`, `Color(.sRGB, ...)`, `.orange`, `.blue`, `UIColor(`, or `NSColor(` outside `YishiPalette.swift`.
+- **`apple/Sources/YishiReplayRoom/`**:
+  - The RealityKit room behind Replay Day. Only the app targets link it. Modules that widgets link never import it or `RealityKit`.
 - **`apple/Sources/YishiApp/` & `apple/YishiAppHost/`**:
   - Minimal platform host entry points only (`@main App`, `WindowGroup`, `MenuBarExtra`). Shared UI belongs in `YishiUI`; shared logic belongs in `YishiCore`.
 - **Future `backend/` (Python)**:

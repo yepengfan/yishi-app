@@ -12,6 +12,7 @@ import UIKit
 #endif
 import YishiCore
 import YishiLiveActivity
+import YishiReplayRoom
 import YishiSync
 import YishiUI
 
@@ -286,6 +287,7 @@ struct YishiAppEntry: App {
             initialDemoScrollToCandidates: launchState.demoScrollToCandidates
         )
         .environment(launchState.reminders)
+        .dayReplayRoom()
         .preferredColorScheme(demoAppearance)
         #if DEBUG && os(iOS) && targetEnvironment(simulator)
         .transaction {
@@ -299,6 +301,9 @@ struct YishiAppEntry: App {
         .modifier(TaskWidgetTestHost(engine: launchState.engine))
         .environment(\.planningTestClock, planningTestClock)
         .overlay(alignment: .bottomTrailing) { TimerAlertDeliveryProbe() }
+        .transformEnvironment(\._accessibilityReduceMotion) {
+            if ProcessInfo.processInfo.arguments.contains("--demo-reduce-motion") { $0 = true }
+        }
         #if os(macOS)
         .macReminderTestOverlay(reminders: launchState.reminders, isHarnessRun: macUITestDefaults != nil)
         #endif

@@ -174,6 +174,17 @@ class CheckArchitectureTests(unittest.TestCase):
             self.assertTrue(any("YishiLiveActivity" in v and "FileManager" in v for v in violations))
             self.assertTrue(any("YishiWidgetsExtension" in v and "Color(red:" in v for v in violations))
 
+    def test_widget_modules_cannot_reach_the_replay_room(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = "import RealityKit\nimport YishiReplayRoom\n"
+            self._write(root, "apple/Sources/YishiUI/Leaky.swift", source)
+            self._write(root, "apple/YishiWidgetsExtension/Leaky.swift", source)
+            self._write(root, "apple/Sources/YishiReplayRoom/Room.swift", "import RealityKit\n")
+            violations = check_architecture.check_replay_room(root)
+            self.assertEqual(len(violations), 4)
+            self.assertFalse(any("Room.swift" in v for v in violations))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ Serve as a hands-on AI system design playground with first-class observability, 
 - [Design System](design-system.md): locked Apple-native iOS/iPadOS 27+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
 - [Development Roadmap](roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
 - [Localization](localization.md): String Catalogs, adding a language, and testing on both Apple platforms.
+- [Third-Party Notices](third-party-notices.md): adapted code, and the source of every bundled model and texture.
 - [Agent & Engineering Guardrails](../AGENTS.md): architecture layering rules, testing standards, and PR hygiene (also referenced by [CLAUDE.md](../CLAUDE.md)).
 
 ## Apple App (`apple/`)
@@ -52,6 +53,12 @@ python3 scripts/check_build_warnings.py /tmp/yishi-ios-build.log
 xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-macos-build.log
 python3 scripts/check_build_warnings.py /tmp/yishi-macos-build.log
 ```
+
+### Replay room shader and assets
+
+`apple/Sources/YishiReplayRoom/DayReplay.metal` compiles with the app, so Xcode needs its Metal toolchain component. Run `scripts/ensure-metal-toolchain.sh` once per Xcode version. It downloads about 840 MB when the component is missing. CI and the TestFlight workflow run the same script and fail when the download fails.
+
+`scripts/day-replay/export.mjs` regenerates `apple/Sources/YishiReplayRoom/Assets` from the approved prototype page. The page is not in this repository.
 
 ### Shared Mac mini UI test lane
 
