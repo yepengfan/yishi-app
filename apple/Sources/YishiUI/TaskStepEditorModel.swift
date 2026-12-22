@@ -112,18 +112,30 @@ final class StepEditorModel {
     }
 
     func delete(_ id: UUID) {
-        steps.deleteStep(id)
+        restructure { $0.deleteStep(id) }
         let remaining = Set(steps.map(\.id))
         path.removeAll { !remaining.contains($0.id) }
     }
 
     /// Returns false when there is no step above to move into.
     @discardableResult
-    func indent(_ id: UUID) -> Bool { steps.indentStep(id) }
+    func indent(_ id: UUID) -> Bool { restructure { $0.indentStep(id) } }
 
     /// Returns false for a top-level step.
     @discardableResult
-    func outdent(_ id: UUID) -> Bool { steps.outdentStep(id) }
+    func outdent(_ id: UUID) -> Bool { restructure { $0.outdentStep(id) } }
+
+    /// A delete or move that leaves every top-level step done asks to complete the owner, as checking the last step does.
+    @discardableResult
+    private func restructure<Result>(_ edit: (inout [TaskStep]) -> Result) -> Result {
+        let wasDone = steps.hasDoneAllTopLevelSteps
+        let result = edit(&steps)
+        if !wasDone, steps.hasDoneAllTopLevelSteps, canCompleteOwner {
+            undo = nil
+            confirmingCompletion = true
+        }
+        return result
+    }
 
     func open(_ id: UUID) { path.append(StepRoute(id: id)) }
 

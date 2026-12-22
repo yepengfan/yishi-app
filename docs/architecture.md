@@ -125,7 +125,11 @@ a reference to its owner (a task or a queue item), an optional parent step ID, t
 completion flag, and order among its siblings, so steps nest at any depth. Checklist writes sync
 independently. Deleting an owner, a queue item's queue, or a parent step tombstones every step
 below it, and the replica repeats that sweep after each merge so sync conflicts never leave
-orphans. A step whose parent has not arrived yet stays hidden until it does. A `Queue` stores
+orphans. A step whose parent has not arrived yet stays hidden until it does. A step with
+child steps is checked exactly when all of them are. Checking the last open child checks
+its parent, and checking a parent checks its children. Unchecking or adding an open child
+reopens the parent. Deleting, indenting or outdenting a step re-applies the rule up to the
+top level, and a step left without children keeps its own check. A `Queue` stores
 its configuration. A queue with its budget disabled keeps the saved daily or weekly
 cadence and duration alongside a flag in the existing JSON payload. Older clients
 display the saved budget and preserve the flag when patching the server record.

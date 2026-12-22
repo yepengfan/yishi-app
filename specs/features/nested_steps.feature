@@ -49,6 +49,23 @@ Feature: Nested steps
     Then steps "Appendix,Write summary" of task "Report" are unchecked
     And task "Report" shows next step "Q1" with 0 of 2 done
 
+  Scenario: Deleting or moving out the last open child step checks its parent
+    Given I add a task titled "Report" with title only
+    When I add the steps "Draw charts,Write summary,Draft,Appendix" to task "Report"
+    And I split step "Draw charts" of task "Report" into "Lead time,Defect rate"
+    And I split step "Write summary" of task "Report" into "Intro,Outro"
+    And I check step "Lead time" of task "Report"
+    And I check step "Intro" of task "Report"
+    And I delete step "Defect rate" of task "Report"
+    Then steps "Draw charts" of task "Report" are checked
+    When I outdent step "Outro" of task "Report"
+    Then steps "Write summary" of task "Report" are checked
+    And steps "Outro" of task "Report" are unchecked
+    When I check step "Appendix" of task "Report"
+    And I indent step "Appendix" of task "Report"
+    Then steps "Draft,Appendix" of task "Report" are checked
+    And task "Report" shows next step "Outro" with 3 of 4 done
+
   Scenario: A step keeps its notes and deleting it deletes its child steps
     Given I add a task titled "Report" with title only
     When I add the steps "Draw charts,Write summary" to task "Report"

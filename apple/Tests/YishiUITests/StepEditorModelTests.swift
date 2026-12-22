@@ -81,6 +81,29 @@ struct StepEditorModelTests {
         #expect(model.confirmingCompletion)
     }
 
+    @Test func deletingTheLastOpenStepAsksToCompleteLikeCheckingIt() {
+        let outline = TaskStep(title: "Outline", isDone: true, order: 0)
+        let polish = TaskStep(title: "Polish", order: 1)
+        let model = StepEditorModel(steps: [outline, polish])
+        model.delete(polish.id)
+        #expect(model.confirmingCompletion)
+        #expect(model.undo == nil)
+
+        let untitled = StepEditorModel(steps: [outline, polish])
+        untitled.canCompleteOwner = false
+        untitled.delete(polish.id)
+        #expect(!untitled.confirmingCompletion)
+    }
+
+    @Test func indentingACheckedStepIntoTheLastOpenStepAsksToComplete() {
+        let draft = TaskStep(title: "Draft", order: 0)
+        let appendix = TaskStep(title: "Appendix", isDone: true, order: 1)
+        let model = StepEditorModel(steps: [draft, appendix])
+        model.indent(appendix.id)
+        #expect(model.steps.step(draft.id)?.isDone == true)
+        #expect(model.confirmingCompletion)
+    }
+
     @Test func pagesPushForwardAndBackAndStayStillUnderReduceMotion() {
         #expect(StepEditorModel.pageEdge(from: 0, to: 1) == .trailing)
         #expect(StepEditorModel.pageEdge(from: 2, to: 1) == .leading)
