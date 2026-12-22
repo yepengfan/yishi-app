@@ -128,7 +128,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     private struct Document: Codable {
-        private static let recordTypeVersion = 1
+        private static let recordTypeVersion = 2
 
         var snapshot: FocusStoreSnapshot
         var replica: SyncReplica
@@ -156,7 +156,8 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             snapshot = replica.project(onto: local)
             account = try fields.decodeIfPresent(String.self, forKey: .cloudAccount)
             let receivedVersion = try fields.decodeIfPresent(Int.self, forKey: .cloudRecordTypeVersion) ?? 0
-            // Older clients can advance past TaskStep records they don't recognize.
+            // Older clients can advance past TaskStep records they don't recognize: version 1 added
+            // TaskStep, and version 2 added queue item steps, which earlier clients cannot decode.
             if receivedVersion >= Self.recordTypeVersion {
                 state = try fields.decodeIfPresent(CKSyncEngine.State.Serialization.self, forKey: .cloudState)
                 catchUpCursor = try fields.decodeIfPresent(CloudCatchUpCursor.self, forKey: .cloudCatchUpCursor)

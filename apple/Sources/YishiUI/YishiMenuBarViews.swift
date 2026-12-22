@@ -347,12 +347,12 @@ private struct YishiMenuBarPanel: View {
                 .strikethrough(isCompleting)
                 .foregroundStyle(isCompleting ? .secondary : .primary)
             if !task.steps.isEmpty {
-                Text("\(task.doneStepCount)/\(task.steps.count)", bundle: .module)
+                Text("\(task.stepProgress.done)/\(task.stepProgress.total)", bundle: .module)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .fixedSize()
-                    .accessibilityLabel(TaskStepText.progress(done: task.doneStepCount, total: task.steps.count))
+                    .accessibilityLabel(TaskStepText.progress(done: task.stepProgress.done, total: task.stepProgress.total))
             }
             Spacer(minLength: 2)
             if isHighlighted && !isCompleting {

@@ -1,29 +1,28 @@
 import SwiftUI
 import YishiCore
 
+/// The steps of a task, queue item, or step: rows that open each step's page, plus "Add Step".
 struct TaskStepsSection: View {
     private enum Field: Hashable {
         case add
-        case title(UUID)
         case toggle(UUID)
     }
 
-    @Binding var steps: [TaskStep]
-    @Binding var newTitle: String
-    let onAllDone: () -> Void
+    @Bindable var model: StepEditorModel
+    let parentID: UUID?
     @FocusState private var focused: Field?
-    @State private var editingCheckedStepID: UUID?
 
     var body: some View {
+        let steps = model.steps.children(of: parentID)
         Section {
             ForEach(steps) { step in
                 stepRow(step)
             }
             .onMove { source, destination in
-                steps.moveSteps(from: source, to: destination)
+                model.steps.moveSteps(from: source, to: destination, under: parentID)
             }
             .onDelete { offsets in
-                for index in offsets.reversed() { delete(steps[index].id) }
+                for index in offsets.reversed() { model.delete(steps[index].id) }
             }
 
             addRow
@@ -32,25 +31,41 @@ struct TaskStepsSection: View {
                 Text("Steps", bundle: .module)
                 Spacer()
                 if !steps.isEmpty {
-                    Text("\(steps.count(where: \.isDone))/\(steps.count)", bundle: .module)
+                    let done = steps.count(where: \.isDone)
+                    Text("\(done)/\(steps.count)", bundle: .module)
                         .monospacedDigit()
-                        .accessibilityLabel(TaskStepText.progress(done: steps.count(where: \.isDone), total: steps.count))
+                        .accessibilityLabel(TaskStepText.progress(done: done, total: steps.count))
                 }
             }
         }
         .onChange(of: focused) { previous, _ in
-            if case .title(let id) = previous {
-                commitTitle(id)
-                if editingCheckedStepID == id { editingCheckedStepID = nil }
-            }
-            if previous == .add { addTitle() }
+            if previous == .add { model.addPendingTitle(under: parentID) }
         }
     }
 
     private func stepRow(_ step: TaskStep) -> some View {
         HStack(spacing: 8) {
             stepToggle(step)
-            stepTitle(step)
+            #if os(iOS)
+            NavigationLink(value: StepRoute(id: step.id)) {
+                stepLabel(step)
+            }
+            .accessibilityIdentifier("task-step-open")
+            #else
+            stepLabel(step)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { model.open(step.id) }
+                // Focus on the first click without waiting for a second one. Otherwise a quick Return saves the editor.
+                .simultaneousGesture(TapGesture().onEnded { focused = .toggle(step.id) })
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { model.open(step.id) }
+                .accessibilityIdentifier("task-step-open")
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            #endif
 
             Image(systemName: "line.3.horizontal")
                 .font(.caption)
@@ -60,103 +75,79 @@ struct TaskStepsSection: View {
                 .accessibilityHidden(true)
         }
         .dropDestination(for: String.self) { values, _ in
-            guard let from = steps.firstIndex(where: { $0.id.uuidString == values.first }),
-                  let to = steps.firstIndex(where: { $0.id == step.id }), from != to else { return false }
-            steps.moveSteps(from: IndexSet(integer: from), to: to > from ? to + 1 : to)
+            let siblings = model.steps.children(of: parentID)
+            guard let from = siblings.firstIndex(where: { $0.id.uuidString == values.first }),
+                  let to = siblings.firstIndex(where: { $0.id == step.id }), from != to else { return false }
+            model.steps.moveSteps(from: IndexSet(integer: from), to: to > from ? to + 1 : to, under: parentID)
             return true
         }
         .contextMenu {
             Button(role: .destructive) {
-                delete(step.id)
+                model.delete(step.id)
             } label: {
                 Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
             }
         }
     }
 
-    @ViewBuilder
-    private func stepTitle(_ step: TaskStep) -> some View {
-        if step.isDone && editingCheckedStepID != step.id {
-            Button {
-                editingCheckedStepID = step.id
-            } label: {
+    /// The title, a gray line with the start of the notes, and the child progress.
+    private func stepLabel(_ step: TaskStep) -> some View {
+        let children = model.steps.children(of: step.id)
+        let notes = step.notes.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(step.title)
-                    .strikethrough()
+                    .strikethrough(step.isDone)
+                    .foregroundStyle(step.isDone ? .secondary : .primary)
+                if !notes.isEmpty {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !children.isEmpty {
+                let done = children.count(where: \.isDone)
+                Text("\(done)/\(children.count)", bundle: .module)
+                    .font(.caption)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .accessibilityLabel(TaskStepText.progress(done: done, total: children.count))
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("task-step-completed-title")
-        } else {
-            stepTitleField(step)
         }
-    }
-
-    private func stepTitleField(_ step: TaskStep) -> some View {
-        let prompt = Text("Step title", bundle: .module)
-        let title = Binding(get: { steps.first { $0.id == step.id }?.title ?? step.title }, set: { value in
-            if let index = steps.firstIndex(where: { $0.id == step.id }) { steps[index].title = value }
-        })
-        return TextField(text: title, prompt: prompt, axis: .vertical) { EmptyView() }
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
-            .lineLimit(1)
-            .focused($focused, equals: .title(step.id))
-            .foregroundStyle(step.isDone ? .secondary : .primary)
-            .accessibilityLabel(prompt)
-            .accessibilityIdentifier("task-step-title")
-            .onAppear {
-                if editingCheckedStepID == step.id { focused = .title(step.id) }
-            }
-            .onChange(of: step.title) { _, value in
-                guard value.contains(where: \.isNewline) else { return }
-                steps.editStepTitle(step.id, title: value.split(whereSeparator: \.isNewline).joined(separator: " "))
-                insertNextStep(after: step.id)
-            }
-            .onSubmit {
-                commitTitle(step.id)
-                insertNextStep(after: step.id)
-            }
-            .submitScope()
-            #if os(macOS)
-            .onKeyPress(.return) {
-                commitTitle(step.id)
-                insertNextStep(after: step.id)
-                return .handled
-            }
-            .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
-                moveSelection(step.id, press: press, focusesTitle: true)
-            }
-            #endif
     }
 
     private func stepToggle(_ step: TaskStep) -> some View {
-        Toggle(isOn: Binding(get: { step.isDone }, set: { isDone in
-            if case .title(let id) = focused { commitTitle(id) }
-            if focused == .add { addTitle() }
+        StepCheckbox(step: step) { isDone in
+            if focused == .add { model.addPendingTitle(under: parentID) }
             #if os(iOS)
             focused = nil
             #endif
-            guard let index = steps.firstIndex(where: { $0.id == step.id }) else { return }
-            steps[index].isDone = isDone
-            if isDone, steps.allSatisfy(\.isDone) { onAllDone() }
-        })) {
-            TaskCompletionCircle(completed: step.isDone)
+            model.setDone(step.id, isDone)
         }
-        .toggleStyle(TaskStepCircleToggleStyle())
-        .accessibilityLabel(step.title)
         .accessibilityIdentifier("task-step-toggle")
         #if os(macOS)
         .focusable()
         .focused($focused, equals: .toggle(step.id))
         .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
-            moveSelection(step.id, press: press, focusesTitle: false)
+            moveSelection(step.id, press: press)
         }
-        .onDeleteCommand { delete(step.id) }
+        .onKeyPress(keys: [.tab, Self.backTab], phases: [.down, .repeat]) { press in
+            // A step that cannot move a level lets Tab and Shift-Tab move the focus as usual.
+            if press.key == Self.backTab || press.modifiers.contains(.shift) {
+                return model.outdent(step.id) ? .handled : .ignored
+            }
+            let siblings = model.steps.children(of: parentID)
+            let position = siblings.firstIndex { $0.id == step.id }
+            guard let position, position > 0, model.indent(step.id) else { return .ignored }
+            // The step moves into the row above it, which keeps the selection.
+            focused = .toggle(siblings[position - 1].id)
+            return .handled
+        }
+        .onDeleteCommand { model.delete(step.id) }
         .onKeyPress(.return) {
-            focused = .add
+            model.open(step.id)
             return .handled
         }
         #endif
@@ -164,9 +155,10 @@ struct TaskStepsSection: View {
 
     private var addRow: some View {
         let prompt = Text("Add Step", bundle: .module)
+        let newTitle = model.newTitle(under: parentID)
         return HStack(spacing: 8) {
             Button {
-                addTitle()
+                model.addPendingTitle(under: parentID)
                 focused = .add
             } label: {
                 Image(systemName: "plus")
@@ -176,86 +168,51 @@ struct TaskStepsSection: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Add Step", bundle: .module))
 
-            TextField(text: $newTitle, prompt: prompt, axis: .vertical) { EmptyView() }
+            TextField(text: newTitle, prompt: prompt, axis: .vertical) { EmptyView() }
                 .labelsHidden()
                 .multilineTextAlignment(.leading)
                 .lineLimit(1)
                 .focused($focused, equals: .add)
                 .accessibilityLabel(prompt)
                 .accessibilityIdentifier("task-step-add")
-                .onSubmit(addTitle)
+                .onSubmit { model.addPendingTitle(under: parentID) }
                 .submitScope()
                 #if os(macOS)
                 .onKeyPress(.return) {
-                    addTitle()
+                    model.addPendingTitle(under: parentID)
                     return .handled
                 }
                 #endif
-                .onChange(of: newTitle) { previous, updated in
+                .onChange(of: newTitle.wrappedValue) { previous, updated in
                     guard updated.contains(where: \.isNewline) else { return }
                     let insertions = updated.difference(from: previous).insertions
                     if insertions.count == 1, case .insert(_, let character, _) = insertions.first,
                        character.isNewline {
-                        newTitle = previous
-                        addTitle()
+                        newTitle.wrappedValue = previous
+                        model.addPendingTitle(under: parentID)
                     } else {
-                        steps.appendStepTitles(TaskStep.pastedTitles(updated))
-                        newTitle = ""
+                        model.addPastedTitles(updated, under: parentID)
                     }
                 }
         }
     }
 
-    private func commitTitle(_ id: UUID) {
-        guard let title = steps.first(where: { $0.id == id })?.title else { return }
-        steps.editStepTitle(id, title: title)
-    }
-
-    private func insertNextStep(after id: UUID) {
-        if let next = steps.insertEmptyStep(after: id) { focused = .title(next) }
-    }
-
-    private func addTitle() {
-        steps.appendStepTitles([newTitle])
-        newTitle = ""
-    }
-
-    private func delete(_ id: UUID) {
-        steps.removeAll { $0.id == id }
-    }
-
     #if os(macOS)
-    private func moveSelection(_ id: UUID, press: KeyPress, focusesTitle: Bool) -> KeyPress.Result {
-        guard let from = steps.firstIndex(where: { $0.id == id }) else { return .ignored }
+    /// Shift-Tab arrives as the back-tab character instead of Tab.
+    private static let backTab = KeyEquivalent("\u{19}")
+
+    private func moveSelection(_ id: UUID, press: KeyPress) -> KeyPress.Result {
+        let siblings = model.steps.children(of: parentID)
+        guard let from = siblings.firstIndex(where: { $0.id == id }) else { return .ignored }
         let down = press.key == .downArrow
         let to = from + (down ? 1 : -1)
-        guard steps.indices.contains(to) else { return .handled }
+        guard siblings.indices.contains(to) else { return .handled }
         if press.modifiers.contains(.command) {
-            steps.moveSteps(from: IndexSet(integer: from), to: down ? to + 1 : to)
-        } else if focusesTitle {
-            let step = steps[to]
-            if step.isDone { editingCheckedStepID = step.id }
-            focused = .title(step.id)
+            model.steps.moveSteps(from: IndexSet(integer: from), to: down ? to + 1 : to, under: parentID)
         } else {
-            focused = .toggle(steps[to].id)
+            focused = .toggle(siblings[to].id)
         }
         return .handled
     }
     #endif
-}
-
-private struct TaskStepCircleToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            configuration.label
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityValue(configuration.isOn
-            ? Text("Checked", bundle: .module)
-            : Text("Unchecked", bundle: .module))
-    }
 }

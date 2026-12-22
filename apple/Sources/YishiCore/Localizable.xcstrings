@@ -1,6 +1,516 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Write the quarterly review report": {
+      "comment": "Title of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the quarterly review report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写季度复盘报告"
+          }
+        }
+      }
+    },
+    "Collect project data": {
+      "comment": "Top-level step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collect project data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收集各项目数据"
+          }
+        }
+      }
+    },
+    "Draw three trend charts": {
+      "comment": "Top-level step of the nested steps demo task that has child steps.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw three trend charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画三张趋势图"
+          }
+        }
+      }
+    },
+    "Lead time": {
+      "comment": "Child step of the demo task's chart step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交付周期"
+          }
+        }
+      }
+    },
+    "Defect rate": {
+      "comment": "Child step of the demo task's chart step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defect rate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺陷率"
+          }
+        }
+      }
+    },
+    "Plan completion rate": {
+      "comment": "Child step of the demo task's chart step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan completion rate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划完成率"
+          }
+        }
+      }
+    },
+    "Count only the Q1 and Q2 commitments": {
+      "comment": "Notes on a child step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count only the Q1 and Q2 commitments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只算 Q1 和 Q2 的承诺项"
+          }
+        }
+      }
+    },
+    "Write problems and improvements": {
+      "comment": "Top-level step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write problems and improvements"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写问题与改进"
+          }
+        }
+      }
+    },
+    "List the three most painful problems first, then the improvements": {
+      "comment": "Notes on a step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List the three most painful problems first, then the improvements"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先列三条最痛的，再写改进"
+          }
+        }
+      }
+    },
+    "Send to the team to read ahead": {
+      "comment": "Top-level step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to the team to read ahead"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发给团队预读"
+          }
+        }
+      }
+    },
+    "Go through it at Friday's meeting": {
+      "comment": "Top-level step of the nested steps demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go through it at Friday's meeting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周五会上过一遍"
+          }
+        }
+      }
+    },
+    "DDIA, 2nd edition": {
+      "comment": "Title of the nested steps demo queue item, a book.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DDIA, 2nd edition"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DDIA 第二版"
+          }
+        }
+      }
+    },
+    "Chapter 1 Reliable, scalable, maintainable": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 1 Reliable, scalable, maintainable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 1 章 可靠、可扩展、可维护"
+          }
+        }
+      }
+    },
+    "Chapter 2 Data models and query languages": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 2 Data models and query languages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 2 章 数据模型与查询语言"
+          }
+        }
+      }
+    },
+    "Chapter 3 Storage and retrieval": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 3 Storage and retrieval"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 3 章 存储与检索"
+          }
+        }
+      }
+    },
+    "Chapter 4 Encoding and evolution": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 4 Encoding and evolution"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 4 章 编码与演化"
+          }
+        }
+      }
+    },
+    "Chapter 5 Replication": {
+      "comment": "Book chapter step of the demo queue item that has section steps.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 5 Replication"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 5 章 复制"
+          }
+        }
+      }
+    },
+    "Focus: read consistency under replication lag": {
+      "comment": "Notes on the demo queue item's replication chapter step.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus: read consistency under replication lag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重点：复制延迟带来的读一致性问题"
+          }
+        }
+      }
+    },
+    "5.1 Leaders and followers": {
+      "comment": "Book section step under the demo replication chapter.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.1 Leaders and followers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.1 领导者与追随者"
+          }
+        }
+      }
+    },
+    "5.2 Problems with replication lag": {
+      "comment": "Book section step under the demo replication chapter.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.2 Problems with replication lag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.2 复制延迟问题"
+          }
+        }
+      }
+    },
+    "Read your own writes, monotonic reads, consistent prefix reads: one example each": {
+      "comment": "Notes on a book section step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read your own writes, monotonic reads, consistent prefix reads: one example each"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读自己的写、单调读、一致前缀读，各举一个例子"
+          }
+        }
+      }
+    },
+    "5.3 Multi-leader replication": {
+      "comment": "Book section step under the demo replication chapter.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.3 Multi-leader replication"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.3 多领导者复制"
+          }
+        }
+      }
+    },
+    "5.4 Leaderless replication": {
+      "comment": "Book section step under the demo replication chapter.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.4 Leaderless replication"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5.4 无领导者复制"
+          }
+        }
+      }
+    },
+    "Chapter 6 Partitioning": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 6 Partitioning"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 6 章 分区"
+          }
+        }
+      }
+    },
+    "Chapter 7 Transactions": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 7 Transactions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 7 章 事务"
+          }
+        }
+      }
+    },
+    "Chapter 8 The trouble with distributed systems": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 8 The trouble with distributed systems"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 8 章 分布式系统的麻烦"
+          }
+        }
+      }
+    },
+    "Chapter 9 Consistency and consensus": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 9 Consistency and consensus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 9 章 一致性与共识"
+          }
+        }
+      }
+    },
+    "Chapter 10 Batch processing": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 10 Batch processing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 10 章 批处理"
+          }
+        }
+      }
+    },
+    "Chapter 11 Stream processing": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 11 Stream processing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 11 章 流处理"
+          }
+        }
+      }
+    },
+    "Chapter 12 The future of data systems": {
+      "comment": "Book chapter step of the demo queue item.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter 12 The future of data systems"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 12 章 数据系统的未来"
+          }
+        }
+      }
+    },
     "%@ / %@": {
       "comment": "Focus-budget progress: time spent, then target duration",
       "localizations": {

@@ -14,7 +14,8 @@ DEFINE SCHEMA
         payload BYTES,
         revision STRING,
         schemaVersion INT64,
-        task REFERENCE
+        task REFERENCE,
+        queueItem REFERENCE
     );
 
     RECORD TYPE Queue (

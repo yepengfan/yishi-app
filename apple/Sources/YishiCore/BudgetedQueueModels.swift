@@ -113,6 +113,17 @@ public struct QueueItem: Identifiable, Codable, Sendable, Hashable {
     public var isCompleted: Bool
     public var completedAt: Date?
     public let createdAt: Date
+    private var storedSteps: [TaskStep]?
+
+    public var steps: [TaskStep] {
+        get { storedSteps ?? [] }
+        set { storedSteps = newValue.isEmpty ? nil : newValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, notes, spentSeconds, isCompleted, completedAt, createdAt
+        case storedSteps = "steps"
+    }
 
     public init(
         id: UUID = UUID(),
@@ -121,7 +132,8 @@ public struct QueueItem: Identifiable, Codable, Sendable, Hashable {
         spentSeconds: TimeInterval = 0,
         isCompleted: Bool = false,
         completedAt: Date? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        steps: [TaskStep] = []
     ) {
         self.id = id
         self.title = title
@@ -131,6 +143,7 @@ public struct QueueItem: Identifiable, Codable, Sendable, Hashable {
         self.isCompleted = isCompleted || completedAt != nil
         self.completedAt = completedAt
         self.createdAt = createdAt
+        self.storedSteps = steps.isEmpty ? nil : steps.orderedSteps()
     }
 
     public var spentMinutes: Double {

@@ -160,7 +160,7 @@ extension PomodoroEngine {
         task.reminder = deadline == nil ? nil : reminder
         task.userOverrideMinutes = userOverrideMinutes.flatMap { $0 > 0 ? $0 : nil }
         task.notes = notes.flatMap { $0.isEmpty ? nil : $0 }
-        if let steps { task.steps = steps.orderedSteps() }
+        if let steps { task.steps = steps.attachedSteps() }
         setRecurrence(on: &task, rule: repeatRule, calendar: calendar, previous: tasks[index])
         tasks[index] = task
         if var active = activeSession, active.taskID == taskID {

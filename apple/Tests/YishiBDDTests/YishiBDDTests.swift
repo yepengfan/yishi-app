@@ -31,6 +31,7 @@ final class YishiBDDWorld {
     var reachedTimelineDragThreshold = false
     var mindfulBreakRecorder: MindfulBreakRecorder?
     var lastDialSnap: DialSnapResult?
+    var lastStepCheckAskedToComplete = false
     let sync = CloudSyncBDDWorld()
 
     init() {
@@ -161,6 +162,7 @@ struct YishiBDDTests {
         try TimerAlertBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
         try TaskStepBDDSteps.register(on: registry)
+        try NestedStepBDDSteps.register(on: registry)
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)

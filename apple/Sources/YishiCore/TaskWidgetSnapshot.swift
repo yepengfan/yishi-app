@@ -16,6 +16,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     private let estimate: DurationEstimate
 
     public struct Checklist: Codable, Equatable, Sendable {
+        /// The deepest first unchecked step, which the widget's circle checks.
         public let next: TaskStep?
         public let done: Int
         public let total: Int
@@ -23,8 +24,8 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         init?(task: TaskItem) {
             guard !task.steps.isEmpty else { return nil }
             next = task.nextStep
-            done = task.doneStepCount
-            total = task.steps.count
+            done = task.stepProgress.done
+            total = task.stepProgress.total
         }
     }
 
@@ -225,7 +226,7 @@ extension PomodoroEngine {
         guard let task = tasks.first(where: { $0.id == id && $0.isOpenForPlanning }),
               task.nextStep?.id == displayedStepID else { return }
         if let displayedStepID {
-            checkTaskStep(displayedStepID, in: id, offersUndo: false)
+            checkStep(displayedStepID, in: .task(id), offersUndo: false)
             return
         }
         let completed = task.hasDoneAllSteps ? completeTaskWithDoneSteps(id) : completeTask(id)

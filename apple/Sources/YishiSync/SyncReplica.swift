@@ -98,12 +98,13 @@ package struct SyncReplica: Codable, Sendable {
             )
             unsent.insert(key)
         }
+        discardDetachedSteps()
     }
 
     private static func belongsToUndoneOccurrence(_ payload: SyncPayload?, ids: Set<UUID>) -> Bool {
         switch payload {
         case .task(let task): ids.contains(task.id)
-        case .taskStep(let entry): ids.contains(entry.taskID)
+        case .taskStep(let entry): entry.taskID.map(ids.contains) == true
         default: false
         }
     }
@@ -114,17 +115,29 @@ package struct SyncReplica: Codable, Sendable {
         } else {
             entities[incoming.key] = incoming
             unsent.remove(incoming.key)
-            discardStepsForDeletedTask(changed: incoming)
+            discardDetachedSteps()
         }
     }
 
-    private mutating func discardStepsForDeletedTask(changed entity: SyncEntity) {
-        if case .taskStep(let entry) = entity.payload,
-           let task = entities[RecordKey(.task, entry.taskID)], task.payload == nil, task.isRecurrenceUndo != true {
-            tombstoneStep(entity)
-        } else if entity.key.kind == .task, entity.payload == nil, entity.isRecurrenceUndo != true {
-            for child in entities.values {
-                if case .taskStep(let entry) = child.payload, entry.taskID == entity.key.id { tombstoneStep(child) }
+    /// Tombstones every step whose task, queue item, or parent step was deleted, including steps added
+    /// concurrently on another device, so a conflict never leaves an orphaned step behind.
+    private mutating func discardDetachedSteps() {
+        func isDeleted(_ key: RecordKey) -> Bool {
+            guard let entity = entities[key] else { return false }
+            if case .queueItem(let item) = entity.payload { return isDeleted(RecordKey(.queue, item.queueID)) }
+            return entity.payload == nil && entity.isRecurrenceUndo != true
+        }
+        var changed = true
+        while changed {
+            changed = false
+            for entity in entities.values {
+                guard case .taskStep(let entry) = entity.payload else { continue }
+                let ownerDeleted = entry.owner.map { isDeleted($0.key) } ?? true
+                let parentDeleted = entry.parentStepID.map { isDeleted(RecordKey(.taskStep, $0)) } ?? false
+                if ownerDeleted || parentDeleted {
+                    tombstoneStep(entity)
+                    changed = true
+                }
             }
         }
     }
@@ -144,7 +157,7 @@ package struct SyncReplica: Codable, Sendable {
         let tombstone = SyncEntity(key: key, modifiedAt: entities[key]?.modifiedAt ?? 0, payload: nil)
         entities[key] = tombstone
         unsent.remove(key)
-        discardStepsForDeletedTask(changed: tombstone)
+        discardDetachedSteps()
     }
 
     mutating func requeueAll() {
@@ -158,6 +171,12 @@ package struct SyncReplica: Codable, Sendable {
         snapshot.sessions = payloads.compactMap { if case .focusSession(let value) = $0 { value } else { nil } }
             .sorted { ($0.endedAt, $0.id.uuidString) < ($1.endedAt, $1.id.uuidString) }
         let history = Self.sessionSeconds(snapshot.sessions)
+        let stepsByOwner = Self.stepsByOwner(payloads)
+        snapshot.tasks = snapshot.tasks.map { task in
+            var task = task
+            task.steps = stepsByOwner[.task(task.id), default: []].attachedSteps()
+            return task
+        }
         let entries = payloads.compactMap { if case .queueItem(let value) = $0 { value } else { nil } }
         let entriesByQueue = Dictionary(grouping: entries, by: \.queueID)
         let headers = payloads.compactMap { if case .queue(let value) = $0 { value } else { nil } }
@@ -166,22 +185,27 @@ package struct SyncReplica: Codable, Sendable {
             .map { header in
                 let items = entriesByQueue[header.id, default: []]
                     .sorted { ($0.position, $0.id.uuidString) < ($1.position, $1.id.uuidString) }
-                    .map { $0.item(sessionSeconds: history[$0.id, default: 0]) }
+                    .map { entry in
+                        var item = entry.item(sessionSeconds: history[entry.id, default: 0])
+                        item.steps = stepsByOwner[.queueItem(entry.id), default: []].attachedSteps()
+                        return item
+                    }
                 return header.queue(items: items)
             }
         return snapshot
     }
 
+    private static func stepsByOwner(_ payloads: [SyncPayload]) -> [StepOwner: [TaskStep]] {
+        payloads.reduce(into: [:]) { result, payload in
+            if case .taskStep(let entry) = payload, let owner = entry.owner {
+                result[owner, default: []].append(entry.step)
+            }
+        }
+    }
+
     private static func projectTasks(_ payloads: [SyncPayload]) -> [TaskItem] {
-        let steps = payloads.compactMap { if case .taskStep(let value) = $0 { value } else { nil } }
-        let stepsByTask = Dictionary(grouping: steps, by: \.taskID)
         let tasks = payloads.compactMap { if case .task(let value) = $0 { value } else { nil } }
             .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
-            .map { task in
-                var task = task
-                task.steps = stepsByTask[task.id, default: []].map(\.step).orderedSteps()
-                return task
-            }
         let openSeries = Dictionary(uniqueKeysWithValues: tasks.compactMap { task -> (UUID, UUID)? in
             guard !task.isCompleted, let series = task.recurrenceSeriesID else { return nil }
             return (task.id, series)
@@ -204,7 +228,7 @@ package struct SyncReplica: Codable, Sendable {
             header.steps = []
             result[RecordKey(.task, task.id)] = .task(header)
             for step in task.steps {
-                result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(step, taskID: task.id))
+                result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(step, owner: .task(task.id)))
             }
         }
         for session in snapshot.sessions { result[RecordKey(.focusSession, session.id)] = .focusSession(session) }
@@ -214,6 +238,9 @@ package struct SyncReplica: Codable, Sendable {
                 result[RecordKey(.queueItem, item.id)] = .queueItem(QueueEntry(
                     item, queueID: queue.id, position: position, carriedOverSeconds: baselines[item.id, default: 0]
                 ))
+                for step in item.steps {
+                    result[RecordKey(.taskStep, step.id)] = .taskStep(TaskStepEntry(step, owner: .queueItem(item.id)))
+                }
             }
         }
         return result

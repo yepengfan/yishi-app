@@ -184,7 +184,9 @@ extension PomodoroEngine {
 
     // MARK: - Queue Item Mutations
 
-    public func updateQueueItem(_ itemID: UUID, in queueID: UUID, title: String, notes: String) {
+    public func updateQueueItem(
+        _ itemID: UUID, in queueID: UUID, title: String, notes: String, steps: [TaskStep]? = nil
+    ) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty,
               let queueIndex = queues.firstIndex(where: { $0.id == queueID }),
@@ -192,6 +194,7 @@ extension PomodoroEngine {
         let notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         queues[queueIndex].items[itemIndex].title = title
         queues[queueIndex].items[itemIndex].notes = notes.isEmpty ? nil : notes
+        if let steps { queues[queueIndex].items[itemIndex].steps = steps.attachedSteps() }
         if var active = activeSession, active.queueID == queueID, active.queueItemID == itemID {
             active.taskTitle = title
             activeSession = active

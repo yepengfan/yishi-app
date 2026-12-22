@@ -306,11 +306,7 @@ extension YishiAppEntry {
             snapshot.tasks = Array(snapshot.tasks.prefix(1))
         }
         if args.contains("--demo-task-first-today") { setTaskFirstDeadlines(in: &snapshot, now: now) }
-        if args.contains("--demo-stopped-effort") { setStoppedEffort(in: &snapshot) }
-        if runningOncePhase(args) != nil { configureRunningOnceSnapshot(&snapshot, args: args) }
-        if args.contains("--demo-recurring") {
-            snapshot.tasks[0].reminder = .atTime
-        }
+        applyTaskFixtures(to: &snapshot, args: args)
         if args.contains("--demo-short-priority-list") { setShortPriorityList(in: &snapshot, now: now) }
         if args.contains("--demo-reminders") { setUpcomingReminders(in: &snapshot, now: now) }
         if args.contains("--demo-merged-reminders") {
@@ -324,6 +320,15 @@ extension YishiAppEntry {
         configureMenuSnapshot(&snapshot, now: now, args: args, seedMenu: seedMenu)
         #endif
         return snapshot
+    }
+
+    private static func applyTaskFixtures(to snapshot: inout FocusStoreSnapshot, args: [String]) {
+        if args.contains("--demo-nested-steps") { FocusSeedData.seedNestedSteps(in: &snapshot) }
+        if args.contains("--demo-stopped-effort") { setStoppedEffort(in: &snapshot) }
+        if runningOncePhase(args) != nil { configureRunningOnceSnapshot(&snapshot, args: args) }
+        if args.contains("--demo-recurring") {
+            snapshot.tasks[0].reminder = .atTime
+        }
     }
 
     #if os(macOS)

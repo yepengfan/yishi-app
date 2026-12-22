@@ -8,7 +8,7 @@ struct YishiMenuBarTimerCard: View {
     let target: FocusTarget?
     let readout: MenuBarTimerReadout
 
-    @State private var stepCompletionTask: TaskItem?
+    @State private var stepCompletion: StepCompletionRequest?
     @State private var confirmingStepCompletion = false
 
     var body: some View {
@@ -37,9 +37,16 @@ struct YishiMenuBarTimerCard: View {
             }
 
             if let current = MenuBarCardState.timer(phase, target).currentStep {
-                TaskTimerStepButton(task: current.task, step: current.step) {
-                    if engine.checkTaskStep(current.step.id, in: current.task.id, offersUndo: true) {
-                        stepCompletionTask = current.task
+                TaskTimerStepButton(task: current.owner, step: current.step) {
+                    if engine.checkStep(current.step.id, in: current.target, offersUndo: true) {
+                        let label = if case .queueItem = current.target {
+                            String(localized: "Complete Item", bundle: .module)
+                        } else {
+                            String(localized: "Complete Task", bundle: .module)
+                        }
+                        stepCompletion = StepCompletionRequest(
+                            target: current.target, title: current.title, completeLabel: label
+                        )
                         confirmingStepCompletion = true
                     }
                 }
@@ -51,8 +58,11 @@ struct YishiMenuBarTimerCard: View {
             }
         }
         .modifier(TaskStepUndoOverlay(engine: engine, showsInline: true))
-        .confirmTaskStepCompletion(stepCompletionTask?.title ?? "", isPresented: $confirmingStepCompletion) {
-            if let id = stepCompletionTask?.id { engine.completeTaskWithDoneSteps(id) }
+        .confirmTaskStepCompletion(
+            stepCompletion?.title ?? "", completeLabel: stepCompletion?.completeLabel ?? "",
+            isPresented: $confirmingStepCompletion
+        ) {
+            if let target = stepCompletion?.target { engine.completeWithDoneSteps(target) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
