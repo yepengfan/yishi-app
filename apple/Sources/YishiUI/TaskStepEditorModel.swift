@@ -50,13 +50,14 @@ final class StepEditorModel {
     }
 
     func addPendingTitle(under parentID: UUID?) {
-        steps.appendStepTitles([newTitles[parentID] ?? ""], under: parentID)
+        let title = newTitles[parentID] ?? ""
+        restructure { $0.appendStepTitles([title], under: parentID) }
         newTitles[parentID] = nil
         rememberAddedTitles()
     }
 
     func addPastedTitles(_ text: String, under parentID: UUID?) {
-        steps.appendStepTitles(TaskStep.pastedTitles(text), under: parentID)
+        restructure { $0.appendStepTitles(TaskStep.pastedTitles(text), under: parentID) }
         newTitles[parentID] = nil
         rememberAddedTitles()
     }
@@ -125,12 +126,15 @@ final class StepEditorModel {
     @discardableResult
     func outdent(_ id: UUID) -> Bool { restructure { $0.outdentStep(id) } }
 
-    /// A delete or move that leaves every top-level step done asks to complete the owner, as checking the last step does.
+    /// An add, delete, indent or outdent drops the undo of an earlier check, whose message describes steps that
+    /// have changed since. One that leaves every top-level step done asks to complete the owner, as
+    /// checking the last step does.
     @discardableResult
     private func restructure<Result>(_ edit: (inout [TaskStep]) -> Result) -> Result {
-        let wasDone = steps.hasDoneAllTopLevelSteps
+        let before = steps
         let result = edit(&steps)
-        if !wasDone, steps.hasDoneAllTopLevelSteps, canCompleteOwner {
+        if steps != before { undo = nil }
+        if !before.hasDoneAllTopLevelSteps, steps.hasDoneAllTopLevelSteps, canCompleteOwner {
             undo = nil
             confirmingCompletion = true
         }

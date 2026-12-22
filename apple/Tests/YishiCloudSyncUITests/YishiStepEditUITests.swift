@@ -146,6 +146,32 @@ extension YishiTaskFirstUITests {
     }
 
     #if os(macOS)
+    /// Moving a step drops the undo of an earlier check, so undoing can never leave a parent checked over an open step.
+    func testMacMovingACheckedStepDropsItsUndo() {
+        let text = NestedStepText("en")
+        let collect = "Collect project data"
+        let app = launch(language: "en", dark: false, arguments: ["--demo-nested-steps"])
+        tap(app.buttons["task-details-\(report)"])
+        let collectToggle = stepToggle(collect, in: app)
+        XCTAssertTrue(collectToggle.waitForExistence(timeout: 5), app.debugDescription)
+        tap(collectToggle)
+        XCTAssertTrue(waitForValue(of: collectToggle, checked: false), collectToggle.debugDescription)
+        tap(stepToggle(text.charts, in: app))
+        let undo = app.buttons["task-step-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2), app.debugDescription)
+
+        stepRow(text.charts, in: app).click()
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(stepRow(text.charts, in: app).waitForNonExistence(timeout: 3), app.debugDescription)
+        let staleUndo = undo.exists
+        XCTAssertFalse(staleUndo, "The undo of the check stayed after the step moved")
+        if staleUndo { undo.pressCompletionUndo() }
+        XCTAssertTrue(waitForValue(of: collectToggle, checked: true), collectToggle.debugDescription)
+        XCTAssertTrue(waitForLabel(of: stepRow(collect, in: app), containing: text.progress(done: 1, total: 1)))
+        tap(app.buttons["task-detail-cancel"].firstMatch)
+    }
+
+    #if os(macOS)
     /// Tab and Shift-Tab fall through to the next control when the step cannot move a level.
     func testMacTabLeavesAStepThatCannotMove() {
         let text = NestedStepText("en")

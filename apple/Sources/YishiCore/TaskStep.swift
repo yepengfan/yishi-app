@@ -236,6 +236,8 @@ extension Array where Element == TaskStep {
     package mutating func revertCheck(_ change: StepCheckChange) {
         let changed = Set(change.changedIDs)
         for index in indices where changed.contains(self[index].id) { self[index].isDone = false }
+        // The steps may have moved since the check, so the rule is applied again along each reverted chain.
+        for id in change.changedIDs where step(id) != nil { settleChecks(from: id) }
     }
 
     // MARK: Editing

@@ -129,7 +129,9 @@ orphans. A step whose parent has not arrived yet stays hidden until it does. A s
 child steps is checked exactly when all of them are. Checking the last open child checks
 its parent, and checking a parent checks its children. Unchecking or adding an open child
 reopens the parent. Deleting, indenting or outdenting a step re-applies the rule up to the
-top level, and a step left without children keeps its own check. A `Queue` stores
+top level, and a step left without children keeps its own check. Undoing a check
+re-applies the rule too, and adding, deleting, indenting or outdenting a step drops the
+pending undo. A `Queue` stores
 its configuration. A queue with its budget disabled keeps the saved daily or weekly
 cadence and duration alongside a flag in the existing JSON payload. Older clients
 display the saved budget and preserve the flag when patching the server record.

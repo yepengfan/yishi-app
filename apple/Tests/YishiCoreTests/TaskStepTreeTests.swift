@@ -231,6 +231,43 @@ struct TaskStepTreeTests {
         #expect(book.steps.allSatisfy { reordered.step($0.id)?.isDone == $0.isDone })
     }
 
+    /// Every step with child steps is checked exactly when all of them are.
+    private func followsCheckRule(_ steps: [TaskStep]) -> Bool {
+        steps.allSatisfy { step in
+            let children = steps.children(of: step.id)
+            return children.isEmpty || step.isDone == children.allSatisfy(\.isDone)
+        }
+    }
+
+    @Test func revertingACheckAfterTheStepsMovedKeepsTheCheckRule() throws {
+        let first = TaskStep(title: "A", order: 0)
+        let second = TaskStep(title: "B", order: 1)
+        let third = TaskStep(title: "C", order: 2)
+        var steps = [
+            first, second, third,
+            TaskStep(title: "B1", order: 0, parentID: second.id), TaskStep(title: "B2", order: 1, parentID: second.id),
+        ]
+        let checked = steps.checkStep(second.id)
+        let change = try #require(checked)
+        let indented = steps.indentStep(second.id)
+        #expect(indented)
+        #expect(steps.step(first.id)?.isDone == true)
+        steps.revertCheck(change)
+        #expect(steps.step(second.id)?.isDone == false)
+        #expect(steps.step(first.id)?.isDone == false)
+        #expect(followsCheckRule(steps))
+
+        // A step that gained a checked child after the check stays checked when the check is undone.
+        let draft = TaskStep(title: "Draft", order: 0)
+        let appendix = TaskStep(title: "Appendix", isDone: true, order: 1)
+        var moved = [draft, appendix]
+        let draftChecked = moved.checkStep(draft.id)
+        let draftCheck = try #require(draftChecked)
+        _ = moved.indentStep(appendix.id)
+        moved.revertCheck(draftCheck)
+        #expect(followsCheckRule(moved))
+    }
+
     @Test func detachedStepsAreHiddenAndCyclesAreBrokenDeterministically() {
         let missingParent = TaskStep(title: "Orphan", order: 0, parentID: UUID())
         let first = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()
