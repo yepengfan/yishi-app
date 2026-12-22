@@ -132,7 +132,7 @@ extension YishiTaskFirstUITests {
     }
 
     private func checkFromTimer(text: NestedStepText, complete: Bool, in app: XCUIApplication) {
-        tap(app.buttons["task-timer-\(report)"])
+        activateSettledRow(app.buttons["task-timer-\(report)"], in: app.taskPlanningList)
         tap(app.buttons["focus-control-play.fill"])
         respondToPermissionPrompt()
         let current = app.buttons["focus-current-step"]
@@ -194,22 +194,25 @@ extension YishiTaskFirstUITests {
         #if os(iOS)
         tap(app.buttons["mini-timer-open"].firstMatch)
         #else
-        tap(app.buttons["task-timer-\(report)"])
+        activateSettledRow(app.buttons["task-timer-\(report)"], in: app.taskPlanningList)
         #endif
         XCTAssertTrue(app.buttons["focus-current-step"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
-    /// Mac queue rows move while the inspector opens or closes, so click only once the row rests inside the list.
-    private func activateSettledRow(_ element: XCUIElement, in app: XCUIApplication) {
+    /// Mac rows move while the inspector opens or closes, so click only once the row rests inside its list.
+    private func activateSettledRow(_ element: XCUIElement, in list: XCUIElement) {
         #if os(macOS)
-        _ = settledRowFrame(element, in: app)
+        _ = settledRowFrame(element, in: list)
         #endif
         activate(element)
     }
 
+    private func queueOverview(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["queue-overview"].firstMatch
+    }
+
     #if os(macOS)
-    private func settledRowFrame(_ element: XCUIElement, in app: XCUIApplication) -> CGRect {
-        let list = app.descendants(matching: .any)["queue-overview"].firstMatch
+    private func settledRowFrame(_ element: XCUIElement, in list: XCUIElement) -> CGRect {
         let deadline = Date().addingTimeInterval(8)
         var frame = element.frame
         var unchanged = 0
@@ -233,13 +236,13 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(head.label.contains(text.next(text.sectionTwo, done: 4, total: 12)), head.label)
         capture("Queue item steps 01 Queue page", app)
 
-        activateSettledRow(head, in: app)
+        activateSettledRow(head, in: queueOverview(app))
         let chapter = stepRow(text.chapterFive, in: app)
         XCTAssertTrue(chapter.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(chapter.label.contains(text.progress(done: 1, total: 4)), chapter.label)
         capture("Queue item steps 02 Queue item detail", app)
         #if os(macOS)
-        let headFrame = settledRowFrame(head, in: app)
+        let headFrame = settledRowFrame(head, in: queueOverview(app))
         #endif
         tap(stepToggle(text.chapterFive, in: app))
         let toast = app.staticTexts[text.checkedWithSteps(text.chapterFive)]
@@ -271,7 +274,7 @@ extension YishiTaskFirstUITests {
 
         let timer = app.buttons["queue-head-timer-\(readingHead)"]
         show(timer, in: app)
-        activateSettledRow(timer, in: app)
+        activateSettledRow(timer, in: queueOverview(app))
         tap(app.buttons["focus-control-play.fill"])
         respondToPermissionPrompt()
         let current = app.buttons["focus-current-step"]
@@ -316,7 +319,7 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["task-detail-save"].firstMatch)
         XCTAssertTrue(app.buttons["task-detail-save"].firstMatch.waitForNonExistence(timeout: 5))
         show(detail, in: app)
-        tap(detail)
+        activateSettledRow(detail, in: app.taskPlanningList)
         XCTAssertTrue(stepRow(appendix, in: app).waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(stepRow(appendix, in: app).label.contains("0 of 1 done"))
 
