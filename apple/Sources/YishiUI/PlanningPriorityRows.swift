@@ -68,6 +68,10 @@ struct PlanningPriorityHeader: View {
                     Text("Restore automatic order", bundle: .module)
                 }
                 .font(.caption)
+                #if os(iOS)
+                // At accessibility text sizes this header is a list row, where a default button takes taps on the whole row.
+                .buttonStyle(.borderless)
+                #endif
                 .accessibilityIdentifier("task-restore-automatic-order")
             }
         }

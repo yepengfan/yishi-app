@@ -10,6 +10,7 @@ Feature: Resume the most recently timed task today
     Then the resume priority list is "Continue, Primary"
     And the resume Today group is "Continue, Primary"
     And the resume menu bar next task is "Continue"
+    And every resume next marker shows "Continue"
 
   Scenario: Urgent tasks stay ahead of the most recently timed task
     Given a resume workspace with a calm task due today
@@ -20,6 +21,7 @@ Feature: Resume the most recently timed task today
     Then the resume priority list is "Overdue, Guard rail, Continue, Primary"
     And the resume menu bar next task is "Overdue"
     And the resume menu bar remaining tasks are "Guard rail, Continue, Primary"
+    And every resume next marker shows "Overdue"
 
   Scenario: Completing the most recently timed task returns the list to automatic order
     Given a resume workspace with a calm task due today
@@ -43,6 +45,7 @@ Feature: Resume the most recently timed task today
     Then the resume priority list is "Continue, Primary"
     And the resume Today group is empty
     And the resume menu bar next task is "Continue"
+    And every resume next marker shows "Continue"
 
   Scenario: Restore automatic order brings back the resume rule
     Given a resume workspace with a calm task due today
@@ -52,8 +55,10 @@ Feature: Resume the most recently timed task today
     And I stop the resume timer
     Then the resume priority list is "Second, Primary, Continue"
     And the resume menu bar next task is "Second"
+    And every resume next marker shows "Second"
     When I restore today's automatic task order
     Then the resume priority list is "Continue, Primary, Second"
+    And every resume next marker shows "Continue"
 
   Scenario: A finished focus block promotes the task during its break
     Given a resume workspace with a calm task due today

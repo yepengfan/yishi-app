@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct PlanningTaskGroupsTests {
-    @Test func keepsUndatedOverdueAndTodayInTheirOriginalOrderAndSortsLater() throws {
+    @Test func listsTodayBeforeUndatedInTheirOriginalOrderAndSortsLater() throws {
         let now = try date("2026-12-16T23:59:59Z")
         let tomorrow = try date("2026-12-17T00:00:00Z")
         let overdue = TaskItem(title: "Overdue", deadline: now.addingTimeInterval(-86_400), createdAt: now)
@@ -17,10 +17,10 @@ struct PlanningTaskGroupsTests {
         let tasks = [followingDay, undated, timed, overdue, today, allDay, completed]
 
         let before = group(tasks, now: now)
-        #expect(before.main == [undated, overdue, today])
+        #expect(before.main == [overdue, today, undated])
         #expect(before.later == [allDay, timed, followingDay])
         let after = group(tasks, now: tomorrow)
-        #expect(after.main == [undated, timed, overdue, today, allDay])
+        #expect(after.main == [timed, overdue, today, allDay, undated])
         #expect(after.later == [followingDay])
     }
 
