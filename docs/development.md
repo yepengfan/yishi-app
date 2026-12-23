@@ -56,7 +56,7 @@ python3 scripts/check_build_warnings.py /tmp/yishi-macos-build.log
 
 ### Replay room shader and assets
 
-`apple/Sources/YishiReplayRoom/DayReplay.metal` compiles with the app, so Xcode needs its Metal toolchain component. Run `scripts/ensure-metal-toolchain.sh` once per Xcode version. It downloads about 840 MB when the component is missing. CI and the TestFlight workflow run the same script and fail when the download fails.
+`apple/Sources/YishiReplayRoom/DayReplay.metal` compiles with the app, so Xcode needs its Metal toolchain component. Run `scripts/ensure-metal-toolchain.sh` once per Xcode version. It downloads about 840 MB when the component is missing, taking the toolchain Apple serves for the selected Xcode, because Apple stops serving older toolchain builds. CI and the TestFlight workflow run the same script and fail when the download fails. `scripts/check_metal_build.py` then reads the build log and fails unless the installed toolchain and the selected Xcode compiled the shader into the bundle. CI runs it after both builds, and `scripts/testflight.sh` after each archive.
 
 `scripts/day-replay/export.mjs` regenerates `apple/Sources/YishiReplayRoom/Assets` from the approved prototype page. The page is not in this repository.
 

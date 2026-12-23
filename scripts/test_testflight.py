@@ -141,6 +141,30 @@ class TestFlightGuardTests(unittest.TestCase):
                     self.assertNotIn("-allowProvisioningUpdates", args)
                     self.assertFalse(any(arg.startswith("-authenticationKey") for arg in args))
 
+    def test_archive_must_prove_the_replay_shader_compiled(self):
+        with TemporaryDirectory() as directory:
+            fake = Path(directory)
+            (fake / "xcodebuild").write_text(
+                '#!/bin/bash\n'
+                '[[ "$1" == -showComponent ]] && printf "Status: installed\\nToolchain Search Path: /toolchain\\n"\n'
+                'exit 0\n'
+            )
+            (fake / "xcode-select").write_text('#!/bin/bash\necho /Applications/Xcode_27.2.app/Contents/Developer\n')
+            for tool in ("xcodebuild", "xcode-select"):
+                (fake / tool).chmod(0o755)
+            result = self.run_script(
+                ["bash", "scripts/testflight.sh", "build", "iOS"],
+                {
+                    **DRY_RUN_CONTEXT,
+                    "PATH": f"{directory}:{os.environ['PATH']}",
+                    "RELEASE_DIR": directory,
+                    "MARKETING_VERSION": "0.1.14",
+                    "BUILD_NUMBER": "202612190900",
+                },
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("did not compile DayReplay.metal", result.stderr)
+
     def test_export_options_preserve_distribution_settings(self):
         with (ROOT / "scripts/testflight-export.plist").open("rb") as options:
             self.assertEqual(plistlib.load(options), {
