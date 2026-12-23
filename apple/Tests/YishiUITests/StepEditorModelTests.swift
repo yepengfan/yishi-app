@@ -81,6 +81,56 @@ struct StepEditorModelTests {
         #expect(model.confirmingCompletion)
     }
 
+    @Test func deletingTheLastOpenStepAsksToCompleteLikeCheckingIt() {
+        let outline = TaskStep(title: "Outline", isDone: true, order: 0)
+        let polish = TaskStep(title: "Polish", order: 1)
+        let model = StepEditorModel(steps: [outline, polish])
+        model.delete(polish.id)
+        #expect(model.confirmingCompletion)
+        #expect(model.undo == nil)
+
+        let untitled = StepEditorModel(steps: [outline, polish])
+        untitled.canCompleteOwner = false
+        untitled.delete(polish.id)
+        #expect(!untitled.confirmingCompletion)
+    }
+
+    @Test func indentingACheckedStepIntoTheLastOpenStepAsksToComplete() {
+        let draft = TaskStep(title: "Draft", order: 0)
+        let appendix = TaskStep(title: "Appendix", isDone: true, order: 1)
+        let model = StepEditorModel(steps: [draft, appendix])
+        model.indent(appendix.id)
+        #expect(model.steps.step(draft.id)?.isDone == true)
+        #expect(model.confirmingCompletion)
+    }
+
+    @Test func anEditThatChangesTheStepsClearsTheUndoOfAnEarlierCheck() {
+        let first = TaskStep(title: "A", order: 0)
+        let second = TaskStep(title: "B", order: 1)
+        let third = TaskStep(title: "C", order: 2)
+        let child = TaskStep(title: "B1", order: 0, parentID: second.id)
+        let model = StepEditorModel(steps: [first, second, third, child])
+        model.setDone(second.id, true)
+        #expect(model.undo != nil)
+        model.indent(second.id)
+        #expect(model.undo == nil)
+        #expect(model.steps.step(first.id)?.isDone == true)
+
+        // Adding, deleting and outdenting clear it too.
+        let edits: [(StepEditorModel) -> Void] = [
+            { $0.addPastedTitles("D", under: nil) },
+            { $0.delete(third.id) },
+            { $0.outdent(child.id) },
+        ]
+        for edit in edits {
+            let other = StepEditorModel(steps: [first, second, third, child])
+            other.setDone(second.id, true)
+            #expect(other.undo != nil)
+            edit(other)
+            #expect(other.undo == nil)
+        }
+    }
+
     @Test func pagesPushForwardAndBackAndStayStillUnderReduceMotion() {
         #expect(StepEditorModel.pageEdge(from: 0, to: 1) == .trailing)
         #expect(StepEditorModel.pageEdge(from: 2, to: 1) == .leading)
