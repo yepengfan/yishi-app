@@ -56,6 +56,8 @@ final class ScheduleScreenState {
         daySelection = ScheduleDaySelection()
         highlightedTask = nil
         detail = nil
+        // A link from the Today widget closes a replay too.
+        replayedDay = nil
         #if os(iOS)
         // The breakdown is a sheet here and would cover the day. On Mac it is the inspector.
         showsBreakdown = false
