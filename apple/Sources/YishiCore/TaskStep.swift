@@ -236,6 +236,8 @@ extension Array where Element == TaskStep {
     package mutating func revertCheck(_ change: StepCheckChange) {
         let changed = Set(change.changedIDs)
         for index in indices where changed.contains(self[index].id) { self[index].isDone = false }
+        // The steps may have moved since the check, so the rule is applied again along each reverted chain.
+        for id in change.changedIDs where step(id) != nil { settleChecks(from: id) }
     }
 
     // MARK: Editing
@@ -245,7 +247,7 @@ extension Array where Element == TaskStep {
         if let parentID, step(parentID) == nil { return }
         let before = count
         editSiblings(under: parentID) { $0.appendFlatTitles(titles) }
-        if let parentID, count > before { uncheckStep(parentID) }
+        if count > before { settleChecks(from: parentID) }
     }
 
     package mutating func editStepTitle(_ id: UUID, title: String) {
@@ -263,10 +265,13 @@ extension Array where Element == TaskStep {
         self[index].notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Removes a step together with all of its descendants.
+    /// Removes a step together with all of its descendants. A parent whose remaining children are all
+    /// checked becomes checked.
     package mutating func deleteStep(_ id: UUID) {
+        let parentID = step(id)?.parentID
         let removed = descendantIDs(of: id).union([id])
         removeAll { removed.contains($0.id) }
+        settleChecks(from: parentID)
     }
 
     /// Moves steps among the children of one parent; offsets refer to `children(of: parentID)`.
@@ -274,7 +279,7 @@ extension Array where Element == TaskStep {
         editSiblings(under: parentID) { $0.moveFlatSteps(from: offsets, to: destination) }
     }
 
-    /// Makes a step the last child of the sibling above it. An open step reopens its new parent.
+    /// Makes a step the last child of the sibling above it, then re-applies the check rules to its new parent.
     @discardableResult
     package mutating func indentStep(_ id: UUID) -> Bool {
         guard let moving = step(id) else { return false }
@@ -286,11 +291,11 @@ extension Array where Element == TaskStep {
             children.append(moving)
             children.assignStepOrder(in: (children.count - 1)..<children.count)
         }
-        if !moving.isDone { uncheckStep(newParent) }
+        settleChecks(from: newParent)
         return true
     }
 
-    /// Moves a step out of its parent, right after that parent.
+    /// Moves a step out of its parent, right after that parent, then re-applies the check rules to the old parent.
     @discardableResult
     package mutating func outdentStep(_ id: UUID) -> Bool {
         guard let moving = step(id), let parentID = moving.parentID, let parent = step(parentID) else { return false }
@@ -300,6 +305,7 @@ extension Array where Element == TaskStep {
             siblings.insert(moving, at: insertion)
             siblings.assignStepOrder(in: insertion..<(insertion + 1))
         }
+        settleChecks(from: parentID)
         return true
     }
 
@@ -335,6 +341,18 @@ extension Array where Element == TaskStep {
                 id: successorID(step.id), title: step.title, order: step.order, notes: step.notes,
                 parentID: step.parentID.map(successorID)
             )
+        }
+    }
+
+    /// After a step moves in or out of a parent, a parent is checked exactly when all of its children are,
+    /// from that parent up to the top level. A step left without children keeps its own check.
+    private mutating func settleChecks(from parentID: UUID?) {
+        var visited: Set<UUID> = []
+        var current = parentID
+        while let id = current, visited.insert(id).inserted, let index = firstIndex(where: { $0.id == id }) {
+            let children = children(of: id)
+            if !children.isEmpty { self[index].isDone = children.allSatisfy(\.isDone) }
+            current = self[index].parentID
         }
     }
 

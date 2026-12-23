@@ -15,6 +15,8 @@ APP_HOST_PRIVACY_FILES = (
     ("Yishi-macOS.entitlements", "Info.plist", ("macOS/InfoPlist.xcstrings", "macOS/Dev/InfoPlist.xcstrings")),
 )
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\U00020000-\U000323af]")
+# People read "focus sessions"; Pomodoro stays an internal name.
+INTERNAL_TERM = re.compile(r"番茄|pomodoro", re.IGNORECASE)
 SWIFT_TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|(?P<hashes>\#*)(?P<quote>"""|")'
     r'(?:(?:\\(?P=hashes)\((?:[^()]|\([^()]*\))*\))|'
@@ -31,6 +33,8 @@ def translation_errors(node, path):
     if unit is not None:
         if unit.get("state") != "translated" or not unit.get("value", "").strip():
             errors.append(f"{path}: requires a non-empty translated value")
+        if INTERNAL_TERM.search(unit.get("value", "")):
+            errors.append(f"{path}: use focus session (专注) instead of Pomodoro (番茄)")
     elif not variations and not substitutions:
         errors.append(f"{path}: missing translation")
     for dimension, variants in variations.items():

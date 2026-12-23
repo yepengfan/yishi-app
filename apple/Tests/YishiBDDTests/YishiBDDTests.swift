@@ -172,6 +172,7 @@ struct YishiBDDTests {
         try FocusLiveActivityBDDSteps.register(on: registry)
         try MindfulBreakBDDSteps.register(on: registry)
         try TaskWidgetBDDSteps.register(on: registry)
+        try TodayWidgetBDDSteps.register(on: registry)
 
         return registry
     }

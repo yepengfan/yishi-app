@@ -125,7 +125,13 @@ a reference to its owner (a task or a queue item), an optional parent step ID, t
 completion flag, and order among its siblings, so steps nest at any depth. Checklist writes sync
 independently. Deleting an owner, a queue item's queue, or a parent step tombstones every step
 below it, and the replica repeats that sweep after each merge so sync conflicts never leave
-orphans. A step whose parent has not arrived yet stays hidden until it does. A `Queue` stores
+orphans. A step whose parent has not arrived yet stays hidden until it does. A step with
+child steps is checked exactly when all of them are. Checking the last open child checks
+its parent, and checking a parent checks its children. Unchecking or adding an open child
+reopens the parent. Deleting, indenting or outdenting a step re-applies the rule up to the
+top level, and a step left without children keeps its own check. Undoing a check
+re-applies the rule too, and adding, deleting, indenting or outdenting a step drops the
+pending undo. A `Queue` stores
 its configuration. A queue with its budget disabled keeps the saved daily or weekly
 cadence and duration alongside a flag in the existing JSON payload. Older clients
 display the saved budget and preserve the flag when patching the server record.
@@ -156,6 +162,13 @@ The resume recommendation derives from the most recent stopped task session in e
 history and applies to the device’s current calendar day. The Tasks page, Up Next widgets and
 Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
 end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
+
+The snapshot also holds the last 48 hours of focus sessions, the active session and the tasks
+finished in that window. The Today widget projects them with `ScheduleDay`, the model behind the
+Schedule page, so its blocks and totals match the page for the same day. `ScheduleDay` splits time at
+midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
+belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
+midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
 
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.

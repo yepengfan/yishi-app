@@ -39,7 +39,30 @@ enum ScheduleBDDSteps {
             #expect(day.scheduledSeconds == 1800)
             #expect(day.focus.isEmpty)
         }
+        try registerMidnightSteps(on: registry)
         try registerDaySelection(on: registry)
+    }
+
+    private static func registerMidnightSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("a completed 25-minute session that started 10 minutes before midnight") { world, _ in
+            let midnight = calendar.startOfDay(for: world.clock.now())
+            world.recordedSessions = [
+                FocusSession(
+                    taskID: UUID(), taskTitle: "Review", startedAt: midnight.addingTimeInterval(-600),
+                    endedAt: midnight.addingTimeInterval(900), plannedSeconds: 1500, actualSeconds: 1500, outcome: .completed
+                )
+            ]
+        }
+        try registry.register("the day it started shows 10 minutes and a partial dot") { world, _ in
+            let day = project(world, day: calendar.startOfDay(for: world.clock.now()).addingTimeInterval(-60))
+            #expect(day.spentSeconds == 600)
+            #expect(day.tasks.flatMap(\.pips).map(\.kind) == [.partial(actualSeconds: 600)])
+        }
+        try registry.register("the day it ended shows 15 minutes and a completed dot") { world, _ in
+            let day = project(world, day: world.clock.now())
+            #expect(day.spentSeconds == 900)
+            #expect(day.tasks.flatMap(\.pips).map(\.kind) == [.completed])
+        }
     }
 
     private static var calendar: Calendar {

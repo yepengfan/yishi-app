@@ -43,7 +43,9 @@ struct TaskWidgetTestHost: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if Self.isEnabled {
+        if TodayWidgetTestHost.isEnabled {
+            TodayWidgetTestHost(engine: engine)
+        } else if Self.isEnabled {
             #if os(iOS)
             if ProcessInfo.processInfo.environment["YISHI_WIDGET_RENDER_DATES"] == "1" {
                 datePreview

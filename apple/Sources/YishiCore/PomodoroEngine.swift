@@ -348,19 +348,7 @@ public final class PomodoroEngine {
 
         let previousRecord = sessions.first { $0.id == active.sessionID }
         let actualSeconds = active.elapsedActiveSeconds(at: now)
-        let endedAt = max(now, active.startedAt.addingTimeInterval(1))
-        let recorded = previousRecord ?? FocusSession(
-            id: active.sessionID,
-            taskID: active.taskID,
-            taskTitle: active.taskTitle,
-            startedAt: active.startedAt,
-            endedAt: endedAt,
-            plannedSeconds: active.plannedSeconds,
-            actualSeconds: actualSeconds,
-            outcome: outcome,
-            queueID: active.queueID,
-            queueItemID: active.queueItemID
-        )
+        let recorded = previousRecord ?? active.recorded(endingAt: now, outcome: outcome)
 
         if previousRecord == nil { sessions.append(recorded) }
         activeSession = nil

@@ -17,7 +17,8 @@ extension YishiAppEntry {
             Calendar.current.date(bySettingHour: markerOverlap ? 19 : 10, minute: markerOverlap ? 4 : 45,
                                   second: 0, of: reference) ?? reference
         }
-        let snapshot = scheduleSnapshot(now: now, replaysYesterday: args.contains("--demo-replay"))
+        var snapshot = scheduleSnapshot(now: now, replaysYesterday: args.contains("--demo-replay"))
+        if args.contains("--demo-schedule-midnight") { addMidnightSession(to: &snapshot, now: now) }
         let store = InMemoryFocusStore(initialSnapshot: snapshot)
         let startedAt = now.addingTimeInterval(-12 * 60)
         let settings = FocusSettings(endBehavior: .keepCounting)
@@ -113,6 +114,14 @@ extension YishiAppEntry {
         ]
         if replaysYesterday { snapshot.sessions = replaySessions(tasks: tasks, on: self.yesterday(before: now)) }
         return snapshot
+    }
+
+    /// A completed block from 23:50 to 0:15 that counts once, on the day it ends.
+    private static func addMidnightSession(to snapshot: inout FocusStoreSnapshot, now: Date) {
+        let readingID = UUID(uuidString: "33333333-3333-3333-3333-333333333333")
+        guard let task = snapshot.tasks.first(where: { $0.id == readingID }) else { return }
+        let end = Calendar.current.startOfDay(for: now).addingTimeInterval(15 * 60)
+        snapshot.sessions.append(scheduleDemoSession(task: task, end: end, minutes: 25))
     }
 
     private static func scheduleDemoSession(task: TaskItem, end: Date, minutes: Double) -> FocusSession {

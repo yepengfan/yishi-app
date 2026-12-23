@@ -138,7 +138,7 @@ extension YishiTaskFirstUITests {
 
     /// The radar is one list row at accessibility text sizes, so each dot must still open the menu of its own task.
     private func checkHeldRadarDot(language: String, dark: Bool) {
-        let app = launch(language: language, dark: dark, arguments: [
+        let app = launchRadar(language: language, dark: dark, arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let (important, normal) = language == "en" ? ("Important", "Normal priority") : ("重要", "常规")
@@ -171,6 +171,12 @@ extension YishiTaskFirstUITests {
         return Dictionary(dots.allElementsBoundByIndex.map { ($0.identifier, $0.value as? String ?? "") }) { first, _ in first }
     }
     #endif
+
+    /// Seed deadlines count from launch, so the radar tests start at 10:00 to keep every task they hold in Today.
+    /// Later in the evening the receipts task is due tomorrow, and choosing a tier for a Later dot reveals its row.
+    func launchRadar(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
+        launch(language: language, dark: dark, arguments: ["--demo-morning"] + arguments)
+    }
 
     private func launchShortPriorityList(language: String, dark: Bool) -> XCUIApplication {
         let app = launch(language: language, dark: dark, arguments: [
