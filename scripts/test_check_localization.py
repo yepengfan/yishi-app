@@ -64,6 +64,19 @@ class LocalizationChecks(unittest.TestCase):
         del entry["localizations"]["zh-Hans"]
         self.assertIn("zh-Hans", "\n".join(catalog_errors(catalog(entry))))
 
+    def test_pomodoro_wording_fails_in_every_language_and_branch(self):
+        entry = {
+            "comment": "Session count",
+            "localizations": {
+                "en": {"variations": {"plural": {"one": unit("1 Pomodoro"), "other": unit("%lld focus sessions")}}},
+                "zh-Hans": unit("%lld 个番茄"),
+            },
+        }
+        errors = catalog_errors(catalog(entry))
+        self.assertEqual(len(errors), 2)
+        self.assertIn("en/plural/one", errors[0])
+        self.assertIn("zh-Hans", errors[1])
+
     def test_untranslated_plural_branch_fails(self):
         entry = {
             "comment": "Queue count",

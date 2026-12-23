@@ -87,6 +87,9 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public let breakEndsAt: Date?
     var lastTaskStop: ResumeTaskStop?
     var scheduledTaskStop: ResumeTaskStop?
+    // Optional so a file written by an earlier version still loads after an update.
+    var focusRecord: FocusRecord?
+    var recentlyDone: [DoneTask]?
 
     public struct Focus: Codable, Equatable, Sendable {
         public let taskID: UUID?
@@ -139,7 +142,8 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
                 TaskWidgetItem(evaluation: $0.evaluation, effort: $0.item.effort, checklist: $0.item.checklist)
             },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
-            lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop
+            lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
+            focusRecord: focusRecord, recentlyDone: recentlyDone
         )
     }
 
@@ -211,7 +215,8 @@ extension PomodoroEngine {
             scheduledTaskStop: scheduledBreak.flatMap { rest in
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
-            }
+            },
+            focusRecord: widgetFocusRecord, recentlyDone: widgetRecentlyDone
         )
     }
 

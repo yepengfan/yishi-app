@@ -31,6 +31,17 @@ final class ScheduleScreenState {
         controller = calendarController ?? CalendarTimelineController()
     }
 
+    /// Schedule links open the current day even when the page was left on another one.
+    func showToday() {
+        daySelection = ScheduleDaySelection()
+        highlightedTask = nil
+        detail = nil
+        #if os(iOS)
+        // The breakdown is a sheet here and would cover the day. On Mac it is the inspector.
+        showsBreakdown = false
+        #endif
+    }
+
     static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
         wasToday != isToday && !reduceMotion ? .smooth(duration: 0.35) : nil
     }
