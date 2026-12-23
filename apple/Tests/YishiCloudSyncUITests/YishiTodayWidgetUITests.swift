@@ -18,6 +18,8 @@ final class YishiTodayWidgetUITests: XCTestCase {
     func testTodayWidgetStartsAndCompletesTasks() {
         continueAfterFailure = false
         let app = widgetApp(language: "en", mode: "live")
+        // The seed tasks are due a few hours after launch, so in the evening none of them would be due today.
+        app.launchArguments.append("--demo-morning")
         app.launch()
         let start = app.buttons["widget-task-start"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 8))
