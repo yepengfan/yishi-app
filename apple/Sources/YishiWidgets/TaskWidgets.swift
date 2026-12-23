@@ -8,6 +8,8 @@ struct TaskWidgetEntry: TimelineEntry {
 }
 
 struct TaskWidgetProvider: TimelineProvider {
+    var refreshDates: @Sendable (TaskWidgetSnapshot, Date, Calendar) -> [Date] = { $0.refreshDates(after: $1, calendar: $2) }
+
     func placeholder(in context: Context) -> TaskWidgetEntry {
         TaskWidgetEntry(date: .now, snapshot: .empty)
     }
@@ -22,7 +24,7 @@ struct TaskWidgetProvider: TimelineProvider {
         let now = Date.now
         let snapshot = TaskWidgetStore()?.load() ?? .empty
         let calendar = Calendar.current
-        let dates = snapshot.refreshDates(after: now, calendar: calendar)
+        let dates = refreshDates(snapshot, now, calendar)
         let entries = ([now] + dates).map {
             TaskWidgetEntry(date: $0, snapshot: snapshot.recalculated(at: $0, calendar: calendar))
         }
@@ -65,6 +67,40 @@ public struct QuadrantsWidget: Widget {
         .configurationDisplayName(Text("Quadrants", bundle: .module))
         .description(Text("See your prioritized tasks in four quadrants.", bundle: .module))
         .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+public struct TodayWidget: Widget {
+    public nonisolated static let kind = "Today"
+
+    public init() {}
+
+    public var body: some WidgetConfiguration {
+        StaticConfiguration(
+            kind: Self.kind, provider: TaskWidgetProvider { $0.todayRefreshDates(after: $1, calendar: $2) }
+        ) { entry in
+            TodayWidgetContent(entry: entry)
+        }
+        .configurationDisplayName(Text("Today", bundle: .module))
+        .description(Text("See today’s focus sessions and tasks.", bundle: .module))
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+private struct TodayWidgetContent: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: TaskWidgetEntry
+
+    var body: some View {
+        TodayWidgetView(layout: layout, snapshot: entry.snapshot, date: entry.date)
+    }
+
+    private var layout: TodayWidgetLayout {
+        switch family {
+        case .systemMedium: .medium
+        case .systemLarge: .large
+        default: .small
+        }
     }
 }
 

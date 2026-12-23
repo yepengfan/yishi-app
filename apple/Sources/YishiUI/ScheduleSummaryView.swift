@@ -80,13 +80,13 @@ struct ScheduleSummaryView: View {
     }
 }
 
-enum ScheduleFormatting {
+public enum ScheduleFormatting {
     static func calendarDuration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
         guard seconds == 0 else { return duration(seconds, locale: locale) }
         return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
     }
 
-    static func duration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+    public static func duration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
         let roundedSeconds = seconds < 60 ? Int(seconds.rounded(.down)) : Int(seconds / 60) * 60
         let units: Set<Duration.UnitsFormatStyle.Unit> = roundedSeconds < 60 ? [.seconds] : [.hours, .minutes]
         return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated).locale(locale))

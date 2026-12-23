@@ -389,7 +389,16 @@ public struct YishiRootView: View {
 
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "yishi" else { return }
+        if url.host == "schedule" {
+            scheduleState.showToday()
+            returnFromTimer(to: .schedule)
+            return
+        }
         if url.host == "tasks", let id = UUID(uuidString: url.lastPathComponent) {
+            if engine.tasks.contains(where: { $0.id == id && $0.isCompleted }) {
+                openScheduledTask(id)
+                return
+            }
             returnFromTimer(to: .tasks)
             engine.inspectPlanningTask(id)
             return

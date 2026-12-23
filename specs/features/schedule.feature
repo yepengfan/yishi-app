@@ -5,6 +5,10 @@ Feature: Review a day on the Schedule page
     Given a Schedule day with an overrun session and a running timer
     Then Timed includes 45 minutes of focus
     And the day shows an overrun block and a running block
+  Scenario: A session across midnight counts once, on the day it ends
+    Given a completed 25-minute session that started 10 minutes before midnight
+    Then the day it started shows 10 minutes and a partial dot
+    And the day it ended shows 15 minutes and a completed dot
   Scenario: Review a future day with busy and free calendar events
     Given tomorrow has a 30-minute busy appointment and a free appointment
     Then tomorrow shows both events with 30 scheduled minutes and no focus
