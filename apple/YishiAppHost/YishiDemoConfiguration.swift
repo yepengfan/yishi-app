@@ -277,10 +277,11 @@ extension YishiAppEntry {
             let morning = Calendar.current.startOfDay(for: launchDate).addingTimeInterval(10 * 3_600)
             return (morning, ManualFocusClock(initialDate: morning))
         }
-        let demoMorning = args.contains("--demo-morning")
-        if fixedTime || demoMorning {
+        if let start = DemoLaunchTime.start(arguments: args, launchDate: launchDate) {
+            return (start, AcceleratedFocusClock(start: start, rate: 1))
+        }
+        if fixedTime {
             let morning = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: launchDate) ?? launchDate
-            if demoMorning { return (morning, AcceleratedFocusClock(start: morning, rate: 1)) }
             // Queue suggestions require enough free time before the end of the day.
             return (morning, ManualFocusClock(initialDate: morning))
         }

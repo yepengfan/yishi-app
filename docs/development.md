@@ -55,7 +55,11 @@ python3 scripts/check_build_warnings.py /tmp/yishi-macos-build.log
 
 ### Shared Mac mini UI test lane
 
-Run all local simulator and Mac UI automation through `scripts/ui_lane.py` from the repository root. The two platforms share one lock across worktrees. A waiting command prints the current holder's label, PID and start time. iOS runs require 30 GB free on the data volume and get a fresh iPhone 18 Pro on iOS 27.2. The lane waits for SpringBoard's initial notification source load before Xcode installs the app, then shuts down and deletes the simulator even when the run fails or is interrupted.
+Run all local simulator and Mac UI automation through `scripts/ui_lane.py` from the repository root. The two platforms share one lock across worktrees. iOS runs require 30 GB free on the data volume and get a fresh iPhone 18 Pro on iOS 27.2. The lane waits for SpringBoard's initial notification source load before Xcode installs the app, then shuts down and deletes the simulator even when the run fails or is interrupted.
+
+Waiting runs and `cleanup` get the lane in the order they joined. Add `--urgent` before `--` to put a run ahead of all normal waiters. It waits behind earlier urgent runs and never interrupts the run that holds the lane. A waiting command prints the holder, its own position and any hold each time one of them changes. `status` lists the queue in order.
+
+Mac UI tests move the real pointer, so a `mac` run is on hold while a remote user is active on this Mac and for 10 minutes after that. It keeps its place, lets the runs behind it pass, and goes next once the hold ends. It also stays on hold when `pmset -g assertions` cannot be read. `--menu-bar-smoke` runs are not held. They fail while a remote user is active.
 
 Run the main iPhone UI suite with one test pass. The signed CloudKit suite uses a separate manual procedure. Run the isolated local cases below on fresh lane simulators.
 

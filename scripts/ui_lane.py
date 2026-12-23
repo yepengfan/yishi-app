@@ -22,6 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 EVIDENCE = Path("/tmp/yishi-evidence")
 LOCK_FILE = Path("/tmp/yishi-ui-lane.lock")
 HOLDER_FILE = Path("/tmp/yishi-ui-lane-holder.json")
+QUEUE_DIR = Path("/tmp/yishi-ui-lane-queue")
 DATA_VOLUME = Path("/System/Volumes/Data")
 MIN_FREE_BYTES = 30_000_000_000
 DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"
@@ -30,6 +31,15 @@ SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 COMMAND_ERRORS = (OSError, subprocess.SubprocessError)
 EVIDENCE_ERRORS = (*COMMAND_ERRORS, ValueError)
 LANE_ERRORS = (*COMMAND_ERRORS, RuntimeError, ValueError)
+REMOTE_USER_QUIET_SECONDS = 600
+REMOTE_USER_POLL_SECONDS = 5
+# screensharingd kept its assertion for 15 seconds after every recorded disconnect, so polling
+# without a longer gap cannot miss a remote session.
+REMOTE_USER_MAX_GAP_SECONDS = 15
+REMOTE_USER_ASSERTION = re.compile(r'\(screensharingd\):.* UserIsActive named: "Remote user active"')
+REMOTE_USER_EVENT = re.compile(
+    r'^(\S+ \S+ [+-]\d{4}) .*\(screensharingd\) (\w+)\s+UserIsActive "Remote user active"', re.M)
+REMOTE_USER_END_EVENTS = {"ClientDied", "Released", "TimedOut", "TurnedOff"}
 LABEL_PATTERN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
 
 
@@ -89,23 +99,165 @@ def pid_alive(pid):
     return True
 
 
+class RemoteUserHold:
+    """Tells why a Mac run must wait for the remote user of this Mac. Its tests move the real pointer."""
+
+    def __init__(self):
+        self.checked_at = 0
+        self.last_active = 0
+        self.quiet_since = None
+
+    def due(self):
+        return not 0 <= time.time() - self.checked_at < REMOTE_USER_POLL_SECONDS
+
+    def check(self):
+        """Return the reason to hold the run, or None when it may start."""
+        now = time.time()
+        if not 0 <= now - self.checked_at <= REMOTE_USER_MAX_GAP_SECONDS:
+            self.quiet_since = None
+        self.checked_at = now
+        try:
+            assertions = capture("pmset", "-g", "assertions", timeout=10)
+            if "Assertion status system-wide" not in assertions:
+                raise ValueError("unexpected output")
+        except EVIDENCE_ERRORS as error:
+            # Waiting costs time. Starting could take the pointer from a person.
+            self.quiet_since = None
+            return f"cannot tell whether a remote user is active, pmset -g assertions failed: {diagnostic(error)}"
+        if REMOTE_USER_ASSERTION.search(assertions):
+            self.last_active = now
+            self.quiet_since = None
+            return "a remote user is active on this Mac"
+        if self.quiet_since is None:
+            self.quiet_since = max(self.last_active, remote_user_left_at(now))
+            # Reading the log can be slow. That is not a gap in polling.
+            self.checked_at = time.time()
+        free_at = self.quiet_since + REMOTE_USER_QUIET_SECONDS
+        if now >= free_at:
+            return None
+        return f"a remote user was active less than 10 minutes ago, free at {time.strftime('%H:%M:%S', time.localtime(free_at))}"
+
+
+def remote_user_left_at(now):
+    """Return when the absent remote user was last active: 0 for never, now when the log cannot tell."""
+    try:
+        log = capture("pmset", "-g", "log", timeout=30)
+        events = REMOTE_USER_EVENT.findall(log)
+        if not events:
+            return 0 if re.search(r"^\S+ \S+ [+-]\d{4} Assertions\s", log, re.M) else now
+        stamp, verb = events[-1]
+        if verb not in REMOTE_USER_END_EVENTS:
+            return now
+        return min(now, datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S %z").timestamp())
+    except EVIDENCE_ERRORS:
+        return now
+
+
 @contextmanager
-def lane_lock(label, stop):
+def queue_mutex():
+    fd = os.open(checked_directory(QUEUE_DIR), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def lane_order(waiter):
+    return not waiter["urgent"], waiter["ticket"]
+
+
+def live_waiters():
+    """Return the queue in lane order and drop dead entries. The caller holds queue_mutex."""
+    waiting = []
+    for path in QUEUE_DIR.glob("*.json"):
+        with path.open() as stream:
+            try:
+                # A waiter locks its entry for life, so a free entry is dead whatever its pid says.
+                fcntl.flock(stream, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                waiting.append(json.load(stream))
+            else:
+                path.unlink()
+    return sorted(waiting, key=lane_order)
+
+
+def waiters():
+    with queue_mutex():
+        return live_waiters()
+
+
+class QueueEntry:
+    def __init__(self, label, platform, urgent):
+        self.details = {"label": label, "platform": platform, "pid": os.getpid(), "joined_at": utc_now(),
+                        "urgent": urgent, "held": None}
+        with queue_mutex():
+            ticket = max((waiter["ticket"] for waiter in live_waiters()), default=0) + 1
+            self.details["ticket"] = ticket
+            self.path = QUEUE_DIR / f"{ticket}.json"
+            self.stream = self.path.open("x")
+            fcntl.flock(self.stream, fcntl.LOCK_EX)
+            self.write()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        with queue_mutex():
+            self.path.unlink(missing_ok=True)
+        self.stream.close()
+
+    def write(self):
+        # Keep this inode, it carries the lock. The mutex hides the partial write.
+        self.stream.seek(0)
+        self.stream.truncate()
+        json.dump(self.details, self.stream)
+        self.stream.flush()
+
+    def ahead(self, held):
+        """Publish why this run is held, if it is, and return the waiters in front of it."""
+        with queue_mutex():
+            if held != self.details["held"]:
+                self.details["held"] = held
+                self.write()
+            return [waiter for waiter in live_waiters() if lane_order(waiter) < lane_order(self.details)]
+
+
+def wait_for_turn(fd, entry, hold, stop):
+    """Return with the lane locked, once no waiter in front of this one can use it."""
+    held = last_message = None
+    while True:
+        stop.check()
+        if hold and hold.due():
+            held = hold.check()
+        ahead = entry.ahead(held)
+        if not held and all(waiter["held"] for waiter in ahead):
+            with suppress(BlockingIOError):
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                # The user can have come back since the last poll.
+                held = hold.check() if hold else None
+                if not held:
+                    return
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                continue
+        owner = holder()
+        message = f"Waiting for UI lane at position {len(ahead) + 1}, "
+        message += f"held by {describe_holder(owner)}." if owner else "no holder recorded."
+        if held:
+            message += f" This Mac run is on hold: {held}."
+        if message != last_message:
+            print(message, flush=True)
+            last_message = message
+        time.sleep(0.5)
+
+
+@contextmanager
+def lane_lock(label, stop, platform="cleanup", urgent=False, hold_for_remote_user=False):
     # Keep this inode in place. flock releases ownership if its process dies.
     fd = os.open(LOCK_FILE, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
-        last_seen = None
-        while True:
-            stop.check()
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                description = describe_holder(holder())
-                if description != last_seen:
-                    print(f"Waiting for UI lane held by {description}.", flush=True)
-                    last_seen = description
-                time.sleep(0.5)
+        with QueueEntry(label, platform, urgent) as entry:
+            wait_for_turn(fd, entry, RemoteUserHold() if hold_for_remote_user else None, stop)
 
         previous = holder()
         if previous and not pid_alive(previous["pid"]):
@@ -336,7 +488,9 @@ def mac_menu_bar_smoke(app, evidence, log, stop, during):
 
 
 def run_lane(options, arguments, stop):
-    with lane_lock(options.label, stop):
+    # The menu bar smoke test does not move the pointer and has its own remote-user guard.
+    hold = options.platform == "mac" and not options.menu_bar_smoke
+    with lane_lock(options.label, stop, options.platform, options.urgent, hold_for_remote_user=hold):
         prune_evidence(False, stop)
         if options.platform == "ios" and shutil.disk_usage(DATA_VOLUME).free < MIN_FREE_BYTES:
             print("iOS UI lane requires at least 30 GB free on the data volume.", flush=True)
@@ -358,7 +512,7 @@ def run_lane(options, arguments, stop):
                         def during():
                             record_activity(activity, "during")
 
-                        if app := getattr(options, "menu_bar_smoke", None):
+                        if app := options.menu_bar_smoke:
                             code = mac_menu_bar_smoke(app, evidence, log, stop, during)
                         else:
                             code = xcode_test(arguments, "platform=macOS", evidence, log, stop, during)
@@ -462,6 +616,14 @@ def status():
         print(f"UI lane stale: {describe_holder(current)}")
     else:
         print(f"UI lane: {describe_holder(current) if current else 'idle'}")
+    print("Queue:")
+    waiting = waiters()
+    for position, waiter in enumerate(waiting, 1):
+        kind = f'urgent {waiter["platform"]}' if waiter["urgent"] else waiter["platform"]
+        held = f': on hold, {waiter["held"]}' if waiter["held"] else ""
+        print(f'  {position}. {waiter["label"]} ({kind}, pid {waiter["pid"]}, joined {waiter["joined_at"]}){held}')
+    if not waiting:
+        print("  none")
     inventory = devices()
     print(f'Yishi simulator count: {sum(d["name"].startswith("Yishi") for d in inventory)}')
     print("Booted simulators:")
@@ -485,6 +647,7 @@ def parse_args(argv):
         run = commands.add_parser(name)
         run.add_argument("--label", required=True, help="Evidence folder label")
         run.add_argument("--keep-xcresult", action="store_true")
+        run.add_argument("--urgent", action="store_true", help="Go ahead of all normal waiters")
         if name == "ios":
             run.add_argument("--language", choices=["zh-Hans"], help="Set the fresh simulator's system language")
         else:
