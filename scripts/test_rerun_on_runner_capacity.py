@@ -1,8 +1,11 @@
+import io
+import json
+import os
 import unittest
 from copy import deepcopy
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from rerun_on_runner_capacity import rerun_if_eligible
+from rerun_on_runner_capacity import github_request, rerun_if_eligible
 
 
 REPOSITORY = "yepengfan/yishi-app"
@@ -63,17 +66,17 @@ class RerunOnRunnerCapacityTests(unittest.TestCase):
         self.current_run = None
         self.request = Mock(side_effect=self.fixture_response)
 
-    def fixture_response(self, method, path, *, public=False):
+    def fixture_response(self, method, path):
         if method == "GET" and path == RUN_PATH:
             return self.current_run if self.current_run is not None else self.run
         jobs_path = f"{RUN_PATH}/attempts/{self.run['run_attempt']}/jobs"
         if method == "GET" and path == f"{jobs_path}?per_page=100&page=1":
             return {"jobs": self.jobs}
-        if method == "GET" and path == f"{ANNOTATIONS_PATH}?per_page=100&page=1" and public:
+        if method == "GET" and path == f"{ANNOTATIONS_PATH}?per_page=100&page=1":
             return self.annotations
-        if method == "POST" and path == f"{RUN_PATH}/rerun-failed-jobs" and not public:
+        if method == "POST" and path == f"{RUN_PATH}/rerun-failed-jobs":
             return None
-        self.fail(f"Unexpected request {method} {path}, public={public}")
+        self.fail(f"Unexpected request {method} {path}")
 
     def assert_decision(self, reruns, reason):
         result = rerun_if_eligible(self.run, REPOSITORY, self.request)
@@ -84,6 +87,27 @@ class RerunOnRunnerCapacityTests(unittest.TestCase):
 
     def test_observed_capacity_failure(self):
         self.assert_decision(True, "hosted runner capacity")
+
+    def test_every_request_carries_the_workflow_token(self):
+        api_url = "https://api.github.com"
+        requests = []
+
+        def respond(request, timeout):
+            requests.append(request)
+            method = request.get_method()
+            body = self.fixture_response(method, request.full_url.removeprefix(api_url))
+            response = io.BytesIO(json.dumps(body).encode())
+            response.status = 201 if method == "POST" else 200
+            return response
+
+        self.request.side_effect = github_request
+        environment = {"GITHUB_API_URL": api_url, "GITHUB_TOKEN": "workflow-token"}
+        with patch.dict(os.environ, environment), patch("rerun_on_runner_capacity.urlopen", respond):
+            self.assert_decision(True, "hosted runner capacity")
+        self.assertEqual(len(requests), 4)
+        for request in requests:
+            with self.subTest(url=request.full_url):
+                self.assertEqual(request.get_header("Authorization"), "Bearer workflow-token")
 
     def test_cancelled_run_with_capacity_failure_on_attempt_two(self):
         self.run.update(conclusion="cancelled", run_attempt=2)
