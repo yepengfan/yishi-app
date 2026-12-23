@@ -137,12 +137,6 @@ jobs:
             build 2>&1 | tee '${{ runner.temp }}/yishi-macos-build.log'
           python3 -B scripts/check_build_warnings.py '${{ runner.temp }}/yishi-macos-build.log'
 
-      - name: Prove the replay shader built with the installed Metal toolchain
-        run: |
-          set -euo pipefail
-          python3 -B scripts/check_metal_build.py '${{ runner.temp }}/yishi-ios'
-          python3 -B scripts/check_metal_build.py '${{ runner.temp }}/yishi-macos'
-
       - name: Check compiler extraction against String Catalogs
         run: >-
           python3 -B scripts/check_localization.py

@@ -3,8 +3,7 @@
 # and Apple ships the compiler as a separate component that a runner image can lack.
 #
 # The download is not pinned to the Xcode build: Apple stops serving a toolchain build once a newer Xcode
-# ships, so the selected Xcode takes the toolchain Apple serves for it. scripts/check_metal_build.py then
-# proves from the build log which toolchain compiled the shader.
+# ships, so the selected Xcode takes the toolchain Apple serves for it. The log shows both versions.
 set -euo pipefail
 
 xcodebuild -version

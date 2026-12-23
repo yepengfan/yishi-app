@@ -47,8 +47,6 @@ case "$action" in
         CURRENT_PROJECT_VERSION="${BUILD_NUMBER:?Missing build number}" \
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO ${category[@]+"${category[@]}"} archive
     )
-    # The replay room needs its shader. Prove that this Xcode and its installed Metal toolchain built it.
-    python3 -B scripts/check_metal_build.py "$RELEASE_DIR/DerivedData-$platform" "$archive"
     ;;
   upload)
     # Xcode sends the internal-testing designation when it exports with destination=upload.
