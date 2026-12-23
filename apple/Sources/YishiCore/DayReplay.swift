@@ -72,16 +72,14 @@ public struct DayReplay: Sendable, Equatable {
         self.spans = spans
         scenes = Self.scenes(spans)
 
-        let finished = day.focus.filter { focus in
-            // A session across midnight belongs to the day it ends.
-            (focus.status == .completed || focus.status == .overrun) && focus.fullInterval.end <= interval.end
-        }
+        // Counted as on the Schedule page: a session across midnight counts once, on the day it ends.
+        let finished = day.focus.filter { $0.pip == .completed }
         finishedFocusTimes = finished.map { minute($0.overrunStart ?? $0.interval.end) }
         func seconds(_ kind: Kind) -> TimeInterval {
             spans.reduce(0) { $1.kind == kind ? $0 + ($1.range.upperBound - $1.range.lowerBound) * 60 : $0 }
         }
         totals = Totals(
-            focusSeconds: day.spentSeconds, focusCount: finished.count,
+            focusSeconds: day.spentSeconds, focusCount: day.completedPomodoros,
             meetingSeconds: seconds(.meeting), sleepSeconds: seconds(.sleep)
         )
         ticks = [0, 6, 12, 18].map { hour in

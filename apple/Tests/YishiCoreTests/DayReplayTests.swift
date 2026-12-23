@@ -170,6 +170,25 @@ struct DayReplayTests {
         #expect(after.finishedFocusTimes.count == second)
     }
 
+    /// The replay counts focus sessions exactly as the Schedule page and the Today widget do.
+    @Test(arguments: [
+        [-25.0...30], [-25.0...0], [600.0...625], [600.0...640], [-40.0...30, 600...625, 700...725]
+    ])
+    func theFocusCountIsTheScheduleDaysCount(minutes: [ClosedRange<Double>]) throws {
+        let calendar = try calendar(), day = try start(calendar)
+        let sessions = minutes.map { session(day, $0, planned: 25) }
+            + [session(day, 800...812, planned: 25, outcome: .interrupted)]
+        for date in [day.addingTimeInterval(-3_600), day] {
+            let schedule = ScheduleDay(
+                day: date, now: day.addingTimeInterval(5 * 86_400), calendar: calendar, events: [],
+                sessions: sessions, activeSession: nil
+            )
+            let replay = try #require(DayReplay(day: schedule, sleep: SleepSchedule(), calendar: calendar))
+            #expect(replay.totals.focusCount == schedule.completedPomodoros)
+            #expect(replay.finishedFocusTimes.count == schedule.completedPomodoros)
+        }
+    }
+
     @Test func overtimeThatBeganYesterdayFinishesItsTomatoAtMidnight() throws {
         let calendar = try calendar(), day = try start(calendar)
         let replay = try replay(day, calendar, sessions: [session(day, -40...30, planned: 25)])
