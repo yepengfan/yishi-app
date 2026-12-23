@@ -73,7 +73,7 @@ final class YishiTaskFirstUITests: XCTestCase {
     #if os(iOS)
     func testRadarKeepsExactImportanceWhenCurrentTierIsSelected() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false, arguments: [
+        let app = launchRadar(language: "en", dark: false, arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let dot = app.buttons["Radar point: Finalize DynamoDB single-table design"]
@@ -91,7 +91,7 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     func testRadarSwipeDoesNotChangeTaskImportance() throws {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false, arguments: [
+        let app = launchRadar(language: "en", dark: false, arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let dot = app.buttons["Radar point: Review and submit expense receipts"]
@@ -136,7 +136,7 @@ final class YishiTaskFirstUITests: XCTestCase {
 
     func testRadarUsesCivilDueDateWithoutTime() {
         continueAfterFailure = false
-        let app = launch(language: "en", dark: false)
+        let app = launchRadar(language: "en", dark: false)
         tap(app.buttons["task-details-\(report)"])
         toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
         tap(app.buttons["task-detail-save"].firstMatch)
