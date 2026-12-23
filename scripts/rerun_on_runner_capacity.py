@@ -12,10 +12,10 @@ MACOS_CAPACITY_NOTICE = "Due to capacity constraints, jobs targeting macOS arm64
 MAX_ATTEMPTS = 3
 
 
-def pages(request, path, *, key=None, public=False):
+def pages(request, path, *, key=None):
     page = 1
     while True:
-        response = request("GET", f"{path}?per_page=100&page={page}", public=public)
+        response = request("GET", f"{path}?per_page=100&page={page}")
         items = response[key] if key else response
         yield from items
         if len(items) < 100:
@@ -89,7 +89,7 @@ def rerun_if_eligible(run, repository, request):
     if not check_id.isascii() or not check_id.isdecimal():
         return "Skip because apple-checks has no valid check-run ID."
     annotations_path = f"/repos/{repository}/check-runs/{check_id}/annotations"
-    if not capacity_confirmed(pages(request, annotations_path, public=True)):
+    if not capacity_confirmed(pages(request, annotations_path)):
         return "Skip because the apple-checks annotations do not confirm a hosted runner capacity cancellation."
 
     current = request("GET", run_path)
@@ -105,14 +105,12 @@ def rerun_if_eligible(run, repository, request):
     return f"GitHub accepted the failed-jobs rerun for attempt {attempt + 1} (hosted runner capacity)."
 
 
-def github_request(method, path, *, public=False):
+def github_request(method, path):
     headers = {
         "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    # The annotations are public, so the write token needs no Checks permission.
-    if not public:
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
     request = Request(f"{os.environ['GITHUB_API_URL']}{path}", headers=headers, method=method)
     with urlopen(request, timeout=30) as response:
         if method == "POST":
