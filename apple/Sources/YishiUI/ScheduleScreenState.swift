@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftUI
 import YishiCore
 
 @MainActor
@@ -22,6 +21,9 @@ final class ScheduleScreenState {
     var loadedDays: LoadedDays?
     var calendarChanges = 0
     var detail: ScheduleDetail?
+    /// Where the timeline was left, so returning to the page shows the same hours.
+    /// Nothing displays it, and tracking it would rebuild the page on every scroll frame.
+    @ObservationIgnored var timelinePosition: ScheduleTimelinePosition?
     /// The ended day on the replay page, while that page is open.
     var replayedDay: ReplayedDay?
     #if os(macOS)
@@ -51,12 +53,13 @@ final class ScheduleScreenState {
         loadedDays = LoadedDays(interval: range, authorization: authorization, events: events)
     }
 
-    /// Schedule links open the current day even when the page was left on another one.
+    /// Choosing Schedule again, its shortcut and Schedule links open today around now, even when the page was left
+    /// on another day or on a replay.
     func showToday() {
-        daySelection = ScheduleDaySelection()
+        daySelection.returnToToday()
         highlightedTask = nil
         detail = nil
-        // A link from the Today widget closes a replay too.
+        // Choosing Schedule again and a link from the Today widget close a replay too.
         replayedDay = nil
         #if os(iOS)
         // The breakdown is a sheet here and would cover the day. On Mac it is the inspector.
@@ -64,7 +67,16 @@ final class ScheduleScreenState {
         #endif
     }
 
-    static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
-        wasToday != isToday && !reduceMotion ? .smooth(duration: 0.35) : nil
+    /// The Schedule tab or sidebar row chosen while Schedule is showing returns to today around now.
+    /// Opening Schedule from another page keeps the day and hours where they were left.
+    func chooseSchedule(whileShowing: Bool) {
+        guard whileShowing else { return }
+        showToday()
     }
+}
+
+/// A vertical timeline offset and the return to today it follows.
+struct ScheduleTimelinePosition {
+    let nowRequest: Int
+    var offset: CGFloat
 }

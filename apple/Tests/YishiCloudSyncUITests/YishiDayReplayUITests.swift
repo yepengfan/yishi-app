@@ -17,13 +17,14 @@ final class YishiDayReplayUITests: XCTestCase {
         #if os(macOS)
         assertReplayCommand(isEnabled: false, chinese: chinese, in: app)
         #else
-        assertScheduleBar(in: app, hasReplay: false, hasToday: false)
+        assertScheduleBar(in: app, hasReplay: false, name: "today")
         #endif
+        let today = scheduleDate(in: app)
         moveDay(in: app, forward: true)
-        XCTAssertTrue(element("schedule-today", in: app).waitForExistence(timeout: 4))
+        _ = waitForScheduleDate(in: app, toLeave: today)
         XCTAssertFalse(entry.exists, "The future cannot be replayed.")
         #if os(iOS)
-        assertScheduleBar(in: app, hasReplay: false, hasToday: true)
+        assertScheduleBar(in: app, hasReplay: false, name: "future")
         #endif
         moveDay(in: app, forward: false)
         moveDay(in: app, forward: false)
@@ -73,7 +74,9 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertTrue(play.waitForNonExistence(timeout: 4))
         XCTAssertTrue(entry.waitForExistence(timeout: 4), "Schedule is still on the ended day.")
         capture("21 Back on Schedule", app)
-        activate(element("schedule-today", in: app))
+        let ended = scheduleDate(in: app)
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: ended), today)
         XCTAssertTrue(entry.waitForNonExistence(timeout: 4))
     }
 
@@ -82,7 +85,7 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertEqual(entry.label, chinese ? "回放这一天" : "Replay Day")
         XCTAssertLessThan(entry.frame.midX, element("schedule-breakdown-open", in: app).frame.midX)
         #if os(iOS)
-        assertScheduleBar(in: app, hasReplay: true, hasToday: true)
+        assertScheduleBar(in: app, hasReplay: true, name: "past")
         // The calendar loads after the page appears.
         XCTAssertTrue(app.buttons["schedule-event-weekly"].firstMatch.waitForExistence(timeout: 4))
         #else
@@ -93,32 +96,28 @@ final class YishiDayReplayUITests: XCTestCase {
     }
 
     #if os(iOS)
-    /// Replay sits alone on the left. Today and Time by Task stay on the right, and the title stays centered.
-    private func assertScheduleBar(in app: XCUIApplication, hasReplay: Bool, hasToday: Bool) {
+    /// Replay sits alone on the left, Time by Task on the right, and the title stays centered. Schedule has no Today
+    /// button, so nothing else shares the bar.
+    private func assertScheduleBar(in app: XCUIApplication, hasReplay: Bool, name: String) {
         let bar = app.navigationBars.firstMatch.frame, title = element("schedule-date", in: app)
-        let replay = element("schedule-replay", in: app), today = element("schedule-today", in: app)
+        let replay = element("schedule-replay", in: app)
         let breakdown = element("schedule-breakdown-open", in: app)
-        XCTAssertTrue(wait { replay.exists == hasReplay && today.exists == hasToday })
+        XCTAssertTrue(wait { replay.exists == hasReplay })
+        XCTAssertFalse(element("schedule-today", in: app).exists, "Schedule has no Today button.")
         // The day change crossfades; the picture waits for it.
         settle(0.6)
-        capture("00 Bar \(hasReplay ? "past" : hasToday ? "future" : "today")", app)
+        capture("00 Bar \(name)", app)
         if UIDevice.current.userInterfaceIdiom == .phone, bar.width >= 400 {
             XCTAssertTrue(wait { abs(title.frame.midX - bar.midX) <= 2 }, "\(title.frame) in \(bar)")
         } else {
-            // A 375-point bar cannot center the title beside Today and Time by Task, and iPad keeps the tabs in the
-            // middle. The title must still show in full.
+            // iPad keeps the tabs in the middle. The title must still show in full.
             XCTAssertGreaterThanOrEqual(title.frame.minX, bar.minX, "\(title.frame) in \(bar)")
-            if hasToday { XCTAssertLessThanOrEqual(title.frame.maxX, today.frame.minX, "\(title.frame)") }
             XCTAssertLessThanOrEqual(title.frame.maxX, breakdown.frame.minX, "\(title.frame)")
         }
         XCTAssertGreaterThan(breakdown.frame.maxX, bar.maxX - 48)
         if hasReplay {
             XCTAssertLessThan(replay.frame.minX, bar.minX + 48)
             XCTAssertLessThan(replay.frame.maxX, title.frame.minX)
-        }
-        if hasToday {
-            XCTAssertGreaterThan(today.frame.minX, title.frame.maxX)
-            XCTAssertLessThan(today.frame.maxX, breakdown.frame.minX + 8)
         }
     }
     #endif
@@ -139,6 +138,32 @@ final class YishiDayReplayUITests: XCTestCase {
             settle(0.6)
             capture(String(format: "%02d o'clock", hour), app)
         }
+    }
+
+    /// Choosing Schedule again on the replay page closes the replay, like a Schedule link, and shows today around now.
+    func testChoosingScheduleAgainClosesTheReplay() {
+        continueAfterFailure = false
+        let app = launch(["--demo-tab=schedule", "--demo-light"], language: "en")
+        openSchedule(in: app)
+        XCTAssertTrue(element("schedule-date", in: app).waitForExistence(timeout: 8))
+        let today = scheduleDate(in: app)
+        openReplay(in: app)
+        let play = element("replay-play", in: app)
+        activate(play)
+        XCTAssertTrue(wait(for: play, label: "Pause", timeout: 3))
+        capture("70 Playing before choosing Schedule again", app)
+
+        chooseScheduleAgain(in: app)
+        XCTAssertTrue(play.waitForNonExistence(timeout: 4), "The replay should close.")
+        XCTAssertFalse(element("replay-room", in: app).exists, "The room should leave with the page.")
+        XCTAssertEqual(scheduleDate(in: app), today)
+        let now = app.descendants(matching: .any)["schedule-now-line"].firstMatch
+        let scroll = app.scrollViews["schedule-scroll"].firstMatch
+        XCTAssertTrue(wait { now.exists && scroll.frame.contains(CGPoint(x: now.frame.midX, y: now.frame.midY)) },
+                      "Today should show the hours around now.")
+        XCTAssertTrue(scheduleChoiceIsSelected(in: app))
+        settle(0.6)
+        capture("71 Today after choosing Schedule again", app)
     }
 
     func testSleepTimesApplyToTheReplay() {

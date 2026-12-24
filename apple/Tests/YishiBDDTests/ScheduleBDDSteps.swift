@@ -97,20 +97,60 @@ enum ScheduleBDDSteps {
         }
         try registry.register("I return Schedule to today") { world, _ in
             world.priorScheduleSelection = world.scheduleSelection
-            world.scheduleSelection.select(world.clock.now(), now: world.clock.now(), calendar: calendar)
+            world.scheduleSelection.returnToToday()
         }
         try registry.register("Schedule displays today") { world, _ in
             let now = world.clock.now()
             #expect(world.scheduleSelection.day(at: now, calendar: calendar) == calendar.startOfDay(for: now))
         }
-        try registry.register("the Today button (appears|disappears) with animation when motion is enabled") { world, captures in
-            let now = world.clock.now()
-            let before = world.priorScheduleSelection.isToday(at: now, calendar: calendar)
-            let after = world.scheduleSelection.isToday(at: now, calendar: calendar)
-            #expect(after == (captures[0] == "disappears"))
-            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: false) != nil)
-            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: true) == nil)
+        try registry.register("the timeline keeps the hours on screen") { world, _ in
+            #expect(world.scheduleSelection.nowRequests == world.priorScheduleSelection.nowRequests)
         }
+        try registry.register("the timeline shows the hours around now") { world, _ in
+            #expect(world.scheduleSelection.nowRequests == world.priorScheduleSelection.nowRequests + 1)
+            let now = world.clock.now()
+            let day = try #require(calendar.dateInterval(of: .day, for: now))
+            let pointsPerHour: CGFloat = 96
+            let viewport: CGFloat = 480
+            let top = CGFloat(ScheduleTimelineView.landingHour(
+                near: now, in: day, viewportHeight: viewport, pointsPerHour: pointsPerHour
+            )) * pointsPerHour
+            let nowY = CGFloat(now.timeIntervalSince(day.start) / 3600) * pointsPerHour
+            #expect((top...(top + viewport)).contains(nowY))
+        }
+        try registry.register("I choose Schedule again") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
+            chooseSchedule(in: world, whileShowing: true)
+        }
+        try registry.register("I open Schedule from another page") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
+            chooseSchedule(in: world, whileShowing: false)
+        }
+        try registry.register("I open the replay of yesterday from Schedule") { world, _ in
+            world.scheduleSelection.step(-1, now: world.clock.now(), calendar: calendar)
+            world.scheduleReplayOpen = true
+        }
+        try registry.register("the replay is closed") { world, _ in
+            #expect(!world.scheduleReplayOpen)
+        }
+        try registry.register("Schedule displays tomorrow") { world, _ in
+            let now = world.clock.now()
+            let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)))
+            #expect(world.scheduleSelection.day(at: now, calendar: calendar) == tomorrow)
+        }
+    }
+
+    /// The Schedule tab on iPhone and iPad and the Schedule sidebar row on Mac make this choice.
+    private static func chooseSchedule(in world: YishiBDDWorld, whileShowing: Bool) {
+        let state = ScheduleScreenState(calendarController: nil)
+        state.daySelection = world.scheduleSelection
+        let shown = world.scheduleSelection.day(at: world.clock.now(), calendar: calendar)
+        if world.scheduleReplayOpen, let day = calendar.dateInterval(of: .day, for: shown) {
+            state.replayedDay = ReplayedDay(interval: day, calendar: calendar)
+        }
+        state.chooseSchedule(whileShowing: whileShowing)
+        world.scheduleSelection = state.daySelection
+        world.scheduleReplayOpen = state.replayedDay != nil
     }
 
     private static func project(_ world: YishiBDDWorld, day: Date) -> ScheduleDay {

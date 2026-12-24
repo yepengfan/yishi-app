@@ -73,16 +73,15 @@ final class YishiTodayWidgetUITests: XCTestCase {
         app.tabBars.buttons["Schedule"].tap()
         let pager = app.scrollViews["schedule-pager"].firstMatch
         XCTAssertTrue(pager.waitForExistence(timeout: 8))
-        let today = app.buttons["schedule-today"]
-        XCTAssertFalse(today.exists)
+        let today = scheduleDate(in: app)
         pager.swipeLeft()
-        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        let tomorrow = waitForScheduleDate(in: app, toLeave: today)
         app.tabBars.buttons["Tasks"].tap()
 
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "yishi://schedule")))
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
         XCTAssertTrue(pager.waitForExistence(timeout: 8))
-        XCTAssertTrue(today.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
         capture("Schedule opened from the widget link", app: app)
     }
     #endif

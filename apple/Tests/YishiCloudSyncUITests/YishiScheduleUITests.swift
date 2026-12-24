@@ -70,24 +70,28 @@ final class YishiScheduleUITests: XCTestCase {
 
     private func exerciseDays(in app: XCUIApplication, language: String) {
         let today = element("schedule-today", in: app)
+        guard let scrolled = try? scheduleTopHour(in: app) else { return XCTFail("Expected an hour label on screen.") }
         moveDay(in: app, forward: false)
         assertDate(in: app, language: language, day: date(offset: -1))
-        XCTAssertTrue(today.exists)
-        assertHourLabelsClearHeader(in: app, near: app.buttons["schedule-focus-overrun"].firstMatch)
+        XCTAssertFalse(today.exists, "Schedule has no Today button.")
+        assertScheduleKeepsHour(scrolled, in: app, "on the past day")
         capture("04 Past day", app)
-        activate(today)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        chooseScheduleAgain(in: app)
         assertDate(in: app, language: language, day: .now)
         let running = app.buttons["schedule-focus-running"].firstMatch
         assertHourLabelsClearHeader(in: app, near: running)
+        guard let landed = try? scheduleTopHour(in: app) else { return XCTFail("Expected an hour label on screen.") }
         moveDay(in: app, forward: true)
         assertDate(in: app, language: language, day: date(offset: 1))
+        assertScheduleKeepsHour(landed, in: app, "on the future day")
         assertHourLabelsClearHeader(in: app, near: app.buttons["schedule-event-tomorrow"].firstMatch)
-        XCTAssertFalse(running.isHittable)
+        // The pager keeps today's page beside tomorrow's, so check that its block is outside the viewport.
+        XCTAssertFalse(running.exists && running.frame.intersects(app.scrollViews["schedule-scroll"].firstMatch.frame))
         capture("05 Future day", app)
 
         exerciseEmptyCalendarDay(in: app, language: language)
-        activate(today)
+        chooseScheduleAgain(in: app)
+        assertDate(in: app, language: language, day: .now)
         assertHourLabelsClearHeader(in: app, near: running)
         captureTodayAtTop(in: app)
     }
@@ -208,9 +212,11 @@ final class YishiScheduleUITests: XCTestCase {
         let calendar = Calendar.current
         let now = Date.now
         let target = date(offset: calendar.component(.day, from: now) > 7 ? -7 : 7, from: now)
+        guard let shown = try? scheduleTopHour(in: app) else { return XCTFail("Expected an hour label on screen.") }
         pickDate(in: app, language: language, day: target, screenshot: true)
-        XCTAssertTrue(element("schedule-today", in: app).exists)
-        activate(element("schedule-today", in: app))
+        assertScheduleKeepsHour(shown, in: app, "after Go to Date")
+        XCTAssertFalse(element("schedule-today", in: app).exists, "Schedule has no Today button.")
+        chooseScheduleAgain(in: app)
         assertDate(in: app, language: language, day: now)
     }
 
@@ -387,27 +393,6 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed)
     }
 
-    private func assertHourLabelsClearHeader(in app: XCUIApplication, near block: XCUIElement) {
-        let ready = NSPredicate { _, _ in block.exists && block.isHittable }
-        let expectation = XCTNSPredicateExpectation(predicate: ready, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
-
-        let viewport = app.scrollViews["schedule-scroll"].firstMatch.frame
-        let columnHeader = element("schedule-calendar-column", in: app)
-        XCTAssertTrue(columnHeader.exists, "Expected the Calendar column heading.")
-        let contentTop = max(viewport.minY, columnHeader.frame.maxY)
-        let labels = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "schedule-hour-"))
-        let firstVisible = labels.allElementsBoundByIndex
-            .map(\.frame)
-            .filter { $0.maxY > contentTop + 1 && $0.minY < viewport.maxY }
-            .min { $0.minY < $1.minY }
-        guard let firstVisible else {
-            return XCTFail("Expected at least one visible hour label.")
-        }
-        XCTAssertGreaterThanOrEqual(firstVisible.minY, contentTop + 2, "An hour label is clipped at the top.")
-    }
-
     private func activate(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
         #if os(macOS)
@@ -468,19 +453,17 @@ extension YishiScheduleUITests {
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         XCTAssertEqual(toggles.count, 1)
         XCTAssertLessThan(app.sidebarToolbarButton.frame.midX, previous.frame.midX)
-        XCTAssertLessThan(previous.frame.midX, next.frame.midX)
+        // The day arrows share one native group, and the title follows it.
+        XCTAssertEqual(next.frame.minX, previous.frame.maxX, accuracy: 2)
         XCTAssertLessThan(next.frame.midX, date.frame.midX)
         XCTAssertLessThan(window.frame.maxX - toggle.frame.maxX, 48)
-        let today = element("schedule-today", in: app)
-        XCTAssertEqual(window.toolbars.buttons.count, today.exists ? 6 : 5)
-        if today.exists {
-            XCTAssertLessThan(previous.frame.midX, today.frame.midX)
-            XCTAssertLessThan(today.frame.midX, next.frame.midX)
-        }
+        XCTAssertFalse(element("schedule-today", in: app).exists, "Schedule has no Today button.")
+        XCTAssertEqual(window.toolbars.buttons.count, 5)
         let calendarSummary = element("schedule-calendar-summary", in: app)
         XCTAssertGreaterThanOrEqual(calendarSummary.frame.minY, date.frame.maxY)
+        // A future day has no Timed summary.
         let timedSummary = element("schedule-timed-summary", in: app)
-        if !today.exists || timedSummary.exists {
+        if timedSummary.exists {
             XCTAssertGreaterThanOrEqual(timedSummary.frame.minY, date.frame.maxY)
         }
         if inspectorOpen {

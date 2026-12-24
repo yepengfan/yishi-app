@@ -17,6 +17,7 @@ final class YishiBDDWorld {
     var calendarEvents: [CalendarEvent] = []
     var scheduleSelection = ScheduleDaySelection()
     var priorScheduleSelection = ScheduleDaySelection()
+    var scheduleReplayOpen = false
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?
