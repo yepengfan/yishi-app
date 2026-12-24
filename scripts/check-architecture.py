@@ -7,10 +7,13 @@ Checks enforced:
 1. YishiCore imports only Foundation and Observation. YishiSync can import
    YishiCore and its system services, and only YishiSync imports CloudKit.
 2. UI & Widget boundary: files under apple/Sources/YishiUI/,
-   apple/Sources/YishiLiveActivity/, and apple/YishiWidgetsExtension/ must not
+   apple/Sources/YishiLiveActivity/, apple/Sources/YishiReplayRoom/, and
+   apple/YishiWidgetsExtension/ must not
    use FileManager (direct file I/O) and must not hardcode colors outside
    YishiPalette.swift.
-3. Em dash ban: tracked .md, .swift, .yml, .yaml, .py, and .feature files must
+3. Replay room boundary: modules that the widget extension links must not import
+   YishiReplayRoom or RealityKit, so widgets never carry the 3D scene.
+4. Em dash ban: tracked .md, .swift, .yml, .yaml, .py, and .feature files must
    not contain the Unicode em dash (U+2014).
 """
 
@@ -30,6 +33,14 @@ SYNC_IMPORTS = {"CloudKit", "Foundation", "Network", "os", "YishiCore"}
 UI_CHECK_DIRS = (
     ("YishiUI", Path("apple/Sources/YishiUI")),
     ("YishiLiveActivity", Path("apple/Sources/YishiLiveActivity")),
+    ("YishiReplayRoom", Path("apple/Sources/YishiReplayRoom")),
+    ("YishiWidgetsExtension", Path("apple/YishiWidgetsExtension")),
+)
+WIDGET_DIRS = (
+    ("YishiCore", Path("apple/Sources/YishiCore")),
+    ("YishiUI", Path("apple/Sources/YishiUI")),
+    ("YishiLiveActivity", Path("apple/Sources/YishiLiveActivity")),
+    ("YishiWidgets", Path("apple/Sources/YishiWidgets")),
     ("YishiWidgetsExtension", Path("apple/YishiWidgetsExtension")),
 )
 SWIFT_IMPORT_RE = re.compile(
@@ -153,6 +164,14 @@ def check_yishi_sync(root: Path) -> list[str]:
     return violations
 
 
+def check_replay_room(root: Path) -> list[str]:
+    """Keep the 3D replay room out of every module that widgets link."""
+    violations: list[str] = []
+    for name, path in WIDGET_DIRS:
+        violations.extend(check_imports(root, path, name, {"RealityKit", "YishiReplayRoom"}, allowed=False))
+    return violations
+
+
 def check_yishi_ui(root: Path) -> list[str]:
     """Ensure UI, Live Activity, and Widget sources avoid FileManager I/O and hardcoded colors."""
     violations: list[str] = []
@@ -238,6 +257,7 @@ def run_all_checks(root: Path, files: list[Path] | None = None) -> list[str]:
     violations: list[str] = []
     violations.extend(check_yishi_core(root))
     violations.extend(check_yishi_sync(root))
+    violations.extend(check_replay_room(root))
     violations.extend(check_yishi_ui(root))
     violations.extend(check_em_dashes(root, files=files))
     return violations

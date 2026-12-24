@@ -214,6 +214,22 @@ yishi-app/
 └── .github/workflows/      # CI validation, Claude Review, and four-stage CDK deployment
 ```
 
+### Day replay
+
+Replay Day plays an ended day from the Schedule page as a 3D room. It only reads.
+
+- `YishiCore/DayReplay` turns the `ScheduleDay` that the page already shows into one gapless row of spans. Focus covers meetings, meetings cover sleep, and the rest is rest. Times are minutes since the day began, so daylight saving days keep their 23 or 25 hours and one second always plays one hour. The focus count is `ScheduleDay.completedPomodoros`, the same count as the page and the Today widget.
+- `YishiUI/DayReplay` holds the page: clock, timeline, controls, spoken description and summary. It asks for the room through the `dayReplayRoom` environment value and shows a fallback when the room is missing or fails to load.
+- The clock is large text over a moving picture. `DayReplayClockStyle` picks white or brown digits and a soft veil behind them, and `DayReplayClockTests` checks 3:1 at every minute against measured room pixels.
+- `YishiReplayRoom` holds the RealityKit scene, its shader and assets. Only the app targets link it, because the widget extension links `YishiUI`.
+- Usual sleep times are part of `FocusSettings` and sync through the same iCloud key-value store. CloudKit is unchanged.
+
+Three RealityKit limits shape the room's code:
+
+- Setting a post-processing effect inside the `RealityView` make closure crashes inside the renderer's own callbacks. The effect is set two frames later and the room stays hidden until then.
+- The depth texture that RealityKit passes to an effect is empty when antialiasing is on, measured on the iOS simulator. The room draws its own distances from the same meshes.
+- The effect's output is shown as Display P3 whatever the texture says. The last shader step converts its sRGB result so the colors match the approved picture.
+
 ## 3. Core Domain Entities & Urgency-Axis Slack Logic
 
 ### Core Domain Entities

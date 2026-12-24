@@ -12,7 +12,8 @@ struct FocusSettingsSyncTests {
         let engine = PomodoroEngine(store: InMemoryFocusStore())
         let preferences = FocusSettingsSync(namespace: "development", defaults: defaults)
         preferences.attach(to: engine)
-        let chosen = FocusSettings(focusMinutes: 33, breakMinutes: 7, endBehavior: .keepCounting, timerAlertsEnabled: false)
+        let chosen = FocusSettings(focusMinutes: 33, breakMinutes: 7, endBehavior: .keepCounting, timerAlertsEnabled: false,
+                                   sleep: SleepSchedule(bedtime: 75, wakeTime: 560))
         engine.settings = chosen
 
         let relaunched = PomodoroEngine(store: InMemoryFocusStore())

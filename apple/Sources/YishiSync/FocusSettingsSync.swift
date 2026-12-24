@@ -5,7 +5,7 @@ import YishiCore
 @MainActor
 public final class FocusSettingsSync {
     private enum Field: String, CaseIterable {
-        case focusMinutes, breakMinutes, endBehavior
+        case focusMinutes, breakMinutes, endBehavior, bedtime, wakeTime
     }
 
     private let defaults: UserDefaults
@@ -62,12 +62,18 @@ public final class FocusSettingsSync {
             focusMinutes: value(for: .focusMinutes) as? Int ?? defaults.focusMinutes,
             breakMinutes: value(for: .breakMinutes) as? Int ?? defaults.breakMinutes,
             endBehavior: (value(for: .endBehavior) as? String).flatMap(FocusEndBehavior.init(rawValue:)) ?? defaults.endBehavior,
-            timerAlertsEnabled: self.defaults.object(forKey: timerAlertsKey) as? Bool ?? defaults.timerAlertsEnabled
+            timerAlertsEnabled: self.defaults.object(forKey: timerAlertsKey) as? Bool ?? defaults.timerAlertsEnabled,
+            sleep: SleepSchedule(
+                bedtime: value(for: .bedtime) as? Int ?? defaults.sleep.bedtime,
+                wakeTime: value(for: .wakeTime) as? Int ?? defaults.sleep.wakeTime
+            )
         )
         engine?.settings = settings
         write(settings.focusMinutes, for: .focusMinutes, toCloud: false)
         write(settings.breakMinutes, for: .breakMinutes, toCloud: false)
         write(settings.endBehavior.rawValue, for: .endBehavior, toCloud: false)
+        write(settings.sleep.bedtime, for: .bedtime, toCloud: false)
+        write(settings.sleep.wakeTime, for: .wakeTime, toCloud: false)
     }
 
     private func save(_ newSettings: FocusSettings) {
@@ -79,6 +85,12 @@ public final class FocusSettingsSync {
         }
         if newSettings.endBehavior != settings.endBehavior {
             write(newSettings.endBehavior.rawValue, for: .endBehavior)
+        }
+        if newSettings.sleep.bedtime != settings.sleep.bedtime {
+            write(newSettings.sleep.bedtime, for: .bedtime)
+        }
+        if newSettings.sleep.wakeTime != settings.sleep.wakeTime {
+            write(newSettings.sleep.wakeTime, for: .wakeTime)
         }
         if newSettings.timerAlertsEnabled != settings.timerAlertsEnabled {
             defaults.set(newSettings.timerAlertsEnabled, forKey: timerAlertsKey)

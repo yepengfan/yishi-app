@@ -23,7 +23,7 @@ public struct ScheduleDay: Sendable {
         public let actualSeconds: TimeInterval
         public let overrunStart: Date?
         public let status: Status
-        fileprivate let pip: EffortPip.Kind
+        let pip: EffortPip.Kind
     }
 
     public struct Task: Identifiable, Sendable {

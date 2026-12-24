@@ -33,6 +33,7 @@ final class YishiBDDWorld {
     var lastDialSnap: DialSnapResult?
     var lastStepCheckAskedToComplete = false
     let sync = CloudSyncBDDWorld()
+    let replay = DayReplayBDDWorld()
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)
@@ -152,6 +153,7 @@ struct YishiBDDTests {
         try registerFocusAssertionSteps(on: registry)
         try CalendarTimelineBDDSteps.register(on: registry)
         try ScheduleBDDSteps.register(on: registry)
+        try DayReplayBDDSteps.register(on: registry)
         try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)
