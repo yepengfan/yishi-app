@@ -97,11 +97,26 @@ enum ScheduleBDDSteps {
         }
         try registry.register("I return Schedule to today") { world, _ in
             world.priorScheduleSelection = world.scheduleSelection
-            world.scheduleSelection.select(world.clock.now(), now: world.clock.now(), calendar: calendar)
+            world.scheduleSelection.returnToToday()
         }
         try registry.register("Schedule displays today") { world, _ in
             let now = world.clock.now()
             #expect(world.scheduleSelection.day(at: now, calendar: calendar) == calendar.startOfDay(for: now))
+        }
+        try registry.register("the timeline keeps the hours on screen") { world, _ in
+            #expect(world.scheduleSelection.nowRequests == world.priorScheduleSelection.nowRequests)
+        }
+        try registry.register("the timeline shows the hours around now") { world, _ in
+            #expect(world.scheduleSelection.nowRequests == world.priorScheduleSelection.nowRequests + 1)
+            let now = world.clock.now()
+            let day = try #require(calendar.dateInterval(of: .day, for: now))
+            let pointsPerHour: CGFloat = 96
+            let viewport: CGFloat = 480
+            let top = CGFloat(ScheduleTimelineView.landingHour(
+                near: now, in: day, viewportHeight: viewport, pointsPerHour: pointsPerHour
+            )) * pointsPerHour
+            let nowY = CGFloat(now.timeIntervalSince(day.start) / 3600) * pointsPerHour
+            #expect((top...(top + viewport)).contains(nowY))
         }
         try registry.register("the Today button (appears|disappears) with animation when motion is enabled") { world, captures in
             let now = world.clock.now()

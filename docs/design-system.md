@@ -51,6 +51,7 @@ Hard constraints:
 - **Zero custom `Canvas` or hand-rolled chrome**: do not introduce `Canvas`, custom glass/blur shaders, bespoke floating tab bars, custom segmented controls, or custom button press animations unless explicitly approved in a design review by the owner.
 - **No cross-platform visual lowest-common-denominator**: adopt native iOS patterns (`TabView`, `.swipeActions`, `.navigationBarTitleDisplayMode(.inline)`) and native macOS patterns (`.windowToolbarStyle(.unified)`, `.toolbar`, `MenuBarExtra`, `.onContinuousHover`) cleanly under `#if os(iOS)` / `#if os(macOS)`.
 - **Schedule toolbar**. Today appears only while browsing another day. The native glass group resizes as Today fades, with animation disabled under Reduce Motion. iPhone keeps the title centered and Today beside Time by Task. Mac places Today between the previous and next arrows, with the title and date immediately after the group.
+- **Schedule timeline position**. The page first opens around now on today, or at the first block on another day. Changing the day by swipe, the day arrows and their shortcuts, or Go to Date keeps the same hours on screen, including a change back onto today. Today, its shortcut and Schedule links show the hours around now. Returning to the page from another page or a sheet keeps the hours where they were left.
 
 ## 2. Graphic-First, Minimize Text Interference
 

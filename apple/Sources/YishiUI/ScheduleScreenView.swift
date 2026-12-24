@@ -159,7 +159,7 @@ struct ScheduleScreenView: View {
 
     private var todayButton: some View {
         Button {
-            changeDay(to: engine.currentDate)
+            returnToToday()
         } label: {
             Text("Today", bundle: .module)
                 .fixedSize()
@@ -182,7 +182,7 @@ struct ScheduleScreenView: View {
     private var commandActions: ScheduleCommandActions {
         ScheduleCommandActions(
             previous: { moveDay(-1) }, next: { moveDay(1) },
-            today: { changeDay(to: engine.currentDate) }, showPicker: { showsDatePicker = true }
+            today: returnToToday, showPicker: { showsDatePicker = true }
         )
     }
     #endif
@@ -192,8 +192,8 @@ struct ScheduleScreenView: View {
         #if os(macOS)
         dayTimeline(model, bounds: bounds, now: now, isToday: isToday) {
             timelineContent(model, bounds: bounds, now: isToday ? now : nil)
+                .id(bounds.start)
         }
-            .id(bounds.start)
         #else
         dayTimeline(model, bounds: bounds, now: now, isToday: isToday) {
             pagingTimeline(model, bounds: bounds, now: now)
@@ -305,7 +305,8 @@ struct ScheduleScreenView: View {
         let loaded = state.loadedDays?.includes(bounds) == true ? state.loadedDays : nil
         let reference = isToday ? now : loaded.map { _ in firstBlock(in: model, bounds: bounds) }
         return ScheduleTimelineScroll(
-            bounds: bounds, pointsPerHour: pointsPerHour, reference: reference, timeline: timeline()
+            bounds: bounds, pointsPerHour: pointsPerHour, reference: reference,
+            nowRequest: state.daySelection.nowRequests, saved: $state.timelinePosition, timeline: timeline()
         ) {
             pinnedHeader(model, isFuture: bounds.start > now, authorization: loaded?.authorization)
         }
@@ -390,11 +391,18 @@ struct ScheduleScreenView: View {
     }
 
     private func changeDay(to selection: ScheduleDaySelection, now: Date) {
+        changeDay(toToday: selection.isToday(at: now, calendar: calendar), now: now) { state.daySelection = selection }
+    }
+
+    private func returnToToday() {
+        changeDay(toToday: true, now: engine.currentDate) { state.daySelection.returnToToday() }
+    }
+
+    private func changeDay(toToday isToday: Bool, now: Date, _ change: () -> Void) {
         let animation = ScheduleScreenState.todayButtonAnimation(
-            from: state.daySelection.isToday(at: now, calendar: calendar),
-            to: selection.isToday(at: now, calendar: calendar), reduceMotion: reduceMotion
+            from: state.daySelection.isToday(at: now, calendar: calendar), to: isToday, reduceMotion: reduceMotion
         )
-        withAnimation(animation) { state.daySelection = selection }
+        withAnimation(animation, change)
         clearDayInteraction()
     }
 

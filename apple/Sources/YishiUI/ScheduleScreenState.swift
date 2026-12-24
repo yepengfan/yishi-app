@@ -21,6 +21,8 @@ final class ScheduleScreenState {
     var highlightedTask: UUID?
     var loadedDays: LoadedDays?
     var detail: ScheduleDetail?
+    /// Where the timeline was left, so returning to the page shows the same hours.
+    var timelinePosition: ScheduleTimelinePosition?
     #if os(macOS)
     var showsBreakdown = true
     #else
@@ -33,7 +35,7 @@ final class ScheduleScreenState {
 
     /// Schedule links open the current day even when the page was left on another one.
     func showToday() {
-        daySelection = ScheduleDaySelection()
+        daySelection.returnToToday()
         highlightedTask = nil
         detail = nil
         #if os(iOS)
@@ -45,4 +47,10 @@ final class ScheduleScreenState {
     static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
         wasToday != isToday && !reduceMotion ? .smooth(duration: 0.35) : nil
     }
+}
+
+/// A vertical timeline offset and the return to today it follows.
+struct ScheduleTimelinePosition {
+    let nowRequest: Int
+    var offset: CGFloat
 }

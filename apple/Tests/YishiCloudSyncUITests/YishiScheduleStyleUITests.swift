@@ -45,18 +45,17 @@ final class YishiScheduleStyleUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: scrolled, object: nil)], timeout: 5),
                        .completed, "The midnight grid line should have scrolled behind the summary.")
         try assertNoGridInSummary("\(fixture)-today-under-summary", app, scroll: scroll)
+        let shown = try scheduleTopHour(in: app)
         app.buttons["schedule-next"].firstMatch.click()
         #else
+        let shown = try scheduleTopHour(in: app)
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.63))
         let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.63))
         start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         #endif
 
-        waitUntilHittable(app.buttons["schedule-event-tomorrow"].firstMatch)
-        let firstHour = scheduleElement("schedule-hour-7", app)
-        XCTAssertTrue(firstHour.exists)
-        let gap = firstHour.frame.minY - column.frame.maxY
-        XCTAssertTrue((0...25).contains(gap), "7:00 should land directly below the pinned header. Gap: \(gap).")
+        XCTAssertTrue(app.buttons["schedule-today"].firstMatch.waitForExistence(timeout: 4))
+        assertScheduleKeepsHour(shown, in: app, "on tomorrow")
         try assertNoGridInSummary("\(fixture)-tomorrow", app, scroll: scroll)
     }
 

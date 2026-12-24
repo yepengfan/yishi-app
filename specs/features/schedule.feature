@@ -31,3 +31,13 @@ Feature: Review a day on the Schedule page
     Then the Today button appears with animation when motion is enabled
     When I return Schedule to today
     Then the Today button disappears with animation when motion is enabled
+  Scenario: Changing the day keeps the hours on screen
+    Given Schedule displays today
+    When I move Schedule to the next day
+    Then the timeline keeps the hours on screen
+    When I move Schedule to the previous day
+    Then the timeline keeps the hours on screen
+    When I choose December 31 in the Schedule date picker
+    Then the timeline keeps the hours on screen
+    When I return Schedule to today
+    Then the timeline shows the hours around now
