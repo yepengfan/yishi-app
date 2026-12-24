@@ -44,9 +44,13 @@ struct DayReplayScreen: View {
             .background { escapeButton }
             .background { WindowVisibilityReader(isVisible: $isWindowVisible) }
             #endif
-            .task(id: clock.isPlaying) {
-                guard clock.isPlaying else { return }
-                try? await Task.sleep(for: .seconds(clock.remainingTime(at: .now)))
+            // Keyed on the end of the day, which every play, seek and step moves. A wake a moment early sleeps for
+            // what is left.
+            .task(id: clock.endDate) {
+                while clock.isPlaying, !clock.isFinished(at: .now) {
+                    try? await Task.sleep(for: .seconds(clock.remainingTime(at: .now)))
+                    if Task.isCancelled { return }
+                }
                 clock.settle(at: .now)
             }
             .onChange(of: isVisible) { _, visible in

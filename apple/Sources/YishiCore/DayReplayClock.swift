@@ -24,6 +24,13 @@ public final class DayReplayClock {
 
     public func remainingTime(at date: Date) -> TimeInterval { (length - minute(at: date)) / Self.minutesPerSecond }
 
+    /// When playback reaches the end of the day, or nil while paused. Play, seek and step all move it, so work that
+    /// waits for the end of the day can key on it.
+    public var endDate: Date? {
+        guard isPlaying, let anchorDate else { return nil }
+        return anchorDate.addingTimeInterval((length - anchorMinute) / Self.minutesPerSecond)
+    }
+
     /// Plays from here, or from the start once the day has ended.
     public func play(at date: Date) {
         anchorMinute = isFinished(at: date) ? 0 : minute(at: date)

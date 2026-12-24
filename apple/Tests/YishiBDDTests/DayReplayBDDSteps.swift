@@ -12,6 +12,8 @@ final class DayReplayBDDWorld {
     var hasCalendarAccess = true
     var sleep = SleepSchedule()
     var replay: DayReplay?
+    var clock: DayReplayClock?
+    var playbackNow = Date(timeIntervalSince1970: 0)
 
     init() {
         calendar = Calendar(identifier: .gregorian)
@@ -42,6 +44,7 @@ enum DayReplayBDDSteps {
         try registerSelection(on: registry)
         try registerRecords(on: registry)
         try registerResults(on: registry)
+        try registerPlayback(on: registry)
     }
 
     private static func registerSelection(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -138,6 +141,42 @@ enum DayReplayBDDSteps {
         try registry.register("([0-9]+) hours into the replay the clock reads ([0-9]+)") { world, captures in
             let replay = try #require(world.replay.replay)
             #expect(replay.hour(at: (Double(captures[0]) ?? -1) * 60) == Double(captures[1]))
+        }
+    }
+
+    private static func registerPlayback(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the playhead is at \(time)") { world, captures in
+            let (replay, minute) = try world.replay.span(at: captures[0])
+            let clock = world.replay.clock ?? DayReplayClock(length: replay.length)
+            clock.seek(to: minute, at: world.replay.playbackNow)
+            world.replay.clock = clock
+        }
+        try registry.register("playback starts") { world, _ in
+            try #require(world.replay.clock).play(at: world.replay.playbackNow)
+        }
+        let move = "([0-9]+) seconds? pass(?:es)? and the replay goes (back|forward) ([0-9]+) hours?"
+        try registry.register(move) { world, captures in
+            let clock = try #require(world.replay.clock), hours = try #require(Int(captures[2]))
+            world.replay.playbackNow += try #require(Double(captures[0]))
+            clock.step(hours: captures[1] == "back" ? -hours : hours, at: world.replay.playbackNow)
+        }
+        try registry.register("playback ends ([0-9]+) seconds? later") { world, captures in
+            let clock = try #require(world.replay.clock)
+            #expect(clock.endDate == world.replay.playbackNow + (try #require(Double(captures[0]))))
+        }
+        try registry.register("playback reaches the end") { world, _ in
+            let clock = try #require(world.replay.clock)
+            world.replay.playbackNow = try #require(clock.endDate)
+            clock.settle(at: world.replay.playbackNow)
+        }
+        try registry.register("the replay is stopped on the summary") { world, _ in
+            let clock = try #require(world.replay.clock)
+            #expect(!clock.isPlaying)
+            #expect(clock.isFinished(at: world.replay.playbackNow))
+            #expect(clock.endDate == nil)
+        }
+        try registry.register("I play the day again") { world, _ in
+            try #require(world.replay.clock).toggle(at: world.replay.playbackNow)
         }
     }
 

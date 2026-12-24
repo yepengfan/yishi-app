@@ -92,3 +92,17 @@ Feature: Replay an ended day
     Then 03:00 shows sleep
     And 12:00 shows rest
     And the replay has 0 minutes of focus and 0 focus sessions
+
+  Scenario: Every move of the playhead moves the end of playback
+    When I replay December 20
+    And the playhead is at 20:00
+    And playback starts
+    Then playback ends 4 seconds later
+    When 1 second passes and the replay goes back 1 hour
+    Then playback ends 4 seconds later
+    When 1 second passes and the replay goes forward 2 hours
+    Then playback ends 1 second later
+    When playback reaches the end
+    Then the replay is stopped on the summary
+    When I play the day again
+    Then playback ends 24 seconds later

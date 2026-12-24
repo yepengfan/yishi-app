@@ -201,6 +201,42 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertFalse(sceneText(in: app).contains("Meetings"))
     }
 
+    /// Going back an hour while playing moves the end of the day. Playback still stops on the summary, and Play
+    /// Again plays the whole day and stops there once more.
+    func testGoingBackWhilePlayingStillStopsOnTheSummary() {
+        continueAfterFailure = false
+        let app = launch(["--demo-tab=schedule", "--demo-light"], language: "en")
+        openReplay(in: app)
+        let play = element("replay-play", in: app), back = element("replay-back", in: app)
+        scrub(element("replay-timeline", in: app), toHour: 18.2)
+        XCTAssertTrue(wait(forScene: "6:", in: app), sceneText(in: app))
+        // From about 18:10 the day ends 6 seconds after Play. The hour back moves the end one second later.
+        activate(play)
+        XCTAssertTrue(wait(for: play, label: "Pause", timeout: 3))
+        activate(back)
+        XCTAssertEqual(play.label, "Pause", "The hour back has to land while the day is still playing.")
+        XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 12), play.label)
+        XCTAssertTrue(sceneText(in: app).contains("10 focus sessions"), sceneText(in: app))
+        assertStoppedOnTheSummary(play: play, back: back, in: app)
+
+        activate(element("replay-forward", in: app))
+        XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 3), play.label)
+        activate(play)
+        XCTAssertTrue(wait(for: play, label: "Pause", timeout: 3))
+        XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 30), play.label)
+        assertStoppedOnTheSummary(play: play, back: back, in: app)
+    }
+
+    /// The Play Again label alone cannot tell a stopped transport from one still running past the end. An hour back
+    /// can: it leaves a stopped day paused at 23:00, but a running one plays on to the summary.
+    private func assertStoppedOnTheSummary(play: XCUIElement, back: XCUIElement, in app: XCUIApplication) {
+        activate(back)
+        XCTAssertTrue(wait(for: play, label: "Play", timeout: 3), play.label)
+        settle(2)
+        XCTAssertEqual(play.label, "Play")
+        XCTAssertTrue(sceneText(in: app).contains("11:"), sceneText(in: app))
+    }
+
     func testReduceMotionMovesInWholeHours() {
         continueAfterFailure = false
         let app = launch(["--demo-tab=schedule", "--demo-light", "--demo-reduce-motion"], language: "en")

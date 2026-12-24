@@ -330,4 +330,39 @@ struct DayReplayClockTests {
         clock.seek(to: 1_440, at: start.addingTimeInterval(3))
         #expect(!clock.isPlaying)
     }
+
+    @Test func thereIsNoEndWhilePaused() {
+        let clock = DayReplayClock(length: 1_440)
+        #expect(clock.endDate == nil)
+        clock.seek(to: 600, at: start)
+        #expect(clock.endDate == nil)
+        clock.play(at: start)
+        clock.pause(at: start.addingTimeInterval(2))
+        #expect(clock.endDate == nil)
+    }
+
+    /// The page waits for the end of the day, so every move of the playhead has to move the end too.
+    @Test func theEndMovesWithEveryMoveOfThePlayhead() {
+        let clock = DayReplayClock(length: 1_440)
+        clock.seek(to: 1_200, at: start)
+        clock.play(at: start)
+        #expect(clock.endDate == start.addingTimeInterval(4))
+        clock.step(hours: -1, at: start.addingTimeInterval(1))
+        #expect(clock.endDate == start.addingTimeInterval(5))
+        clock.step(hours: 2, at: start.addingTimeInterval(2))
+        #expect(clock.endDate == start.addingTimeInterval(3))
+        clock.seek(to: 0, at: start.addingTimeInterval(3))
+        #expect(clock.endDate == start.addingTimeInterval(27))
+    }
+
+    @Test func playingAgainSetsANewEnd() {
+        let clock = DayReplayClock(length: 1_440)
+        clock.seek(to: 1_380, at: start)
+        clock.play(at: start)
+        #expect(clock.endDate == start.addingTimeInterval(1))
+        // The day has ended, but nothing has settled the transport yet: Play Again starts a new day from here.
+        clock.toggle(at: start.addingTimeInterval(3))
+        #expect(clock.isPlaying)
+        #expect(clock.endDate == start.addingTimeInterval(27))
+    }
 }
