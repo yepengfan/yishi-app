@@ -17,7 +17,7 @@ extension YishiAppEntry {
             Calendar.current.date(bySettingHour: markerOverlap ? 19 : 10, minute: markerOverlap ? 4 : 45,
                                   second: 0, of: reference) ?? reference
         }
-        var snapshot = scheduleSnapshot(now: now)
+        var snapshot = scheduleSnapshot(now: now, replaysYesterday: args.contains("--demo-replay"))
         if args.contains("--demo-schedule-midnight") { addMidnightSession(to: &snapshot, now: now) }
         let store = InMemoryFocusStore(initialSnapshot: snapshot)
         let startedAt = now.addingTimeInterval(-12 * 60)
@@ -75,12 +75,34 @@ extension YishiAppEntry {
             return CalendarTimelineController(providers: [EventKitCalendarProvider(store: store)])
         }
         #endif
-        return CalendarTimelineController(
-            providers: [DebugScheduleCalendarProvider(now: now, includesMarkerOverlap: markerOverlap)], isDemoMode: true
+        let provider = DebugScheduleCalendarProvider(
+            now: now, includesMarkerOverlap: markerOverlap,
+            replayDay: args.contains("--demo-replay") ? yesterday(before: now) : nil,
+            authorizationState: args.contains("--demo-calendar-denied") ? .denied : .fullAccess
         )
+        return CalendarTimelineController(providers: [provider], isDemoMode: true)
     }
 
-    private static func scheduleSnapshot(now: Date) -> FocusStoreSnapshot {
+    private static func yesterday(before now: Date) -> Date {
+        let calendar = Calendar.current, today = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: -1, to: today) ?? today
+    }
+
+    /// One ended day with back-to-back sessions, overtime and a session that covers part of a meeting.
+    private static func replaySessions(tasks: [TaskItem], on day: Date) -> [FocusSession] {
+        // Task index and minutes of the day.
+        let blocks: [(task: Int, minutes: ClosedRange<Double>)] = [
+            (0, 510...535), (0, 540...565), (1, 640...665), (1, 670...695), (2, 700...735),
+            (3, 870...895), (3, 910...935), (3, 940...980), (0, 1200...1225), (0, 1230...1255)
+        ]
+        return blocks.map { block in
+            let end = day.addingTimeInterval(block.minutes.upperBound * 60)
+            let minutes = block.minutes.upperBound - block.minutes.lowerBound
+            return scheduleDemoSession(task: tasks[block.task], end: end, minutes: minutes)
+        }
+    }
+
+    private static func scheduleSnapshot(now: Date, replaysYesterday: Bool) -> FocusStoreSnapshot {
         var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
         let tasks = snapshot.tasks
         let calendar = Calendar.current
@@ -90,6 +112,7 @@ extension YishiAppEntry {
             scheduleDemoSession(task: tasks[1], end: now.addingTimeInterval(-13 * 60), minutes: 12),
             scheduleDemoSession(task: tasks[0], end: yesterday.addingTimeInterval(3 * 60), minutes: 40)
         ]
+        if replaysYesterday { snapshot.sessions = replaySessions(tasks: tasks, on: self.yesterday(before: now)) }
         return snapshot
     }
 

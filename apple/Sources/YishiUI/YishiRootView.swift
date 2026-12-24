@@ -226,7 +226,10 @@ public struct YishiRootView: View {
     #else
     private var navigator: some View {
         macNavigationContent
-            .onChange(of: destination) { _, _ in editingTask = nil }
+            .onChange(of: destination) { _, _ in
+                editingTask = nil
+                scheduleState.replayedDay = nil
+            }
             .onChange(of: isTimerPresented) { _, presented in
                 if presented { editingTask = nil }
             }
@@ -257,7 +260,7 @@ public struct YishiRootView: View {
             } else {
                 switch destination {
                 case .schedule:
-                    schedule
+                    NavigationStack { schedule }
                         .inspector(isPresented: scheduleInspectorPresented) {
                             scheduleInspector
                         }
@@ -286,13 +289,15 @@ public struct YishiRootView: View {
         ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
             .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
             .toolbar {
-                ToolbarSpacer(.flexible)
-                ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                if scheduleState.replayedDay == nil {
+                    ToolbarSpacer(.flexible)
+                    ToolbarItem { ScheduleInspectorButton(isPresented: scheduleInspectorPresented) }
+                }
             }
     }
 
     private var scheduleIsActive: Bool {
-        destination == .schedule && !isTimerPresented
+        destination == .schedule && !isTimerPresented && scheduleState.replayedDay == nil
     }
 
     private var scheduleInspectorPresented: Binding<Bool> {

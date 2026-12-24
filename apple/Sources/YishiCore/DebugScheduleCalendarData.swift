@@ -5,29 +5,40 @@ import Foundation
 public struct DebugScheduleCalendarProvider: CalendarSourceProvider {
     private let now: Date
     private let includesMarkerOverlap: Bool
+    private let replayDay: Date?
+    public let authorizationState: CalendarAuthorizationState
 
-    public init(now: Date, includesMarkerOverlap: Bool = false) {
+    /// `replayDay` is the start of the ended day that the demo host fills with sessions.
+    public init(
+        now: Date, includesMarkerOverlap: Bool = false, replayDay: Date? = nil,
+        authorizationState: CalendarAuthorizationState = .fullAccess
+    ) {
         self.now = now
         self.includesMarkerOverlap = includesMarkerOverlap
+        self.replayDay = replayDay
+        self.authorizationState = authorizationState
     }
 
-    public var authorizationState: CalendarAuthorizationState { .fullAccess }
-
-    public func requestAccess() async -> CalendarAuthorizationState { .fullAccess }
+    public func requestAccess() async -> CalendarAuthorizationState { authorizationState }
 
     public func fetchCalendars() async -> [CalendarDescriptor] {
         await DebugCalendarProvider(anchorNow: now).fetchCalendars()
     }
 
     public func fetchEvents(in range: ClosedRange<Date>) async -> [CalendarEvent] {
-        let events = includesMarkerOverlap ? [
+        let events = if let replayDay { [
+            event("weekly", title: String(localized: "Product Architecture Review", bundle: .module),
+                  offset: replayDay.timeIntervalSince(now) / 60 + 570, minutes: 60),
+            event("critique", title: String(localized: "Design Critique", bundle: .module),
+                  offset: replayDay.timeIntervalSince(now) / 60 + 840, minutes: 60)
+        ] } else if includesMarkerOverlap { [
             event("marker-overlap", title: "Reading fixture", offset: -4, minutes: 120)
-        ] : [
+        ] } else { [
             event("past", title: String(localized: "Design Critique", bundle: .module), offset: -1475, minutes: 45),
             event("review", title: String(localized: "Product Architecture Review", bundle: .module), offset: -48, minutes: 35),
             event("free", title: String(localized: "Lunch", bundle: .module), offset: -12, minutes: 32, isFree: true),
             event("tomorrow", title: String(localized: "Morning Standup", bundle: .module), offset: 1410, minutes: 30)
-        ]
+        ] }
         return events.filter { $0.endDate > range.lowerBound && $0.startDate < range.upperBound }
     }
 

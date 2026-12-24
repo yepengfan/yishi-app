@@ -19,6 +19,10 @@ let package = Package(
             targets: ["YishiUI"]
         ),
         .library(
+            name: "YishiReplayRoom",
+            targets: ["YishiReplayRoom"]
+        ),
+        .library(
             name: "YishiLiveActivity",
             targets: ["YishiLiveActivity"]
         ),
@@ -45,6 +49,11 @@ let package = Package(
             resources: [.process("Localizable.xcstrings")]
         ),
         .target(
+            name: "YishiReplayRoom",
+            dependencies: ["YishiCore", "YishiUI"],
+            resources: [.process("DayReplay.metal"), .copy("Assets")]
+        ),
+        .target(
             name: "YishiLiveActivity",
             dependencies: ["YishiCore", "YishiUI"]
         ),
@@ -59,7 +68,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "YishiApp",
-            dependencies: ["YishiCore", "YishiUI", "YishiSync"]
+            dependencies: ["YishiCore", "YishiUI", "YishiReplayRoom", "YishiSync"]
         ),
         .testTarget(
             name: "YishiSyncTests",
@@ -72,6 +81,10 @@ let package = Package(
         .testTarget(
             name: "YishiLiveActivityTests",
             dependencies: ["YishiCore", "YishiLiveActivity"]
+        ),
+        .testTarget(
+            name: "YishiReplayRoomTests",
+            dependencies: ["YishiCore", "YishiUI", "YishiReplayRoom"]
         ),
         .testTarget(
             name: "YishiBDDTests",

@@ -6,7 +6,8 @@ import Vision
 
 extension VNRecognizeTextRequest {
     func recognizeMacScreenshot(_ image: CGImage, scale: Int = 3) throws {
-        // Vision's fast recognizer uses the CPU. Enlarge the screenshot to preserve small glyphs.
+        // Keep the fast recognizer: the accurate model sometimes failed to load on the test Mac (PR 39). Enlarge the
+        // screenshot to preserve small glyphs.
         recognitionLevel = .fast
         let bitmap = try XCTUnwrap(CGContext(
             data: nil, width: image.width * scale, height: image.height * scale, bitsPerComponent: 8,
@@ -15,6 +16,42 @@ extension VNRecognizeTextRequest {
         bitmap.interpolationQuality = .high
         bitmap.draw(image, in: CGRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height))
         try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.makeImage())).perform([self])
+    }
+}
+
+/// Reads the sidebar command in a View menu screenshot. The fast recognizer can misread a letter or two of a correct
+/// title, so a line counts when its start is within 3 edits of the title and strictly closer to it than to the other
+/// title. Show and Hide are 4 edits apart, so the wrong title still fails.
+enum SidebarMenuTitle {
+    static let titles = ["Show Sidebar", "Hide Sidebar"]
+
+    static func isShown(_ title: String, in lines: [String]) -> Bool {
+        guard let other = titles.first(where: { $0 != title }) else { return false }
+        return lines.contains { line in
+            let distance = leadingDistance(of: line, to: title)
+            return distance <= 3 && distance < leadingDistance(of: line, to: other)
+        }
+    }
+
+    /// The fewest edits that turn some start of the line, up to 3 characters shorter or longer, into the title.
+    static func leadingDistance(of line: String, to title: String) -> Int {
+        let characters = Array(line), count = title.count
+        return (max(0, count - 3)...(count + 3)).map { length in
+            editDistance(Array(characters.prefix(length)), Array(title))
+        }.min() ?? .max
+    }
+
+    private static func editDistance(_ source: [Character], _ target: [Character]) -> Int {
+        var previous = Array(0...target.count)
+        for (row, character) in source.enumerated() {
+            var current = [row + 1]
+            for (column, other) in target.enumerated() {
+                let substitution = previous[column] + (character == other ? 0 : 1)
+                current.append(min(previous[column + 1] + 1, current[column] + 1, substitution))
+            }
+            previous = current
+        }
+        return previous[target.count]
     }
 }
 
@@ -162,7 +199,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         let request = VNRecognizeTextRequest()
         try request.recognizeMacScreenshot(image)
         let text = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
-        XCTAssertTrue(text.contains { $0.hasPrefix(title) }, "View menu reads \(text)")
+        XCTAssertTrue(SidebarMenuTitle.isShown(title, in: text), "View menu reads \(text)")
     }
 
     private func selectSidebarCommand(in app: XCUIApplication, title: String, captureName: String) throws {

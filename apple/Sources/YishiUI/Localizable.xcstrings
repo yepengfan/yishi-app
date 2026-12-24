@@ -6364,6 +6364,414 @@
           }
         }
       }
+    },
+    "Sleep": {
+      "comment": "Settings group for usual sleep times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作息"
+          }
+        }
+      }
+    },
+    "Usual Bedtime": {
+      "comment": "Settings label for the time the user usually goes to sleep.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual Bedtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常几点睡"
+          }
+        }
+      }
+    },
+    "Usual Wake Time": {
+      "comment": "Settings label for the time the user usually wakes up.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual Wake Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常几点起"
+          }
+        }
+      }
+    },
+    "Used in Replay Day. Set both to the same time to leave sleep out.": {
+      "comment": "Settings footer under the usual sleep times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used in Replay Day. Set both to the same time to leave sleep out."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于「回放这一天」。两个时间设成一样，就不画睡眠。"
+          }
+        }
+      }
+    },
+    "Replay Day": {
+      "comment": "Schedule toolbar button and View menu action that plays an ended day back as an animated room.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay Day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回放这一天"
+          }
+        }
+      }
+    },
+    "Focused for %@": {
+      "comment": "Headline when a day replay ends. The argument is a duration such as 2h 30m.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focused for %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注了 %@"
+          }
+        }
+      }
+    },
+    "Asleep": {
+      "comment": "Day replay label while the person sleeps.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠"
+          }
+        }
+      }
+    },
+    "Resting": {
+      "comment": "Day replay label for time without a focus session, a meeting or sleep.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
+          }
+        }
+      }
+    },
+    "Focus overtime": {
+      "comment": "Day replay label for focus time past the planned length.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus overtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注超时"
+          }
+        }
+      }
+    },
+    "Meeting": {
+      "comment": "Day replay label for a calendar event.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议"
+          }
+        }
+      }
+    },
+    "Meetings %@": {
+      "comment": "Meeting time in the day replay summary. The argument is a duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meetings %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议 %@"
+          }
+        }
+      }
+    },
+    "Sleep %@": {
+      "comment": "Sleep time in the day replay summary. The argument is a duration.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠 %@"
+          }
+        }
+      }
+    },
+    "%@, focusing at the desk: %@": {
+      "comment": "Spoken description of the replay picture. Arguments: time, task name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, focusing at the desk: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，在书桌前专注：%2$@"
+          }
+        }
+      }
+    },
+    "%@, still focusing at the desk after the planned time: %@": {
+      "comment": "Spoken description of the replay picture during focus overtime. Arguments: time, task name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, still focusing at the desk after the planned time: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，超过计划时间，仍在书桌前专注：%2$@"
+          }
+        }
+      }
+    },
+    "%@, in a meeting at the desk: %@": {
+      "comment": "Spoken description of the replay picture. Arguments: time, event name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, in a meeting at the desk: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，在书桌前开会：%2$@"
+          }
+        }
+      }
+    },
+    "%@, asleep in bed": {
+      "comment": "Spoken description of the replay picture. The argument is a time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, asleep in bed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，在床上睡觉"
+          }
+        }
+      }
+    },
+    "%@, resting": {
+      "comment": "Spoken description of the replay picture. The argument is a time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, resting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，在休息"
+          }
+        }
+      }
+    },
+    "Room Unavailable": {
+      "comment": "Title shown in place of the animated room when it cannot be loaded.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room Unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法显示房间"
+          }
+        }
+      }
+    },
+    "The timeline and summary still work.": {
+      "comment": "Shown under Room Unavailable in the day replay.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The timeline and summary still work."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间条和总结仍可使用。"
+          }
+        }
+      }
+    },
+    "Back One Hour": {
+      "comment": "Day replay button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back One Hour"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后退一小时"
+          }
+        }
+      }
+    },
+    "Forward One Hour": {
+      "comment": "Day replay button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward One Hour"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前进一小时"
+          }
+        }
+      }
+    },
+    "Play": {
+      "comment": "Day replay button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放"
+          }
+        }
+      }
+    },
+    "Play Again": {
+      "comment": "Day replay button once playback has reached the end of the day.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新播放"
+          }
+        }
+      }
+    },
+    "Back": {
+      "comment": "Returns from the day replay to Schedule. Runs with the Escape key.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

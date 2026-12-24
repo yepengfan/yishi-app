@@ -24,6 +24,7 @@ struct SettingsRootView: View {
                 }
                 .navigationLinkIndicatorVisibility(.visible)
                 .accessibilityIdentifier("focus-settings-link")
+                SleepSettingsSection(engine: engine)
             }
             .formStyle(.grouped)
             .navigationTitle(YishiTab.settings.title)
@@ -135,30 +136,15 @@ private struct FocusPreferencesView: View {
     }
 
     private var focusLength: Binding<Int> {
-        Binding { engine.settings.focusMinutes } set: { newValue in
-            engine.settings = FocusSettings(
-                focusMinutes: newValue, breakMinutes: engine.settings.breakMinutes, endBehavior: engine.settings.endBehavior,
-                timerAlertsEnabled: engine.settings.timerAlertsEnabled
-            )
-        }
+        Binding { engine.settings.focusMinutes } set: { engine.settings.focusMinutes = $0 }
     }
 
     private var breakLength: Binding<Int> {
-        Binding { engine.settings.breakMinutes } set: { newValue in
-            engine.settings = FocusSettings(
-                focusMinutes: engine.settings.focusMinutes, breakMinutes: newValue, endBehavior: engine.settings.endBehavior,
-                timerAlertsEnabled: engine.settings.timerAlertsEnabled
-            )
-        }
+        Binding { engine.settings.breakMinutes } set: { engine.settings.breakMinutes = $0 }
     }
 
     private var endBehavior: Binding<FocusEndBehavior> {
-        Binding { engine.settings.endBehavior } set: { newValue in
-            engine.settings = FocusSettings(
-                focusMinutes: engine.settings.focusMinutes, breakMinutes: engine.settings.breakMinutes, endBehavior: newValue,
-                timerAlertsEnabled: engine.settings.timerAlertsEnabled
-            )
-        }
+        Binding { engine.settings.endBehavior } set: { engine.settings.endBehavior = $0 }
     }
 
     private var timerAlerts: Binding<Bool> {

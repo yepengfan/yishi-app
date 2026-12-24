@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import YishiCore
+import YishiReplayRoom
 import YishiSync
 import YishiUI
 
@@ -114,6 +115,7 @@ struct YishiMacApp: App {
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
             )
             .environment(macNavigation)
+            .dayReplayRoom()
         }
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.presented)
@@ -138,6 +140,7 @@ struct YishiMacApp: App {
                 initialDemoOpenCalendarSheet: launchState.demoOpenCalendarSheet,
                 initialDemoOpenQueueDetail: launchState.demoOpenQueueDetail
             )
+            .dayReplayRoom()
         }
         #endif
     }

@@ -305,6 +305,26 @@ public enum YishiPalette {
         #endif
     }
 
+    // MARK: - Day Replay
+
+    /// The room's backdrop, also shown while the room loads or when it cannot.
+    public static func replayBackdrop(hour: Double) -> Color {
+        replayColor(DayReplayLight.backdropOnScreen(hour: hour))
+    }
+
+    /// The clock's digits. `DayReplayClockStyle` picks the color for the hour.
+    static func replayClockInk(hour: Double) -> Color { replayColor(DayReplayClockStyle(hour: hour).ink) }
+
+    /// The soft veil between the digits and the room.
+    static func replayClockVeil(hour: Double) -> Color {
+        let style = DayReplayClockStyle(hour: hour)
+        return replayColor(style.veil).opacity(style.veilOpacity)
+    }
+
+    private static func replayColor(_ components: [Double]) -> Color {
+        Color(.sRGB, red: components[0], green: components[1], blue: components[2])
+    }
+
     private struct RGB: Sendable {
         let red: Double
         let green: Double

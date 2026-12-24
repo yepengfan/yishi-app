@@ -80,6 +80,9 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
           xcodebuild -version
 
+      - name: Ensure the Metal toolchain is available
+        run: scripts/ensure-metal-toolchain.sh
+
       - name: Set release version and build number
         run: |
           set -euo pipefail
