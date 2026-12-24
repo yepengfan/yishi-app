@@ -68,7 +68,8 @@ struct ScheduleSummaryView: View {
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Fill the track height even without segments, so an empty metric keeps its track.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .background(.quaternary)
                 .clipShape(Capsule())
             }
