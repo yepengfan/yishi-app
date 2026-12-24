@@ -1,4 +1,6 @@
 import Foundation
+import Observation
+import Synchronization
 import Testing
 @testable import YishiUI
 
@@ -17,5 +19,20 @@ struct ScheduleScreenStateTests {
         #expect(state.daySelection.isToday(at: now, calendar: calendar))
         #expect(state.highlightedTask == nil)
         #expect(state.detail == nil)
+    }
+
+    @Test
+    func savingTheTimelineOffsetDoesNotRedrawThePage() {
+        let state = ScheduleScreenState(calendarController: nil)
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = state.timelinePosition
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+
+        state.timelinePosition = ScheduleTimelinePosition(nowRequest: 0, offset: 480)
+        #expect(!changed.withLock { $0 })
+        #expect(state.timelinePosition?.offset == 480)
     }
 }

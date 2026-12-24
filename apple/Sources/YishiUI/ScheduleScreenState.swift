@@ -22,7 +22,8 @@ final class ScheduleScreenState {
     var loadedDays: LoadedDays?
     var detail: ScheduleDetail?
     /// Where the timeline was left, so returning to the page shows the same hours.
-    var timelinePosition: ScheduleTimelinePosition?
+    /// Nothing displays it, and tracking it would rebuild the page on every scroll frame.
+    @ObservationIgnored var timelinePosition: ScheduleTimelinePosition?
     #if os(macOS)
     var showsBreakdown = true
     #else
