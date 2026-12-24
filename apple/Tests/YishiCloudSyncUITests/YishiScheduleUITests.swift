@@ -86,7 +86,8 @@ final class YishiScheduleUITests: XCTestCase {
         assertDate(in: app, language: language, day: date(offset: 1))
         assertScheduleKeepsHour(landed, in: app, "on the future day")
         assertHourLabelsClearHeader(in: app, near: app.buttons["schedule-event-tomorrow"].firstMatch)
-        XCTAssertFalse(running.isHittable)
+        // The pager keeps today's page beside tomorrow's, so check that its block is outside the viewport.
+        XCTAssertFalse(running.exists && running.frame.intersects(app.scrollViews["schedule-scroll"].firstMatch.frame))
         capture("05 Future day", app)
 
         exerciseEmptyCalendarDay(in: app, language: language)

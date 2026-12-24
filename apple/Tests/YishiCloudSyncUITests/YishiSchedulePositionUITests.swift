@@ -196,11 +196,14 @@ extension XCTestCase {
         _ row: ScheduleHourRow, in app: XCUIApplication, _ name: String,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        let label = app.descendants(matching: .any).matching(identifier: row.identifier).firstMatch
+        // The pager keeps the neighboring days beside the shown one, so read the label inside the viewport.
+        let viewport = app.scrollViews["schedule-scroll"].firstMatch.frame
+        let labels = app.descendants(matching: .any).matching(identifier: row.identifier)
         var samples: [CGFloat?] = []
         let end = Date.now.addingTimeInterval(1.5)
         while Date.now < end {
-            samples.append(label.exists ? label.frame.minY : nil)
+            let shown = labels.allElementsBoundByIndex.map(\.frame).first { viewport.minX <= $0.midX && $0.midX <= viewport.maxX }
+            samples.append(shown?.minY)
             Thread.sleep(forTimeInterval: 0.15)
         }
         let moved = samples.contains { ($0.map { abs($0 - row.minY) } ?? .infinity) > 1 }
