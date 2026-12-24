@@ -1,10 +1,146 @@
 import XCTest
 
-/// Changing the day keeps the hours on screen. Only Today, its shortcut and Schedule links show the hours around now.
+/// Changing the day keeps the hours on screen. Choosing Schedule again, its shortcut and Schedule links show
+/// today around now.
 @MainActor
 final class YishiSchedulePositionUITests: XCTestCase {
     func testDayChangesKeepTheHoursOnScreen() throws {
         continueAfterFailure = false
+        let app = launchSchedule()
+        let running = app.buttons["schedule-focus-running"].firstMatch
+        XCTAssertTrue(running.waitForExistence(timeout: 8))
+        waitUntilHittable(running)
+
+        // Leave the landing position, so neither today's nor another day's landing can match by chance.
+        scrollTowardMidnight(app)
+        let row = try scheduleTopHour(in: app)
+        let today = scheduleDate(in: app)
+        continueAfterFailure = true
+
+        changeDay(in: app, forward: true, shortcut: false)
+        let tomorrow = waitForScheduleDate(in: app, toLeave: today)
+        assertScheduleKeepsHour(row, in: app, "after moving to tomorrow")
+        changeDay(in: app, forward: false, shortcut: true)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertScheduleKeepsHour(row, in: app, "after moving back onto today")
+        changeDay(in: app, forward: false, shortcut: true)
+        let yesterday = waitForScheduleDate(in: app, toLeave: today)
+        assertScheduleKeepsHour(row, in: app, "after moving to yesterday")
+        changeDay(in: app, forward: true, shortcut: false)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: yesterday), today)
+        assertScheduleKeepsHour(row, in: app, "after moving forward onto today")
+
+        leaveAndReturn(app)
+        XCTAssertEqual(scheduleDate(in: app), today)
+        assertScheduleKeepsHour(row, in: app, "after returning to Schedule")
+        #if os(macOS)
+        changeDay(in: app, forward: true, shortcut: true)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: today), tomorrow)
+        app.mainTestWindow.typeKey("t", modifierFlags: .command)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertLandsAroundNow(app, leaving: row, "after Command-T")
+        #endif
+    }
+
+    func testChoosingScheduleAgainReturnsToToday() throws {
+        continueAfterFailure = false
+        let app = launchSchedule()
+        let running = app.buttons["schedule-focus-running"].firstMatch
+        let todayButton = app.buttons["schedule-today"].firstMatch
+        XCTAssertTrue(running.waitForExistence(timeout: 8))
+        waitUntilHittable(running)
+        let today = scheduleDate(in: app)
+        assertScheduleChoiceReadsAsBefore(in: app)
+        continueAfterFailure = true
+
+        scrollTowardMidnight(app)
+        let away = try scheduleTopHour(in: app)
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(scheduleDate(in: app), today)
+        assertLandsAroundNow(app, leaving: away, "after choosing Schedule again on today")
+
+        changeDay(in: app, forward: true, shortcut: false)
+        let tomorrow = waitForScheduleDate(in: app, toLeave: today)
+        XCTAssertFalse(todayButton.exists, "Schedule has no Today button.")
+        scrollTowardMidnight(app)
+        let shownTomorrow = try scheduleTopHour(in: app)
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertLandsAroundNow(app, leaving: shownTomorrow, "after choosing Schedule again on tomorrow")
+
+        changeDay(in: app, forward: true, shortcut: false)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: today), tomorrow)
+        scrollTowardMidnight(app)
+        let kept = try scheduleTopHour(in: app)
+        openScheduleFromTasks(app)
+        XCTAssertEqual(scheduleDate(in: app), tomorrow, "Opening Schedule from Tasks keeps the day.")
+        assertScheduleKeepsHour(kept, in: app, "after opening Schedule from Tasks")
+        XCTAssertFalse(todayButton.exists, "Schedule has no Today button.")
+        assertScheduleChoiceReadsAsBefore(in: app)
+        #if os(macOS)
+        try assertWholeSidebarRowChoosesScheduleAgain(app, today: today, tomorrow: tomorrow)
+        assertSidebarArrowKeysStillSwitchPages(app, today: today, tomorrow: tomorrow)
+        #else
+        try assertMinimizedTabBarChoosesScheduleAgain(app, today: today, tomorrow: tomorrow)
+        #endif
+    }
+
+    #if os(iOS)
+    /// After a scroll down shrinks the tab bar, the tap that shows the tabs keeps the day,
+    /// and choosing Schedule again then returns to today. Starts on tomorrow.
+    private func assertMinimizedTabBarChoosesScheduleAgain(_ app: XCUIApplication, today: String, tomorrow: String) throws {
+        let scroll = app.scrollViews["schedule-scroll"].firstMatch
+        let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.68))
+        let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3))
+        lower.press(forDuration: 0.1, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0)
+        let minimized = NSPredicate { _, _ in self.tabBarIsMinimized(in: app) }
+        let timer = app.buttons["mini-timer-open"].firstMatch
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: minimized, object: nil)], timeout: 5),
+                       .completed, "Scrolling down should shrink the tab bar beside the mini timer. "
+                           + "Tab \(scheduleChoice(in: app).frame), timer \(timer.exists ? "\(timer.frame)" : "missing")")
+        let shown = try scheduleTopHour(in: app)
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertLandsAroundNow(app, leaving: shown, "after choosing Schedule again from a minimized tab bar")
+    }
+    #endif
+
+    #if os(macOS)
+    /// A click near either end of the selected Schedule row returns to today too. Starts on tomorrow.
+    private func assertWholeSidebarRowChoosesScheduleAgain(_ app: XCUIApplication, today: String, tomorrow: String) throws {
+        for (edge, dx) in [("leading", 0.03), ("trailing", 0.97)] {
+            if scheduleDate(in: app) == today {
+                changeDay(in: app, forward: true, shortcut: false)
+                XCTAssertEqual(waitForScheduleDate(in: app, toLeave: today), tomorrow)
+            }
+            scrollTowardMidnight(app)
+            let shown = try scheduleTopHour(in: app)
+            scheduleChoice(in: app).coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).click()
+            XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today, "Click at the \(edge) edge")
+            assertLandsAroundNow(app, leaving: shown, "after a click at the row's \(edge) edge")
+            assertScheduleChoiceReadsAsBefore(in: app)
+        }
+    }
+
+    /// Arrow keys in the sidebar still move between pages, and coming back keeps the day. Starts on today.
+    private func assertSidebarArrowKeysStillSwitchPages(_ app: XCUIApplication, today: String, tomorrow: String) {
+        changeDay(in: app, forward: true, shortcut: false)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: today), tomorrow)
+        let tasks = app.descendants(matching: .any)["task-new"].firstMatch
+        openTasks(app)
+        app.mainTestWindow.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertTrue(tasks.waitForNonExistence(timeout: 5), "Up arrow in the sidebar opens Schedule.")
+        XCTAssertEqual(scheduleDate(in: app), tomorrow, "Up arrow back to Schedule keeps the day.")
+        app.mainTestWindow.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(tasks.waitForExistence(timeout: 5), "Down arrow in the sidebar opens Tasks.")
+        app.mainTestWindow.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertTrue(tasks.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(scheduleDate(in: app), tomorrow)
+        XCTAssertTrue(scheduleChoiceIsSelected(in: app))
+    }
+    #endif
+
+    private func launchSchedule() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-schedule", "--demo-tab=schedule", "--demo-no-live-activity", "--demo-light",
@@ -15,46 +151,35 @@ final class YishiSchedulePositionUITests: XCTestCase {
         #else
         app.launch()
         #endif
-        let running = app.buttons["schedule-focus-running"].firstMatch
-        let today = app.buttons["schedule-today"].firstMatch
-        XCTAssertTrue(running.waitForExistence(timeout: 8))
-        waitUntilHittable(running)
+        return app
+    }
 
-        // Leave the landing position, so neither today's nor another day's landing can match by chance.
-        scrollTowardMidnight(app)
-        let row = try scheduleTopHour(in: app)
-        continueAfterFailure = true
+    /// The Schedule tab or sidebar row keeps its VoiceOver label, value and selected state.
+    private func assertScheduleChoiceReadsAsBefore(in app: XCUIApplication) {
+        let choice = scheduleChoice(in: app)
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertEqual(choice.label, "Schedule")
+        XCTAssertEqual(choice.value as? String ?? "", "")
+        XCTAssertTrue(scheduleChoiceIsSelected(in: app), "Schedule should read as the selected page.")
+    }
 
-        changeDay(in: app, forward: true, shortcut: false)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        assertScheduleKeepsHour(row, in: app, "after moving to tomorrow")
-        changeDay(in: app, forward: false, shortcut: true)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertScheduleKeepsHour(row, in: app, "after moving back onto today")
-        changeDay(in: app, forward: false, shortcut: true)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        assertScheduleKeepsHour(row, in: app, "after moving to yesterday")
-        changeDay(in: app, forward: true, shortcut: false)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertScheduleKeepsHour(row, in: app, "after moving forward onto today")
-
-        leaveAndReturn(app)
-        assertScheduleKeepsHour(row, in: app, "after returning to Schedule")
-
-        changeDay(in: app, forward: true, shortcut: false)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        today.trigger()
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertLandsAroundNow(app, leaving: row, "after Today")
+    private func openTasks(_ app: XCUIApplication) {
         #if os(macOS)
-        scrollTowardMidnight(app)
-        let shortcutRow = try scheduleTopHour(in: app)
-        changeDay(in: app, forward: true, shortcut: true)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        app.mainTestWindow.typeKey("t", modifierFlags: .command)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertLandsAroundNow(app, leaving: shortcutRow, "after Command-T")
+        app.mainTestWindow.descendants(matching: .any)["sidebar-tasks"].firstMatch.click()
+        #else
+        app.tabBars.buttons["Tasks"].tap()
         #endif
+        XCTAssertTrue(app.descendants(matching: .any)["task-new"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    private func openScheduleFromTasks(_ app: XCUIApplication) {
+        openTasks(app)
+        #if os(macOS)
+        scheduleChoice(in: app).click()
+        #else
+        scheduleChoice(in: app).tap()
+        #endif
+        XCTAssertTrue(app.scrollViews["schedule-scroll"].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func scrollTowardMidnight(_ app: XCUIApplication) {
@@ -167,6 +292,75 @@ extension XCTestCase {
             .min { $0.1.minY < $1.1.minY }
         let (identifier, frame) = try XCTUnwrap(first, "Expected a whole hour label below the header.")
         return ScheduleHourRow(identifier: identifier, minY: frame.minY)
+    }
+
+    /// The Schedule tab on iPhone and iPad, or the Schedule sidebar row on Mac.
+    func scheduleChoice(in app: XCUIApplication) -> XCUIElement {
+        #if os(macOS)
+        app.mainTestWindow.descendants(matching: .any)["sidebar-schedule"].firstMatch
+        #else
+        app.tabBars.buttons.matching(NSPredicate(format: "label IN %@", ["Schedule", "日程"])).firstMatch
+        #endif
+    }
+
+    /// The Mac sidebar reports selection on the outline row that holds the Schedule label.
+    func scheduleChoiceIsSelected(in app: XCUIApplication) -> Bool {
+        #if os(macOS)
+        app.mainTestWindow.outlineRows.containing(.any, identifier: "sidebar-schedule").firstMatch.isSelected
+        #else
+        scheduleChoice(in: app).isSelected
+        #endif
+    }
+
+    /// Chooses Schedule while it is showing, which returns to today around now.
+    func chooseScheduleAgain(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let choice = scheduleChoice(in: app)
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(scheduleChoiceIsSelected(in: app), "Schedule should already be showing.", file: file, line: line)
+        #if os(macOS)
+        choice.click()
+        #else
+        expandTabBarIfMinimized(in: app, file: file, line: line)
+        choice.tap()
+        #endif
+    }
+
+    #if os(iOS)
+    /// Whether the tab bar has shrunk to the Schedule tab beside the mini timer after a scroll down.
+    func tabBarIsMinimized(in app: XCUIApplication) -> Bool {
+        let timer = app.buttons["mini-timer-open"].firstMatch
+        return timer.exists && abs(scheduleChoice(in: app).frame.midY - timer.frame.midY) < 20
+    }
+
+    /// The system spends the first tap on a minimized tab bar on showing its tabs, and keeps the page as it is.
+    func expandTabBarIfMinimized(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        guard tabBarIsMinimized(in: app) else { return }
+        let day = scheduleDate(in: app)
+        scheduleChoice(in: app).tap()
+        let expanded = NSPredicate { _, _ in !self.tabBarIsMinimized(in: app) }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: nil)], timeout: 5),
+                       .completed, "The tab bar should show its tabs.", file: file, line: line)
+        XCTAssertEqual(scheduleDate(in: app), day, "Showing the tabs keeps the day.", file: file, line: line)
+    }
+    #endif
+
+    /// The day under the Schedule title.
+    func scheduleDate(in app: XCUIApplication) -> String {
+        let title = app.buttons.matching(identifier: "schedule-date").firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        return title.value as? String ?? title.label
+    }
+
+    /// Waits until the title shows a day other than `day`, and returns it.
+    @discardableResult
+    func waitForScheduleDate(
+        in app: XCUIApplication, toLeave day: String, file: StaticString = #filePath, line: UInt = #line
+    ) -> String {
+        let title = app.buttons.matching(identifier: "schedule-date").firstMatch
+        let changed = NSPredicate { _, _ in title.exists && (title.value as? String ?? title.label) != day }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5),
+                       .completed, "The Schedule day should change from \(day).", file: file, line: line)
+        return title.value as? String ?? title.label
     }
 
     /// After a landing, the first hour label below the pinned header is whole.

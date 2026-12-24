@@ -118,14 +118,27 @@ enum ScheduleBDDSteps {
             let nowY = CGFloat(now.timeIntervalSince(day.start) / 3600) * pointsPerHour
             #expect((top...(top + viewport)).contains(nowY))
         }
-        try registry.register("the Today button (appears|disappears) with animation when motion is enabled") { world, captures in
-            let now = world.clock.now()
-            let before = world.priorScheduleSelection.isToday(at: now, calendar: calendar)
-            let after = world.scheduleSelection.isToday(at: now, calendar: calendar)
-            #expect(after == (captures[0] == "disappears"))
-            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: false) != nil)
-            #expect(ScheduleScreenState.todayButtonAnimation(from: before, to: after, reduceMotion: true) == nil)
+        try registry.register("I choose Schedule again") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
+            world.scheduleSelection = chooseSchedule(world.scheduleSelection, whileShowing: true)
         }
+        try registry.register("I open Schedule from another page") { world, _ in
+            world.priorScheduleSelection = world.scheduleSelection
+            world.scheduleSelection = chooseSchedule(world.scheduleSelection, whileShowing: false)
+        }
+        try registry.register("Schedule displays tomorrow") { world, _ in
+            let now = world.clock.now()
+            let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)))
+            #expect(world.scheduleSelection.day(at: now, calendar: calendar) == tomorrow)
+        }
+    }
+
+    /// The Schedule tab on iPhone and iPad and the Schedule sidebar row on Mac make this choice.
+    private static func chooseSchedule(_ selection: ScheduleDaySelection, whileShowing: Bool) -> ScheduleDaySelection {
+        let state = ScheduleScreenState(calendarController: nil)
+        state.daySelection = selection
+        state.chooseSchedule(whileShowing: whileShowing)
+        return state.daySelection
     }
 
     private static func project(_ world: YishiBDDWorld, day: Date) -> ScheduleDay {

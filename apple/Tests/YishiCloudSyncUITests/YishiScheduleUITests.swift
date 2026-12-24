@@ -73,11 +73,10 @@ final class YishiScheduleUITests: XCTestCase {
         guard let scrolled = try? scheduleTopHour(in: app) else { return XCTFail("Expected an hour label on screen.") }
         moveDay(in: app, forward: false)
         assertDate(in: app, language: language, day: date(offset: -1))
-        XCTAssertTrue(today.exists)
+        XCTAssertFalse(today.exists, "Schedule has no Today button.")
         assertScheduleKeepsHour(scrolled, in: app, "on the past day")
         capture("04 Past day", app)
-        activate(today)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        chooseScheduleAgain(in: app)
         assertDate(in: app, language: language, day: .now)
         let running = app.buttons["schedule-focus-running"].firstMatch
         assertHourLabelsClearHeader(in: app, near: running)
@@ -91,7 +90,8 @@ final class YishiScheduleUITests: XCTestCase {
         capture("05 Future day", app)
 
         exerciseEmptyCalendarDay(in: app, language: language)
-        activate(today)
+        chooseScheduleAgain(in: app)
+        assertDate(in: app, language: language, day: .now)
         assertHourLabelsClearHeader(in: app, near: running)
         captureTodayAtTop(in: app)
     }
@@ -215,8 +215,8 @@ final class YishiScheduleUITests: XCTestCase {
         guard let shown = try? scheduleTopHour(in: app) else { return XCTFail("Expected an hour label on screen.") }
         pickDate(in: app, language: language, day: target, screenshot: true)
         assertScheduleKeepsHour(shown, in: app, "after Go to Date")
-        XCTAssertTrue(element("schedule-today", in: app).exists)
-        activate(element("schedule-today", in: app))
+        XCTAssertFalse(element("schedule-today", in: app).exists, "Schedule has no Today button.")
+        chooseScheduleAgain(in: app)
         assertDate(in: app, language: language, day: now)
     }
 
@@ -453,19 +453,17 @@ extension YishiScheduleUITests {
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         XCTAssertEqual(toggles.count, 1)
         XCTAssertLessThan(app.sidebarToolbarButton.frame.midX, previous.frame.midX)
-        XCTAssertLessThan(previous.frame.midX, next.frame.midX)
+        // The day arrows share one native group, and the title follows it.
+        XCTAssertEqual(next.frame.minX, previous.frame.maxX, accuracy: 2)
         XCTAssertLessThan(next.frame.midX, date.frame.midX)
         XCTAssertLessThan(window.frame.maxX - toggle.frame.maxX, 48)
-        let today = element("schedule-today", in: app)
-        XCTAssertEqual(window.toolbars.buttons.count, today.exists ? 6 : 5)
-        if today.exists {
-            XCTAssertLessThan(previous.frame.midX, today.frame.midX)
-            XCTAssertLessThan(today.frame.midX, next.frame.midX)
-        }
+        XCTAssertFalse(element("schedule-today", in: app).exists, "Schedule has no Today button.")
+        XCTAssertEqual(window.toolbars.buttons.count, 5)
         let calendarSummary = element("schedule-calendar-summary", in: app)
         XCTAssertGreaterThanOrEqual(calendarSummary.frame.minY, date.frame.maxY)
+        // A future day has no Timed summary.
         let timedSummary = element("schedule-timed-summary", in: app)
-        if !today.exists || timedSummary.exists {
+        if timedSummary.exists {
             XCTAssertGreaterThanOrEqual(timedSummary.frame.minY, date.frame.maxY)
         }
         if inspectorOpen {

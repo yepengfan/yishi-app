@@ -46,15 +46,17 @@ final class YishiScheduleStyleUITests: XCTestCase {
                        .completed, "The midnight grid line should have scrolled behind the summary.")
         try assertNoGridInSummary("\(fixture)-today-under-summary", app, scroll: scroll)
         let shown = try scheduleTopHour(in: app)
+        let today = scheduleDate(in: app)
         app.buttons["schedule-next"].firstMatch.click()
         #else
         let shown = try scheduleTopHour(in: app)
+        let today = scheduleDate(in: app)
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.63))
         let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.63))
         start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         #endif
 
-        XCTAssertTrue(app.buttons["schedule-today"].firstMatch.waitForExistence(timeout: 4))
+        waitForScheduleDate(in: app, toLeave: today)
         assertScheduleKeepsHour(shown, in: app, "on tomorrow")
         try assertNoGridInSummary("\(fixture)-tomorrow", app, scroll: scroll)
     }
@@ -138,32 +140,27 @@ final class YishiScheduleStyleUITests: XCTestCase {
     }
 
     #if os(macOS)
-    func testTodayStaysBetweenDayArrows() {
+    func testDayArrowsStayTogetherOnEveryDay() {
         let app = launch(dark: false)
         let previous = app.buttons["schedule-previous"].firstMatch
         let next = app.buttons["schedule-next"].firstMatch
-        let today = app.buttons["schedule-today"].firstMatch
         let date = app.buttons["schedule-date"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        XCTAssertFalse(today.exists)
-        XCTAssertLessThan(previous.frame.maxX, next.frame.maxX)
-        XCTAssertLessThan(next.frame.maxX, date.frame.midX)
+        let today = scheduleDate(in: app)
 
-        XCTContext.runActivity(named: "Schedule Today moves between the day arrows") { _ in
-            next.click()
-            XCTAssertTrue(today.waitForExistence(timeout: 4))
-            XCTAssertLessThan(previous.frame.midX, today.frame.midX)
-            XCTAssertLessThan(today.frame.midX, next.frame.midX)
-            XCTAssertLessThan(next.frame.maxX, date.frame.midX)
-            capture("Mac Schedule Tomorrow", app)
-            previous.click()
-            XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-            next.click()
-            XCTAssertTrue(today.waitForExistence(timeout: 4))
-            today.click()
-            XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-            capture("Mac Schedule Today", app)
+        func assertToolbar(_ name: String) {
+            XCTAssertFalse(app.buttons["schedule-today"].firstMatch.exists, "\(name): Schedule has no Today button.")
+            XCTAssertEqual(next.frame.minX, previous.frame.maxX, accuracy: 2, "\(name): the arrows share one group.")
+            XCTAssertLessThan(next.frame.maxX, date.frame.midX, name)
+            capture("Mac Schedule \(name)", app)
         }
+        assertToolbar("Today")
+        next.click()
+        let tomorrow = waitForScheduleDate(in: app, toLeave: today)
+        assertToolbar("Tomorrow")
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertToolbar("Back on Today")
     }
 
     func testScheduleInspectorToggleIsScopedToSchedule() {
@@ -197,39 +194,43 @@ final class YishiScheduleStyleUITests: XCTestCase {
     private func assertCenteredHeaders(language: String, dark: Bool) {
         let app = launch(language: language, dark: dark)
         let title = app.buttons["schedule-date"].firstMatch
-        let today = app.buttons["schedule-today"].firstMatch
+        let todayButton = app.buttons["schedule-today"].firstMatch
         let breakdown = app.buttons["schedule-breakdown-open"].firstMatch
         let timeline = app.scrollViews["schedule-scroll"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         XCTAssertEqual(title.label, language == "en" ? "Schedule" : "日程")
+        XCTAssertTrue(breakdown.waitForExistence(timeout: 4))
+        let breakdownFrame = breakdown.frame
+        let today = scheduleDate(in: app)
         continueAfterFailure = true
 
-        func assertHeader(_ name: String, showsToday: Bool) {
-            XCTAssertEqual(today.exists, showsToday, name)
+        func assertHeader(_ name: String) {
+            XCTAssertFalse(todayButton.exists, "\(name): Schedule has no Today button.")
             XCTAssertTrue(breakdown.isHittable, name)
+            XCTAssertEqual(breakdown.frame, breakdownFrame, "\(name): Time by Task should stay where it is.")
             capture("Centered header \(name)", app)
             let bar = app.navigationBars.firstMatch.frame
             XCTAssertEqual(bar.midX, app.frame.midX, accuracy: 0.5)
             XCTAssertEqual(title.frame.midX, bar.midX, accuracy: 0.5, "\(name) title is off center in \(language).")
         }
 
-        assertHeader("Today", showsToday: false)
+        assertHeader("Today")
         timeline.swipeRight(velocity: .fast)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        assertHeader("Yesterday", showsToday: true)
-        today.tap()
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
+        waitForScheduleDate(in: app, toLeave: today)
+        assertHeader("Yesterday")
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(scheduleDate(in: app), today)
         timeline.swipeLeft(velocity: .fast)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        assertHeader("Tomorrow", showsToday: true)
+        let tomorrow = waitForScheduleDate(in: app, toLeave: today)
+        assertHeader("Tomorrow")
         timeline.swipeRight(velocity: .fast)
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertHeader("Swiped back to Today", showsToday: false)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertHeader("Swiped back to Today")
         timeline.swipeLeft(velocity: .fast)
-        XCTAssertTrue(today.waitForExistence(timeout: 4))
-        today.tap()
-        XCTAssertTrue(today.waitForNonExistence(timeout: 4))
-        assertHeader("Tapped Today", showsToday: false)
+        waitForScheduleDate(in: app, toLeave: today)
+        chooseScheduleAgain(in: app)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
+        assertHeader("Chose Schedule again")
     }
 
     func testSwipingAcrossTodayDoesNotReplayThePageSlide() throws {

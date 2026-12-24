@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftUI
 import YishiCore
 
 @MainActor
@@ -34,7 +33,8 @@ final class ScheduleScreenState {
         controller = calendarController ?? CalendarTimelineController()
     }
 
-    /// Schedule links open the current day even when the page was left on another one.
+    /// Choosing Schedule again, its shortcut and Schedule links open today around now, even when the page was left
+    /// on another day.
     func showToday() {
         daySelection.returnToToday()
         highlightedTask = nil
@@ -45,8 +45,11 @@ final class ScheduleScreenState {
         #endif
     }
 
-    static func todayButtonAnimation(from wasToday: Bool, to isToday: Bool, reduceMotion: Bool) -> Animation? {
-        wasToday != isToday && !reduceMotion ? .smooth(duration: 0.35) : nil
+    /// The Schedule tab or sidebar row chosen while Schedule is showing returns to today around now.
+    /// Opening Schedule from another page keeps the day and hours where they were left.
+    func chooseSchedule(whileShowing: Bool) {
+        guard whileShowing else { return }
+        showToday()
     }
 }
 

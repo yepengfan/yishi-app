@@ -20,7 +20,7 @@ public struct ScheduleDaySelection: Sendable {
         selectedDay = calendar.isDate(date, inSameDayAs: now) ? nil : calendar.startOfDay(for: date)
     }
 
-    /// Today, its shortcut and Schedule links follow the current day again and show the hours around now.
+    /// Choosing Schedule again, its shortcut and Schedule links follow the current day again and show the hours around now.
     public mutating func returnToToday() {
         selectedDay = nil
         nowRequests += 1

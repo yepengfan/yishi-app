@@ -31,6 +31,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
     let engine: PomodoroEngine
     let isTimerPresented: Bool
     let isTaskInspectorPresented: Bool
+    let onChooseScheduleAgain: () -> Void
     @ViewBuilder let page: () -> PageContent
 
     init(
@@ -38,8 +39,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
         destination: Binding<MacSidebarDestination>,
         isTimerPresented: Bool,
         isTaskInspectorPresented: Bool,
+        onChooseScheduleAgain: @escaping () -> Void,
         @ViewBuilder page: @escaping () -> PageContent
     ) {
+        self.onChooseScheduleAgain = onChooseScheduleAgain
         self.engine = engine
         self._destination = destination
         self.isTimerPresented = isTimerPresented
@@ -176,6 +179,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 List(selection: selection) {
                     ForEach([YishiTab.schedule, .tasks, .queue]) { tab in
                         sidebarRow(tab, summary: summary)
+                            .modifier(ChooseAgainGesture(
+                                isSelected: destination == tab.sidebarDestination,
+                                action: tab == .schedule ? onChooseScheduleAgain : nil
+                            ))
                             .tag(tab.sidebarDestination)
                     }
 
@@ -228,6 +235,26 @@ struct MacSidebarNavigation<PageContent: View>: View {
         .accessibilityValue(badge ?? "")
         .accessibilityIdentifier("sidebar-\(tab.rawValue)")
         .help(tab.title)
+    }
+}
+
+/// Reports a click on a row that was already selected, leaving the list's own selection untouched.
+private struct ChooseAgainGesture: ViewModifier {
+    /// Read from the last render. The tap ends before the list writes a new selection,
+    /// so the click that opens the row from another page does not count.
+    let isSelected: Bool
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content
+                .contentShape(.rect)
+                .simultaneousGesture(TapGesture().onEnded {
+                    if isSelected { action() }
+                })
+        } else {
+            content
+        }
     }
 }
 

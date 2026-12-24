@@ -21,16 +21,18 @@ Feature: Review a day on the Schedule page
     Then Schedule displays December 31
     When I return Schedule to today
     Then Schedule displays today
-  Scenario: The Today button transitions as the selected day crosses today
+  Scenario: Choosing Schedule again returns to today around now
     Given Schedule displays today
+    When I choose Schedule again
+    Then Schedule displays today
+    And the timeline shows the hours around now
     When I move Schedule to the next day
-    Then the Today button appears with animation when motion is enabled
-    When I move Schedule to the previous day
-    Then the Today button disappears with animation when motion is enabled
-    When I choose December 31 in the Schedule date picker
-    Then the Today button appears with animation when motion is enabled
-    When I return Schedule to today
-    Then the Today button disappears with animation when motion is enabled
+    And I open Schedule from another page
+    Then Schedule displays tomorrow
+    And the timeline keeps the hours on screen
+    When I choose Schedule again
+    Then Schedule displays today
+    And the timeline shows the hours around now
   Scenario: Changing the day keeps the hours on screen
     Given Schedule displays today
     When I move Schedule to the next day

@@ -7,7 +7,6 @@ struct ScheduleScreenView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.layoutDirection) private var layoutDirection
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var pointsPerHour: CGFloat = 96
 
     let engine: PomodoroEngine
@@ -59,8 +58,6 @@ struct ScheduleScreenView: View {
         let isToday = state.daySelection.isToday(at: now, calendar: calendar)
         let range = calendarLoadRange(for: bounds)
         return dayContent(model, bounds: bounds, now: now, isToday: isToday)
-            // The Today animation belongs to the toolbar. On the day content it would slide the pages again.
-            .transaction(value: bounds.start) { $0.animation = nil }
             .navigationTitle(YishiTab.schedule.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -68,7 +65,7 @@ struct ScheduleScreenView: View {
             .toolbar(removing: .title)
             .focusedSceneValue(\.scheduleCommands, commandActions)
             #endif
-            .toolbar { dayToolbar(day: bounds.start, isToday: isToday) }
+            .toolbar { dayToolbar(day: bounds.start) }
             .task(id: CalendarRequest(interval: range, changes: calendarChanges, scenePhase: scenePhase)) {
                 await load(range)
             }
@@ -96,13 +93,12 @@ struct ScheduleScreenView: View {
     }
 
     @ToolbarContentBuilder
-    private func dayToolbar(day: Date, isToday: Bool) -> some ToolbarContent {
+    private func dayToolbar(day: Date) -> some ToolbarContent {
         #if os(macOS)
         ToolbarItemGroup(placement: .navigation) {
-            // One content host keeps the text button and both arrows on the same native glass background.
+            // One content host keeps both arrows on the same native glass background.
             HStack(spacing: 0) {
                 dayArrow("chevron.backward", title: Text("Previous Day", bundle: .module), id: "schedule-previous", offset: -1)
-                if !isToday { todayButton }
                 dayArrow("chevron.forward", title: Text("Next Day", bundle: .module), id: "schedule-next", offset: 1)
             }
             .buttonStyle(.borderless)
@@ -114,19 +110,7 @@ struct ScheduleScreenView: View {
         #else
         ToolbarItem(placement: .principal) { titleWithDate(day) }
             .sharedBackgroundVisibility(.hidden)
-        // Keep the toolbar host mounted so its glass can resize as Today fades.
         ToolbarItem(placement: .topBarTrailing) {
-            trailingControls(isToday: isToday)
-        }
-        #endif
-    }
-
-    #if os(iOS)
-    private func trailingControls(isToday: Bool) -> some View {
-        HStack(spacing: 16) {
-            if !isToday {
-                todayButton
-            }
             Button {
                 state.showsBreakdown = true
             } label: {
@@ -136,11 +120,10 @@ struct ScheduleScreenView: View {
                     .contentShape(.rect)
             }
             .accessibilityIdentifier("schedule-breakdown-open")
+            .buttonStyle(.borderless)
         }
-        .padding(.trailing, isToday ? 0 : 2)
-        .buttonStyle(.borderless)
+        #endif
     }
-    #endif
 
     #if os(macOS)
     private func dayArrow(_ symbol: String, title: Text, id: String, offset: Int) -> some View {
@@ -157,32 +140,11 @@ struct ScheduleScreenView: View {
     }
     #endif
 
-    private var todayButton: some View {
-        Button {
-            returnToToday()
-        } label: {
-            Text("Today", bundle: .module)
-                .fixedSize()
-                #if os(iOS)
-                .padding(.leading, 8)
-                .padding(.trailing, 10)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-                #else
-                .padding(.horizontal, 8)
-                .frame(minHeight: 36)
-                .contentShape(.rect)
-                #endif
-        }
-        .accessibilityIdentifier("schedule-today")
-        .transition(.opacity)
-    }
-
     #if os(macOS)
     private var commandActions: ScheduleCommandActions {
         ScheduleCommandActions(
             previous: { moveDay(-1) }, next: { moveDay(1) },
-            today: returnToToday, showPicker: { showsDatePicker = true }
+            today: state.showToday, showPicker: { showsDatePicker = true }
         )
     }
     #endif
@@ -380,29 +342,18 @@ struct ScheduleScreenView: View {
         let now = engine.currentDate
         var selection = state.daySelection
         selection.step(offset, now: now, calendar: calendar)
-        changeDay(to: selection, now: now)
+        changeDay(to: selection)
     }
 
     private func changeDay(to day: Date) {
         let now = engine.currentDate
         var selection = state.daySelection
         selection.select(day, now: now, calendar: calendar)
-        changeDay(to: selection, now: now)
+        changeDay(to: selection)
     }
 
-    private func changeDay(to selection: ScheduleDaySelection, now: Date) {
-        changeDay(toToday: selection.isToday(at: now, calendar: calendar), now: now) { state.daySelection = selection }
-    }
-
-    private func returnToToday() {
-        changeDay(toToday: true, now: engine.currentDate) { state.daySelection.returnToToday() }
-    }
-
-    private func changeDay(toToday isToday: Bool, now: Date, _ change: () -> Void) {
-        let animation = ScheduleScreenState.todayButtonAnimation(
-            from: state.daySelection.isToday(at: now, calendar: calendar), to: isToday, reduceMotion: reduceMotion
-        )
-        withAnimation(animation, change)
+    private func changeDay(to selection: ScheduleDaySelection) {
+        state.daySelection = selection
         clearDayInteraction()
     }
 

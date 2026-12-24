@@ -22,6 +22,39 @@ struct ScheduleScreenStateTests {
     }
 
     @Test
+    func choosingScheduleWhileItIsShowingReturnsToTodayAroundNow() {
+        let now = Date(timeIntervalSince1970: 1_765_171_200)
+        let calendar = Calendar(identifier: .gregorian)
+        let state = ScheduleScreenState(calendarController: nil)
+        state.daySelection.step(1, now: now, calendar: calendar)
+        state.highlightedTask = UUID()
+        let requests = state.daySelection.nowRequests
+
+        state.chooseSchedule(whileShowing: true)
+        #expect(state.daySelection.isToday(at: now, calendar: calendar))
+        #expect(state.daySelection.nowRequests == requests + 1)
+        #expect(state.highlightedTask == nil)
+
+        // On today it still asks for the hours around now, so a timeline scrolled away comes back.
+        state.chooseSchedule(whileShowing: true)
+        #expect(state.daySelection.nowRequests == requests + 2)
+    }
+
+    @Test
+    func openingScheduleFromAnotherPageKeepsTheDayAndHours() {
+        let now = Date(timeIntervalSince1970: 1_765_171_200)
+        let calendar = Calendar(identifier: .gregorian)
+        let state = ScheduleScreenState(calendarController: nil)
+        state.daySelection.step(1, now: now, calendar: calendar)
+        let shown = state.daySelection.day(at: now, calendar: calendar)
+        let requests = state.daySelection.nowRequests
+
+        state.chooseSchedule(whileShowing: false)
+        #expect(state.daySelection.day(at: now, calendar: calendar) == shown)
+        #expect(state.daySelection.nowRequests == requests)
+    }
+
+    @Test
     func savingTheTimelineOffsetDoesNotRedrawThePage() {
         let state = ScheduleScreenState(calendarController: nil)
         let changed = Mutex(false)

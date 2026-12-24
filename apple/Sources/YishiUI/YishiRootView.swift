@@ -189,7 +189,7 @@ public struct YishiRootView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: tabSelection) {
             Tab(YishiTab.schedule.title, systemImage: YishiTab.schedule.systemImage, value: YishiTab.schedule) {
                 NavigationStack { schedule }
             }
@@ -202,6 +202,16 @@ public struct YishiRootView: View {
             Tab(YishiTab.settings.title, systemImage: YishiTab.settings.systemImage, value: YishiTab.settings) {
                 SettingsRootView(engine: engine)
             }
+        }
+    }
+
+    /// The tab bar reports a tap on the selected tab too. Choosing Schedule again returns it to today.
+    private var tabSelection: Binding<YishiTab> {
+        Binding {
+            selectedTab
+        } set: { tab in
+            if tab == .schedule { scheduleState.chooseSchedule(whileShowing: selectedTab == .schedule) }
+            selectedTab = tab
         }
     }
 
@@ -239,7 +249,8 @@ public struct YishiRootView: View {
             engine: engine,
             destination: $destination,
             isTimerPresented: isTimerPresented,
-            isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented
+            isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented,
+            onChooseScheduleAgain: chooseScheduleAgain
         ) {
             if isTimerPresented {
                 focusScreen
@@ -264,6 +275,11 @@ public struct YishiRootView: View {
                 }
             }
         }
+    }
+
+    /// A second click on the selected Schedule row returns it to today.
+    private func chooseScheduleAgain() {
+        scheduleState.chooseSchedule(whileShowing: true)
     }
 
     private var scheduleInspector: some View {

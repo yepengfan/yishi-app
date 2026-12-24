@@ -58,6 +58,7 @@ final class YishiScheduleMidnightUITests: XCTestCase {
     }
 
     private func previousDay(in app: XCUIApplication) {
+        let today = scheduleDate(in: app)
         #if os(macOS)
         activate(element("schedule-previous", in: app))
         #else
@@ -67,7 +68,7 @@ final class YishiScheduleMidnightUITests: XCTestCase {
         let end = timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.63))
         start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         #endif
-        XCTAssertTrue(element("schedule-today", in: app).waitForExistence(timeout: 5))
+        waitForScheduleDate(in: app, toLeave: today)
     }
 
     private func activate(_ element: XCUIElement) {
