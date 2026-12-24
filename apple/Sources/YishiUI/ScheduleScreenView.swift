@@ -59,6 +59,8 @@ struct ScheduleScreenView: View {
         let isToday = state.daySelection.isToday(at: now, calendar: calendar)
         let range = calendarLoadRange(for: bounds)
         return dayContent(model, bounds: bounds, now: now, isToday: isToday)
+            // The Today animation belongs to the toolbar. On the day content it would slide the pages again.
+            .transaction(value: bounds.start) { $0.animation = nil }
             .navigationTitle(YishiTab.schedule.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

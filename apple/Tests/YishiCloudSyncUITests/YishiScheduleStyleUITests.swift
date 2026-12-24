@@ -233,6 +233,69 @@ final class YishiScheduleStyleUITests: XCTestCase {
         assertHeader("Tapped Today", showsToday: false)
     }
 
+    func testSwipingAcrossTodayDoesNotReplayThePageSlide() throws {
+        let app = launch(dark: false)
+        let timeline = app.scrollViews["schedule-scroll"].firstMatch
+        let column = scheduleElement("schedule-calendar-column", app)
+        XCTAssertTrue(app.buttons["schedule-event-review"].firstMatch.waitForExistence(timeout: 8))
+        continueAfterFailure = true
+        // Today's focus blocks and now line are the only terracotta on the timeline. Tomorrow has none.
+        let band = (column.frame.maxY + 8)...(app.frame.height * 0.8)
+        let resting = try XCTUnwrap(try terracottaExtent(XCUIScreen.main.screenshot(), in: band))
+        func drag(from start: CGFloat, to end: CGFloat) {
+            // Releasing a held drag leaves the page at a known offset, so only the snap to the next page remains.
+            timeline.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.6)).press(
+                forDuration: 0.05, thenDragTo: timeline.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.6)),
+                withVelocity: .default, thenHoldForDuration: 0.1
+            )
+        }
+        for round in 1...2 {
+            drag(from: 0.9, to: 0.1)
+            let leaving = try sampleTerracotta(in: band)
+            XCTAssertFalse(leaving.contains { ($0 ?? 0) > resting / 2 },
+                           "Today's page came back after moving to tomorrow, round \(round): \(leaving)")
+            drag(from: 0.1, to: 0.9)
+            let returning = try sampleTerracotta(in: band)
+            XCTAssertFalse(returning.contains { ($0 ?? 0) <= resting / 2 },
+                           "Tomorrow's page came back after moving to today, round \(round): \(returning)")
+        }
+        let settled = try XCTUnwrap(try terracottaExtent(XCUIScreen.main.screenshot(), in: band))
+        XCTAssertEqual(settled, resting, accuracy: 2, "Today should come to rest where it started.")
+    }
+
+    /// Samples the trailing edge of terracotta on the timeline while the page settles.
+    private func sampleTerracotta(in band: ClosedRange<CGFloat>) throws -> [CGFloat?] {
+        var samples: [CGFloat?] = []
+        let deadline = Date().addingTimeInterval(1.5)
+        while Date() < deadline { samples.append(try terracottaExtent(XCUIScreen.main.screenshot(), in: band)) }
+        return samples
+    }
+
+    /// The trailing edge, in points, of terracotta content within the vertical band, or nil when there is none.
+    private func terracottaExtent(_ screenshot: XCUIScreenshot, in band: ClosedRange<CGFloat>) throws -> CGFloat? {
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let scale = CGFloat(image.height) / screenshot.image.size.height
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let data = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        var trailing: Int?
+        for row in stride(from: Int(band.lowerBound * scale), to: min(image.height, Int(band.upperBound * scale)), by: 3) {
+            let rowStart = row * bitmap.bytesPerRow
+            for column in stride(from: image.width - 1, through: (trailing ?? -1) + 1, by: -3) {
+                let pixel = rowStart + column * 4
+                let red = Int(data[pixel]), green = Int(data[pixel + 1]), blue = Int(data[pixel + 2])
+                if red - blue > 60 && red - green > 45 {
+                    trailing = column
+                    break
+                }
+            }
+        }
+        return trailing.map { CGFloat($0) / scale }
+    }
+
     func testSystemCalendarEventIsReadOnly() {
         let app = launch("--demo-schedule-system-event")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
