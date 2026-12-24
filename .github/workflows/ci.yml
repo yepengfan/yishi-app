@@ -122,13 +122,14 @@ jobs:
             build 2>&1 | tee '${{ runner.temp }}/yishi-ios-build.log'
           python3 -B scripts/check_build_warnings.py '${{ runner.temp }}/yishi-ios-build.log'
 
+      # The generic destination compiles for Apple silicon and Intel, as the release archive does.
       - name: Build macOS target (zero warnings)
         run: |
           set -euo pipefail
           xcodebuild \
             -project apple/Yishi.xcodeproj \
             -scheme Yishi \
-            -destination 'platform=macOS' \
+            -destination 'generic/platform=macOS' \
             -derivedDataPath '${{ runner.temp }}/yishi-macos' \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_SUPPRESS_WARNINGS=NO \

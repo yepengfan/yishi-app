@@ -56,7 +56,7 @@ swift test --build-system swiftbuild --package-path apple -Xswiftc -warnings-as-
 set -o pipefail
 xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-ios-build.log
 python3 scripts/check_build_warnings.py /tmp/yishi-ios-build.log
-xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-macos-build.log
+xcodebuild -project apple/Yishi.xcodeproj -scheme Yishi -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee /tmp/yishi-macos-build.log
 python3 scripts/check_build_warnings.py /tmp/yishi-macos-build.log
 ```
 
