@@ -120,11 +120,18 @@ enum ScheduleBDDSteps {
         }
         try registry.register("I choose Schedule again") { world, _ in
             world.priorScheduleSelection = world.scheduleSelection
-            world.scheduleSelection = chooseSchedule(world.scheduleSelection, whileShowing: true)
+            chooseSchedule(in: world, whileShowing: true)
         }
         try registry.register("I open Schedule from another page") { world, _ in
             world.priorScheduleSelection = world.scheduleSelection
-            world.scheduleSelection = chooseSchedule(world.scheduleSelection, whileShowing: false)
+            chooseSchedule(in: world, whileShowing: false)
+        }
+        try registry.register("I open the replay of yesterday from Schedule") { world, _ in
+            world.scheduleSelection.step(-1, now: world.clock.now(), calendar: calendar)
+            world.scheduleReplayOpen = true
+        }
+        try registry.register("the replay is closed") { world, _ in
+            #expect(!world.scheduleReplayOpen)
         }
         try registry.register("Schedule displays tomorrow") { world, _ in
             let now = world.clock.now()
@@ -134,11 +141,16 @@ enum ScheduleBDDSteps {
     }
 
     /// The Schedule tab on iPhone and iPad and the Schedule sidebar row on Mac make this choice.
-    private static func chooseSchedule(_ selection: ScheduleDaySelection, whileShowing: Bool) -> ScheduleDaySelection {
+    private static func chooseSchedule(in world: YishiBDDWorld, whileShowing: Bool) {
         let state = ScheduleScreenState(calendarController: nil)
-        state.daySelection = selection
+        state.daySelection = world.scheduleSelection
+        let shown = world.scheduleSelection.day(at: world.clock.now(), calendar: calendar)
+        if world.scheduleReplayOpen, let day = calendar.dateInterval(of: .day, for: shown) {
+            state.replayedDay = ReplayedDay(interval: day, calendar: calendar)
+        }
         state.chooseSchedule(whileShowing: whileShowing)
-        return state.daySelection
+        world.scheduleSelection = state.daySelection
+        world.scheduleReplayOpen = state.replayedDay != nil
     }
 
     private static func project(_ world: YishiBDDWorld, day: Date) -> ScheduleDay {

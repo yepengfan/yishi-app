@@ -54,12 +54,12 @@ final class ScheduleScreenState {
     }
 
     /// Choosing Schedule again, its shortcut and Schedule links open today around now, even when the page was left
-    /// on another day.
+    /// on another day or on a replay.
     func showToday() {
         daySelection.returnToToday()
         highlightedTask = nil
         detail = nil
-        // A link from the Today widget closes a replay too.
+        // Choosing Schedule again and a link from the Today widget close a replay too.
         replayedDay = nil
         #if os(iOS)
         // The breakdown is a sheet here and would cover the day. On Mac it is the inspector.

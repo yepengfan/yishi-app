@@ -83,4 +83,20 @@ struct ScheduleScreenStateTests {
         #expect(state.replayedDay == nil)
         #expect(state.daySelection.isToday(at: now, calendar: calendar))
     }
+
+    @Test
+    func choosingScheduleAgainClosesAReplayAndShowsTodayAroundNow() {
+        let now = Date(timeIntervalSince1970: 1_765_171_200)
+        let calendar = Calendar(identifier: .gregorian)
+        let state = ScheduleScreenState(calendarController: nil)
+        state.daySelection.step(-1, now: now, calendar: calendar)
+        let yesterday = calendar.dateInterval(of: .day, for: now.addingTimeInterval(-86_400))
+        state.replayedDay = yesterday.map { ReplayedDay(interval: $0, calendar: calendar) }
+        let requests = state.daySelection.nowRequests
+
+        state.chooseSchedule(whileShowing: true)
+        #expect(state.replayedDay == nil)
+        #expect(state.daySelection.isToday(at: now, calendar: calendar))
+        #expect(state.daySelection.nowRequests == requests + 1)
+    }
 }

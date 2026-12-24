@@ -43,3 +43,10 @@ Feature: Review a day on the Schedule page
     Then the timeline keeps the hours on screen
     When I return Schedule to today
     Then the timeline shows the hours around now
+  Scenario: Choosing Schedule again closes a replay
+    Given Schedule displays today
+    When I open the replay of yesterday from Schedule
+    And I choose Schedule again
+    Then the replay is closed
+    And Schedule displays today
+    And the timeline shows the hours around now

@@ -299,7 +299,12 @@ extension XCTestCase {
         #if os(macOS)
         app.mainTestWindow.descendants(matching: .any)["sidebar-schedule"].firstMatch
         #else
-        app.tabBars.buttons.matching(NSPredicate(format: "label IN %@", ["Schedule", "日程"])).firstMatch
+        let names = ["Schedule", "日程"]
+        let tab = app.tabBars.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
+        // iPad shows its tabs at the top without a tab bar element.
+        return tab.exists ? tab : app.buttons.matching(
+            NSPredicate(format: "label IN %@ AND identifier != %@", names, "schedule-date")
+        ).firstMatch
         #endif
     }
 

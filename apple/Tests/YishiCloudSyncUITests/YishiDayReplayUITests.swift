@@ -74,8 +74,9 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertTrue(play.waitForNonExistence(timeout: 4))
         XCTAssertTrue(entry.waitForExistence(timeout: 4), "Schedule is still on the ended day.")
         capture("21 Back on Schedule", app)
+        let ended = scheduleDate(in: app)
         chooseScheduleAgain(in: app)
-        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: scheduleDate(in: app)), today)
+        XCTAssertEqual(waitForScheduleDate(in: app, toLeave: ended), today)
         XCTAssertTrue(entry.waitForNonExistence(timeout: 4))
     }
 
@@ -137,6 +138,32 @@ final class YishiDayReplayUITests: XCTestCase {
             settle(0.6)
             capture(String(format: "%02d o'clock", hour), app)
         }
+    }
+
+    /// Choosing Schedule again on the replay page closes the replay, like a Schedule link, and shows today around now.
+    func testChoosingScheduleAgainClosesTheReplay() {
+        continueAfterFailure = false
+        let app = launch(["--demo-tab=schedule", "--demo-light"], language: "en")
+        openSchedule(in: app)
+        XCTAssertTrue(element("schedule-date", in: app).waitForExistence(timeout: 8))
+        let today = scheduleDate(in: app)
+        openReplay(in: app)
+        let play = element("replay-play", in: app)
+        activate(play)
+        XCTAssertTrue(wait(for: play, label: "Pause", timeout: 3))
+        capture("70 Playing before choosing Schedule again", app)
+
+        chooseScheduleAgain(in: app)
+        XCTAssertTrue(play.waitForNonExistence(timeout: 4), "The replay should close.")
+        XCTAssertFalse(element("replay-room", in: app).exists, "The room should leave with the page.")
+        XCTAssertEqual(scheduleDate(in: app), today)
+        let now = app.descendants(matching: .any)["schedule-now-line"].firstMatch
+        let scroll = app.scrollViews["schedule-scroll"].firstMatch
+        XCTAssertTrue(wait { now.exists && scroll.frame.contains(CGPoint(x: now.frame.midX, y: now.frame.midY)) },
+                      "Today should show the hours around now.")
+        XCTAssertTrue(scheduleChoiceIsSelected(in: app))
+        settle(0.6)
+        capture("71 Today after choosing Schedule again", app)
     }
 
     func testSleepTimesApplyToTheReplay() {
