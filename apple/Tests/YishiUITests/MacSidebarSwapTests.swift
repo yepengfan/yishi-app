@@ -6,6 +6,7 @@ import YishiCore
 @testable import YishiUI
 
 @MainActor
+@Suite(.serialized)
 struct MacSidebarSwapTests {
     @Test("The sidebar button stays over the sidebar when the page after the timer is laid out early")
     func sidebarButtonAfterEarlyLayout() async throws {
@@ -34,6 +35,49 @@ struct MacSidebarSwapTests {
             #expect(host.earlyLayouts == round)
             #expect(sidebarButton(in: window) == normal)
         }
+    }
+
+    // TEMPORARY diagnosis for macOS 27.0.1, removed together with the fix.
+    @Test(arguments: [
+        "none", "current", "windowLayout", "splitLayout", "windowLayoutOffAndOn", "twoTurns", "late", "lateTwoTurns",
+        "always", "alwaysTwoTurns", "alwaysLate",
+        "windowLayoutTwoTurns", "reinsertView", "reinsertItem", "fullSizeContent"
+    ])
+    func diagnosis(repair: String) async throws {
+        SidebarDiagnosis.repair = repair
+        defer { SidebarDiagnosis.repair = "current" }
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: .now), store: InMemoryFocusStore())
+        let state = TimerPageState()
+        let host = EarlyLayoutHost(rootView: SidebarSwap(engine: engine, state: state))
+        let frame = CGRect(x: 0, y: 0, width: 1000, height: 640)
+        let window = NSWindow(
+            contentRect: frame, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.toolbar = NSToolbar()
+        window.toolbarStyle = .unified
+        window.contentView = host
+        window.setFrame(frame, display: false)
+        defer { window.close() }
+        SidebarDiagnosis.log = []
+        try await settle(window)
+        var result: [String] = ["start=\(SidebarDiagnosis.button(window))"]
+        for (name, early) in [("normal", false), ("early1", true), ("early2", true), ("normal2", false)] {
+            SidebarDiagnosis.note(" \(name) open")
+            state.isTimerPresented = true
+            try await settle(window)
+            SidebarDiagnosis.note(" \(name) close")
+            host.laysOutInsertedView = early
+            state.isTimerPresented = false
+            try await settle(window)
+            let short = SidebarDiagnosis.button(window)
+            try await Task.sleep(for: .milliseconds(400))
+            try await settle(window)
+            result.append("\(name)=\(short)/\(SidebarDiagnosis.button(window))")
+        }
+        let system = ProcessInfo.processInfo.operatingSystemVersionString
+        print("DIAG \(repair) [\(system)] early=\(host.earlyLayouts) \(result.joined(separator: " "))")
+        for line in SidebarDiagnosis.log { print("DIAG \(repair) |\(line)") }
     }
 
     private func openAndCloseTimer(
@@ -69,6 +113,14 @@ private struct SidebarSwap: View {
     let engine: PomodoroEngine
     let state: TimerPageState
     @State private var destination = MacSidebarDestination.settings
+    private let defaults = SidebarSwap.freshDefaults()
+
+    private static func freshDefaults() -> UserDefaults {
+        let name = "MacSidebarSwapTests"
+        let defaults = UserDefaults(suiteName: name) ?? .standard
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
 
     var body: some View {
         MacSidebarNavigation(
@@ -77,6 +129,7 @@ private struct SidebarSwap: View {
             page: { Text(verbatim: state.isTimerPresented ? "Timer" : "Page") }
         )
         .environment(\.restoresMacSidebarScene, false)
+        .defaultAppStorage(defaults)
     }
 }
 

@@ -264,6 +264,64 @@ private struct ChooseAgainGesture: ViewModifier {
     }
 }
 
+// TEMPORARY diagnosis for macOS 27.0.1, removed together with the fix.
+// swiftlint:disable all
+@MainActor enum SidebarDiagnosis {
+    static var repair = "current"
+    static var log: [String] = []
+    static func note(_ text: String) { log.append(text) }
+    static func button(_ window: NSWindow?) -> String {
+        let item = window?.toolbar?.items.first { $0.itemIdentifier.rawValue.hasSuffix("toggleSidebar") }
+        return item?.view.map { "\(Int($0.convert($0.bounds, to: nil).minX))" } ?? "-"
+    }
+    static func state(_ controller: NSSplitViewController?) -> String {
+        guard let controller, let item = controller.sidebarItem else { return "no controller" }
+        let side = item.viewController.view
+        return "laidOut=\(controller.hasLaidOutSidebar) needsLayout=\(controller.splitView.needsLayout)"
+            + " allows=\(item.allowsFullHeightLayout) collapsed=\(item.isCollapsed) inWindow=\(controller.splitView.window != nil)"
+            + " side=\(side.frame) safeTop=\(side.safeAreaInsets.top)"
+            + " superviews=\(sequence(first: side.superview, next: { $0?.superview }).prefix(4).compactMap { $0 }.map { "\(type(of: $0)):\($0.frame)" })"
+            + " panes=\(controller.splitView.arrangedSubviews.map(\.frame)) split=\(controller.splitView.frame)"
+            + " button=\(button(controller.splitView.window))"
+    }
+    static func run(_ controller: NSSplitViewController, laidOut: Bool) {
+        note("  old view leaves: \(state(controller))")
+        guard repair != "none", laidOut || repair.hasPrefix("always") else { return note("  register skipped") }
+        let window = controller.splitView.window
+        func off() { controller.sidebarItem?.allowsFullHeightLayout = false; controller.splitView.layoutSubtreeIfNeeded(); note("  off: \(state(controller))") }
+        func on() { controller.sidebarItem?.allowsFullHeightLayout = true; note("  on: \(state(controller))") }
+        DispatchQueue.main.async {
+            note("  register runs: \(state(controller))")
+            switch repair {
+            case "current", "always": off(); on()
+            case "windowLayout": off(); on(); window?.contentView?.needsLayout = true; window?.layoutIfNeeded(); note("  window laid out: \(state(controller))")
+            case "splitLayout": off(); on(); controller.splitView.needsLayout = true; controller.splitView.layoutSubtreeIfNeeded(); note("  split laid out: \(state(controller))")
+            case "windowLayoutOffAndOn":
+                off(); window?.layoutIfNeeded(); note("  window laid out off: \(state(controller))")
+                on(); controller.splitView.needsLayout = true; window?.layoutIfNeeded(); note("  window laid out on: \(state(controller))")
+            case "twoTurns", "alwaysTwoTurns": off(); DispatchQueue.main.async { on() }
+            case "late", "alwaysLate": DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { off(); on() }
+            case "lateTwoTurns": DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { off(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { on() } }
+            case "windowLayoutTwoTurns":
+                off(); window?.layoutIfNeeded(); note("  window laid out off: \(state(controller))")
+                DispatchQueue.main.async { on(); window?.layoutIfNeeded(); note("  window laid out on: \(state(controller))") }
+            case "reinsertView":
+                let split = controller.splitView, parent = split.superview, below = parent?.subviews.drop { $0 !== split }.dropFirst().first
+                split.removeFromSuperview(); note("  out: \(state(controller))")
+                parent?.addSubview(split, positioned: below == nil ? .above : .below, relativeTo: below); note("  in: \(state(controller))")
+            case "reinsertItem":
+                guard let item = controller.sidebarItem else { return }
+                controller.removeSplitViewItem(item); controller.insertSplitViewItem(item, at: 0); note("  item again: \(state(controller))")
+            case "fullSizeContent":
+                window?.styleMask.remove(.fullSizeContentView); window?.layoutIfNeeded(); note("  style off: \(state(controller))")
+                window?.styleMask.insert(.fullSizeContentView); window?.layoutIfNeeded(); note("  style on: \(state(controller))")
+            default: note("  unknown repair")
+            }
+        }
+    }
+}
+// swiftlint:enable all
+
 private extension NSView {
     func sidebarSplitViewController(replacing sidebar: NSSplitViewItem?) -> NSSplitViewController? {
         if let controller = (self as? NSSplitView)?.delegate as? NSSplitViewController, let item = controller.sidebarItem {
@@ -301,9 +359,10 @@ private struct SidebarCollapseBehavior: NSViewRepresentable {
             super.viewWillMove(toWindow: newWindow)
             guard newWindow == nil, let window else { return }
             // In a normal change the new split view is laid out later, and offering its sidebar twice would delay the page.
-            if let replacement = window.contentView?.sidebarSplitViewController(replacing: sidebar),
-               replacement.hasLaidOutSidebar {
-                DispatchQueue.main.async { replacement.registerSidebarAgain() }
+            if let replacement = window.contentView?.sidebarSplitViewController(replacing: sidebar) {
+                SidebarDiagnosis.run(replacement, laidOut: replacement.hasLaidOutSidebar)
+            } else {
+                SidebarDiagnosis.note("  old view leaves: no replacement found")
             }
             if window.styleMask.contains(.fullScreen), let sidebar { keep(sidebar, untilFullScreenEndsIn: window) }
         }
