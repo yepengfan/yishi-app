@@ -97,10 +97,19 @@ extension YishiTaskFirstUITests {
         XCTAssertGreaterThan(play.height, 0)
         #endif
         app.assertNoCompactPauseButton()
+        showSuggestions(in: app)
         capture("Suggested queue item running", app)
         app.setTimerPaused(true, from: countdown)
         XCTAssertTrue(app.staticTexts["Paused"].firstMatch.waitForExistence(timeout: 5))
+        showSuggestions(in: app)
         capture("Suggested queue item paused", app)
+    }
+
+    /// The Mac list starts at the top again after the timer page.
+    private func showSuggestions(in app: XCUIApplication) {
+        #if os(macOS)
+        app.mainTestWindow.scrollViews["task-planning-scroll"].scroll(byDeltaX: 0, deltaY: -1_000)
+        #endif
     }
 
     #if os(macOS)
