@@ -263,6 +263,24 @@ private struct SidebarCollapseBehavior: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class ConfigurationView: NSView {
+        private weak var sidebar: NSSplitViewItem?
+
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            guard newWindow == nil, let window, window.styleMask.contains(.fullScreen), let sidebar else { return }
+            keep(sidebar, untilFullScreenEndsIn: window)
+        }
+
+        /// A hidden sidebar slides in at the edge of a full screen window. When its split view is replaced meanwhile,
+        /// AppKit still messages the sidebar item on leaving full screen, but does not retain it.
+        private func keep(_ sidebar: NSSplitViewItem, untilFullScreenEndsIn window: NSWindow) {
+            let exits = NotificationCenter.default.notifications(named: NSWindow.didExitFullScreenNotification, object: window)
+            Task {
+                for await _ in exits.map({ _ in }) { break }
+                withExtendedLifetime(sidebar) {}
+            }
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             configureSidebar()
@@ -281,6 +299,7 @@ private struct SidebarCollapseBehavior: NSViewRepresentable {
                 if let splitView = view as? NSSplitView,
                    let controller = splitView.delegate as? NSSplitViewController,
                    let sidebar = controller.splitViewItems.first(where: { $0.behavior == .sidebar }) {
+                    self.sidebar = sidebar
                     // The default collapse behavior can grow a narrow window to preserve the detail width.
                     if sidebar.collapseBehavior != .useConstraints {
                         sidebar.collapseBehavior = .useConstraints
