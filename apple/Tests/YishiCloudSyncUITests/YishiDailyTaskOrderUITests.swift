@@ -305,10 +305,14 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func activate(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, element.debugDescription)
         #if os(macOS)
+        // A system banner, such as the one for newly connected AirPods, can cover the toolbar for about 4 seconds.
+        let ready = NSPredicate { _, _ in element.exists && element.isHittable }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10)
+        XCTAssertEqual(result, .completed, element.debugDescription)
         element.click()
         #else
+        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, element.debugDescription)
         element.tap()
         #endif
     }
