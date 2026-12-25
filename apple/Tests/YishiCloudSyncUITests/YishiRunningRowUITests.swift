@@ -104,7 +104,7 @@ extension YishiTaskFirstUITests {
     }
 
     #if os(macOS)
-    func testRunningCountdownLinesUpWithThePlayButtonsBelow() {
+    func testRunningCountdownLinesUpWithThePlayButtonsBelow() throws {
         let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
         let timer = app.buttons["task-timer-\(report)"]
         show(timer, in: app)
@@ -113,6 +113,11 @@ extension YishiTaskFirstUITests {
         app.closeTimerPage()
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
         assertLinesUp(timer.frame, withPlayButton: app.buttons["task-timer-\(nextTask)"].frame)
+        // The accent belongs to the digits. The glass itself stays clear, like the play buttons below.
+        try assertTimerAccent(timer, within: 0.01...0.2)
+        app.setTimerPaused(true, from: timer)
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        try assertTimerAccent(timer, within: 0.01...0.2)
     }
 
     private func assertLinesUp(_ countdown: CGRect, withPlayButton play: CGRect) {
