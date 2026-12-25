@@ -39,6 +39,9 @@ struct CompactTimerRingState {
         if phase == .breakOver {
             return String(localized: "Break over. Remaining time: \(value)", bundle: .module, locale: locale)
         }
+        if phase == .paused {
+            return String(localized: "Paused. Remaining time: \(value)", bundle: .module, locale: locale)
+        }
         return String(localized: "Remaining time: \(value)", bundle: .module, locale: locale)
     }
 

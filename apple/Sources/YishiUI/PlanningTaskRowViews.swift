@@ -164,8 +164,8 @@ struct PlanningNextHeroRow: View {
 
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
-                    if let runningAccent {
-                        InProgressMark(accent: runningAccent)
+                    if runningAccent != nil {
+                        InProgressMark(engine: engine, now: now)
                     } else {
                         Text(PlanningFormatting.nextKicker(for: evaluation))
                             .font(.caption2.weight(.semibold))
@@ -248,8 +248,8 @@ struct PlanningStandardTaskRow: View {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 3) {
                     VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
-                        if let runningAccent {
-                            InProgressMark(accent: runningAccent)
+                        if runningAccent != nil {
+                            InProgressMark(engine: engine, now: now)
                         }
                         Text(evaluation.task.title)
                             .font(.subheadline.weight(.medium))

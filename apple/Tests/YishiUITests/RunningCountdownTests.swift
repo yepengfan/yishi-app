@@ -9,27 +9,28 @@ import YishiCore
 struct RunningCountdownTests {
     @Test
     func countdownKeepsItsSizeWhenItPausesResumesOrPassesAnHour() throws {
-        let (engine, clock, row) = try startTimer(minutes: 60)
+        let timer = try RunningTimer(minutes: 60)
+        let engine = timer.engine
         #expect(engine.displayTimeText() == "1:00:00")
-        let start = size(of: row())
+        let start = size(of: timer.row)
 
-        clock.advance(by: 1)
+        timer.clock.advance(by: 1)
         #expect(engine.displayTimeText() == "59:59")
-        #expect(size(of: row()) == start)
+        #expect(size(of: timer.row) == start)
 
         engine.pauseFocus()
-        #expect(size(of: row()) == start)
+        #expect(size(of: timer.row) == start)
 
         engine.resumeFocus()
-        #expect(size(of: row()) == start)
+        #expect(size(of: timer.row) == start)
     }
 
     @Test
     func countdownIsAsTallAsThePlayButton() throws {
-        let (_, _, row) = try startTimer(minutes: 25)
         let play = size(of: RowPlayButton(label: Text(verbatim: "Play")) {})
         #expect(play.height > 0)
-        #expect(size(of: row()).height == play.height)
+        let timer = try RunningTimer(minutes: 25)
+        #expect(size(of: timer.row).height == play.height)
     }
 
     @Test(arguments: [ColorScheme.light, .dark])
@@ -48,18 +49,23 @@ struct RunningCountdownTests {
         }
     }
 
-    private func startTimer(
-        minutes: Int
-    ) throws -> (PomodoroEngine, ManualFocusClock, @MainActor () -> TimerRowButton) {
+    @MainActor
+    private struct RunningTimer {
         let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
-        let task = try #require(engine.addTask(title: "Report"))
-        engine.openTimer(for: .task(task.id))
-        engine.selectDuration(minutes: minutes)
-        engine.startFocus()
-        return (engine, clock, {
+        let engine: PomodoroEngine
+        let task: TaskItem
+
+        init(minutes: Int) throws {
+            engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+            task = try #require(engine.addTask(title: "Report"))
+            engine.openTimer(for: .task(task.id))
+            engine.selectDuration(minutes: minutes)
+            engine.startFocus()
+        }
+
+        var row: TimerRowButton {
             TimerRowButton(engine: engine, target: .task(task.id), title: task.title, identifier: "timer") {}
-        })
+        }
     }
 
     private func size(of view: some View) -> CGSize {

@@ -150,10 +150,8 @@ enum TaskFirstBDDSteps {
             #expect(CompactTimerStyle.status(for: phase) == status)
             #expect((CompactTimerStyle.countdownOpacity(for: phase) < 1) == (captures[1] == "dimmed"))
         }
-        try registry.register(#"VoiceOver reads the row countdown as "(Paused\. )?([0-9:]+)""#) { world, captures in
-            let value = CompactTimerStyle.accessibilityValue(for: world.engine, at: world.clock.now())
-            let time = captures[1]
-            #expect(value == (captures[0].isEmpty ? Text(verbatim: time) : Text("Paused. \(time)", bundle: .module)))
+        try registry.register(#"VoiceOver reads the row countdown as "([^"]+)""#) { world, captures in
+            #expect(CompactTimerStyle.accessibilityValue(for: world.engine, at: world.clock.now()) == captures[0])
         }
         try registry.register(#"the priority order remains "([^"]+)" then "([^"]+)""#) { world, captures in
             #expect(world.engine.planningListOrder(for: world.engine.rankedPlan()).map(\.title) == captures)

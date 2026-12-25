@@ -418,7 +418,7 @@ private extension QueueDetailSheet {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
-                        InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                        InProgressMark(engine: engine, now: engine.currentDate)
                     } else {
                         Text(isHead
                             ? String(localized: "Up Next", bundle: .module)
@@ -440,7 +440,7 @@ private extension QueueDetailSheet {
                 }
 
                 if !isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
-                    InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                    InProgressMark(engine: engine, now: engine.currentDate)
                 }
 
                 Text(QueueFormatting.itemSpentLabel(for: item))

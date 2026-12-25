@@ -17,54 +17,72 @@ enum CompactTimerStyle {
         return Text(verbatim: fallback ?? engine.displayTimeText(at: now))
     }
 
-    static func countdownOpacity(for phase: PomodoroPhase) -> Double { 1 }
+    /// The strongest dimming that keeps every timer accent at 3:1 on a card in light and dark.
+    static func countdownOpacity(for phase: PomodoroPhase) -> Double { phase == .paused ? 0.75 : 1 }
 
-    static func status(for phase: PomodoroPhase) -> Text { Text("In progress", bundle: .module) }
+    /// The mark on the row whose timer is presented.
+    static func status(for phase: PomodoroPhase) -> Text {
+        phase == .paused ? Text("Paused", bundle: .module) : Text("In progress", bundle: .module)
+    }
 
-    static func accessibilityValue(for engine: PomodoroEngine, at now: Date) -> Text {
-        Text(verbatim: engine.displayTimeText(at: now))
+    static func accessibilityValue(for engine: PomodoroEngine, at now: Date) -> String {
+        let time = engine.displayTimeText(at: now)
+        return switch engine.effectivePhase(at: now) {
+        case .breakOver: String(localized: "Break over", bundle: .module)
+        case .paused: String(localized: "Paused. \(time)", bundle: .module)
+        case .ready, .focusing, .overrun, .breakTime: time
+        }
     }
 }
 
-struct CompactTimerControls<Leading: View>: View {
+/// The live countdown in a running row and in the tab bar accessory. It dims while the timer is paused.
+struct CompactTimerCountdown: View {
     let engine: PomodoroEngine
     let now: Date
-    let identifier: String
-    let toggleIdentifier: String
-    let onOpen: () -> Void
-    var accessibilityReadout: Text?
-    @ViewBuilder let leading: () -> Leading
-
-    private var phase: PomodoroPhase { engine.effectivePhase(at: now) }
-    private var accent: Color { CompactTimerStyle.accent(for: engine, at: now) }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Button(action: onOpen) {
-                HStack(spacing: 8) {
-                    leading()
-                    CompactTimerStyle.readout(for: engine, at: now)
-                        .monospacedDigit()
-                        .foregroundStyle(accent)
-                        .animation(YishiPalette.timerAccentAnimation, value: accent)
-                        .fixedSize()
-                    #if os(iOS)
-                    Spacer(minLength: 0)
-                    #endif
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Open timer", bundle: .module))
-            .accessibilityValue(accessibilityReadout ?? (phase == .breakOver
-                ? Text("Break over", bundle: .module) : Text(verbatim: engine.displayTimeText(at: now))))
-            .accessibilityIdentifier(identifier)
+        let accent = CompactTimerStyle.accent(for: engine, at: now)
+        CompactTimerStyle.readout(for: engine, at: now)
+            .monospacedDigit()
+            .foregroundStyle(accent)
+            .animation(YishiPalette.timerAccentAnimation, value: accent)
+            .opacity(CompactTimerStyle.countdownOpacity(for: engine.effectivePhase(at: now)))
+            .fixedSize()
+    }
+}
 
-            if phase == .focusing || phase == .paused || phase == .overrun {
-                CompactTimerToggle(engine: engine, paused: phase == .paused, accent: accent)
-                    .accessibilityIdentifier(toggleIdentifier)
+#if os(macOS)
+/// The running row's countdown. Clicking it opens the timer page, which owns pause and stop.
+private struct RunningCountdownButton: View {
+    let engine: PomodoroEngine
+    let identifier: String
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .caption) private var labelHeight = RowPlayButton.labelSize
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let now = engine.currentDate
+            ZStack(alignment: .trailing) {
+                // Reserve the width of an hour-long readout, so the row keeps its layout when the hour passes.
+                capsule { Text(verbatim: "0:00:00").monospacedDigit() }
+                    .hidden()
+                capsule { CompactTimerCountdown(engine: engine, now: now) }
+                    .accessibilityLabel(Text("Open timer", bundle: .module))
+                    .accessibilityValue(CompactTimerStyle.accessibilityValue(for: engine, at: now))
+                    .accessibilityIdentifier(identifier)
             }
+            .font(.callout.weight(.semibold))
+            .fixedSize()
         }
+    }
+
+    private func capsule(@ViewBuilder label: () -> some View) -> some View {
+        Button(action: action) {
+            label().frame(height: labelHeight)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
     }
 }
 
@@ -72,7 +90,7 @@ struct CompactTimerToggle: View {
     let engine: PomodoroEngine
     let paused: Bool
     let accent: Color
-    var accessibilityLabel: Text?
+    let accessibilityLabel: Text
 
     var body: some View {
         Button {
@@ -80,39 +98,32 @@ struct CompactTimerToggle: View {
         } label: {
             Image(systemName: paused ? "play.fill" : "pause.fill")
                 .font(.caption.weight(.semibold))
-                #if os(macOS)
                 .frame(width: 24, height: 24)
-                #else
-                .frame(width: 40, height: 32)
-                #endif
                 .contentShape(Rectangle())
         }
-        #if os(macOS)
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
         .tint(accent)
-        #else
-        .buttonStyle(.borderless)
-        .tint(accent)
-        #endif
         .animation(YishiPalette.timerAccentAnimation, value: accent)
-        .accessibilityLabel(accessibilityLabel ?? (paused ? Text("Resume", bundle: .module) : Text("Pause", bundle: .module)))
+        .accessibilityLabel(accessibilityLabel)
     }
 }
+#endif
 
 struct InProgressMark: View {
     static let titleSpacing: CGFloat = 5
-    let accent: Color
+    let engine: PomodoroEngine
+    let now: Date
 
     var body: some View {
         HStack(spacing: 4) {
             Circle()
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
-            Text("In progress", bundle: .module)
+            CompactTimerStyle.status(for: engine.effectivePhase(at: now))
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(accent)
+        .foregroundStyle(CompactTimerStyle.accent(for: engine, at: now))
     }
 }
 
@@ -131,14 +142,7 @@ struct TimerRowButton: View {
     var body: some View {
         if engine.presentedTimerTarget == target {
             #if os(macOS)
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                CompactTimerControls(
-                    engine: engine, now: engine.currentDate, identifier: identifier,
-                    toggleIdentifier: "\(identifier)-toggle", onOpen: onOpen
-                ) { EmptyView() }
-                .font(.callout.weight(.semibold))
-                .fixedSize()
-            }
+            RunningCountdownButton(engine: engine, identifier: identifier, action: onOpen)
             #endif
         } else {
             #if os(iOS)

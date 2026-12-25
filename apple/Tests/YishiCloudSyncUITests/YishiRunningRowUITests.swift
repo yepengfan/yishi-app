@@ -148,3 +148,86 @@ extension YishiTaskFirstUITests {
     }
     #endif
 }
+
+#if DEBUG
+extension YishiTaskFirstUITests {
+    func testRunningOnceEnglishLight() { checkRunningOnceFixture(language: "en", dark: false) }
+    func testRunningOnceEnglishDark() { checkRunningOnceFixture(language: "en", dark: true) }
+    func testRunningOnceChineseLight() { checkRunningOnceFixture(language: "zh-Hans", dark: false) }
+    func testRunningOnceChineseDark() { checkRunningOnceFixture(language: "zh-Hans", dark: true) }
+
+    private func checkRunningOnceFixture(language: String, dark: Bool) {
+        for page in ["tasks", "queue", "queue-detail"] {
+            captureRunningOnceFixture(language: language, dark: dark, page: page)
+        }
+    }
+
+    private func captureRunningOnceFixture(language: String, dark: Bool, page: String) {
+        let queueHead = "B1000002-0000-0000-0000-000000000002"
+        let (detailsID, timerID) = switch page {
+        case "tasks": ("task-details-\(report)", "task-timer-\(report)")
+        case "queue": ("queue-head-details-\(queueHead)", "queue-head-timer-\(queueHead)")
+        default: ("queue-item-details-\(queueHead)", "queue-item-timer-\(queueHead)")
+        }
+        for state in RunningOnceState.all {
+            let english = language == "en"
+            var arguments = ["--demo-running-once=\(state.phase)", "--demo-tab=\(page == "tasks" ? "tasks" : "queue")"]
+            if page == "queue-detail" { arguments.append("--demo-open-queue-detail") }
+            let app = launch(language: language, dark: dark, arguments: arguments)
+            let suffix = "\(page)-\(language)-\(dark ? "dark" : "light")"
+            let details = app.descendants(matching: .any)[detailsID].firstMatch
+            show(details, in: app)
+            let status = state.phase == "paused" ? (english ? "Paused" : "已暂停") : (english ? "In progress" : "进行中")
+            #if os(macOS)
+            let mark = app.staticTexts[status].firstMatch
+            XCTAssertTrue(details.label.contains(status) || mark.exists, details.debugDescription)
+            #else
+            XCTAssertTrue(details.label.contains(status), details.debugDescription)
+            #endif
+            let mini = app.buttons["mini-timer-open"].firstMatch
+            #if os(macOS)
+            let (control, expected) = (app.buttons[timerID], english ? state.mac.en : state.mac.zh)
+            XCTAssertFalse(mini.exists)
+            #else
+            let (control, expected) = (mini, english ? state.phone.en : state.phone.zh)
+            XCTAssertFalse(app.buttons[timerID].exists)
+            #endif
+            app.assertNoCompactPauseButton()
+            capture("Running once \(state.phase) \(suffix)", app)
+            #if os(iOS)
+            // The queue detail sheet covers the bar.
+            if page == "queue-detail" { continue }
+            #endif
+            XCTAssertTrue(control.waitForExistence(timeout: 5))
+            XCTAssertEqual(control.label, english ? "Open timer" : "打开计时器")
+            XCTAssertEqual(control.value as? String, expected)
+            #if os(iOS)
+            if page == "tasks" {
+                minimizeTabBar(in: app, mini: mini)
+                capture("Running once \(state.phase) inline \(suffix)", app)
+            }
+            #endif
+        }
+    }
+
+    /// One fixture phase and the countdown value VoiceOver reads for it on each platform.
+    private struct RunningOnceState {
+        let phase: String
+        let mac: (en: String, zh: String)
+        let phone: (en: String, zh: String)
+
+        static let all = [
+            Self(phase: "focus", mac: ("15:00", "15:00"),
+                 phone: ("Remaining time: 15 minutes", "剩余时间：15分钟")),
+            Self(phase: "paused", mac: ("Paused. 15:00", "已暂停。15:00"),
+                 phone: ("Paused. Remaining time: 15 minutes", "已暂停。剩余时间：15分钟")),
+            Self(phase: "break", mac: ("04:00", "04:00"),
+                 phone: ("Remaining time: 4 minutes", "剩余时间：4分钟")),
+            Self(phase: "overrun", mac: ("05:00", "05:00"),
+                 phone: ("Remaining time: 0 seconds. Overtime: 5 minutes", "剩余时间：0秒。已超出：5分钟")),
+            Self(phase: "break-over", mac: ("Break over", "休息结束"),
+                 phone: ("Break over. Remaining time: 0 seconds", "休息结束。剩余时间：0秒"))
+        ]
+    }
+}
+#endif
