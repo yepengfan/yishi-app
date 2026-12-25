@@ -18,7 +18,8 @@ struct DayReplayVertex: Sendable {
     private var x: Float = 0
     private var y: Float = 0
     private var z: Float = 0
-    var uv: SIMD2<Float16> = .zero
+    /// The bits of two half floats. Swift has no `Float16` on Intel Macs.
+    var uv: SIMD2<UInt16> = .zero
     private var normal: SIMD4<Int16> = .zero
     private var tangent: UInt32 = 0
     private var bitangent: UInt32 = 0
