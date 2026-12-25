@@ -29,7 +29,7 @@ final class YishiResumeFirstUITests: XCTestCase {
         #endif
         activate(app.buttons["focus-control-stop.fill"].firstMatch)
         let collapse = app.buttons["collapse-timer"].firstMatch
-        if collapse.exists && collapse.isHittable { activate(collapse) }
+        if collapse.exists && collapse.isHittableAfterBanner() { activate(collapse) }
         assertHero(resumedID, in: app)
         assertHeading(language == "en" ? "Today · 2" : "今天 · 2 项", in: app)
         XCTAssertEqual(app.buttons.matching(identifier: "task-details-\(resumedID)").count, 1)
@@ -163,7 +163,8 @@ final class YishiResumeFirstUITests: XCTestCase {
     }
 
     private func activate(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, element.debugDescription)
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
+        element.assertHittable()
         #if os(macOS)
         element.click()
         #else

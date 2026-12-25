@@ -209,8 +209,7 @@ final class YishiMacSidebarUITests: XCTestCase {
             .withOffset(CGVector(dx: 0, dy: -window.frame.minY))
             .hover()
         let viewMenu = app.menuBars.menuBarItems["View"]
-        let isHittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in viewMenu.isHittable }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [isHittable], timeout: 5), .completed, viewMenu.debugDescription)
+        viewMenu.assertHittable()
         viewMenu.click()
 
         let menu = viewMenu.menus.firstMatch
@@ -303,7 +302,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         corner.withOffset(CGVector(dx: 700, dy: 300)).hover()
         corner.withOffset(CGVector(dx: 700, dy: 0)).hover()
         let viewMenu = app.menuBars.menuBarItems["View"]
-        XCTAssertTrue(wait { viewMenu.isHittable }, viewMenu.debugDescription)
+        viewMenu.assertHittable()
         viewMenu.click()
         let command = viewMenu.menus.firstMatch.menuItems["toggleFullScreen:"]
         XCTAssertTrue(command.waitForExistence(timeout: 5))

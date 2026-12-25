@@ -37,7 +37,7 @@ extension YishiTaskFirstUITests {
         #endif
         capture("Running short priority list after scrolling", app)
         let scrolledRunningTop = card.frame.minY
-        XCTAssertTrue(card.isHittable, "The scroll gesture should leave the running task visible.")
+        card.assertHittable("The scroll gesture should leave the running task visible.")
 
         #if os(iOS)
         XCUIDevice.shared.press(.home)

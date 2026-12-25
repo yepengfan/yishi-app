@@ -16,12 +16,14 @@ final class YishiLaterUITests: XCTestCase {
         let radar = app.descendants(matching: .any)["radar-task-\(future)"].firstMatch
         activate(radar)
         XCTAssertTrue(futureRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(futureRow.isHittable && futureRow.isSelected)
+        futureRow.assertHittable()
+        XCTAssertTrue(futureRow.isSelected)
         toggleDisclosure(later)
         XCTAssertTrue(futureRow.waitForNonExistence(timeout: 5))
         activate(radar)
         XCTAssertTrue(futureRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(futureRow.isHittable && futureRow.isSelected)
+        futureRow.assertHittable()
+        XCTAssertTrue(futureRow.isSelected)
         toggleDisclosure(later)
         XCTAssertTrue(futureRow.waitForNonExistence(timeout: 5))
 
@@ -170,7 +172,7 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         #if os(macOS)
         XCUIApplication().activate()
-        XCTAssertTrue(element.isHittable, "Unable to click \(element)")
+        element.assertHittable()
         element.click()
         #else
         element.tap()
@@ -178,11 +180,12 @@ final class YishiLaterUITests: XCTestCase {
     }
 
     private func makeVisible(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
-        if element.exists && element.isHittable { return }
         #if os(macOS)
         let scroll = app.taskPlanningList
+        if element.isHittable(in: scroll) { return }
         if scroll.exists { scroll.scroll(byDeltaX: 0, deltaY: towardTop ? 380 : -380) }
         #else
+        if element.exists && element.isHittable { return }
         let form = app.collectionViews["task-detail-form"].firstMatch
         let list = app.taskPlanningList
         let scroll = form.exists && form.isHittable ? form : list
@@ -191,7 +194,8 @@ final class YishiLaterUITests: XCTestCase {
             if element.exists && element.isHittable { return }
         }
         #endif
-        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, "Unable to reach \(element)")
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
+        element.assertHittable()
     }
 
     private func attachScreenshot(_ name: String, app: XCUIApplication) {

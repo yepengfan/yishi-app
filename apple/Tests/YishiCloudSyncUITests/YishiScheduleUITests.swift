@@ -254,7 +254,7 @@ final class YishiScheduleUITests: XCTestCase {
         let running = app.buttons["schedule-focus-running"].firstMatch
         let date = element("schedule-date", in: app)
         XCTAssertTrue(heading.exists)
-        XCTAssertTrue(running.isHittable)
+        running.assertHittable()
         let headingY = heading.frame.minY
         let scrollDistance = running.frame.midY - date.frame.midY
         #if os(macOS)
@@ -483,8 +483,7 @@ extension YishiScheduleUITests {
             .hover()
         let menuBarItems = app.menuBars.menuBarItems
         let menuBarItem = menuBarItems["View"].exists ? menuBarItems["View"] : menuBarItems["显示"]
-        let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in menuBarItem.isHittable }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 5), .completed, menuBarItem.debugDescription)
+        menuBarItem.assertHittable()
         activate(menuBarItem)
         let menu = menuBarItem.menus.firstMatch
         let items = language == "en" ? ["Previous Day", "Next Day", "Today", "Go to Date"] : ["前一天", "后一天", "今天", "前往日期"]

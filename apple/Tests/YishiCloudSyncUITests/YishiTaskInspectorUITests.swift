@@ -195,9 +195,9 @@ extension YishiTaskFirstUITests {
         XCTAssertLessThanOrEqual(row.frame.maxX, list.frame.maxX + 1)
         XCTAssertGreaterThanOrEqual(row.frame.width, 230)
         XCTAssertTrue(window.frame.contains(row.frame))
-        XCTAssertTrue(app.buttons["task-timer-\(report)"].isHittable)
+        app.buttons["task-timer-\(report)"].assertHittable()
         let dot = app.buttons["Radar point: Finalize DynamoDB single-table design"].firstMatch
-        XCTAssertTrue(dot.isHittable)
+        dot.assertHittable()
     }
 
     func testInspectorRendersFullSeededTitle() throws {
@@ -531,7 +531,7 @@ private extension YishiTaskFirstUITests {
             let viewport = target.frame
             // XCTest can report a list row as hittable with only a sliver in the scroll view.
             let fits = frame.map { editor || ($0.minY >= viewport.minY && $0.maxY <= viewport.maxY) } ?? false
-            if fits && element.isHittable { return }
+            if fits && element.isHittable(in: target) { return }
             guard attempt < 5 else { break }
             let scrollTowardTop = editor ? towardTop : frame.map { $0.minY < viewport.minY } ?? towardTop
             target.scroll(byDeltaX: 0, deltaY: scrollTowardTop ? 220 : -220)
