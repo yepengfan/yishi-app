@@ -89,7 +89,7 @@ struct DayReplayRoomFile: Sendable {
                 var vertex = DayReplayVertex()
                 vertex.position = low + span * [Float(word(0)), Float(word(2)), Float(word(4))] / 65_535
                 vertex.orient(Self.normal(signed(6), signed(8)))
-                vertex.uv = [Float16(bitPattern: word(10)), Float16(bitPattern: word(12))]
+                vertex.uv = [word(10), word(12)]
                 vertex.color = [raw[start + 14], raw[start + 15], raw[start + 16], 255]
                 vertex.surface = [raw[start + 17], raw[start + 18]]
                 return vertex

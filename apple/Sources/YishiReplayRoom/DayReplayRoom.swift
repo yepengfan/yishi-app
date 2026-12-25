@@ -246,8 +246,8 @@ final class DayReplayRoom {
     }
 
     private func writeGlobals(_ slots: [Vec3]) {
-        let texels = slots.map { SIMD4<Float16>(SIMD4<Float>($0, 1)) }
-        let length = texels.count * MemoryLayout<SIMD4<Float16>>.stride
+        let texels = halfBits(slots.map { SIMD4($0, 1) })
+        let length = texels.count * MemoryLayout<SIMD4<UInt16>>.stride
         guard let commands = queue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder(),
               let buffer = device.makeBuffer(bytes: texels, length: length, options: .storageModeShared) else { return }
         blit.copy(
