@@ -64,20 +64,6 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         guard let deadline = displayDeadline(calendar: calendar) else { return false }
         return isDueAllDay ? calendar.startOfDay(for: deadline) < calendar.startOfDay(for: date) : deadline <= date
     }
-
-    func guardRailStarts(after date: Date, before midnight: Date, calendar: Calendar) -> Date? {
-        guard let due = displayDeadline(calendar: calendar), calendar.isDate(due, inSameDayAs: date),
-              !evaluate(at: date, calendar: calendar).isUrgent else { return nil }
-        var calm = date
-        var urgent = isDueAllDay ? midnight.addingTimeInterval(-1) : due
-        guard urgent > calm, evaluate(at: urgent, calendar: calendar).isUrgent else { return nil }
-        // With a fixed estimate, declining runway crosses the guard rail only once.
-        while urgent.timeIntervalSince(calm) > 1 {
-            let midpoint = calm.addingTimeInterval(urgent.timeIntervalSince(calm) / 2)
-            if evaluate(at: midpoint, calendar: calendar).isUrgent { urgent = midpoint } else { calm = midpoint }
-        }
-        return urgent
-    }
 }
 
 public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
@@ -122,9 +108,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             ordered.insert(task, at: min(slot, ordered.count))
         }
         return partition(ordered, at: date, calendar: calendar)
-            .prioritizingResume(nextStop?.taskID(on: date, calendar: calendar)) {
-                $0.evaluate(at: date, calendar: calendar).isUrgent
-            }
+            .prioritizingResume(nextStop?.taskID(on: date, calendar: calendar))
     }
 
     private func partition(_ items: [TaskWidgetItem], at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
@@ -173,12 +157,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public func refreshDates(after date: Date, calendar: Calendar) -> [Date] {
         guard let midnight = calendar.dateInterval(of: .day, for: date)?.end else { return [] }
         let dueDates = tasks.compactMap { item in item.isDueAllDay ? nil : item.deadline }
-        let resumeToday = lastTaskStop?.taskID(on: date, calendar: calendar) != nil
-            || scheduledTaskStop.map { calendar.isDate($0.endedAt, inSameDayAs: date) } == true
-        let urgencyChanges = resumeToday ? tasks.compactMap {
-            $0.guardRailStarts(after: date, before: midnight, calendar: calendar)
-        } : []
-        let boundaries = dueDates + urgencyChanges + [focus?.endsAt, breakEndsAt].compactMap { $0 }
+        let boundaries = dueDates + [focus?.endsAt, breakEndsAt].compactMap { $0 }
         return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + [midnight])).sorted()
     }
 }

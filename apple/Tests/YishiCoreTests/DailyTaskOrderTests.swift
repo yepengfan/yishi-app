@@ -115,10 +115,10 @@ struct DailyTaskOrderTests {
         engine.stopFocusSession()
         let visible = engine.planningTaskGroups(for: engine.rankedPlan(), at: clock.now(), calendar: calendar)
             .today.map(\.id)
-        try #require(visible.count == 4 && visible[1] == resumed.id)
+        try #require(visible.count == 4 && visible[0] == resumed.id)
 
         #expect(engine.moveTodayTasks([visible[3]], before: resumed.id, calendar: calendar))
-        #expect(groups(for: engine).today.map(\.id) == [visible[0], visible[3], visible[2]])
+        #expect(groups(for: engine).today.map(\.id) == [visible[3], visible[1], visible[2]])
     }
 
     private var calendar: Calendar {

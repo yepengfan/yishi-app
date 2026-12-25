@@ -12,16 +12,53 @@ Feature: Resume the most recently timed task today
     And the resume menu bar next task is "Continue"
     And every resume next marker shows "Continue"
 
-  Scenario: Urgent tasks stay ahead of the most recently timed task
+  Scenario: The most recently timed task comes before urgent tasks
     Given a resume workspace with a calm task due today
     And an overdue resume task "Overdue"
     And a guard-rail resume task "Guard rail"
     When I start timing "Continue" for resume
     And I stop the resume timer
-    Then the resume priority list is "Overdue, Guard rail, Continue, Primary"
-    And the resume menu bar next task is "Overdue"
-    And the resume menu bar remaining tasks are "Guard rail, Continue, Primary"
-    And every resume next marker shows "Overdue"
+    Then the resume priority list is "Continue, Overdue, Primary, Guard rail"
+    And the resume menu bar next task is "Continue"
+    And the resume menu bar remaining tasks are "Overdue, Primary, Guard rail"
+    And every resume next marker shows "Continue"
+
+  Scenario: An urgent task moves first after a finished focus block and stays there
+    Given a resume workspace with three urgent tasks due today
+    Then the resume priority list is "Report, Slides, Practice"
+    When I start timing "Practice" for resume
+    Then the resume priority list is "Report, Slides, Practice"
+    When the resume focus block finishes
+    Then the resume priority list is "Practice, Report, Slides"
+    When the resume break ends
+    Then the resume priority list is "Practice, Report, Slides"
+    When I start timing "Practice" for resume
+    Then the resume priority list is "Practice, Report, Slides"
+    When the resume focus block finishes
+    Then the resume priority list is "Practice, Report, Slides"
+    When I start timing "Practice" for resume
+    And I stop the resume timer
+    Then the resume priority list is "Practice, Report, Slides"
+    And the resume menu bar remaining tasks are "Report, Slides"
+    And every resume next marker shows "Practice"
+
+  Scenario: The most recently timed task stays first when it is no longer urgent
+    Given a resume workspace with three urgent tasks due today
+    When I start timing "Practice" for resume
+    And I stop the resume timer
+    And the work left on "Practice" drops until it is not urgent
+    Then the resume priority list is "Practice, Report, Slides"
+    And every resume next marker shows "Practice"
+
+  Scenario: Timing a second task moves that one first
+    Given a resume workspace with three urgent tasks due today
+    When I start timing "Practice" for resume
+    And I stop the resume timer
+    And I start timing "Slides" for resume
+    Then the resume priority list is "Practice, Report, Slides"
+    When I stop the resume timer
+    Then the resume priority list is "Slides, Report, Practice"
+    And every resume next marker shows "Slides"
 
   Scenario: Completing the most recently timed task returns the list to automatic order
     Given a resume workspace with a calm task due today

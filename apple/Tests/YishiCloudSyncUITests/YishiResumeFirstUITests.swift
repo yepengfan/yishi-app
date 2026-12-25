@@ -41,9 +41,8 @@ final class YishiResumeFirstUITests: XCTestCase {
         capture("\(evidence)-next-day", in: app)
 
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-urgent"])
-        assertHero(otherID, in: app)
-        XCTAssertLessThan(row(otherID, in: app).frame.midY, row(resumedID, in: app).frame.midY)
-        XCTAssertLessThan(row(resumedID, in: app).frame.midY, row(primaryID, in: app).frame.midY)
+        assertHero(resumedID, in: app)
+        assertOrder([resumedID, otherID, primaryID], in: app)
         capture("\(evidence)-urgent", in: app)
 
         activate(app.buttons["task-complete-\(resumedID)"].firstMatch)
@@ -62,6 +61,34 @@ final class YishiResumeFirstUITests: XCTestCase {
         activate(app.buttons["task-restore-automatic-order"].firstMatch)
         assertHero(resumedID, in: app)
         capture("\(evidence)-restored", in: app)
+    }
+
+    func testUrgentTaskStaysFirstAfterItsBreakEnglishLight() { checkUrgentTaskAfterItsBreak(language: "en", dark: false) }
+    func testUrgentTaskStaysFirstAfterItsBreakEnglishDark() { checkUrgentTaskAfterItsBreak(language: "en", dark: true) }
+    func testUrgentTaskStaysFirstAfterItsBreakChineseLight() { checkUrgentTaskAfterItsBreak(language: "zh-Hans", dark: false) }
+    func testUrgentTaskStaysFirstAfterItsBreakChineseDark() { checkUrgentTaskAfterItsBreak(language: "zh-Hans", dark: true) }
+
+    /// Three tasks are at risk today. The one ranked last is timed, so it leads the list from then on.
+    private func checkUrgentTaskAfterItsBreak(language: String, dark: Bool) {
+        continueAfterFailure = false
+        let evidence = "urgent-break-over-\(language)-\(dark ? "dark" : "light")"
+        let app = launch(language: language, dark: dark, arguments: ["--demo-resume-break-over"])
+        XCTAssertTrue(row(otherID, in: app).waitForExistence(timeout: 5))
+        capture(evidence, in: app)
+        assertOrder([otherID, primaryID, resumedID], in: app)
+
+        #if os(macOS)
+        activate(app.buttons["task-timer-\(otherID)"].firstMatch)
+        #else
+        activate(app.buttons["mini-timer-open"].firstMatch)
+        #endif
+        activate(app.buttons["focus-control-play.fill"].firstMatch)
+        activate(app.buttons["focus-control-stop.fill"].firstMatch)
+        let collapse = app.buttons["collapse-timer"].firstMatch
+        if collapse.exists && collapse.isHittable { activate(collapse) }
+        assertHero(otherID, in: app)
+        assertOrder([otherID, primaryID, resumedID], in: app)
+        capture("\(evidence)-stopped", in: app)
     }
 
     func testRunningRowsSayInProgressOnceEnglish() { checkInProgressSpokenOnce(language: "en") }
@@ -140,6 +167,11 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func row(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons["task-details-\(id)"].firstMatch
+    }
+
+    private func assertOrder(_ ids: [String], in app: XCUIApplication) {
+        let shown = ids.sorted { row($0, in: app).frame.midY < row($1, in: app).frame.midY }
+        XCTAssertEqual(shown, ids)
     }
 
     private func assertHero(_ id: String, in app: XCUIApplication) {

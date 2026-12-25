@@ -389,7 +389,7 @@ struct YishiBDDTests {
         }
 
         try registry.register("task \"([^\"]+)\" should be ranked Next #1") { world, captures in
-            let next = world.engine.nextTaskEvaluation()
+            let next = world.engine.rankedPlan().first
             #expect(next?.task.title == captures[0])
             #expect(next?.rank == 1)
         }
