@@ -83,6 +83,8 @@ private struct RunningCountdownButton: View {
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
+        // The app tint would fill the glass. Only the digits carry the accent.
+        .tint(nil as Color?)
     }
 }
 

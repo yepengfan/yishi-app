@@ -106,14 +106,28 @@ extension YishiTaskFirstUITests {
     #if os(macOS)
     func testRunningCountdownLinesUpWithThePlayButtonsBelow() throws {
         let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
+        let timers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-timer-"))
+        XCTAssertTrue(timers.firstMatch.waitForExistence(timeout: 5))
+        let running = app.buttons["task-timer-\(nextTask)"]
+        let below = try XCTUnwrap(timers.allElementsBoundByIndex.first { $0.frame.minY > running.frame.maxY }).identifier
+        try assertClearCapsule(running, linesUpWith: app.buttons[below], in: app)
+    }
+
+    func testFirstCardCountdownTakesThePlaceOfItsPlayButton() throws {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
         let timer = app.buttons["task-timer-\(report)"]
+        try assertClearCapsule(timer, linesUpWith: timer, in: app)
+    }
+
+    private func assertClearCapsule(_ timer: XCUIElement, linesUpWith play: XCUIElement, in app: XCUIApplication) throws {
         show(timer, in: app)
+        let playFrame = play.frame
         tap(timer)
         tap(app.buttons["focus-control-play.fill"])
         app.closeTimerPage()
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
-        assertLinesUp(timer.frame, withPlayButton: app.buttons["task-timer-\(nextTask)"].frame)
-        // The accent belongs to the digits. The glass itself stays clear, like the play buttons below.
+        assertLinesUp(timer.frame, withPlayButton: playFrame)
+        // The accent belongs to the digits. The glass stays clear, like the quiet play buttons.
         try assertTimerAccent(timer, within: 0.01...0.2)
         app.setTimerPaused(true, from: timer)
         XCTAssertTrue(timer.waitForExistence(timeout: 5))
