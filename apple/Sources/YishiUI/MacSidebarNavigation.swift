@@ -15,6 +15,10 @@ enum MacWindowLayout {
 extension EnvironmentValues {
     @Entry var taskInspectorMaxWidth: CGFloat = MacWindowLayout.inspectorMaximumWidth
     @Entry public var restoresMacSidebarScene: Bool = true
+    #if DEBUG
+    /// Tests close the timer page with an animation, which the app itself never does.
+    @Entry public var animatesTimerClose = false
+    #endif
 }
 
 struct MacSidebarNavigation<PageContent: View>: View {
@@ -137,6 +141,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
         // The timer's detail-only split must not restore its collapsed column into Tasks.
         .id(isTimerPresented)
+        // An animated change would keep the old split view in the window beside the new one.
+        .transition(.identity)
         .frame(
             minWidth: isTaskInspectorPresented ? MacWindowLayout.inspectorWindowMinimumWidth : MacWindowLayout.minimumWidth,
             minHeight: 580
@@ -258,6 +264,32 @@ private struct ChooseAgainGesture: ViewModifier {
     }
 }
 
+private extension NSView {
+    func sidebarSplitViewController(replacing sidebar: NSSplitViewItem?) -> NSSplitViewController? {
+        if let controller = (self as? NSSplitView)?.delegate as? NSSplitViewController, let item = controller.sidebarItem {
+            return item === sidebar ? nil : controller
+        }
+        return subviews.lazy.compactMap { $0.sidebarSplitViewController(replacing: sidebar) }.first
+    }
+}
+
+private extension NSSplitViewController {
+    var sidebarItem: NSSplitViewItem? { splitViewItems.first { $0.behavior == .sidebar } }
+
+    /// The view around the sidebar gets its size in the first layout. `needsLayout` can already be true again after that.
+    var hasLaidOutSidebar: Bool { sidebarItem?.viewController.view.superview.map { $0.frame != .zero } ?? false }
+
+    /// A window accepts one full-height sidebar. AppKit ignores a new one for good when its split view is laid out before
+    /// the replaced split view has left, which puts the sidebar under the title bar. Turning the full height off
+    /// and on makes the split view offer its sidebar once more.
+    func registerSidebarAgain() {
+        guard let sidebarItem, sidebarItem.allowsFullHeightLayout else { return }
+        sidebarItem.allowsFullHeightLayout = false
+        splitView.layoutSubtreeIfNeeded()
+        sidebarItem.allowsFullHeightLayout = true
+    }
+}
+
 private struct SidebarCollapseBehavior: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { ConfigurationView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
@@ -267,8 +299,13 @@ private struct SidebarCollapseBehavior: NSViewRepresentable {
 
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             super.viewWillMove(toWindow: newWindow)
-            guard newWindow == nil, let window, window.styleMask.contains(.fullScreen), let sidebar else { return }
-            keep(sidebar, untilFullScreenEndsIn: window)
+            guard newWindow == nil, let window else { return }
+            // In a normal change the new split view is laid out later, and offering its sidebar twice would delay the page.
+            if let replacement = window.contentView?.sidebarSplitViewController(replacing: sidebar),
+               replacement.hasLaidOutSidebar {
+                DispatchQueue.main.async { replacement.registerSidebarAgain() }
+            }
+            if window.styleMask.contains(.fullScreen), let sidebar { keep(sidebar, untilFullScreenEndsIn: window) }
         }
 
         /// A hidden sidebar slides in at the edge of a full screen window. When its split view is replaced meanwhile,
@@ -298,7 +335,7 @@ private struct SidebarCollapseBehavior: NSViewRepresentable {
             while let view = ancestor {
                 if let splitView = view as? NSSplitView,
                    let controller = splitView.delegate as? NSSplitViewController,
-                   let sidebar = controller.splitViewItems.first(where: { $0.behavior == .sidebar }) {
+                   let sidebar = controller.sidebarItem {
                     self.sidebar = sidebar
                     // The default collapse behavior can grow a narrow window to preserve the detail width.
                     if sidebar.collapseBehavior != .useConstraints {
