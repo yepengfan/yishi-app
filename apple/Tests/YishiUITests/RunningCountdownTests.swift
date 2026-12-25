@@ -33,8 +33,9 @@ struct RunningCountdownTests {
         #expect(size(of: timer.row).height == play.height)
     }
 
+    /// Computed against the opaque card color only. The digits sit on glass, whose contrast needs a screenshot.
     @Test(arguments: [ColorScheme.light, .dark])
-    func pausedCountdownKeepsThreeToOneContrast(scheme: ColorScheme) throws {
+    func pausedAccentKeepsThreeToOneAgainstTheOpaqueCardColor(scheme: ColorScheme) throws {
         let opacity = CompactTimerStyle.countdownOpacity(for: .paused)
         #expect(opacity < 1)
         #expect(CompactTimerStyle.countdownOpacity(for: .focusing) == 1)

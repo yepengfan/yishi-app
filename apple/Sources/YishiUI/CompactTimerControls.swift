@@ -17,7 +17,8 @@ enum CompactTimerStyle {
         return Text(verbatim: fallback ?? engine.displayTimeText(at: now))
     }
 
-    /// The strongest dimming that keeps every timer accent at 3:1 on a card in light and dark.
+    /// The digits sit on glass. In light, 75 percent measured 3.4:1 or more there. Dark glass takes its brightness from
+    /// what is behind it, and paused terracotta digits measured between 2.2:1 and 3.2:1.
     static func countdownOpacity(for phase: PomodoroPhase) -> Double { phase == .paused ? 0.75 : 1 }
 
     /// The mark on the row whose timer is presented.
