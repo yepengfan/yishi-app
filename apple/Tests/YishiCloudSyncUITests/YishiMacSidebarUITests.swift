@@ -240,6 +240,81 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
+    /// In full screen a hidden sidebar slides in over the page while the pointer is at the left edge.
+    func testLeavingFullScreenAfterTheTimerClosesUnderASlidInSidebar() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-task-first-today", "-AppleLanguages", "(en)", "--mac-ui-test-window-width=1000",
+        ]
+        app.launchMacUITest()
+        defer { app.terminate() }
+
+        let window = app.mainTestWindow
+        let row = app.taskSidebarRow
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let windowedFrame = window.frame
+        let windowedTop = topLayout(of: app)
+        for round in 1...2 {
+            window.buttons[XCUIIdentifierFullScreenWindow].click()
+            XCTAssertTrue(wait { window.frame.width > windowedFrame.width }, "The window should enter full screen.")
+            closeTimerUnderSlidInSidebar(app)
+            leaveFullScreen(app)
+            XCTAssertTrue(wait { window.exists && window.frame == windowedFrame }, "The window should return from full screen.")
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "The sidebar should return as it was before the timer.")
+            row.click()
+            XCTAssertTrue(window.buttons["task-new"].waitForExistence(timeout: 5))
+            capture("en-after-full-screen-\(round)", element: window)
+            for (item, position) in topLayout(of: app) {
+                let expected = windowedTop[item] ?? .zero
+                XCTAssertEqual(position.x, expected.x, accuracy: 4, item)
+                XCTAssertEqual(position.y, expected.y, accuracy: 4, item)
+            }
+        }
+    }
+
+    private func closeTimerUnderSlidInSidebar(_ app: XCUIApplication) {
+        app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].click()
+        let close = app.buttons["collapse-timer"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.taskSidebarRow.waitForNonExistence(timeout: 5))
+        let corner = app.mainTestWindow.coordinate(withNormalizedOffset: .zero)
+        for offset in [CGVector(dx: 300, dy: 400), CGVector(dx: 3, dy: 400), CGVector(dx: 0, dy: 402)] {
+            corner.withOffset(offset).hover()
+        }
+        XCTAssertTrue(app.taskSidebarRow.waitForExistence(timeout: 5), "The sidebar should slide in at the left edge.")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+    }
+
+    /// Centers in the window, since a glass button reports a slightly different width after a page change.
+    private func topLayout(of app: XCUIApplication) -> [String: CGPoint] {
+        let window = app.mainTestWindow
+        let items = [
+            "sidebar row": app.taskSidebarRow, "sidebar button": app.sidebarToolbarButton,
+            "new task": window.buttons["task-new"],
+        ]
+        return items.mapValues { CGPoint(x: $0.frame.midX - window.frame.minX, y: $0.frame.midY - window.frame.minY) }
+    }
+
+    private func leaveFullScreen(_ app: XCUIApplication) {
+        // The menu bar slides down once the pointer rests at the top edge.
+        let corner = app.mainTestWindow.coordinate(withNormalizedOffset: .zero)
+        corner.withOffset(CGVector(dx: 700, dy: 300)).hover()
+        corner.withOffset(CGVector(dx: 700, dy: 0)).hover()
+        let viewMenu = app.menuBars.menuBarItems["View"]
+        XCTAssertTrue(wait { viewMenu.isHittable }, viewMenu.debugDescription)
+        viewMenu.click()
+        let command = viewMenu.menus.firstMatch.menuItems["toggleFullScreen:"]
+        XCTAssertTrue(command.waitForExistence(timeout: 5))
+        command.click()
+    }
+
+    private func wait(_ condition: @escaping () -> Bool) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        return XCTWaiter.wait(for: [expectation], timeout: 6) == .completed
+    }
+
     func testUserChoicePersistsAcrossRelaunch() {
         continueAfterFailure = false
         let app = XCUIApplication()
