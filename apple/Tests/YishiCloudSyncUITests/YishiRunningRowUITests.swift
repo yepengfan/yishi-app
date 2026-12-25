@@ -252,9 +252,9 @@ extension YishiTaskFirstUITests {
             Self(phase: "break", mac: ("04:00", "04:00"),
                  phone: ("Remaining time: 4 minutes", "剩余时间：4分钟")),
             Self(phase: "overrun", mac: ("05:00", "05:00"),
-                 phone: ("Remaining time: 0 seconds. Overtime: 5 minutes", "剩余时间：0秒。已超出：5分钟")),
+                 phone: ("Remaining time: 0 seconds. Overtime: 5 minutes", "剩余时间：0秒钟。已超出：5分钟")),
             Self(phase: "break-over", mac: ("Break over", "休息结束"),
-                 phone: ("Break over. Remaining time: 0 seconds", "休息结束。剩余时间：0秒"))
+                 phone: ("Break over. Remaining time: 0 seconds", "休息结束。剩余时间：0秒钟"))
         ]
     }
 }
