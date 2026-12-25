@@ -17,9 +17,11 @@ enum CompactTimerStyle {
         return Text(verbatim: fallback ?? engine.displayTimeText(at: now))
     }
 
-    /// The digits sit on glass. In light, 75 percent measured 3.4:1 or more there. Dark glass takes its brightness from
-    /// what is behind it, and paused terracotta digits measured between 2.2:1 and 3.2:1.
-    static func countdownOpacity(for phase: PomodoroPhase) -> Double { phase == .paused ? 0.75 : 1 }
+    /// Paused digits dim in light only. On dark glass terracotta measured as low as 2.8:1 at full strength, so dimming
+    /// there would cost too much contrast.
+    static func countdownOpacity(for phase: PomodoroPhase, in colorScheme: ColorScheme) -> Double {
+        phase == .paused && colorScheme == .light ? 0.75 : 1
+    }
 
     /// The mark on the row whose timer is presented.
     static func status(for phase: PomodoroPhase) -> Text {
@@ -36,10 +38,12 @@ enum CompactTimerStyle {
     }
 }
 
-/// The live countdown in a running row and in the tab bar accessory. It dims while the timer is paused.
+/// The live countdown in a running row and in the tab bar accessory. In light it dims while paused.
 struct CompactTimerCountdown: View {
     let engine: PomodoroEngine
     let now: Date
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let accent = CompactTimerStyle.accent(for: engine, at: now)
@@ -47,7 +51,7 @@ struct CompactTimerCountdown: View {
             .monospacedDigit()
             .foregroundStyle(accent)
             .animation(YishiPalette.timerAccentAnimation, value: accent)
-            .opacity(CompactTimerStyle.countdownOpacity(for: engine.effectivePhase(at: now)))
+            .opacity(CompactTimerStyle.countdownOpacity(for: engine.effectivePhase(at: now), in: colorScheme))
             .fixedSize()
     }
 }

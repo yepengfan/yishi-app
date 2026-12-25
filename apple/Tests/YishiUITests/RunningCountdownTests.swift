@@ -33,12 +33,38 @@ struct RunningCountdownTests {
         #expect(size(of: timer.row).height == play.height)
     }
 
+    @Test
+    func pausedCountdownFollowsTheAppearanceWhileItIsShown() throws {
+        let timer = try RunningTimer(minutes: 25)
+        timer.engine.pauseFocus()
+        let host = NSHostingView(rootView: CompactTimerCountdown(engine: timer.engine, now: timer.clock.now()).font(.largeTitle))
+        host.frame = CGRect(origin: .zero, size: host.fittingSize)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        for (name, expected) in [(NSAppearance.Name.aqua, 0.75), (.darkAqua, 1), (.aqua, 0.75)] {
+            window.appearance = NSAppearance(named: name)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            host.layoutSubtreeIfNeeded()
+            #expect(abs(try strongestAlpha(in: host) - expected) < 0.03, "\(name.rawValue)")
+        }
+    }
+
+    private func strongestAlpha(in view: NSView) throws -> Double {
+        let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        var alpha = 0.0
+        for x in 0..<bitmap.pixelsWide {
+            for y in 0..<bitmap.pixelsHigh { alpha = max(alpha, bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) }
+        }
+        return Double(alpha)
+    }
+
     /// Computed against the opaque card color only. The digits sit on glass, whose contrast needs a screenshot.
     @Test(arguments: [ColorScheme.light, .dark])
     func pausedAccentKeepsThreeToOneAgainstTheOpaqueCardColor(scheme: ColorScheme) throws {
-        let opacity = CompactTimerStyle.countdownOpacity(for: .paused)
-        #expect(opacity < 1)
-        #expect(CompactTimerStyle.countdownOpacity(for: .focusing) == 1)
+        let opacity = CompactTimerStyle.countdownOpacity(for: .paused, in: scheme)
+        #expect(opacity == (scheme == .dark ? 1 : 0.75))
+        #expect(CompactTimerStyle.countdownOpacity(for: .focusing, in: scheme) == 1)
 
         var environment = EnvironmentValues()
         environment.colorScheme = scheme

@@ -37,13 +37,13 @@ Feature: Task-first timers and reminders
     Given a task named "Algorithm" with no estimate
     When I open the timer from the "Algorithm" row
     And I start the timer and collapse it after 750 seconds
-    Then the running row says "In progress" beside a full-strength countdown
+    Then the running row says "In progress" beside a countdown at full strength in light and dark
     And VoiceOver reads the row countdown as "12:30"
     When I pause the compact timer for 30 seconds
-    Then the running row says "Paused" beside a dimmed countdown
+    Then the running row says "Paused" beside a countdown dimmed in light and at full strength in dark
     And VoiceOver reads the row countdown as "Paused. 12:30"
     When I resume the compact timer and 30 seconds pass
-    Then the running row says "In progress" beside a full-strength countdown
+    Then the running row says "In progress" beside a countdown at full strength in light and dark
     And VoiceOver reads the row countdown as "12:00"
 
   Scenario: The running task stays in the first card after collapsing its timer
