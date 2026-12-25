@@ -1,0 +1,82 @@
+#if os(macOS)
+import AppKit
+import SwiftUI
+import Testing
+import YishiCore
+@testable import YishiUI
+
+@MainActor
+struct RunningCountdownTests {
+    @Test
+    func countdownKeepsItsSizeWhenItPausesResumesOrPassesAnHour() throws {
+        let (engine, clock, row) = try startTimer(minutes: 60)
+        #expect(engine.displayTimeText() == "1:00:00")
+        let start = size(of: row())
+
+        clock.advance(by: 1)
+        #expect(engine.displayTimeText() == "59:59")
+        #expect(size(of: row()) == start)
+
+        engine.pauseFocus()
+        #expect(size(of: row()) == start)
+
+        engine.resumeFocus()
+        #expect(size(of: row()) == start)
+    }
+
+    @Test
+    func countdownIsAsTallAsThePlayButton() throws {
+        let (_, _, row) = try startTimer(minutes: 25)
+        let play = size(of: RowPlayButton(label: Text(verbatim: "Play")) {})
+        #expect(play.height > 0)
+        #expect(size(of: row()).height == play.height)
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark])
+    func pausedCountdownKeepsThreeToOneContrast(scheme: ColorScheme) throws {
+        let opacity = CompactTimerStyle.countdownOpacity(for: .paused)
+        #expect(opacity < 1)
+        #expect(CompactTimerStyle.countdownOpacity(for: .focusing) == 1)
+
+        var environment = EnvironmentValues()
+        environment.colorScheme = scheme
+        let card = components(YishiPalette.cardSurface.resolve(in: environment))
+        for accent in [YishiPalette.focus, YishiPalette.overrun] {
+            let ink = components(accent.resolve(in: environment))
+            let dimmed = zip(ink, card).map { $0 * opacity + $1 * (1 - opacity) }
+            #expect(contrast(dimmed, card) >= 3)
+        }
+    }
+
+    private func startTimer(
+        minutes: Int
+    ) throws -> (PomodoroEngine, ManualFocusClock, @MainActor () -> TimerRowButton) {
+        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let task = try #require(engine.addTask(title: "Report"))
+        engine.openTimer(for: .task(task.id))
+        engine.selectDuration(minutes: minutes)
+        engine.startFocus()
+        return (engine, clock, {
+            TimerRowButton(engine: engine, target: .task(task.id), title: task.title, identifier: "timer") {}
+        })
+    }
+
+    private func size(of view: some View) -> CGSize {
+        NSHostingView(rootView: view.fixedSize()).fittingSize
+    }
+
+    private func components(_ color: Color.Resolved) -> [Double] {
+        [Double(color.red), Double(color.green), Double(color.blue)]
+    }
+
+    private func contrast(_ lhs: [Double], _ rhs: [Double]) -> Double {
+        let luminances = [lhs, rhs].map { color in
+            zip(color, [0.2126, 0.7152, 0.0722]).map { channel, weight in
+                weight * (channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4))
+            }.reduce(0, +)
+        }.sorted()
+        return (luminances[1] + 0.05) / (luminances[0] + 0.05)
+    }
+}
+#endif

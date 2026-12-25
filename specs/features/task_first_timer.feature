@@ -33,6 +33,19 @@ Feature: Task-first timers and reminders
     Then the compact timer ring is 0 percent full and slate
     And the compact timer ring breathes only with motion enabled
 
+  Scenario: A running row says when its countdown is paused
+    Given a task named "Algorithm" with no estimate
+    When I open the timer from the "Algorithm" row
+    And I start the timer and collapse it after 750 seconds
+    Then the running row says "In progress" beside a full-strength countdown
+    And VoiceOver reads the row countdown as "12:30"
+    When I pause the compact timer for 30 seconds
+    Then the running row says "Paused" beside a dimmed countdown
+    And VoiceOver reads the row countdown as "Paused. 12:30"
+    When I resume the compact timer and 30 seconds pass
+    Then the running row says "In progress" beside a full-strength countdown
+    And VoiceOver reads the row countdown as "12:00"
+
   Scenario: The running task stays in the first card after collapsing its timer
     Given I add a daily all-day task "Skill" due today
     When I open the timer from the "Skill" row

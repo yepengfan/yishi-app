@@ -43,7 +43,6 @@ final class YishiTaskFirstUITests: XCTestCase {
         let firstTimer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "queue-head-timer-")).firstMatch
         show(firstTimer, in: app)
         let timer = app.buttons[firstTimer.identifier]
-        let toggle = app.buttons["\(timer.identifier)-toggle"]
         let mini = app.buttons["mini-timer-open"].firstMatch
         capture("22 Queue head play", app)
         try assertTimerAccent(timer, within: 0.01...0.2)
@@ -53,14 +52,13 @@ final class YishiTaskFirstUITests: XCTestCase {
         #if os(macOS)
         let readout = timer
         show(timer, in: app)
-        XCTAssertTrue(toggle.exists)
         XCTAssertFalse(mini.exists)
         #else
         let readout = mini
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
         XCTAssertFalse(timer.exists)
-        XCTAssertFalse(toggle.exists)
         #endif
+        app.assertNoCompactPauseButton()
         let initialTime = try XCTUnwrap(readout.value as? String)
         XCTAssertNotNil(initialTime.wholeMatch(of: readout == mini ? /Remaining time: .+/ : /[0-9]{1,2}:[0-9]{2}/))
         let countdownTicks = XCTNSPredicateExpectation(
@@ -221,10 +219,8 @@ extension YishiTaskFirstUITests {
         let mini = app.buttons["mini-timer-open"].firstMatch
         #if os(macOS)
         let returnControl = first
-        let pause = app.buttons["task-timer-\(report)-toggle"]
         #else
         let returnControl = mini
-        let pause = app.buttons["mini-timer-toggle"].firstMatch
         #endif
         let play = app.buttons["focus-control-play.fill"]
         let dial = app.sliders["focus-dial"].firstMatch
@@ -254,12 +250,11 @@ extension YishiTaskFirstUITests {
         #if os(iOS)
         assertTabBarMinimizes(in: app, mini: mini, collapse: collapse)
         #endif
-        tap(pause)
-        tap(returnControl)
-        XCTAssertTrue(play.waitForExistence(timeout: 5))
-        capture("06 Reopened paused timer", app)
-        collapseTimer(collapse, in: app)
-        XCTAssertEqual(pause.label, language == "en" ? "Resume" : "继续")
+        app.setTimerPaused(true, from: returnControl) { capture("06 Paused timer", app) }
+        let paused = language == "en" ? "Paused" : "已暂停"
+        XCTAssertTrue(returnControl.waitForExistence(timeout: 5))
+        XCTAssertTrue((returnControl.value as? String)?.hasPrefix(paused) == true, returnControl.debugDescription)
+        app.assertNoCompactPauseButton()
 
         show(second, in: app)
         activate(second)
@@ -292,7 +287,6 @@ extension YishiTaskFirstUITests {
     func assertRunningTask(_ row: XCUIElement, in app: XCUIApplication, language: String = "en") {
         let mini = app.buttons["mini-timer-open"].firstMatch
         let timer = row.buttons["task-timer-\(report)"]
-        let toggle = row.buttons["task-timer-\(report)-toggle"]
         let details = row.buttons["task-details-\(report)"]
         let inProgress = language == "en" ? "In progress" : "进行中"
         XCTAssertTrue(details.waitForExistence(timeout: 5))
@@ -301,14 +295,13 @@ extension YishiTaskFirstUITests {
         #if os(macOS)
         XCTAssertFalse(mini.exists)
         XCTAssertNotNil((timer.value as? String)?.wholeMatch(of: /[0-9]{1,2}:[0-9]{2}/))
-        XCTAssertEqual(toggle.label, language == "en" ? "Pause" : "暂停")
         #else
         XCTAssertTrue(mini.waitForExistence(timeout: 5))
         XCTAssertEqual(mini.label, language == "en" ? "Open timer" : "打开计时器")
         assertMiniTimerHasNoTaskTitle(mini, title: "Finalize DynamoDB single-table design")
         XCTAssertFalse(timer.exists)
-        XCTAssertFalse(toggle.exists)
         #endif
+        app.assertNoCompactPauseButton()
     }
 
     func assertTimerAccent(_ button: XCUIElement, within expectedCoverage: ClosedRange<Double>) throws {

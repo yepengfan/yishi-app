@@ -16,6 +16,14 @@ enum CompactTimerStyle {
         }
         return Text(verbatim: fallback ?? engine.displayTimeText(at: now))
     }
+
+    static func countdownOpacity(for phase: PomodoroPhase) -> Double { 1 }
+
+    static func status(for phase: PomodoroPhase) -> Text { Text("In progress", bundle: .module) }
+
+    static func accessibilityValue(for engine: PomodoroEngine, at now: Date) -> Text {
+        Text(verbatim: engine.displayTimeText(at: now))
+    }
 }
 
 struct CompactTimerControls<Leading: View>: View {
