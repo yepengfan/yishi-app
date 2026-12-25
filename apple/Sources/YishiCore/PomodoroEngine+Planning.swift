@@ -18,14 +18,13 @@ extension PomodoroEngine {
         )
     }
 
-    public func nextTaskEvaluation(
-        at now: Date? = nil,
-        dailyFocusCapacityHours: Double = PlanningEngine.defaultDailyFocusCapacityHours
-    ) -> PlannedTaskEvaluation? {
-        rankedPlan(
-            at: now,
-            dailyFocusCapacityHours: dailyFocusCapacityHours
-        ).first
+    /// The first task in the Tasks list, which carries the Next #1 mark.
+    public func nextTaskEvaluation(at now: Date? = nil, calendar: Calendar = .current) -> PlannedTaskEvaluation? {
+        let now = now ?? currentDate
+        let plan = rankedPlan(at: now)
+        let groups = planningTaskGroups(for: plan, at: now, calendar: calendar)
+        let nextID = (groups.main.first ?? groups.later.first)?.id
+        return plan.first { $0.id == nextID }
     }
 
     public func planningTaskGroups(
@@ -34,7 +33,7 @@ extension PomodoroEngine {
         let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now)
         return PlanningTaskGroups(
             tasks: planningListOrder(for: plan), now: now, calendar: calendar,
-            resumeTaskID: stop?.taskID(on: now, calendar: calendar), urgentIDs: Set(plan.filter(\.isUrgent).map(\.id))
+            resumeTaskID: stop?.taskID(on: now, calendar: calendar)
         )
     }
 

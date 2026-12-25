@@ -66,9 +66,8 @@ struct ResumeFirstTests {
             .undated.first?.id == first.id)
     }
 
-    @Test func widgetTimelineReordersWhenATaskEntersTheUrgencyGuardRail() throws {
+    @Test func timedTaskStaysFirstWhenAnotherTaskEntersTheUrgencyGuardRail() throws {
         let clock = ManualFocusClock(initialDate: morning)
-        let calendar = calendar
         let now = calendar.startOfDay(for: morning).addingTimeInterval(9 * 3_600)
         clock.set(now)
         let deadline = now.addingTimeInterval(14 * 3_600)
@@ -79,10 +78,52 @@ struct ResumeFirstTests {
         clock.advance(by: 15)
         engine.stopFocusSession()
         let widget = engine.taskWidgetSnapshot()
-        #expect(widget.taskGroups(at: clock.now(), calendar: calendar).today.first?.id == resumed.id)
-        let urgencyChange = try #require(widget.refreshDates(after: clock.now(), calendar: calendar).first)
-        #expect(urgencyChange < deadline)
-        #expect(widget.taskGroups(at: urgencyChange, calendar: calendar).today.first?.id == due.id)
+        let midnight = try #require(calendar.dateInterval(of: .day, for: now)?.end)
+        #expect(widget.refreshDates(after: clock.now(), calendar: calendar) == [deadline, midnight])
+        clock.set(deadline.addingTimeInterval(-60))
+        let plan = engine.rankedPlan()
+        #expect(plan.first { $0.id == due.id }?.isUrgent == true)
+        let expected = [resumed.id, due.id]
+        #expect(engine.planningTaskGroups(for: plan, at: clock.now(), calendar: calendar).today.map(\.id) == expected)
+        #expect(widget.recalculated(at: clock.now(), calendar: calendar)
+            .taskGroups(at: clock.now(), calendar: calendar).today.map(\.id) == expected)
+    }
+
+    @Test func widgetMovesAnUrgentTaskFirstAtItsScheduledStopLikeTheApp() throws {
+        let clock = ManualFocusClock(initialDate: calendar.startOfDay(for: morning).addingTimeInterval(7 * 3_600))
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        engine.settings = FocusSettings(focusMinutes: 25, breakMinutes: 5)
+        let tasks = try urgentTasks(in: engine)
+        engine.startMenuBarTimer(for: tasks[2].id)
+        let widget = try widgetRoundTrip(engine)
+        #expect(widget.taskGroups(at: clock.now(), calendar: calendar).today.map(\.id) == tasks.map(\.id))
+        let expected = [tasks[2].id, tasks[0].id, tasks[1].id]
+        let start = clock.now()
+        // The end of the block, the end of the break, and well after "Break over".
+        for minutes in [25.0, 30, 45] {
+            clock.set(start.addingTimeInterval(minutes * 60))
+            engine.tick()
+            let now = clock.now()
+            let app = engine.planningTaskGroups(for: engine.rankedPlan(at: now), at: now, calendar: calendar)
+            #expect(app.today.map(\.id) == expected, "App at minute \(minutes)")
+            let refreshed = widget.recalculated(at: now, calendar: calendar)
+            #expect(refreshed.taskGroups(at: now, calendar: calendar).today.map(\.id) == expected, "Up Next at \(minutes)")
+            #expect(refreshed.todayTasks(at: now, calendar: calendar).open.map(\.id) == expected, "Today at \(minutes)")
+        }
+    }
+
+    @Test func completingTheSelectedTaskSelectsTheFirstTaskInTheList() throws {
+        let clock = ManualFocusClock(initialDate: morning)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        _ = try #require(engine.addTask(title: "First", importanceScore: 0.9))
+        let timed = try #require(engine.addTask(title: "Timed", importanceScore: 0.2))
+        engine.startMenuBarTimer(for: timed.id)
+        clock.advance(by: 15)
+        engine.stopFocusSession()
+        let quick = try #require(engine.addTask(title: "Quick", importanceScore: 0.2))
+        #expect(engine.selectedTaskID == quick.id)
+        engine.completeTask(quick.id)
+        #expect(engine.selectedTaskID == timed.id)
     }
 
     @Test func recalculatingAWidgetKeepsTheRunningTaskInItsOriginalSlot() throws {
@@ -107,6 +148,18 @@ struct ResumeFirstTests {
         #expect(screen.today.map(\.id) == [first.id, running.id])
         let refreshed = widget.recalculated(at: later, calendar: calendar)
         #expect(refreshed.taskGroups(at: later, calendar: calendar).today.map(\.id) == screen.today.map(\.id))
+    }
+
+    /// Three Q1 tasks at risk today, in their automatic order.
+    private func urgentTasks(in engine: PomodoroEngine) throws -> [TaskItem] {
+        let due = engine.currentDate.addingTimeInterval(11 * 3_600)
+        let tasks: [TaskItem] = try [("Report", 240), ("Slides", 200), ("Practice", 160)].map { title, minutes in
+            try #require(engine.addTask(title: title, importanceScore: 0.8, deadline: due, userOverrideMinutes: minutes))
+        }
+        let plan = engine.rankedPlan()
+        #expect(plan.map(\.id) == tasks.map(\.id))
+        #expect(plan.allSatisfy { $0.quadrant == .q1 && $0.slackStatus == .guardRail })
+        return tasks
     }
 
     private func stopped(_ task: TaskItem, before seconds: TimeInterval, queueID: UUID? = nil) -> FocusSession {

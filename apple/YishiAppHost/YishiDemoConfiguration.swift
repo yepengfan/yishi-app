@@ -131,6 +131,9 @@ extension YishiAppEntry {
             other.userOverrideMinutes = 10
             tasks.append(other)
         }
+        if args.contains("--demo-resume-break-over") {
+            return urgentBreakOverEngine(Array(seeded.prefix(3)), clock: clock)
+        }
         let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: primary.id))
         let engine = PomodoroEngine(clock: clock, store: store)
         if args.contains("--demo-resume-manual") {
@@ -142,6 +145,26 @@ extension YishiAppEntry {
             if args.contains("--demo-resume-stopped") {
                 engine.stopFocusSession()
                 engine.clearPlanningInspection()
+            }
+        }
+        return engine
+    }
+
+    /// Three tasks at risk today. The last one has two finished focus blocks, and its second break is over.
+    private static func urgentBreakOverEngine(_ seeded: [TaskItem], clock: ManualFocusClock) -> PomodoroEngine {
+        var tasks = seeded
+        for (index, minutes) in [240, 200, 160].enumerated() {
+            tasks[index].deadline = clock.now().addingTimeInterval(9 * 3_600)
+            tasks[index].importanceScore = 0.8
+            tasks[index].userOverrideMinutes = minutes
+        }
+        let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks[0].id))
+        let engine = PomodoroEngine(clock: clock, store: store)
+        for _ in 1...2 {
+            engine.startMenuBarTimer(for: tasks[2].id)
+            for minutes in [25, 5] {
+                clock.advance(by: TimeInterval(minutes * 60))
+                engine.tick()
             }
         }
         return engine
