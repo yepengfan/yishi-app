@@ -180,7 +180,7 @@ struct QueueCardRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
                             if engine.presentedTimerTarget == target {
-                                InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                                InProgressMark(engine: engine, now: engine.currentDate)
                             }
                             Text(head.title)
                                 .font(.subheadline.weight(.medium))

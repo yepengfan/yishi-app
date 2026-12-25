@@ -16,16 +16,24 @@ struct MiniTimerBar: View {
             if engine.presentedTimerTarget != nil {
                 let now = engine.currentDate
                 let ring = CompactTimerRingState(engine: engine, now: now)
-                let accessibilityReadout = Text(verbatim: ring.accessibilitySummary(locale: locale))
-                CompactTimerControls(engine: engine, now: now, identifier: "mini-timer-open",
-                                     toggleIdentifier: "mini-timer-toggle", onOpen: onOpen,
-                                     accessibilityReadout: accessibilityReadout) {
-                    CompactTimerRing(state: ring, size: size)
-                        .accessibilityHidden(true)
+                Button(action: onOpen) {
+                    HStack(spacing: 8) {
+                        CompactTimerRing(state: ring, size: size)
+                            .accessibilityHidden(true)
+                        CompactTimerCountdown(engine: engine, now: now)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, inline ? 6 : 8)
+                    .padding(.trailing, 4)
+                    // Fill the accessory, so the whole bar opens the timer.
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .font(inline ? .subheadline.weight(.medium) : .body.weight(.medium))
-                .padding(.leading, inline ? 6 : 8)
-                .padding(.trailing, 4)
+                .accessibilityLabel(Text("Open timer", bundle: .module))
+                .accessibilityValue(Text(verbatim: ring.accessibilitySummary(locale: locale)))
+                .accessibilityIdentifier("mini-timer-open")
             }
         }
     }
@@ -33,11 +41,13 @@ struct MiniTimerBar: View {
 #endif
 
 struct RowPlayButton: View {
+    static let labelSize = 24.0
+
     let label: Text
     var isProminent = false
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .caption) private var labelSize = 24.0
+    @ScaledMetric(relativeTo: .caption) private var labelSize = Self.labelSize
 
     var body: some View {
         Group {

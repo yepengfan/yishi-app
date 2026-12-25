@@ -24,20 +24,22 @@ final class YishiBreakColorUITests: XCTestCase {
         activate(app.buttons["focus-control-play.fill"].firstMatch)
         activate(app.buttons["collapse-timer"].firstMatch)
         let mini = app.buttons["mini-timer-open"].firstMatch
-        let toggle = app.buttons["mini-timer-toggle"].firstMatch
         XCTAssertTrue(mini.waitForExistence(timeout: 8))
+        app.assertNoCompactPauseButton()
         XCTContext.runActivity(named: "Compact ring counts down, pauses and resumes") { _ in
             let running = mini.value as? String
             waitForReadoutChange(in: mini, from: running)
-            activate(toggle)
-            XCTAssertEqual(toggle.label, "Resume")
+            app.setTimerPaused(true, from: mini)
+            XCTAssertTrue(mini.waitForExistence(timeout: 5))
             let paused = mini.value as? String
-            XCTAssertNotNil(paused)
+            XCTAssertTrue(paused?.hasPrefix("Paused. Remaining time") == true, mini.debugDescription)
             capture("ring-live-paused", window: app.windows.firstMatch)
             XCTAssertEqual(mini.value as? String, paused)
-            activate(toggle)
-            XCTAssertEqual(toggle.label, "Pause")
-            waitForReadoutChange(in: mini, from: paused)
+            app.setTimerPaused(false, from: mini)
+            XCTAssertTrue(mini.waitForExistence(timeout: 5))
+            let resumed = mini.value as? String
+            XCTAssertTrue(resumed?.hasPrefix("Remaining time") == true, mini.debugDescription)
+            waitForReadoutChange(in: mini, from: resumed)
             capture("ring-live-resumed", window: app.windows.firstMatch)
         }
     }
@@ -55,7 +57,6 @@ final class YishiBreakColorUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         let mini = app.buttons["mini-timer-open"].firstMatch
-        let toggle = app.buttons["mini-timer-toggle"].firstMatch
         let chinese = language == "zh-Hans"
         let variant = "\(language)-\(dark ? "dark" : "light")"
         for phase in ["focus", "break", "overrun", "break-over"] {
@@ -75,14 +76,16 @@ final class YishiBreakColorUITests: XCTestCase {
             if phase == "break-over" {
                 XCTAssertTrue(value.contains(chinese ? "休息结束" : "Break over"), value)
             }
+            app.assertNoCompactPauseButton()
             capture("ring-\(variant)-\(phase)", window: app.windows.firstMatch)
             if phase == "focus" {
-                toggle.tap()
-                XCTAssertEqual(toggle.label, chinese ? "继续" : "Resume")
-                XCTAssertEqual(mini.value as? String, value)
+                app.setTimerPaused(true, from: mini)
+                XCTAssertTrue(mini.waitForExistence(timeout: 5))
+                XCTAssertEqual(mini.value as? String, chinese ? "已暂停。\(value)" : "Paused. \(value)")
                 capture("ring-\(variant)-paused", window: app.windows.firstMatch)
-                toggle.tap()
-                XCTAssertEqual(toggle.label, chinese ? "暂停" : "Pause")
+                app.setTimerPaused(false, from: mini)
+                XCTAssertTrue(mini.waitForExistence(timeout: 5))
+                XCTAssertEqual(mini.value as? String, value)
             }
             app.terminate()
         }
@@ -112,7 +115,6 @@ final class YishiBreakColorUITests: XCTestCase {
         #if os(iOS)
         let collapse = app.buttons["collapse-timer"].firstMatch
         let miniTimer = app.descendants(matching: .any)["mini-timer-open"].firstMatch
-        let miniToggle = app.descendants(matching: .any)["mini-timer-toggle"].firstMatch
         #endif
 
         activate(play)
@@ -135,7 +137,7 @@ final class YishiBreakColorUITests: XCTestCase {
         }
         let remaining = language == "en" ? "Remaining time" : "剩余时间"
         XCTAssertTrue((miniTimer.value as? String)?.contains(remaining) == true, miniTimer.debugDescription)
-        XCTAssertFalse(miniToggle.exists)
+        app.assertNoCompactPauseButton()
         capture("\(variant)-break-mini", window: window)
         activate(miniTimer)
         #endif
@@ -147,7 +149,9 @@ final class YishiBreakColorUITests: XCTestCase {
         capture("\(variant)-next-focus", window: window)
         #if os(iOS)
         activate(collapse)
-        XCTAssertTrue(miniToggle.waitForExistence(timeout: 8))
+        XCTAssertTrue(miniTimer.waitForExistence(timeout: 8))
+        XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
+        app.assertNoCompactPauseButton()
         capture("\(variant)-next-focus-mini", window: window)
         #endif
     }

@@ -83,7 +83,7 @@ private struct PlanningQueueCandidateCard: View {
 
                 VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
                     if isRunning {
-                        InProgressMark(accent: CompactTimerStyle.accent(for: engine, at: engine.currentDate))
+                        InProgressMark(engine: engine, now: engine.currentDate)
                     }
                     Text(candidate.headItem.title)
                         .font(.subheadline.weight(.medium))
