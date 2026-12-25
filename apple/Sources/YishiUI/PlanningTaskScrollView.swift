@@ -39,7 +39,10 @@ struct PlanningTestClockToolbar: ToolbarContent {
                 Button {
                     if let midnight = calendar.dateInterval(of: .day, for: clock.now())?.end {
                         clock.set(midnight)
-                        NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+                        // The system posts the day change on a background thread too.
+                        DispatchQueue.global().async {
+                            NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+                        }
                     }
                 } label: {
                     Image(systemName: "calendar.badge.clock")
