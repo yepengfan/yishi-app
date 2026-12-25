@@ -21,6 +21,8 @@ struct CompactTimerRingTests {
         #expect(state(engine).accent == .terracotta)
         #expect(state(engine).opacity < 1)
         #expect(!state(engine).breathes(reduceMotion: false))
+        #expect(state(engine).accessibilitySummary(locale: .init(identifier: "en"))
+            == "Paused. Remaining time: 30 seconds")
 
         engine.resumeFocus()
         clock.advance(by: 15)
@@ -71,6 +73,8 @@ struct CompactTimerRingTests {
         #expect(state(engine).accent == .slate)
         #expect(state(engine).opacity < 1)
         #expect(state(engine).overtimeSeconds == 30)
+        #expect(state(engine).accessibilitySummary(locale: .init(identifier: "en"))
+            == "Paused. Remaining time: 0 seconds. Overtime: 30 seconds")
 
         engine.resumeFocus()
         clock.advance(by: 60)

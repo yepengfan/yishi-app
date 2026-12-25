@@ -143,6 +143,18 @@ enum TaskFirstBDDSteps {
     }
 
     private static func registerRunningRowSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let statusStep = #"the running row says "(In progress|Paused)" beside a countdown "#
+            + "(dimmed in light and )?at full strength in (?:light and )?dark"
+        try registry.register(statusStep) { world, captures in
+            let phase = world.engine.effectivePhase(at: world.clock.now())
+            let status = captures[0] == "Paused" ? Text("Paused", bundle: .module) : Text("In progress", bundle: .module)
+            #expect(CompactTimerStyle.status(for: phase) == status)
+            #expect((CompactTimerStyle.countdownOpacity(for: phase, in: .light) < 1) == !captures[1].isEmpty)
+            #expect(CompactTimerStyle.countdownOpacity(for: phase, in: .dark) == 1)
+        }
+        try registry.register(#"VoiceOver reads the row countdown as "([^"]+)""#) { world, captures in
+            #expect(CompactTimerStyle.accessibilityValue(for: world.engine, at: world.clock.now()) == captures[0])
+        }
         try registry.register(#"the priority order remains "([^"]+)" then "([^"]+)""#) { world, captures in
             #expect(world.engine.planningListOrder(for: world.engine.rankedPlan()).map(\.title) == captures)
         }

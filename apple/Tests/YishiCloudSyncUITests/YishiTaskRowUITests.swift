@@ -454,13 +454,6 @@ extension YishiTaskFirstUITests {
 }
 
 extension YishiTaskFirstUITests {
-    #if DEBUG
-    func testRunningOnceEnglishLight() { checkRunningOnceFixture(language: "en", dark: false) }
-    func testRunningOnceEnglishDark() { checkRunningOnceFixture(language: "en", dark: true) }
-    func testRunningOnceChineseLight() { checkRunningOnceFixture(language: "zh-Hans", dark: false) }
-    func testRunningOnceChineseDark() { checkRunningOnceFixture(language: "zh-Hans", dark: true) }
-    #endif
-
     func testRunningLaterTaskKeepsItsRow() {
         let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
         let laterTimer = app.buttons["task-timer-\(nextTask)"]
@@ -477,56 +470,10 @@ extension YishiTaskFirstUITests {
         XCTAssertLessThan(first.frame.midY, later.frame.midY)
         #if os(macOS)
         XCTAssertNotNil(laterTimer.value as? String)
-        XCTAssertTrue(app.buttons["task-timer-\(nextTask)-toggle"].exists)
         #else
         XCTAssertFalse(laterTimer.exists)
         #endif
+        app.assertNoCompactPauseButton()
         capture("Running task keeps its later row", app)
     }
-
-    #if DEBUG
-    private func checkRunningOnceFixture(language: String, dark: Bool) {
-        for tab in ["tasks", "queue"] {
-            captureRunningOnceFixture(language: language, dark: dark, tab: tab)
-        }
-    }
-
-    private func captureRunningOnceFixture(language: String, dark: Bool, tab proofTab: String) {
-        let queueHead = "B1000002-0000-0000-0000-000000000002"
-        for (phase, time, minutes) in [("focus", "15:00", 15), ("paused", "15:00", 15), ("break", "04:00", 4)] {
-            let app = launch(language: language, dark: dark, arguments: [
-                "--demo-running-once=\(phase)", "--demo-tab=\(proofTab)"
-            ])
-            let suffix = "\(proofTab)-\(language)-\(dark ? "dark" : "light")"
-            let details = app.buttons[proofTab == "tasks" ? "task-details-\(report)" : "queue-head-details-\(queueHead)"]
-            let timerID = proofTab == "tasks" ? "task-timer-\(report)" : "queue-head-timer-\(queueHead)"
-            show(details, in: app)
-            XCTAssertTrue(details.label.contains(language == "en" ? "In progress" : "进行中"))
-            let mini = app.buttons["mini-timer-open"].firstMatch
-            #if os(macOS)
-            let (control, expectedTime) = (app.buttons[timerID], time)
-            let toggle = app.buttons["\(timerID)-toggle"]
-            XCTAssertFalse(mini.exists)
-            #else
-            let (control, expectedTime) = (mini, language == "en" ? "Remaining time: \(minutes) minutes" : "剩余时间：\(minutes)分钟")
-            let toggle = app.buttons["mini-timer-toggle"].firstMatch
-            XCTAssertFalse(app.buttons[timerID].exists)
-            #endif
-            XCTAssertTrue(control.waitForExistence(timeout: 5))
-            XCTAssertEqual(control.label, language == "en" ? "Open timer" : "打开计时器")
-            XCTAssertEqual(control.value as? String, expectedTime)
-            XCTAssertEqual(toggle.exists, phase != "break")
-            if phase == "paused" {
-                XCTAssertEqual(toggle.label, language == "en" ? "Resume" : "继续")
-            }
-            capture("Running once \(phase) \(suffix)", app)
-            #if os(iOS)
-            if phase == "break" && proofTab == "tasks" {
-                minimizeTabBar(in: app, mini: mini)
-                capture("Running once break inline \(suffix)", app)
-            }
-            #endif
-        }
-    }
-    #endif
 }

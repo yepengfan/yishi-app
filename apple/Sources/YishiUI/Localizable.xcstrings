@@ -4428,7 +4428,7 @@
       }
     },
     "Pause": {
-      "comment": "Mac menu bar controls",
+      "comment": "Accessibility label of the button that pauses the day replay.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4462,7 +4462,7 @@
       }
     },
     "Paused": {
-      "comment": "Timer state label next to a paused countdown in the Mac menu bar.",
+      "comment": "Timer state label next to a paused countdown, in the Mac menu bar and on the running task or queue item.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4474,6 +4474,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暂停"
+          }
+        }
+      }
+    },
+    "Paused. %@": {
+      "comment": "VoiceOver value for a running row's paused countdown on the Mac. The placeholder is the time on the timer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused. %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停。%@"
+          }
+        }
+      }
+    },
+    "Paused. Remaining time: %@": {
+      "comment": "VoiceOver value for the mini timer while it is paused. The placeholder describes the time remaining and any overtime.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused. Remaining time: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停。剩余时间：%@"
           }
         }
       }
@@ -5035,23 +5069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复为未完成"
-          }
-        }
-      }
-    },
-    "Resume": {
-      "comment": "Mac menu bar controls",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resume"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "继续"
           }
         }
       }
