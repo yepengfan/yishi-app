@@ -26,7 +26,12 @@ struct SettingsLabel: View {
         Label {
             Text(title)
         } icon: {
-            Image(systemName: systemImage).foregroundStyle(YishiPalette.focus)
+            Image(systemName: systemImage)
+                .foregroundStyle(YishiPalette.focus)
+                #if os(macOS)
+                // The Mac form does not line up titles after symbols of different widths.
+                .frame(width: 18)
+                #endif
         }
     }
 }
@@ -36,13 +41,16 @@ private struct FocusRoundSection: View {
 
     var body: some View {
         Section {
-            FocusRoundRow(settings: engine.settings)
-            lengthControl(
-                SettingsLabel(title: String(localized: "Focus", bundle: .module), systemImage: "timer"),
-                value: focusLength,
-                range: FocusSettings.focusRange,
-                id: "focus-length"
-            )
+            PicturedRow {
+                FocusRoundRow(settings: engine.settings)
+            } row: {
+                lengthControl(
+                    SettingsLabel(title: String(localized: "Focus", bundle: .module), systemImage: "timer"),
+                    value: focusLength,
+                    range: FocusSettings.focusRange,
+                    id: "focus-length"
+                )
+            }
             lengthControl(
                 SettingsLabel(title: String(localized: "Break", bundle: .module), systemImage: "cup.and.saucer"),
                 value: breakLength,

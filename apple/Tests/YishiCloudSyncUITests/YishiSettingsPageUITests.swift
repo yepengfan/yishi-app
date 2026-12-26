@@ -65,14 +65,19 @@ final class YishiSettingsPageUITests: XCTestCase {
     }
 
     private func chooseKeepCounting(_ words: Words, in app: XCUIApplication) {
-        assertValue("1", of: app.radioButtons[words.startBreak])
-        app.radioButtons[words.keepCounting].click()
+        assertValue("1", of: radioButton(words.startBreak, in: app))
+        radioButton(words.keepCounting, in: app).click()
         assertKeepCounting(words, in: app)
     }
 
+    private func radioButton(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        // macOS puts the name of the group before the name of the button.
+        app.radioButtons.matching(NSPredicate(format: "label ENDSWITH %@", name)).firstMatch
+    }
+
     private func assertKeepCounting(_ words: Words, in app: XCUIApplication) {
-        assertValue("1", of: app.radioButtons[words.keepCounting])
-        assertValue("0", of: app.radioButtons[words.startBreak])
+        assertValue("1", of: radioButton(words.keepCounting, in: app))
+        assertValue("0", of: radioButton(words.startBreak, in: app))
     }
 
     private func flipAlerts(in app: XCUIApplication) {

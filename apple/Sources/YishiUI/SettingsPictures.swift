@@ -115,6 +115,26 @@ struct SleepDayBar: View {
     }
 }
 
+/// A picture and the first row it belongs to, without a line between them.
+struct PicturedRow<Picture: View, Row: View>: View {
+    @ViewBuilder let picture: Picture
+    @ViewBuilder let row: Row
+
+    var body: some View {
+        #if os(macOS)
+        // The Mac form draws a line between any two rows, so both share one.
+        VStack(spacing: 12) {
+            picture
+            row
+        }
+        .padding(.top, 4)
+        #else
+        picture
+        row
+        #endif
+    }
+}
+
 /// The capsule both pictures draw in.
 private struct SettingsBar<Content: View>: View {
     static var height: CGFloat {

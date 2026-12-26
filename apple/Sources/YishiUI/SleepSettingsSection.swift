@@ -7,10 +7,13 @@ struct SleepSettingsSection: View {
 
     var body: some View {
         Section {
-            SleepDayPicture(sleep: engine.settings.sleep)
-            picker(
-                String(localized: "Bedtime", bundle: .module), systemImage: "moon", minutes: bedtime, id: "sleep-bedtime"
-            )
+            PicturedRow {
+                SleepDayPicture(sleep: engine.settings.sleep)
+            } row: {
+                picker(
+                    String(localized: "Bedtime", bundle: .module), systemImage: "moon", minutes: bedtime, id: "sleep-bedtime"
+                )
+            }
             picker(
                 String(localized: "Wake Up", bundle: .module), systemImage: "sunrise", minutes: wakeTime, id: "sleep-wake-time"
             )
