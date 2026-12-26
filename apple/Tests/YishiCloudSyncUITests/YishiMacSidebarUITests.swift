@@ -239,6 +239,32 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
+    func testSidebarStaysInPlaceWhenTheTimerClosesWithAnAnimation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--seed-demo", "--demo-task-first-today", "--demo-animated-timer-close", "-AppleLanguages", "(en)",
+            "--mac-ui-test-window-width=1000",
+        ]
+        app.launchMacUITest()
+        defer { app.terminate() }
+
+        XCTAssertTrue(app.taskSidebarRow.waitForExistence(timeout: 5))
+        let expected = topLayout(of: app)
+        for round in 1...2 {
+            app.buttons["task-timer-11111111-1111-1111-1111-111111111111"].click()
+            let close = app.buttons["collapse-timer"]
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
+            // The page that an animation replaces leaves the window about a second later.
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            close.click()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            capture("en-after-animated-timer-\(round)", element: app.mainTestWindow)
+            assertTopLayout(of: app, equals: expected)
+        }
+    }
+
     /// In full screen a hidden sidebar slides in over the page while the pointer is at the left edge.
     func testLeavingFullScreenAfterTheTimerClosesUnderASlidInSidebar() {
         continueAfterFailure = false
@@ -264,11 +290,7 @@ final class YishiMacSidebarUITests: XCTestCase {
             row.click()
             XCTAssertTrue(window.buttons["task-new"].waitForExistence(timeout: 5))
             capture("en-after-full-screen-\(round)", element: window)
-            for (item, position) in topLayout(of: app) {
-                let expected = windowedTop[item] ?? .zero
-                XCTAssertEqual(position.x, expected.x, accuracy: 4, item)
-                XCTAssertEqual(position.y, expected.y, accuracy: 4, item)
-            }
+            assertTopLayout(of: app, equals: windowedTop)
         }
     }
 
@@ -292,8 +314,17 @@ final class YishiMacSidebarUITests: XCTestCase {
         let items = [
             "sidebar row": app.taskSidebarRow, "sidebar button": app.sidebarToolbarButton,
             "new task": window.buttons["task-new"],
+            "title": window.staticTexts.matching(NSPredicate(format: "value == %@", "Tasks")).firstMatch,
         ]
         return items.mapValues { CGPoint(x: $0.frame.midX - window.frame.minX, y: $0.frame.midY - window.frame.minY) }
+    }
+
+    private func assertTopLayout(of app: XCUIApplication, equals expected: [String: CGPoint]) {
+        for (item, position) in topLayout(of: app) {
+            let normal = expected[item] ?? .zero
+            XCTAssertEqual(position.x, normal.x, accuracy: 4, item)
+            XCTAssertEqual(position.y, normal.y, accuracy: 4, item)
+        }
     }
 
     private func leaveFullScreen(_ app: XCUIApplication) {
