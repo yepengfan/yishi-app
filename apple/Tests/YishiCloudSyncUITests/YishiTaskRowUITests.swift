@@ -20,7 +20,13 @@ extension YishiTaskFirstUITests {
         capture("Tasks \(language) \(dark ? "dark" : "light") secondary play", app)
 
         let taskButtons = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-timer-"))
-        let standardButton = taskButtons.allElementsBoundByIndex.last { $0.identifier != "task-timer-\(report)" && $0.isHittable }
+        let standardButton = taskButtons.allElementsBoundByIndex.last {
+            #if os(macOS)
+            $0.identifier != "task-timer-\(report)" && $0.isHittable(in: app.taskPlanningList)
+            #else
+            $0.identifier != "task-timer-\(report)" && $0.isHittable
+            #endif
+        }
         let taskFrame = try XCTUnwrap(standardButton).frame
         XCTAssertEqual(suggestions.count, 2)
         for suggestion in suggestions.allElementsBoundByIndex {

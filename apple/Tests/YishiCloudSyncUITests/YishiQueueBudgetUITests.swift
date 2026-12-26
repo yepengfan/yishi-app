@@ -196,7 +196,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         #if os(macOS)
         let overview = app.descendants(matching: .any)["queue-overview"].firstMatch
         if overview.exists {
-            for _ in 0..<3 where !element.isHittable {
+            for _ in 0..<3 where !element.isHittable(in: overview) {
                 overview.scroll(byDeltaX: 0, deltaY: -300)
             }
         }
@@ -204,7 +204,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         for _ in 0..<3 where !element.isHittable { app.swipeUp() }
         #endif
         XCTAssertTrue(element.waitForExistence(timeout: 5))
-        XCTAssertTrue(element.isHittable)
+        element.assertHittable()
     }
 
     private func activate(_ element: XCUIElement) {

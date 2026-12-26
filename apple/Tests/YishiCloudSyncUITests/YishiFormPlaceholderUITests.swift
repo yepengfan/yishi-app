@@ -159,7 +159,7 @@ extension XCUIApplication {
             #endif
             viewport = viewport.insetBy(dx: 0, dy: 30)
             let controlFrame = control.exists ? control.frame : .zero
-            if viewport.contains(controlFrame), control.isHittable { return }
+            if viewport.contains(controlFrame), control.isHittableAfterBanner() { return }
             let towardTop = !controlFrame.isEmpty && controlFrame.midY < viewport.midY
             #if os(macOS)
             form.scroll(byDeltaX: 0, deltaY: towardTop ? 180 : -180)
@@ -176,4 +176,31 @@ extension XCUIApplication {
         }
         XCTFail("Unable to scroll \(control) at \(control.frame) into form \(form.frame) in \(windowFrame)")
     }
+}
+
+@MainActor
+extension XCUIElement {
+    /// `isHittable`, but on Mac this waits up to 10 seconds. A system banner, such as the one for newly connected
+    /// AirPods, can cover a control for about 4 seconds.
+    func isHittableAfterBanner() -> Bool {
+        #if os(macOS)
+        if exists && isHittable { return true }
+        let ready = NSPredicate { _, _ in self.exists && self.isHittable }
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10) == .completed
+        #else
+        return isHittable
+        #endif
+    }
+
+    func assertHittable(_ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(isHittableAfterBanner(), "Unable to reach \(self). \(message)", file: file, line: line)
+    }
+
+    #if os(macOS)
+    /// Tells a covered element inside `list`, which waits, from one that `list` still has to scroll into view.
+    func isHittable(in list: XCUIElement) -> Bool {
+        guard exists else { return false }
+        return list.frame.contains(frame) ? isHittableAfterBanner() : isHittable
+    }
+    #endif
 }

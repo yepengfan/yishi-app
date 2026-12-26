@@ -417,7 +417,7 @@ extension YishiTaskFirstUITests {
         #else
         app.typeKey(.leftArrow, modifierFlags: [])
         #endif
-        XCTAssertTrue(collapse.isHittable)
+        collapse.assertHittable()
         XCTAssertNotEqual(String(describing: dial.value), preset)
         capture("03 Dial adjusted", app)
         collapseTimer(collapse, in: app, swipe: true)
@@ -472,7 +472,7 @@ extension YishiTaskFirstUITests {
         }
         #endif
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
-        XCTAssertTrue(element.isHittable, "Unable to reach \(element)")
+        element.assertHittable()
     }
 
     private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {

@@ -122,7 +122,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         let restore = app.buttons["task-restore-automatic-order"]
 
         assertHero(overdue)
-        XCTAssertTrue(dueToday.isHittable && play.isHittable && undatedPlay.isHittable)
+        for control in [dueToday, play, undatedPlay] { control.assertHittable() }
         dueToday.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).hover()
         capture("today-mouse-hover", in: app)
         let todayPlayEdge = play.frame.maxX
@@ -230,7 +230,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func drag(_ source: XCUIElement, onto destination: XCUIElement) {
-        XCTAssertTrue(source.isHittable && destination.isHittable)
+        source.assertHittable()
+        destination.assertHittable()
         let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
         let end = destination.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.25))
         #if os(macOS)
@@ -305,14 +306,11 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func activate(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
+        element.assertHittable()
         #if os(macOS)
-        // A system banner, such as the one for newly connected AirPods, can cover the toolbar for about 4 seconds.
-        let ready = NSPredicate { _, _ in element.exists && element.isHittable }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10)
-        XCTAssertEqual(result, .completed, element.debugDescription)
         element.click()
         #else
-        XCTAssertTrue(element.waitForExistence(timeout: 5) && element.isHittable, element.debugDescription)
         element.tap()
         #endif
     }

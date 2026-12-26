@@ -135,10 +135,7 @@ public struct PlanningScreenView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshGroupingDate() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-            refreshGroupingDate()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+        .onReceive(CalendarChange.publisher) { _ in
             refreshGroupingDate()
         }
         .task(id: laterHighlight) {

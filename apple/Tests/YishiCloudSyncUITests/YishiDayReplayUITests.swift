@@ -211,8 +211,8 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
         // The fallback keeps the page's layout: the stage stays inside the window, under the bar.
         let room = element("replay-room", in: app).frame, window = app.windows.firstMatch.frame
-        XCTAssertTrue(play.isHittable)
-        XCTAssertTrue(timeline.isHittable)
+        play.assertHittable()
+        timeline.assertHittable()
         XCTAssertLessThan(room.maxY, timeline.frame.minY)
         XCTAssertGreaterThanOrEqual(room.minY, window.minY)
         scrub(timeline, toHour: 9.9)
@@ -445,7 +445,7 @@ extension YishiDayReplayUITests {
         // A Mac with an auto-hidden menu bar exposes menu items with zero-sized frames.
         let window = app.mainTestWindow
         window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 0, dy: -window.frame.minY)).hover()
-        XCTAssertTrue(wait(timeout: 5) { view.isHittable }, view.debugDescription)
+        view.assertHittable()
         view.click()
         let item = view.menus.firstMatch.menuItems[chinese ? "回放这一天" : "Replay Day"]
         XCTAssertTrue(item.waitForExistence(timeout: 4), view.debugDescription)
