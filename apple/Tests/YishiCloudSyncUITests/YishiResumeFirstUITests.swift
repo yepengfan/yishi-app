@@ -85,7 +85,7 @@ final class YishiResumeFirstUITests: XCTestCase {
         activate(app.buttons["focus-control-play.fill"].firstMatch)
         activate(app.buttons["focus-control-stop.fill"].firstMatch)
         let collapse = app.buttons["collapse-timer"].firstMatch
-        if collapse.exists && collapse.isHittable { activate(collapse) }
+        if collapse.exists && collapse.isHittableAfterBanner() { activate(collapse) }
         assertHero(otherID, in: app)
         assertOrder([otherID, primaryID, resumedID], in: app)
         capture("\(evidence)-stopped", in: app)
