@@ -61,7 +61,7 @@ private struct FocusRoundSection: View {
                 behaviorMenu
                 #endif
             } label: {
-                spokenByControl(behaviorLabel)
+                behaviorLabel
             }
         }
     }
@@ -140,17 +140,8 @@ private struct FocusRoundSection: View {
                     .accessibilityIdentifier(id)
             }
         } label: {
-            spokenByControl(label)
+            label
         }
-        #endif
-    }
-
-    /// On iPhone and iPad, VoiceOver would read the title of these rows once alone and once more with the control.
-    private func spokenByControl(_ label: SettingsLabel) -> some View {
-        #if os(iOS)
-        label.accessibilityHidden(true)
-        #else
-        label
         #endif
     }
 
