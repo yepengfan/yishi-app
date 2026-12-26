@@ -56,7 +56,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         activate(app.buttons["focus-end-behavior"].firstMatch)
         #endif
         activate(app.descendants(matching: .any).matching(NSPredicate(
-            format: "label ENDSWITH %@", "Keep counting (flow overtime)"
+            format: "label ENDSWITH %@", "Keep Counting"
         )).firstMatch)
         openTasks(in: app)
         openTaskTimer(in: app, expectedMinutes: focusMinutes)
@@ -82,7 +82,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         assertSettingsRowVisible(settings, in: app.mainTestWindow)
         capture("Large sidebar rows", in: app)
         activate(settings.descendants(matching: .any)["sidebar-settings"].firstMatch)
-        XCTAssertTrue(app.descendants(matching: .any)["focus-settings-link"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["focus-length-field"].waitForExistence(timeout: 5))
     }
 
     private func assertSettingsRowVisible(_ settings: XCUIElement, in window: XCUIElement) {
@@ -95,7 +95,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, settings.debugDescription)
     }
 
-    func testCommandCommaKeepsTasksReachableFromFocusSettings() {
+    func testCommandCommaKeepsTasksReachableFromSettings() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)
         openTasks(in: app)
@@ -321,36 +321,23 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func openSettings(
         in app: XCUIApplication, language: String, withShortcut: Bool = false, rootCapture: String? = nil
     ) {
-        let title = language == "en" ? "Settings" : "设置"
-        let link = app.descendants(matching: .any)["focus-settings-link"].firstMatch
         #if os(macOS)
         if withShortcut {
             app.typeKey(",", modifierFlags: .command)
         } else {
             activate(sidebarRow("sidebar-settings", in: app))
         }
+        XCTAssertTrue(app.textFields["focus-length-field"].waitForExistence(timeout: 6), app.debugDescription)
         #else
-        activate(app.tabBars.buttons[title].firstMatch)
+        activate(app.tabBars.buttons[language == "en" ? "Settings" : "设置"].firstMatch)
+        XCTAssertTrue(app.steppers["focus-length"].waitForExistence(timeout: 6), app.debugDescription)
         #endif
-        if !link.exists {
-            #if os(iOS)
-            let back = app.navigationBars.buttons[title].firstMatch
-            if back.exists { activate(back) }
-            #endif
-        }
-        XCTAssertTrue(link.waitForExistence(timeout: 6), app.debugDescription)
         if let rootCapture {
             #if os(macOS)
             assertSidebarSelection("sidebar-settings", in: app)
             #endif
             capture(rootCapture, in: app)
         }
-        activate(link)
-        #if os(macOS)
-        XCTAssertTrue(app.textFields["focus-length-field"].waitForExistence(timeout: 5))
-        #else
-        XCTAssertTrue(app.steppers["focus-length"].waitForExistence(timeout: 5))
-        #endif
     }
 
     private func openTasks(in app: XCUIApplication) {
@@ -430,14 +417,9 @@ private extension YishiFocusSettingsUITests {
         #if os(macOS)
         XCTAssertTrue(app.staticTexts[title].exists, app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["mindful-break-toggle"].exists)
-        let footer = language == "en" ? "Shows a notification when a focus block or break ends." : "专注到点和休息结束时发通知。"
         #else
         XCTAssertEqual(toggle.label, title)
-        let footer = language == "en"
-            ? "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode."
-            : "专注到点和休息结束时提醒。iPhone 静音时只震动。"
         #endif
-        XCTAssertTrue(app.staticTexts[footer].exists, app.debugDescription)
         assertSwitch("1", on: toggle)
         capture("\(appearance) focus settings", in: app)
         flipSwitch(toggle)

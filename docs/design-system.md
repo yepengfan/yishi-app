@@ -36,7 +36,8 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks, Queue, and Settings tabs | `YishiRootView` |
 | Primary navigation (macOS) | Native `NavigationSplitView` with one native sidebar list, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
-| Focus settings | `NavigationStack` and `NavigationLink`, in a grouped `Form`, then a `Form` with a `Stepper` and `Picker`. macOS adds a numeric `TextField` and radio-group picker | `SettingsRootView` |
+| Settings | One grouped `Form` with no second level: `Label`, `Stepper`, `Toggle`, and `DatePicker`. iPhone chooses the end behavior in a `Menu` with an inline `Picker`. macOS adds a numeric `TextField` and a radio-group `Picker` | `SettingsRootView` |
+| Settings pictures | Display-only `RoundedRectangle` parts in a `Capsule`, with an SF Symbol moon | `FocusRoundRow`, `SleepDayPicture` |
 | Menu bar quick actions (macOS) | Window-style `MenuBarExtra` with system panel material, native `Button` controls and SF Symbols | `YishiMenuBarViews` |
 | Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
 | Collapsed timer | iPhone and iPad: one native `Button` filling `.tabViewBottomAccessory`. Mac: a native `Button` with `.buttonStyle(.glass)` and `.buttonBorderShape(.capsule)` in the running row or card | `MiniTimerBar`, `TimerRowButton` |
@@ -45,7 +46,7 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Pickers, summaries, quick capture | Native `Menu`, `.popover`, `.sheet`, `Form`, `List`, `ContentUnavailableView` | `FocusScreenView`, `NewTaskSheet`, `PlanningScreenView`, `QueueScreenView` |
 | Nested steps | iOS: `NavigationStack(path:)` + `navigationDestination(for:)`, and rows are `NavigationLink(value:)`. macOS: the inspector swaps step pages in place with `.transition(.push(from:))` and a `Button` back control on Command-[, because a stack inside `.inspector` pushes over the whole detail column. macOS rows open on double-click or Return, and `onKeyPress` handles Tab and Shift-Tab. Both use `Form`, `Toggle`, `TextField`, `.onMove`, `.onDelete`, `.alert` | `StepEditorNavigation`, `StepDetailPage`, `TaskStepsSection` |
 | Replay Day | `ToolbarItem`, `.navigationDestination(item:)` with the system back button, `Button` with `.glassProminent`, `.keyboardShortcut`, `TimelineView`, `ContentUnavailableView`. The 3D room (`RealityView`) and the segmented timeline have no system counterpart and were approved by the owner | `DayReplayScreen`, `DayReplayTimeline`, `YishiReplayRoom` |
-| Sleep times | `Form` section with two time-only `DatePicker`s | `SleepSettingsSection` |
+| Sleep times | `Form` section with a picture of the day and two time-only `DatePicker`s | `SleepSettingsSection` |
 | Iconography | Apple SF Symbols only | All `YishiUI` views |
 
 Hard constraints:
@@ -87,6 +88,8 @@ The Focus screen integrates offline Apple Calendar (`EventKit`, reading Apple iC
 - **Duration**. A `DragGesture` turns the face and resizes the ribbon ghost block in real time, between 1 and 60 whole minutes. The dial locks when a session starts, including when paused. An AppKit scroll-wheel listener supports macOS trackpad and mouse input. Arrow keys and VoiceOver adjustment step by one minute. The duration is set directly on the dial.
 - **Snap feedback**. Pointer and scroll adjustments align to the nearest meeting start or end within 1.2 minutes. For a fractional boundary, a start snaps down to the preceding whole minute and an end snaps up to the following whole minute. Use `.sensoryFeedback(.alignment)` on iOS and `NSHapticFeedbackManager` alignment feedback on macOS.
 - **Dial info line**. Before starting, show `撞会 · <title>` in terracotta for the meeting with the largest overlap. A window straddling Now uses its full range. A clear or fully elapsed window away from Now shows its range in secondary text. Leave the line empty for a clear window at Now. During a session, show the current meeting as `<title> 进行中` or the next meeting before the planned end as `N 分钟后 <title>`.
+- **Settings on one page**. Rows have a terracotta symbol, a short name, and a native control. Values are grey. A footer appears only when it says something the row does not: where sleep times are used, that equal times leave sleep out, and how to allow Health access after it was denied.
+- **Settings pictures**. The round shows focus in `focus` and the break in `overrun`, in proportion to the minutes. With Keep Counting, the second part fades out because overtime has no planned end. The day runs from noon to noon, so a night stays in one piece, with ticks every six hours in the system's 12-hour or 24-hour style. Both pictures are display only and hidden from accessibility because the rows below say the same. They mirror in right-to-left layouts, and Reduce Motion turns off their animation. The hour ticks stop growing at the largest standard text size.
 - **Lightweight Calendar Filter Sheet**. A native `.sheet` with a `NavigationStack`, a confirmation toolbar button, and grouped account `Toggle`s that persist `hiddenCalendarIDs`. Permission and System Settings actions use `.glassProminent`.
 
 ## 3. Flow Overrun Visual Contract

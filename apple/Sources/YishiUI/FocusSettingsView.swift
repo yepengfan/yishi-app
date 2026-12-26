@@ -7,131 +7,150 @@ struct SettingsRootView: View {
     var body: some View {
         NavigationStack {
             Form {
-                NavigationLink {
-                    FocusPreferencesView(engine: engine)
-                } label: {
-                    LabeledContent {
-                        Text(summary)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    } label: {
-                        Label {
-                            Text("Focus", bundle: .module)
-                        } icon: {
-                            Image(systemName: "timer")
-                        }
-                    }
-                }
-                .navigationLinkIndicatorVisibility(.visible)
-                .accessibilityIdentifier("focus-settings-link")
+                FocusRoundSection(engine: engine)
+                AlertSettingsSection(engine: engine)
                 SleepSettingsSection(engine: engine)
             }
             .formStyle(.grouped)
             .navigationTitle(YishiTab.settings.title)
         }
     }
+}
 
-    private var summary: String {
-        let focus = FocusText.minutes(engine.settings.focusMinutes)
-        let rest = FocusText.minutes(engine.settings.breakMinutes)
-        return String(localized: "\(focus) · Break \(rest)", bundle: .module)
+/// A row title with a terracotta symbol.
+struct SettingsLabel: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(YishiPalette.focus)
+        }
     }
 }
 
-private struct FocusPreferencesView: View {
+private struct FocusRoundSection: View {
     let engine: PomodoroEngine
 
     var body: some View {
-        Form {
+        Section {
+            FocusRoundRow(settings: engine.settings)
             lengthControl(
-                String(localized: "Focus Length", bundle: .module),
+                SettingsLabel(title: String(localized: "Focus", bundle: .module), systemImage: "timer"),
                 value: focusLength,
                 range: FocusSettings.focusRange,
                 id: "focus-length"
             )
             lengthControl(
-                String(localized: "Break Length", bundle: .module),
+                SettingsLabel(title: String(localized: "Break", bundle: .module), systemImage: "cup.and.saucer"),
                 value: breakLength,
                 range: FocusSettings.breakRange,
                 id: "break-length"
             )
-            #if os(macOS)
             LabeledContent {
+                #if os(macOS)
                 VStack(alignment: .leading) {
                     behaviorPicker
-                        .labelsHidden()
                         .pickerStyle(.radioGroup)
+                        .accessibilityIdentifier("focus-end-behavior")
                         .fixedSize()
                 }
-            } label: {
-                Text("When Time Is Up", bundle: .module)
-            }
-            #else
-            behaviorPicker
-            #endif
-            Section {
-                Toggle(isOn: timerAlerts) {
-                    Text("Time's Up Alerts", bundle: .module)
-                }
-                .toggleStyle(.switch)
-                .accessibilityIdentifier("timer-alerts-toggle")
-            } footer: {
-                #if os(iOS)
-                Text("Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode.", bundle: .module)
                 #else
-                Text("Shows a notification when a focus block or break ends.", bundle: .module)
+                behaviorMenu
                 #endif
+            } label: {
+                spokenByControl(behaviorLabel)
             }
-            #if os(iOS)
-            if let recorder = engine.mindfulBreakRecorder {
-                MindfulBreakSettingsSection(engine: engine, recorder: recorder)
-            }
-            #endif
         }
-        #if os(macOS)
-        .formStyle(.grouped)
-        #else
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .navigationTitle(Text("Focus", bundle: .module))
+    }
+
+    private var behaviorLabel: SettingsLabel {
+        SettingsLabel(title: String(localized: "When Time Is Up", bundle: .module), systemImage: "flag")
     }
 
     private var behaviorPicker: some View {
         Picker(selection: endBehavior) {
-            Text("Start a break automatically", bundle: .module)
-                .tag(FocusEndBehavior.automaticBreak)
-            Text("Keep counting (flow overtime)", bundle: .module)
-                .tag(FocusEndBehavior.keepCounting)
+            ForEach(FocusEndBehavior.allCases, id: \.self) { Text(name(of: $0)) }
         } label: {
-            Text("When Time Is Up", bundle: .module)
+            behaviorLabel
         }
-        .accessibilityIdentifier("focus-end-behavior")
+        .labelsHidden()
     }
 
-    private func lengthControl(_ title: String, value: Binding<Int>, range: ClosedRange<Int>, id: String) -> some View {
+    #if os(iOS)
+    /// A menu picker pads and truncates its value, so "Keep Counting" would not fit beside the title on a 390 point iPhone.
+    private var behaviorMenu: some View {
+        Menu {
+            behaviorPicker.pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 5) {
+                Text(name(of: engine.settings.endBehavior))
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .multilineTextAlignment(.leading)
+            // The plain secondary style would be a lighter accent inside a menu label.
+            .foregroundStyle(Color.secondary)
+        }
+        .accessibilityLabel(behaviorLabel.title)
+        .accessibilityValue(name(of: engine.settings.endBehavior))
+        .accessibilityIdentifier("focus-end-behavior")
+    }
+    #endif
+
+    private func name(of behavior: FocusEndBehavior) -> String {
+        switch behavior {
+        case .automaticBreak: String(localized: "Start Break", bundle: .module)
+        case .keepCounting: String(localized: "Keep Counting", bundle: .module)
+        }
+    }
+
+    private func lengthControl(_ label: SettingsLabel, value: Binding<Int>, range: ClosedRange<Int>, id: String) -> some View {
         #if os(macOS)
-        LabeledContent(title) {
+        LabeledContent {
             HStack(spacing: 6) {
-                TextField(title, value: value, format: .number.grouping(.never))
+                TextField(label.title, value: value, format: .number.grouping(.never))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 44)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("\(id)-field")
-                Stepper(title, value: value, in: range)
+                Stepper(label.title, value: value, in: range)
                     .labelsHidden()
                     .accessibilityIdentifier(id)
                 Text("minutes", bundle: .module)
                     .foregroundStyle(.secondary)
             }
             .monospacedDigit()
+        } label: {
+            label
         }
         #else
-        Stepper(value: value, in: range) {
-            LabeledContent(title, value: FocusText.minutes(value.wrappedValue))
-                .monospacedDigit()
+        LabeledContent {
+            HStack(spacing: 10) {
+                // The stepper speaks the length.
+                Text("\(value.wrappedValue) min", bundle: .module)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .accessibilityHidden(true)
+                Stepper(label.title, value: value, in: range)
+                    .labelsHidden()
+                    .accessibilityValue(FocusText.minutes(value.wrappedValue))
+                    .accessibilityIdentifier(id)
+            }
+        } label: {
+            spokenByControl(label)
         }
-        .accessibilityIdentifier(id)
+        #endif
+    }
+
+    /// On iPhone and iPad, VoiceOver would read the title of these rows once alone and once more with the control.
+    private func spokenByControl(_ label: SettingsLabel) -> some View {
+        #if os(iOS)
+        label.accessibilityHidden(true)
+        #else
+        label
         #endif
     }
 
@@ -145,6 +164,35 @@ private struct FocusPreferencesView: View {
 
     private var endBehavior: Binding<FocusEndBehavior> {
         Binding { engine.settings.endBehavior } set: { engine.settings.endBehavior = $0 }
+    }
+}
+
+private struct AlertSettingsSection: View {
+    let engine: PomodoroEngine
+
+    var body: some View {
+        #if os(iOS)
+        if let recorder = engine.mindfulBreakRecorder {
+            Section {
+                alertsToggle
+                MindfulBreakSettingsRows(engine: engine, recorder: recorder)
+            } footer: {
+                MindfulBreakDeniedText(recorder: recorder)
+            }
+        } else {
+            Section { alertsToggle }
+        }
+        #else
+        Section { alertsToggle }
+        #endif
+    }
+
+    private var alertsToggle: some View {
+        Toggle(isOn: timerAlerts) {
+            SettingsLabel(title: String(localized: "Time's Up Alerts", bundle: .module), systemImage: "bell")
+        }
+        .toggleStyle(.switch)
+        .accessibilityIdentifier("timer-alerts-toggle")
     }
 
     private var timerAlerts: Binding<Bool> {

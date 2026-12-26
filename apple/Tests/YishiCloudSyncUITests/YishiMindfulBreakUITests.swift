@@ -8,7 +8,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
     func testAuthorizationDenied() {
         continueAfterFailure = false
         let app = launch()
-        let toggle = openFocusSettings(in: app)
+        let toggle = openSettings(in: app)
         XCTAssertEqual(toggle.value as? String, "0")
         if toggle.isEnabled {
             flip(toggle)
@@ -21,7 +21,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         for (language, dark) in [("en", true), ("zh-Hans", false), ("zh-Hans", true)] {
             app.terminate()
             let localizedApp = launch(language: language, dark: dark)
-            let localizedToggle = openFocusSettings(in: localizedApp, language: language)
+            let localizedToggle = openSettings(in: localizedApp, language: language)
             XCTAssertEqual(localizedToggle.value as? String, "0")
             XCTAssertTrue(localizedApp.staticTexts["mindful-break-denied"].exists)
             capture("\(appearance(language, dark))-health-denied", localizedApp.windows.firstMatch.screenshot())
@@ -46,7 +46,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         breakOver.tap()
         XCTAssertTrue(breakOverDial(in: app).waitForExistence(timeout: 8))
         closeTimer(in: app)
-        _ = openFocusSettings(in: app)
+        _ = openSettings(in: app)
         let recorded = try samples(in: app).filter { !before.contains($0) }
         let sample = try XCTUnwrap(recorded.first)
         XCTAssertEqual(recorded.count, 1)
@@ -54,7 +54,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         app.terminate()
 
         let reopened = launch(arguments: ["--demo-health-probe"])
-        XCTAssertEqual(openFocusSettings(in: reopened).value as? String, "1")
+        XCTAssertEqual(openSettings(in: reopened).value as? String, "1")
         let afterReplay = try samples(in: reopened).filter { !before.contains($0) }
         XCTAssertEqual(afterReplay, [sample])
     }
@@ -71,7 +71,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         skipBreak.tap()
         XCTAssertTrue(breakOverDial(in: app).waitForExistence(timeout: 5))
         closeTimer(in: app)
-        _ = openFocusSettings(in: app)
+        _ = openSettings(in: app)
         XCTAssertEqual(try samples(in: app), before)
 
         startFocus(in: app, fromBreak: true)
@@ -80,7 +80,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         skipBreak.tap()
         XCTAssertTrue(breakOverDial(in: app).waitForExistence(timeout: 5))
         closeTimer(in: app)
-        _ = openFocusSettings(in: app)
+        _ = openSettings(in: app)
         let new = try samples(in: app).filter { !before.contains($0) }
         let sample = try XCTUnwrap(new.first)
         XCTAssertEqual(new.count, 1)
@@ -99,7 +99,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         let app = launch(
             language: language, dark: dark, arguments: ["--demo-settings-notifications", "--demo-task-title=\(taskTitle)"]
         )
-        let toggle = openFocusSettings(in: app, language: language)
+        let toggle = openSettings(in: app, language: language)
         if toggle.value as? String == "1" { flip(toggle) }
         assertValue("0", of: toggle)
         capture("\(appearance(language, dark))-health-off", app.windows.firstMatch.screenshot())
@@ -132,7 +132,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
     }
 
     private func enableHealth(in app: XCUIApplication) {
-        let toggle = openFocusSettings(in: app)
+        let toggle = openSettings(in: app)
         if toggle.value as? String == "0" {
             flip(toggle)
             authorize(true, in: app)
@@ -170,16 +170,9 @@ final class YishiMindfulBreakUITests: XCTestCase {
         return app
     }
 
-    private func openFocusSettings(in app: XCUIApplication, language: String = "en") -> XCUIElement {
+    private func openSettings(in app: XCUIApplication, language: String = "en") -> XCUIElement {
         let settings = language == "en" ? "Settings" : "设置"
         app.tabBars.buttons[settings].firstMatch.tap()
-        let link = app.descendants(matching: .any)["focus-settings-link"].firstMatch
-        if !link.exists {
-            let back = app.navigationBars.buttons[settings].firstMatch
-            if back.exists { back.tap() }
-        }
-        XCTAssertTrue(link.waitForExistence(timeout: 6), app.debugDescription)
-        link.tap()
         let toggle = app.switches["mindful-break-toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 6), app.debugDescription)
         return toggle

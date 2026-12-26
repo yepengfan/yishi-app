@@ -730,23 +730,6 @@
         }
       }
     },
-    "%@ · Break %@": {
-      "comment": "Focus settings summary. The placeholders are the localized focus duration and break duration, in that order.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Break %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · 休息 %2$@"
-          }
-        }
-      }
-    },
     "%@ · %@ focused · %@": {
       "comment": "Calendar timeline inspection. Placeholders in English order: range, compact minutes(mins), task title",
       "localizations": {
@@ -1311,23 +1294,6 @@
         }
       }
     },
-    "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode.": {
-      "comment": "Focus settings footer on iPhone",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alerts when a focus block or break ends. Vibrates only when iPhone is in Silent Mode."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注到点和休息结束时提醒。iPhone 静音时只震动。"
-          }
-        }
-      }
-    },
     "All day": {
       "comment": "Subtitle for a task with a date and no specific time in the menu bar.",
       "localizations": {
@@ -1392,23 +1358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple"
-          }
-        }
-      }
-    },
-    "Apple Health": {
-      "comment": "iPhone Focus settings section for the Apple Health integration",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple 健康"
           }
         }
       }
@@ -1550,7 +1499,7 @@
       }
     },
     "Break": {
-      "comment": "Timer state in the Mac menu bar panel during a break.",
+      "comment": "Timer state in the Mac menu bar panel during a break. Settings label for the length of a break.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1562,23 +1511,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息"
-          }
-        }
-      }
-    },
-    "Break Length": {
-      "comment": "Settings label for the length of a break.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Break Length"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "休息时长"
           }
         }
       }
@@ -2424,23 +2356,6 @@
         }
       }
     },
-    "Each finished break is saved to Health as one mindful session using its actual start and end times. Ending early saves the time you took. Breaks under 1 minute are skipped. iPhone only.": {
-      "comment": "Explanation below the Apple Health toggle",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each finished break is saved to Health as one mindful session using its actual start and end times. Ending early saves the time you took. Breaks under 1 minute are skipped. iPhone only."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每段休息结束后，按实际休息的时间在「健康」里记一条正念记录；提前结束的按实际时长记，不到 1 分钟不记。只在 iPhone 上记录。"
-          }
-        }
-      }
-    },
     "Edit Task": {
       "comment": "Task editor form. Planning task list",
       "localizations": {
@@ -2957,7 +2872,7 @@
       }
     },
     "Focus": {
-      "comment": "Focus category of app settings.",
+      "comment": "Settings label for the default length of a focus block. Also a kind of time in the day replay.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3003,23 +2918,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "专注时间到"
-          }
-        }
-      }
-    },
-    "Focus Length": {
-      "comment": "Settings label for the default length of a focus block.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus Length"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注时长"
           }
         }
       }
@@ -3326,23 +3224,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "刚刚"
-          }
-        }
-      }
-    },
-    "Keep counting (flow overtime)": {
-      "comment": "Settings option to count up after the focus countdown ends.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep counting (flow overtime)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "继续计时（心流超时）"
           }
         }
       }
@@ -4903,23 +4784,6 @@
         }
       }
     },
-    "Record breaks as Mindful Minutes": {
-      "comment": "Toggle for recording completed focus breaks in Health",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Record breaks as Mindful Minutes"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "休息计入正念"
-          }
-        }
-      }
-    },
     "Release to set %@ (%@ · Horizontal axis fixed)": {
       "comment": "Planning radar. Placeholders in English order: tier, raw value",
       "localizations": {
@@ -5243,23 +5107,6 @@
         }
       }
     },
-    "Shows a notification when a focus block or break ends.": {
-      "comment": "Focus settings footer on Mac",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows a notification when a focus block or break ends."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注到点和休息结束时发通知。"
-          }
-        }
-      }
-    },
     "Skip Break": {
       "comment": "Focus screen accessibility description. Mac menu bar controls",
       "localizations": {
@@ -5358,23 +5205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开计时器"
-          }
-        }
-      }
-    },
-    "Start a break automatically": {
-      "comment": "Settings option to start a break when the focus countdown ends.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start a break automatically"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动开始休息"
           }
         }
       }
@@ -6382,74 +6212,6 @@
         }
       }
     },
-    "Sleep": {
-      "comment": "Settings group for usual sleep times.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作息"
-          }
-        }
-      }
-    },
-    "Usual Bedtime": {
-      "comment": "Settings label for the time the user usually goes to sleep.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usual Bedtime"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通常几点睡"
-          }
-        }
-      }
-    },
-    "Usual Wake Time": {
-      "comment": "Settings label for the time the user usually wakes up.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usual Wake Time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通常几点起"
-          }
-        }
-      }
-    },
-    "Used in Replay Day. Set both to the same time to leave sleep out.": {
-      "comment": "Settings footer under the usual sleep times.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used in Replay Day. Set both to the same time to leave sleep out."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用于「回放这一天」。两个时间设成一样，就不画睡眠。"
-          }
-        }
-      }
-    },
     "Replay Day": {
       "comment": "Schedule toolbar button and View menu action that plays an ended day back as an animated room.",
       "localizations": {
@@ -6786,6 +6548,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "comment": "Settings value for a focus or break length. The placeholder is a number of minutes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
+          }
+        }
+      }
+    },
+    "Start Break": {
+      "comment": "Settings option to start a break when the focus countdown ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动休息"
+          }
+        }
+      }
+    },
+    "Keep Counting": {
+      "comment": "Settings option to keep counting overtime when the focus countdown ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Counting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续计时"
+          }
+        }
+      }
+    },
+    "Breaks as Mindful Minutes": {
+      "comment": "Settings switch on iPhone for recording completed focus breaks in Health.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks as Mindful Minutes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息计入正念"
+          }
+        }
+      }
+    },
+    "Bedtime": {
+      "comment": "Settings label for the time the user usually goes to sleep.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡觉"
+          }
+        }
+      }
+    },
+    "Wake Up": {
+      "comment": "Settings label for the time the user usually wakes up.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake Up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起床"
+          }
+        }
+      }
+    },
+    "Used in Replay Day.": {
+      "comment": "Settings footer under the usual sleep times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used in Replay Day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于「回放这一天」。"
+          }
+        }
+      }
+    },
+    "Replay Day leaves sleep out.": {
+      "comment": "Settings footer when the usual bedtime and wake time are equal.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay Day leaves sleep out."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「回放这一天」不画睡眠。"
           }
         }
       }

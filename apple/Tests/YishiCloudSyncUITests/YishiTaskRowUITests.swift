@@ -275,7 +275,6 @@ extension YishiTaskFirstUITests {
 
     private func setOneMinuteFocus(in app: XCUIApplication) {
         tap(app.tabBars.buttons["Settings"].firstMatch)
-        tap(app.descendants(matching: .any)["focus-settings-link"].firstMatch)
         let decrement = app.steppers["focus-length"].buttons["focus-length-Decrement"]
         XCTAssertTrue(decrement.waitForExistence(timeout: 5))
         for _ in 0..<24 where decrement.isEnabled {
