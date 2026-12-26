@@ -123,7 +123,8 @@ struct PicturedRow<Picture: View, Row: View>: View {
     var body: some View {
         #if os(macOS)
         // The Mac form draws a line between any two rows, so both share one.
-        VStack(spacing: 12) {
+        // The spacing leaves as much room below the picture as above it, also around the focus ring of the field.
+        VStack(spacing: 22) {
             picture
             row
         }
