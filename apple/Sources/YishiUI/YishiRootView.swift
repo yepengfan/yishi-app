@@ -71,6 +71,9 @@ public struct YishiRootView: View {
     @State private var reminderPresentation = PlanningReminderPresentation()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
+    #if DEBUG
+    @Environment(\.animatesTimerClose) private var animatesTimerClose
+    #endif
     @State private var destination: MacSidebarDestination
     #else
     @State private var selectedTab: YishiTab
@@ -395,6 +398,12 @@ public struct YishiRootView: View {
     private func collapseTimer() {
         #if os(macOS)
         engine.discardUnstartedTimer()
+        #if DEBUG
+        if animatesTimerClose {
+            withAnimation { isTimerPresented = false }
+            return
+        }
+        #endif
         #endif
         isTimerPresented = false
     }

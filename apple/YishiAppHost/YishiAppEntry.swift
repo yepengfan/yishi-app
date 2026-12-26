@@ -305,6 +305,7 @@ struct YishiAppEntry: App {
             if ProcessInfo.processInfo.arguments.contains("--demo-reduce-motion") { $0 = true }
         }
         #if os(macOS)
+        .environment(\.animatesTimerClose, ProcessInfo.processInfo.arguments.contains("--demo-animated-timer-close"))
         .macReminderTestOverlay(reminders: launchState.reminders, isHarnessRun: macUITestDefaults != nil)
         #endif
         #endif
