@@ -14,13 +14,13 @@ private func assertLaterReminderStaysHighlighted(in app: XCUIApplication, row: X
     #if os(macOS)
     let later = app.disclosureTriangles.matching(laterLabel).firstMatch
     list.scroll(byDeltaX: 0, deltaY: -420)
-    for _ in 0..<3 where !later.isHittable { list.scroll(byDeltaX: 0, deltaY: -300) }
+    for _ in 0..<3 where !later.isHittable(in: list) { list.scroll(byDeltaX: 0, deltaY: -300) }
     #else
     let later = app.buttons.matching(laterLabel).firstMatch
     list.swipeUp()
     for _ in 0..<3 where !later.isHittable { list.swipeUp() }
     #endif
-    XCTAssertTrue(later.isHittable, "Scroll to the Later disclosure")
+    later.assertHittable("Scroll to the Later disclosure")
     XCTAssertTrue(row.waitForExistence(timeout: 5), "The reminder should have expanded Later")
     XCTAssertTrue(row.isSelected, "Browsing Tasks cleared the reminder highlight")
     #if os(macOS)

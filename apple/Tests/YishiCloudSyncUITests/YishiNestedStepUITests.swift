@@ -223,7 +223,7 @@ extension YishiTaskFirstUITests {
             frame = next
         }
         XCTAssertEqual(unchanged, 4, "The row never came to rest inside the list: \(frame) in \(list.frame)")
-        XCTAssertTrue(element.isHittable, "Something covers the row at \(frame)")
+        element.assertHittable("Something covers the row at \(frame)")
         return frame
     }
     #endif
@@ -337,7 +337,7 @@ extension YishiTaskFirstUITests {
         let rowFrame = detail.frame
         let saveFrame = save.frame
         let cancelFrame = cancel.frame
-        XCTAssertTrue(detail.isHittable)
+        detail.assertHittable()
         assertPinned(save, cancel, in: app)
         capture("Nested steps Mac 03 First level in the inspector", app)
 

@@ -110,7 +110,7 @@ final class YishiQueueDetailUITests: XCTestCase {
         let reading = app.buttons["打开队列 读书"]
         let window = app.mainTestWindow
         XCTAssertTrue(reading.waitForExistence(timeout: 5))
-        XCTAssertTrue(reading.isHittable)
+        reading.assertHittable()
         let list = try XCTUnwrap(window.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(reading.frame) })
         capture("Mac Chinese Queue overview", in: app)
 
