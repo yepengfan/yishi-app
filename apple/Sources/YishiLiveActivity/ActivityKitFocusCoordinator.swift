@@ -74,7 +74,10 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
         let sameSession = FocusActivity.activities.filter { $0.attributes.sessionID == snapshot.sessionID }
         if let current = sameSession.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
             let id = current.id
-            let isCurrent = current.content.state == content.state && current.content.staleDate == content.staleDate
+            // The first update after a launch goes out even when nothing changed. It brings back an island the person
+            // swiped away.
+            let isCurrent = watchedID == id
+                && current.content.state == content.state && current.content.staleDate == content.staleDate
             remember(current, showing: snapshot)
             await endActivities(except: id)
             if !isCurrent {

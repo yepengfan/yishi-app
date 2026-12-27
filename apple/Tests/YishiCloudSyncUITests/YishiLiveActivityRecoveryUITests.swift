@@ -69,6 +69,34 @@ final class YishiLiveActivityRecoveryUITests: XCTestCase {
         capture("Island of the next timer")
     }
 
+    func testSwipedIslandReturnsAfterARelaunch() {
+        let app = launch(storedID: UUID().uuidString)
+        tap(app.buttons["focus-control-play.fill"])
+        goHome()
+        XCTAssertTrue(island.waitForExistence(timeout: 12))
+        allowOnLockScreen()
+        goHome()
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.032)).press(
+            forDuration: 0.02, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.032)),
+            withVelocity: .fast, thenHoldForDuration: 0
+        )
+        XCTAssertTrue(island.waitForNonExistence(timeout: 5), "The swipe must hide the island")
+        showLockScreen()
+        capture("Card stays after the swipe")
+        goHome()
+        reopen(app)
+        goHome()
+        XCTAssertFalse(island.waitForExistence(timeout: 5), "Only coming to the front changes nothing")
+        capture("Island hidden by the swipe")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 8), "The timer still runs")
+        goHome()
+        XCTAssertTrue(island.waitForExistence(timeout: 12), "A relaunch brings the island back")
+        capture("Island back after a relaunch")
+    }
+
     private var island: XCUIElement {
         springboard.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH %@ AND identifier CONTAINS %@",
