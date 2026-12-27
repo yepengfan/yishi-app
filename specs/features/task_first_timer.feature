@@ -91,6 +91,15 @@ Feature: Task-first timers and reminders
     And I start the timer and stop it after 600 seconds
     Then the "Report" row shows one solid dot, a 10-minute partial dot, and one dashed dot
 
+  Scenario: Focus dots follow the order the blocks happened
+    Given a task named "Report" with 225 estimated minutes and 25 minutes already recorded
+    When I complete 4 more focus blocks on "Report"
+    And I stop a focus block on "Report" after 10 minutes
+    And I complete 1 more focus block on "Report"
+    And I start another focus block on "Report"
+    Then the dots for "Report" are "5 completed, 1 partial, 1 completed, 1 running, 1 remaining"
+    And the Live Activity dots for "Report" are "5 completed, 1 partial" followed by an ellipsis
+
   Scenario: Completing a task removes its reminder and undo restores the same identifier
     Given an open task with an all-day reminder for tomorrow
     When I complete the task with the reminder
