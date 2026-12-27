@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import YishiCore
+@testable import YishiCore
 @testable import YishiLiveActivity
 
 @MainActor
@@ -103,15 +103,27 @@ struct FocusActivityRecordTests {
         FocusActivityRecordStore(defaults: defaults).record = nil
         #expect(FocusActivityRecordStore(defaults: defaults).record == nil)
     }
+
+    @Test("A record written without the dot order still keeps its timer hidden")
+    func recordWithoutTheDotOrder() throws {
+        let saved = record(makeSnapshot(finished: [.partial(actualSeconds: 750)]), isDismissed: true)
+        let json = String(decoding: try JSONEncoder().encode(saved), as: UTF8.self)
+        let older = json.replacingOccurrences(of: "\"completedBefore\"", with: "\"unknown\"")
+
+        let restored = try JSONDecoder().decode(FocusActivityRecord.self, from: Data(older.utf8))
+        #expect(restored.snapshot.partialEffort?.completedBefore == nil)
+        #expect(restored.keepsHidden(saved.snapshot))
+    }
 }
 
 private func makeSnapshot(
     sessionID: UUID = UUID(), title: String = "Focus Session", mode: FocusLiveActivitySnapshot.Mode = .focusing,
-    startedAt: Date = Date(timeIntervalSince1970: 1_765_171_200)
+    startedAt: Date = Date(timeIntervalSince1970: 1_765_171_200), finished: [EffortPip.Kind] = []
 ) -> FocusLiveActivitySnapshot {
     FocusLiveActivitySnapshot(
         sessionID: sessionID, taskTitle: title, mode: mode, startedAt: startedAt,
-        plannedEndAt: startedAt.addingTimeInterval(25 * 60), completedPomodoros: 0, estimatedPomodoros: 2
+        plannedEndAt: startedAt.addingTimeInterval(25 * 60), completedPomodoros: 0,
+        partialEffort: .init(finished: finished), estimatedPomodoros: 2
     )
 }
 
