@@ -22,6 +22,9 @@ struct ScheduleTimelineScroll<Timeline: View, Header: View>: View {
         .scrollEdgeEffectStyle(.hard, for: .top)
         #endif
         .accessibilityIdentifier("schedule-scroll")
+        #if DEBUG
+        .modifier(ScheduleOffsetRecorder())
+        #endif
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             // The scroll container already excludes the pinned bars.
@@ -45,15 +48,26 @@ struct ScheduleTimelineScroll<Timeline: View, Header: View>: View {
             position.scrollTo(y: saved.offset)
             shownRequest = nowRequest
         }
+        .onChange(of: nowRequest) {
+            // A tap on the selected tab also makes the system animate the timeline to its top. Landing in the
+            // same update as the tap replaces that scroll before it shows a frame.
+            land()
+        }
         .task(id: landing) {
-            guard let landing, landing != shownRequest, let reference else { return }
+            guard landing != nil, landing != shownRequest else { return }
+            // The first landing waits until the timeline has its size.
             await Task.yield()
             guard !Task.isCancelled else { return }
-            let firstHour = ScheduleTimelineView.landingHour(
-                near: reference, in: bounds, viewportHeight: viewportHeight, pointsPerHour: pointsPerHour
-            )
-            position.scrollTo(y: CGFloat(firstHour) * pointsPerHour)
-            shownRequest = landing
+            land()
         }
+    }
+
+    private func land() {
+        guard viewportHeight > 0, let reference else { return }
+        let firstHour = ScheduleTimelineView.landingHour(
+            near: reference, in: bounds, viewportHeight: viewportHeight, pointsPerHour: pointsPerHour
+        )
+        position.scrollTo(y: CGFloat(firstHour) * pointsPerHour)
+        shownRequest = nowRequest
     }
 }
