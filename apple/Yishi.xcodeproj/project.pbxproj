@@ -44,6 +44,7 @@
 		A100000400000000000000A8 /* YishiBreakColorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000300000000000000A8 /* YishiBreakColorUITests.swift */; };
 		A10000040000000000000EA8 /* YishiRunningRowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000EA8 /* YishiRunningRowUITests.swift */; };
 		A10000040000000000000EA9 /* YishiSettingsPageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000EA9 /* YishiSettingsPageUITests.swift */; };
+		A10000040000000000000EB1 /* YishiLiveActivityRecoveryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000EB1 /* YishiLiveActivityRecoveryUITests.swift */; };
 		A10000040000000000000239 /* YishiTimerAlertDeliveryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000239 /* YishiTimerAlertDeliveryUITests.swift */; };
 		A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000020 /* YishiMindfulBreakUITests.swift */; };
 		A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000018 /* YishiMacSidebarUITests.swift */; };
@@ -136,6 +137,7 @@
 		A100000300000000000000A8 /* YishiBreakColorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiBreakColorUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000EA8 /* YishiRunningRowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiRunningRowUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000EA9 /* YishiSettingsPageUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiSettingsPageUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000EB1 /* YishiLiveActivityRecoveryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiLiveActivityRecoveryUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000239 /* YishiTimerAlertDeliveryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTimerAlertDeliveryUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000020 /* YishiMindfulBreakUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMindfulBreakUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000018 /* YishiMacSidebarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMacSidebarUITests.swift; sourceTree = SOURCE_ROOT; };
@@ -209,6 +211,7 @@
 				A100000300000000000000A8 /* YishiBreakColorUITests.swift */,
 				A10000030000000000000EA8 /* YishiRunningRowUITests.swift */,
 				A10000030000000000000EA9 /* YishiSettingsPageUITests.swift */,
+				A10000030000000000000EB1 /* YishiLiveActivityRecoveryUITests.swift */,
 				A10000030000000000000239 /* YishiTimerAlertDeliveryUITests.swift */,
 				A10000030000000000000020 /* YishiMindfulBreakUITests.swift */,
 				A10000030000000000000018 /* YishiMacSidebarUITests.swift */,
@@ -440,6 +443,7 @@
 				A100000400000000000000A8 /* YishiBreakColorUITests.swift in Sources */,
 				A10000040000000000000EA8 /* YishiRunningRowUITests.swift in Sources */,
 				A10000040000000000000EA9 /* YishiSettingsPageUITests.swift in Sources */,
+				A10000040000000000000EB1 /* YishiLiveActivityRecoveryUITests.swift in Sources */,
 				A10000040000000000000239 /* YishiTimerAlertDeliveryUITests.swift in Sources */,
 				A10000040000000000000020 /* YishiMindfulBreakUITests.swift in Sources */,
 				A10000040000000000000018 /* YishiMacSidebarUITests.swift in Sources */,

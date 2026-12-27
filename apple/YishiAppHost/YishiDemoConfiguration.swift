@@ -493,7 +493,9 @@ extension YishiAppEntry {
         }
         #endif
         let rate: Double = args.contains("--demo-live-activity") ? 2 : 8
-        return args.contains("--demo-settings") ? AcceleratedFocusClock(start: start, rate: rate) : SystemFocusClock()
+        // An accelerated clock starts over at every launch, which would move a stored timer.
+        return args.contains("--demo-settings") && TaskWidgetTestHost.storedDemoID == nil
+            ? AcceleratedFocusClock(start: start, rate: rate) : SystemFocusClock()
     }
     #endif
 

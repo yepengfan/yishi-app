@@ -24,8 +24,17 @@ struct TaskWidgetTestHost: ViewModifier {
 
     static var isEnabled: Bool { storageID != nil }
 
+    /// Keeps the demo data and a running timer across the launches of one iPhone test.
+    static var storedDemoID: UUID? {
+        #if os(iOS)
+        ProcessInfo.processInfo.environment["YISHI_STORED_DEMO_ID"].flatMap(UUID.init(uuidString:))
+        #else
+        nil
+        #endif
+    }
+
     static func store(seededWith snapshot: FocusStoreSnapshot) -> any FocusStoreProtocol {
-        guard let id = storageID else { return InMemoryFocusStore(initialSnapshot: snapshot) }
+        guard let id = storageID ?? storedDemoID else { return InMemoryFocusStore(initialSnapshot: snapshot) }
         let url = URL.temporaryDirectory.appending(component: "yishi-widget-test-\(id.uuidString).json")
         let store = LocalFocusStore(fileURL: url)
         if (try? store.load()) == nil {
