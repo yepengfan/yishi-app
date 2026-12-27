@@ -300,6 +300,7 @@ struct YishiAppEntry: App {
         #if DEBUG
         .modifier(TaskWidgetTestHost(engine: launchState.engine))
         .environment(\.planningTestClock, planningTestClock)
+        .environment(\.recordsScheduleOffsets, ProcessInfo.processInfo.arguments.contains("--demo-schedule-offsets"))
         .overlay(alignment: .bottomTrailing) { TimerAlertDeliveryProbe() }
         .transformEnvironment(\._accessibilityReduceMotion) {
             if ProcessInfo.processInfo.arguments.contains("--demo-reduce-motion") { $0 = true }
