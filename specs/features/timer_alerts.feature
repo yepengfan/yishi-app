@@ -13,6 +13,11 @@ Feature: Time's Up Alerts
     Then the focus alert is due at second 120
     And the break alert is due at second 180
 
+  Scenario: Timer alerts are Time Sensitive
+    Given a two-minute task timer with automatic break is running
+    Then the focus alert is Time Sensitive
+    And the break alert is Time Sensitive
+
   Scenario: Keep counting schedules a focus alert but no automatic break alert
     Given a two-minute task timer with keep counting is running
     Then the focus alert is due at second 120

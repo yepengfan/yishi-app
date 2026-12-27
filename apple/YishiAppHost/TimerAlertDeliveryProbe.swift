@@ -14,13 +14,18 @@ struct TimerAlertDeliveryProbe: View {
 
     @State private var delivered = "Loading"
     @State private var background = "None"
+    #if os(iOS)
+    @State private var timeSensitive = "Loading"
+    #endif
 
     var body: some View {
         if ProcessInfo.processInfo.arguments.contains(Self.probeArgument) {
             VStack(alignment: .trailing) {
                 Text(verbatim: "Delivered timer alerts").fontWeight(.semibold)
                 Text(verbatim: delivered).accessibilityIdentifier("timer-delivered-alerts")
-                #if os(macOS)
+                #if os(iOS)
+                Text(verbatim: timeSensitive).accessibilityIdentifier("timer-time-sensitive-setting")
+                #else
                 if !ProcessInfo.processInfo.arguments.contains("--demo-timer-delivery-screenshots") {
                     Text(verbatim: background).accessibilityIdentifier("timer-background-alerts")
                 }
@@ -46,6 +51,15 @@ struct TimerAlertDeliveryProbe: View {
         defer { withExtendedLifetime(seedDelegate) {} }
 
         while !Task.isCancelled {
+            #if os(iOS)
+            // The system answers notSupported when the installed app lacks the Time Sensitive entitlement.
+            let setting = switch await center.notificationSettings().timeSensitiveSetting {
+            case .enabled: "Time Sensitive on"
+            case .disabled: "Time Sensitive off"
+            default: "Time Sensitive not supported"
+            }
+            if timeSensitive != setting { timeSensitive = setting }
+            #endif
             let notifications = await center.deliveredNotifications()
             let timers = notifications.filter { TimerAlertRequest.Kind(rawValue: $0.request.content.categoryIdentifier) != nil }
             let latest: String

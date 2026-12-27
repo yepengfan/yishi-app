@@ -177,7 +177,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         content.title = timerAlertTitle(for: alert.kind, bundle: bundle)
         content.body = alert.taskTitle
         content.sound = .default
-        content.interruptionLevel = .active
+        content.interruptionLevel = .timeSensitive
         content.categoryIdentifier = alert.kind.rawValue
         content.userInfo = [taskIDKey: alert.sessionID.uuidString, fireDateKey: alert.fireDate.timeIntervalSinceReferenceDate]
         return UNNotificationRequest(
@@ -273,7 +273,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         }
     }
 
-    private nonisolated static func notification(for request: TaskReminderRequest) throws -> UNNotificationRequest {
+    nonisolated static func notification(for request: TaskReminderRequest) throws -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.sound = .default
         if let member = request.members.first, request.members.count == 1 {

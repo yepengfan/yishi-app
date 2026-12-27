@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum TimerAlertBDDSteps {
@@ -155,6 +156,11 @@ enum TimerAlertBDDSteps {
             let alert = try #require(world.engine.timerAlertChanges(pending: [:]).schedule.first { $0.kind == kind })
             #expect(alert.fireDate == YishiBDDWorld.referenceDate.addingTimeInterval(seconds))
             #expect(alert.taskTitle == "Draft")
+        }
+        try registry.register("the (focus|break) alert is Time Sensitive") { world, args in
+            let kind: TimerAlertRequest.Kind = args[0] == "focus" ? .focusEnd : .breakEnd
+            let alert = try #require(world.engine.timerAlertChanges(pending: [:]).schedule.first { $0.kind == kind })
+            #expect(TaskReminderCoordinator.notification(for: alert, delay: 60).content.interruptionLevel == .timeSensitive)
         }
         try registry.register("no (focus|break) alert is due") { world, args in
             let kind: TimerAlertRequest.Kind = args[0] == "focus" ? .focusEnd : .breakEnd
