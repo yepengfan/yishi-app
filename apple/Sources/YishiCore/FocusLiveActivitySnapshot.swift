@@ -7,14 +7,50 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
     /// Sends only drawable durations to ActivityKit, with totals for accessibility.
     public struct PartialEffort: Codable, Hashable, Sendable {
         public let visibleSeconds: [TimeInterval]
+        /// How many completed blocks come before each visible one. `nil` in a state from an app version
+        /// without the order, which showed all completed blocks first.
+        public let completedBefore: [Int]?
         public let count: Int
         public let totalSeconds: TimeInterval
 
-        init?(durations: [TimeInterval], completed: Int) {
-            guard !durations.isEmpty else { return nil }
-            visibleSeconds = Array(durations.prefix(max(0, effortDotLimit - completed)))
-            count = durations.count
-            totalSeconds = durations.reduce(0, +)
+        init?(finished: [EffortPip.Kind]) {
+            var completed = 0
+            var visible: [(seconds: TimeInterval, completedBefore: Int)] = []
+            var count = 0
+            var total: TimeInterval = 0
+            for (index, kind) in finished.enumerated() {
+                switch kind {
+                case .completed:
+                    completed += 1
+                case .partial(let seconds):
+                    count += 1
+                    total += seconds
+                    if index < effortDotLimit { visible.append((seconds, completed)) }
+                case .active, .remaining:
+                    break
+                }
+            }
+            guard count > 0 else { return nil }
+            self.init(
+                visibleSeconds: visible.map(\.seconds), completedBefore: visible.map(\.completedBefore),
+                count: count, totalSeconds: total
+            )
+        }
+
+        private init(visibleSeconds: [TimeInterval], completedBefore: [Int], count: Int, totalSeconds: TimeInterval) {
+            self.visibleSeconds = visibleSeconds
+            self.completedBefore = completedBefore
+            self.count = count
+            self.totalSeconds = totalSeconds
+        }
+
+        /// Fixes the order of a state without one, so a block that completes later goes last.
+        fileprivate func ordered(completed: Int) -> Self {
+            guard completedBefore == nil else { return self }
+            return Self(
+                visibleSeconds: visibleSeconds, completedBefore: visibleSeconds.map { _ in completed },
+                count: count, totalSeconds: totalSeconds
+            )
         }
     }
 
@@ -148,7 +184,7 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
             startedAt: interval.lowerBound,
             plannedEndAt: interval.upperBound,
             completedPomodoros: completedPomodoros + (isBreak && mode == .focusing ? 1 : 0),
-            partialEffort: partialEffort,
+            partialEffort: partialEffort?.ordered(completed: completedPomodoros),
             estimatedPomodoros: estimatedPomodoros
         )
     }
@@ -195,14 +231,22 @@ public struct FocusLiveActivitySnapshot: Codable, Hashable, Sendable {
         max(usedEffortDotCount, estimatedPomodoros ?? 0) > Self.effortDotLimit
     }
 
+    private var visibleFinishedEffort: [EffortPip.Kind] {
+        var kinds = Array(repeating: EffortPip.Kind.completed, count: min(completedPomodoros, Self.effortDotLimit))
+        if let partials = partialEffort?.ordered(completed: completedPomodoros) {
+            for (index, partial) in zip(partials.visibleSeconds, partials.completedBefore ?? []).enumerated() {
+                kinds.insert(.partial(actualSeconds: partial.0), at: min(max(0, partial.1 + index), kinds.count))
+            }
+        }
+        return Array(kinds.prefix(Self.effortDotLimit))
+    }
+
     /// Ordered effort pips in the six slots the Live Activity can display.
     public var effortPips: [EffortPip] {
-        let completed = min(completedPomodoros, Self.effortDotLimit)
-        let partials = (partialEffort?.visibleSeconds ?? []).prefix(Self.effortDotLimit - completed)
+        let finished = visibleFinishedEffort
         return EffortPip.project(
-            completed: completed,
-            partialSeconds: Array(partials),
-            isActive: hasActiveEffortDot && completed + partials.count < Self.effortDotLimit,
+            finished: finished,
+            isActive: hasActiveEffortDot && finished.count < Self.effortDotLimit,
             estimated: min(estimatedPomodoros ?? 0, Self.effortDotLimit)
         )
     }
@@ -237,7 +281,7 @@ public extension PomodoroEngine {
            let rest = projection.rest {
             let taskID = activeSession?.taskID ?? sessions.last(where: { $0.id == rest.sessionID })?.taskID
             let task = tasks.first { $0.id == taskID }
-            let completedCount = taskID.map { projectedCompletedPomodoroCount(for: $0, in: projection) } ?? 0
+            let finished = taskID.map { finishedEffort(for: $0, in: projection) } ?? []
             return FocusLiveActivitySnapshot(
                 sessionID: rest.sessionID,
                 target: rest.target ?? taskID.map(TimerTarget.task),
@@ -245,17 +289,18 @@ public extension PomodoroEngine {
                 mode: currentPhase == .breakTime ? .breakTime : .breakOver,
                 startedAt: rest.startedAt,
                 plannedEndAt: rest.endsAt,
-                completedPomodoros: completedCount,
-                partialEffort: taskID.flatMap { liveActivityPartialEffort(for: $0, completed: completedCount) },
+                completedPomodoros: finished.count { $0 == .completed },
+                partialEffort: .init(finished: finished),
                 estimatedPomodoros: task.map { estimatedEffortPipCount(for: $0) }
             )
         }
         guard let activeSession else { return nil }
 
         let task = tasks.first(where: { $0.id == activeSession.taskID })
-        let completedCount = projectedCompletedPomodoroCount(for: activeSession.taskID, in: projection)
+        let finished = finishedEffort(for: activeSession.taskID, in: projection)
+        let completedCount = finished.count { $0 == .completed }
         let estimatedCount = task.map { estimatedEffortPipCount(for: $0) }
-        let partialEffort = liveActivityPartialEffort(for: activeSession.taskID, completed: completedCount)
+        let partialEffort = FocusLiveActivitySnapshot.PartialEffort(finished: finished)
 
         switch currentPhase {
         case .ready, .breakTime, .breakOver:
@@ -304,9 +349,5 @@ public extension PomodoroEngine {
                 estimatedPomodoros: estimatedCount
             )
         }
-    }
-
-    private func liveActivityPartialEffort(for taskID: UUID, completed: Int) -> FocusLiveActivitySnapshot.PartialEffort? {
-        .init(durations: partialFocusSeconds(for: taskID), completed: completed)
     }
 }

@@ -354,12 +354,27 @@ public struct EffortPip: Identifiable, Equatable, Sendable {
         }
     }
 
+    /// A finished focus block and the time it happened.
+    struct FinishedBlock {
+        let id: UUID
+        let startedAt: Date
+        let endedAt: Date
+        let kind: Kind
+    }
+
+    /// Orders finished blocks by when they ended, so a running dot keeps its place when its block ends.
+    /// The start and the identifier settle equal times the same way on every device.
+    static func inOrder(_ blocks: [FinishedBlock]) -> [Kind] {
+        blocks.sorted {
+            ($0.endedAt, $0.startedAt, $0.id.uuidString) < ($1.endedAt, $1.startedAt, $1.id.uuidString)
+        }.map(\.kind)
+    }
+
+    /// The one dot order: finished blocks in time order, the running block, then the remaining estimate.
     static func project(
-        completed: Int, partialSeconds: [TimeInterval], isActive: Bool, estimated: Int,
-        activeFillFraction: Double? = nil
+        finished: [Kind], isActive: Bool, estimated: Int, activeFillFraction: Double? = nil
     ) -> [Self] {
-        var kinds = Array(repeating: Kind.completed, count: completed)
-        kinds += partialSeconds.map { .partial(actualSeconds: $0) }
+        var kinds = finished
         if isActive { kinds.append(.active) }
         kinds += Array(repeating: .remaining, count: max(0, estimated - kinds.count))
         return kinds.enumerated().map { index, kind in

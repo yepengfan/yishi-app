@@ -396,7 +396,7 @@ extension PomodoroEngine {
     ) -> [EffortPip] {
         let reference = now ?? currentDate
         let projection = timerProjection(at: reference)
-        let completed = projectedCompletedPomodoroCount(for: task.id, in: projection)
+        let finished = finishedEffort(for: task.id, in: projection)
         let phaseNow = projection.phase
         let activeFill = activeSession.flatMap { active -> Double? in
             guard active.taskID == task.id,
@@ -407,8 +407,7 @@ extension PomodoroEngine {
         }
 
         return EffortPip.project(
-            completed: completed,
-            partialSeconds: includingInterruptedSessions ? partialFocusSeconds(for: task.id) : [],
+            finished: includingInterruptedSessions ? finished : finished.filter { $0 == .completed },
             isActive: activeFill != nil,
             estimated: estimatedEffortPipCount(for: task),
             activeFillFraction: activeFill
@@ -423,17 +422,22 @@ extension PomodoroEngine {
         )
     }
 
-    func partialFocusSeconds(for taskID: UUID) -> [TimeInterval] {
-        sessions
-            .filter { $0.taskID == taskID && $0.outcome == .interrupted && $0.actualSeconds >= 60 }
-            .sorted { $0.startedAt < $1.startedAt }
-            .map(\.actualSeconds)
-    }
-
-    func projectedCompletedPomodoroCount(for taskID: UUID, in projection: FocusTimerProjection) -> Int {
-        let recorded = completedPomodoroCount(for: taskID)
-        guard let pending = projection.elapsedAutomaticBlock, pending.taskID == taskID,
-              !sessions.contains(where: { $0.id == pending.sessionID }) else { return recorded }
-        return recorded + 1
+    /// Completed blocks and interruptions of at least one minute, in the order they happened.
+    /// Includes an automatic block that ended before the app could record it.
+    func finishedEffort(for taskID: UUID, in projection: FocusTimerProjection) -> [EffortPip.Kind] {
+        var history = sessions.filter { $0.taskID == taskID }
+        if let pending = projection.elapsedAutomaticBlock, let rest = projection.rest, pending.taskID == taskID,
+           !sessions.contains(where: { $0.id == pending.sessionID }) {
+            history.append(pending.recorded(endingAt: rest.startedAt, outcome: .completed))
+        }
+        return EffortPip.inOrder(history.compactMap { session in
+            let kind: EffortPip.Kind
+            switch session.outcome {
+            case .completed: kind = .completed
+            case .interrupted where session.actualSeconds >= 60: kind = .partial(actualSeconds: session.actualSeconds)
+            case .interrupted: return nil
+            }
+            return .init(id: session.id, startedAt: session.startedAt, endedAt: session.endedAt, kind: kind)
+        })
     }
 }

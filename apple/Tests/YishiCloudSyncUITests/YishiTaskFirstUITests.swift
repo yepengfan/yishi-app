@@ -525,7 +525,7 @@ extension YishiTaskFirstUITests {
         attach(name, screenshot: screenshot)
     }
 
-    private func attach(_ name: String, screenshot: XCUIScreenshot) {
+    func attach(_ name: String, screenshot: XCUIScreenshot) {
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
