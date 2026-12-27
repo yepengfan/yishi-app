@@ -107,7 +107,7 @@ struct FocusActivityRecordTests {
     @Test("A record written without the dot order still keeps its timer hidden")
     func recordWithoutTheDotOrder() throws {
         let saved = record(makeSnapshot(finished: [.partial(actualSeconds: 750)]), isDismissed: true)
-        let json = String(decoding: try JSONEncoder().encode(saved), as: UTF8.self)
+        let json = try #require(String(bytes: JSONEncoder().encode(saved), encoding: .utf8))
         let older = json.replacingOccurrences(of: "\"completedBefore\"", with: "\"unknown\"")
 
         let restored = try JSONDecoder().decode(FocusActivityRecord.self, from: Data(older.utf8))
