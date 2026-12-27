@@ -68,7 +68,7 @@ struct TimerAlertNotificationTests {
     }
 
     @Test(arguments: [TimerAlertRequest.Kind.focusEnd, .breakEnd])
-    func timerAlertUsesAnActiveSystemNotification(kind: TimerAlertRequest.Kind) throws {
+    func timerAlertUsesATimeSensitiveSystemNotification(kind: TimerAlertRequest.Kind) throws {
         let id = UUID()
         let fireDate = Date(timeIntervalSinceReferenceDate: 600)
         let alert = TimerAlertRequest(kind: kind, sessionID: id, taskTitle: "Write outline", fireDate: fireDate)
@@ -78,8 +78,19 @@ struct TimerAlertNotificationTests {
         #expect(request.content.categoryIdentifier == kind.rawValue)
         #expect(request.content.body == "Write outline")
         #expect(request.content.sound == .default)
-        #expect(request.content.interruptionLevel == .active)
+        #expect(request.content.interruptionLevel == .timeSensitive)
         #expect(trigger.timeInterval == 60)
         #expect(!trigger.repeats)
+    }
+
+    @Test func taskRemindersStayActiveSystemNotifications() throws {
+        let fireDate = Date(timeIntervalSinceReferenceDate: 600)
+        let single = TaskReminderRequest(taskID: UUID(), title: "Write outline", fireDate: fireDate)
+        let other = TaskReminderRequest(taskID: UUID(), title: "Book flights", fireDate: fireDate)
+        let merged = try #require(TaskReminderRequest(mergedMembers: single.members + other.members))
+        for reminder in [single, merged] {
+            let content = try TaskReminderCoordinator.notification(for: reminder).content
+            #expect(content.interruptionLevel == .active)
+        }
     }
 }

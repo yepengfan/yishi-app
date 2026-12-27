@@ -85,6 +85,76 @@ final class YishiSchedulePositionUITests: XCTestCase {
         #endif
     }
 
+    /// The offsets are read from every frame, so a movement that ends where it began counts too.
+    func testChoosingScheduleRepeatedlyKeepsTheTimelineStill() throws {
+        continueAfterFailure = false
+        let app = launchSchedule(extraArguments: ["--demo-schedule-offsets"])
+        waitUntilHittable(app.buttons["schedule-focus-running"].firstMatch)
+        let today = scheduleDate(in: app)
+        let now = try XCTUnwrap(scheduleOffsets(in: app).last, "Expected the offset of the first landing.")
+        XCTAssertNotEqual(now, 0, "The fixture's now should be away from the top.")
+        continueAfterFailure = true
+
+        for pace in SchedulePace.allCases {
+            let start = scheduleOffsets(in: app).count
+            chooseScheduleRepeatedly(pace, in: app)
+            let moves = Array(scheduleOffsets(in: app).dropFirst(start))
+            XCTAssertEqual(moves, [], "Choosing Schedule \(pace) around now should move nothing.")
+        }
+        for pace in SchedulePace.allCases {
+            scrollTowardMidnight(app)
+            assertChoosingLandsOnce(pace, at: now, in: app, "from earlier today")
+        }
+        changeDay(in: app, forward: true, shortcut: false)
+        waitForScheduleDate(in: app, toLeave: today)
+        scrollTowardMidnight(app)
+        assertChoosingLandsOnce(.quickly, at: now, in: app, "from tomorrow")
+        XCTAssertEqual(scheduleDate(in: app), today)
+    }
+
+    private enum SchedulePace: CaseIterable {
+        case slowly, quickly
+    }
+
+    private func assertChoosingLandsOnce(_ pace: SchedulePace, at now: Int, in app: XCUIApplication, _ name: String) {
+        let before = scheduleOffsets(in: app)
+        XCTAssertNotEqual(before.last, now, "The timeline should start away from now \(name).")
+        chooseScheduleRepeatedly(pace, in: app)
+        let moves = scheduleOffsets(in: app).dropFirst(before.count)
+        XCTAssertEqual(Array(moves), [now], "Choosing Schedule \(pace) should go to now once \(name).")
+    }
+
+    private func chooseScheduleRepeatedly(_ pace: SchedulePace, in app: XCUIApplication) {
+        #if os(iOS)
+        expandTabBarIfMinimized(in: app)
+        #endif
+        let choice = scheduleChoice(in: app)
+        for _ in 0..<4 {
+            #if os(macOS)
+            if pace == .slowly { choice.click() } else { choice.doubleClick() }
+            #else
+            if pace == .slowly { choice.tap() } else { choice.tap(withNumberOfTaps: 4, numberOfTouches: 1) }
+            #endif
+        }
+    }
+
+    /// Every offset the timeline has shown, in tenths of a point, once it is at rest.
+    private func scheduleOffsets(in app: XCUIApplication) -> [Int] {
+        let record = app.descendants(matching: .any)["schedule-offsets"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        // Text reads as the value on Mac and as the label on iPhone.
+        func read() -> String { record.label.isEmpty ? record.value as? String ?? "" : record.label }
+        var value = read()
+        let end = Date.now.addingTimeInterval(5)
+        while Date.now < end {
+            Thread.sleep(forTimeInterval: 0.5)
+            let next = read()
+            if next == value { break }
+            value = next
+        }
+        return value.split(separator: " ").compactMap { Int($0) }
+    }
+
     #if os(iOS)
     /// After a scroll down shrinks the tab bar, the tap that shows the tabs keeps the day,
     /// and choosing Schedule again then returns to today. Starts on tomorrow.
@@ -140,12 +210,12 @@ final class YishiSchedulePositionUITests: XCTestCase {
     }
     #endif
 
-    private func launchSchedule() -> XCUIApplication {
+    private func launchSchedule(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-schedule", "--demo-tab=schedule", "--demo-no-live-activity", "--demo-light",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_AU"
-        ]
+        ] + extraArguments
         #if os(macOS)
         app.launchMacUITest()
         #else

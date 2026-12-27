@@ -315,7 +315,7 @@ struct PomodoroEngineTests {
         #expect(engine.sessions.count == 3)
     }
 
-    @Test func partialDotsStayInTimeOrderAfterSolidDotsAndCanExceedEstimate() throws {
+    @Test func dotsStayInTimeOrderAndCanExceedEstimate() throws {
         let store = InMemoryFocusStore()
         let (engine, clock) = makeEngine(store: store)
         let task = try #require(engine.addTask(title: "Practice", userOverrideMinutes: 25))
@@ -335,7 +335,7 @@ struct PomodoroEngineTests {
         try store.save(snapshot)
         let (reloaded, _) = makeEngine(store: store)
         let pips = reloaded.effortPips(for: task)
-        #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: 1_800), .partial(actualSeconds: 600)])
+        #expect(pips.map(\.kind) == [.partial(actualSeconds: 1_800), .partial(actualSeconds: 600), .completed])
         #expect(pips.compactMap(\.partialFillFraction) == [0.999, 0.4])
         #expect(reloaded.effortPips(for: task, includingInterruptedSessions: false).map(\.kind) == [.completed])
     }
@@ -365,7 +365,7 @@ struct PomodoroEngineTests {
         engine.launchFocus(on: task.id)
         clock.advance(by: 25 * 60)
 
-        let expected: [EffortPip.Kind] = [.completed, .partial(actualSeconds: 600), .remaining]
+        let expected: [EffortPip.Kind] = [.partial(actualSeconds: 600), .completed, .remaining]
         #expect(engine.sessions.map(\.outcome) == [.interrupted])
         #expect(engine.effortPips(for: task).map(\.kind) == expected)
         #expect(engine.liveActivitySnapshot()?.effortPips.map(\.kind) == expected)

@@ -58,13 +58,24 @@ public struct ScheduleDay: Sendable {
                 id: id,
                 title: taskTitles[id] ?? blocks.last?.title ?? "",
                 spentSeconds: blocks.reduce(0) { $0 + $1.spentSeconds },
-                pips: blocks.enumerated().map { EffortPip(id: $0.offset, kind: $0.element.pip) }
+                pips: Self.pips(for: blocks)
             )
         }.sorted { lhs, rhs in
             if lhs.spentSeconds != rhs.spentSeconds { return lhs.spentSeconds > rhs.spentSeconds }
             if lhs.title != rhs.title { return lhs.title < rhs.title }
             return lhs.id.uuidString < rhs.id.uuidString
         }
+    }
+
+    private static func pips(for blocks: [Focus]) -> [EffortPip] {
+        let finished = blocks.filter { $0.pip != .active }.map {
+            EffortPip.FinishedBlock(
+                id: $0.id, startedAt: $0.fullInterval.start, endedAt: $0.fullInterval.end, kind: $0.pip
+            )
+        }
+        return EffortPip.project(
+            finished: EffortPip.inOrder(finished), isActive: finished.count < blocks.count, estimated: 0
+        )
     }
 
     private static func projectEvents(_ events: [CalendarEvent], hiddenIDs: Set<String>, in bounds: DateInterval) -> [Event] {

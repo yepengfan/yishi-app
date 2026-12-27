@@ -78,6 +78,7 @@ python3 scripts/ui_lane.py ios --label iphone-full -- \
   -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testChineseLiveActivityWithLongTitle \
   -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
   -skip-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen \
+  -skip-testing:YishiCloudSyncUITests/YishiLiveActivityRecoveryUITests \
   -skip-testing:YishiCloudSyncUITests/YishiMindfulBreakUITests/testAuthorizationDenied test
 ```
 
@@ -88,7 +89,8 @@ python3 scripts/ui_lane.py ios --label iphone-live-activity -- \
   -project apple/Yishi.xcodeproj -scheme YishiCloudSyncUITests \
   CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
   -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityShowsAutomaticBreakWhileBackgrounded \
-  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen test
+  -only-testing:YishiCloudSyncUITests/YishiFocusSettingsUITests/testLiveActivityUpdatesOnTheLockScreen \
+  -only-testing:YishiCloudSyncUITests/YishiLiveActivityRecoveryUITests test
 ```
 
 Run the Chinese Live Activity and Mindful Minutes permission-denial cases separately. The language flag applies only to the fresh simulator.

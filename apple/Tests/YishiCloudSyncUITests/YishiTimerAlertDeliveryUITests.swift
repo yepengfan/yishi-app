@@ -80,6 +80,17 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         #endif
     }
 
+    #if os(iOS)
+    func testTheInstalledAppMaySendTimeSensitiveAlerts() throws {
+        continueAfterFailure = false
+        let app = try launchForTimerDelivery()
+        let setting = app.staticTexts["timer-time-sensitive-setting"]
+        let enabled = NSPredicate(format: "label == %@", "Time Sensitive on")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: setting)], timeout: 10),
+                       .completed, setting.exists ? setting.label : "No setting")
+    }
+    #endif
+
     func testOpeningClearsEarlierDeliveredTimerAlerts() throws {
         continueAfterFailure = false
         let seed = try launchForTimerDelivery(arguments: ["--demo-timer-delivery-seed"])

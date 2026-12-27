@@ -121,7 +121,7 @@ struct FocusLiveActivitySnapshotTests {
         let decoded = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: JSONEncoder().encode(snapshot))
         #expect(decoded.effortPips.map(\.kind) == [.partial(actualSeconds: 600), .active, .remaining])
         let onBreak = decoded.rendered(isStale: true, at: decoded.plannedEndAt)
-        #expect(onBreak.effortPips.map(\.kind) == [.completed, .partial(actualSeconds: 600), .remaining])
+        #expect(onBreak.effortPips.map(\.kind) == [.partial(actualSeconds: 600), .completed, .remaining])
     }
 
     @Test("Focusing snapshot exposes stable countdown interval across wall-clock ticks")
@@ -224,11 +224,13 @@ struct FocusLiveActivitySnapshotTests {
     @Test("A long interrupted history fits in the Live Activity payload")
     func interruptedHistoryPayload() throws {
         let durations = (0..<800).map { 600 + TimeInterval($0) / 100 }
+        let finished: [EffortPip.Kind] = [.completed] + durations.prefix(2).map { .partial(actualSeconds: $0) }
+            + [.completed] + durations.dropFirst(2).map { .partial(actualSeconds: $0) }
         let snapshot = FocusLiveActivitySnapshot(
             sessionID: UUID(), taskTitle: "Deep focus block", mode: .focusing,
             startedAt: baseDate, plannedEndAt: baseDate.addingTimeInterval(1_500),
             automaticBreakEndAt: baseDate.addingTimeInterval(1_800),
-            completedPomodoros: 2, partialEffort: .init(durations: durations, completed: 2), estimatedPomodoros: 804
+            completedPomodoros: 2, partialEffort: .init(finished: finished), estimatedPomodoros: 804
         )
         let data = try JSONEncoder().encode(snapshot)
         let decoded = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: data)
@@ -236,20 +238,41 @@ struct FocusLiveActivitySnapshotTests {
         #expect(decoded.partialEffort?.visibleSeconds == Array(durations.prefix(4)))
         #expect(decoded.partialEffort?.count == 800)
         #expect(decoded.partialEffort?.totalSeconds == durations.reduce(0, +))
-        #expect(decoded.effortPips.map(\.kind) == [.completed, .completed] + durations.prefix(4).map {
-            .partial(actualSeconds: $0)
-        })
+        #expect(decoded.effortPips.map(\.kind) == Array(finished.prefix(6)))
         #expect(decoded.remainingEffortDotCount == 1)
         #expect(decoded.hasMoreEffortDots)
 
         let onBreak = decoded.rendered(isStale: true, at: baseDate.addingTimeInterval(1_500))
         #expect(onBreak.mode == .breakTime)
-        #expect(onBreak.effortPips.map(\.kind) == Array(repeating: .completed, count: 3) + durations.prefix(3).map {
-            .partial(actualSeconds: $0)
-        })
+        #expect(onBreak.effortPips.map(\.kind) == Array(finished.prefix(6)))
         #expect(onBreak.partialEffort == decoded.partialEffort)
         #expect(onBreak.remainingEffortDotCount == 1)
         #expect(onBreak.hasMoreEffortDots)
+    }
+
+    /// The state an activity started by the previous app version still carries after an update.
+    @Test("A state from the previous version decodes and keeps the dots it showed")
+    func previousVersionState() throws {
+        let json = """
+        {"sessionID":"11111111-1111-1111-1111-111111111111","taskTitle":"Report","mode":"focusing",
+        "startedAt":786864000,"plannedEndAt":786865500,"automaticBreakEndAt":786865800,"completedPomodoros":2,
+        "partialEffort":{"visibleSeconds":[600,900],"count":2,"totalSeconds":1500},"estimatedPomodoros":6}
+        """
+        let old = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: Data(json.utf8))
+        let finished: [EffortPip.Kind] = [
+            .completed, .completed, .partial(actualSeconds: 600), .partial(actualSeconds: 900)
+        ]
+        #expect(old.effortPips.map(\.kind) == finished + [.active, .remaining])
+        #expect(!old.hasMoreEffortDots)
+        let onBreak = old.rendered(isStale: true, at: old.plannedEndAt)
+        #expect(onBreak.completedPomodoros == 3)
+        #expect(onBreak.effortPips.map(\.kind) == finished + [.completed, .remaining])
+
+        let full = json.replacingOccurrences(of: #""completedPomodoros":2"#, with: #""completedPomodoros":7"#)
+            .replacingOccurrences(of: "[600,900]", with: "[]")
+        let overLimit = try JSONDecoder().decode(FocusLiveActivitySnapshot.self, from: Data(full.utf8))
+        #expect(overLimit.effortPips.map(\.kind) == Array(repeating: .completed, count: 6))
+        #expect(overLimit.hasMoreEffortDots)
     }
 
     @Test("Completing or interrupting returns nil and continuing focus updates sessionID and pips")

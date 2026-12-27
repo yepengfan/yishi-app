@@ -152,6 +152,11 @@ calendar for urgency. The task payload adds `isDueAllDay` and an optional `remin
 payloads keep their timed deadlines and have no reminder. Each device reconciles its own
 local notification requests using a stable identifier derived from the task UUID.
 
+The focus-over and break-over alerts are Time Sensitive notifications, so they can break through Focus
+and Do Not Disturb where the system's own switches allow it. Task reminders keep the default `active`
+level. The app has no setting for this. Do Not Disturb has its own Time Sensitive Notifications switch,
+which is off on a new iOS 27.2 simulator. The alerts stay silent in Do Not Disturb until the person turns it on.
+
 The Today task group reads an optional position from the existing Task payload. Each position
 uses a local civil-day key and an index. The client applies positions for its current day,
 then appends unpositioned due-today and overdue tasks in automatic order. Reordering updates

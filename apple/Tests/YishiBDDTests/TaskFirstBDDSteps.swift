@@ -10,6 +10,7 @@ enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
+        try registerDotOrderSteps(on: registry)
         try registerCompactRingSteps(on: registry)
         try registerRunningRowSteps(on: registry)
         try registerReminderSteps(on: registry)
@@ -108,6 +109,49 @@ enum TaskFirstBDDSteps {
             let pips = world.engine.effortPips(for: task)
             let minutes = try #require(Double(captures[1]))
             #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: minutes * 60), .remaining])
+        }
+    }
+
+    private static func registerDotOrderSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        func run(_ minutes: Double, on title: String, in world: YishiBDDWorld) throws {
+            world.engine.launchFocus(on: try world.task(titled: title).id)
+            world.clock.advance(by: minutes * 60)
+            world.engine.stopFocusSession()
+            world.engine.skipBreak()
+        }
+        func names(_ pips: [EffortPip]) -> String {
+            let names = pips.map { pip in
+                switch pip.kind {
+                case .completed: "completed"
+                case .partial: "partial"
+                case .active: "running"
+                case .remaining: "remaining"
+                }
+            }
+            return names.reduce(into: [(name: String, count: Int)]()) { runs, name in
+                if runs.last?.name == name { runs[runs.count - 1].count += 1 } else { runs.append((name, 1)) }
+            }.map { "\($0.count) \($0.name)" }.joined(separator: ", ")
+        }
+        try registry.register(#"I complete ([0-9]+) more focus blocks? on "([^"]+)""#) { world, captures in
+            for _ in 0..<(try #require(Int(captures[0]))) { try run(25, on: captures[1], in: world) }
+        }
+        try registry.register(#"I stop a focus block on "([^"]+)" after ([0-9]+) minutes"#) { world, captures in
+            try run(try #require(Double(captures[1])), on: captures[0], in: world)
+        }
+        try registry.register(#"I start another focus block on "([^"]+)""#) { world, captures in
+            world.engine.launchFocus(on: try world.task(titled: captures[0]).id)
+        }
+        try registry.register(#"the dots for "([^"]+)" are "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            #expect(names(world.engine.effortPips(for: task)) == captures[1])
+        }
+        let activityStep = #"the Live Activity dots for "([^"]+)" are "([^"]+)" followed by an ellipsis"#
+        try registry.register(activityStep) { world, captures in
+            let snapshot = try #require(world.engine.liveActivitySnapshot())
+            let task = try world.task(titled: captures[0])
+            #expect(snapshot.target == .task(task.id))
+            #expect(names(snapshot.effortPips) == captures[1])
+            #expect(snapshot.hasMoreEffortDots)
         }
     }
 
