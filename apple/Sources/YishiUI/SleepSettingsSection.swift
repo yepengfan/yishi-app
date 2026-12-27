@@ -7,20 +7,32 @@ struct SleepSettingsSection: View {
 
     var body: some View {
         Section {
-            picker(Text("Usual Bedtime", bundle: .module), minutes: bedtime, id: "sleep-bedtime")
-            picker(Text("Usual Wake Time", bundle: .module), minutes: wakeTime, id: "sleep-wake-time")
-        } header: {
-            Text("Sleep", bundle: .module)
+            PicturedRow {
+                SleepDayPicture(sleep: engine.settings.sleep)
+            } row: {
+                picker(
+                    String(localized: "Bedtime", bundle: .module), systemImage: "moon", minutes: bedtime, id: "sleep-bedtime"
+                )
+            }
+            picker(
+                String(localized: "Wake Up", bundle: .module), systemImage: "sunrise", minutes: wakeTime, id: "sleep-wake-time"
+            )
         } footer: {
-            Text("Used in Replay Day. Set both to the same time to leave sleep out.", bundle: .module)
+            if engine.settings.sleep.isEmpty {
+                Text("Replay Day leaves sleep out.", bundle: .module)
+            } else {
+                Text("Used in Replay Day.", bundle: .module)
+            }
         }
     }
 
-    private func picker(_ title: Text, minutes: Binding<Int>, id: String) -> some View {
-        DatePicker(selection: Self.date(minutes), displayedComponents: .hourAndMinute) { title }
-            // A wall-clock time has no day, so the picker works on a fixed one without daylight saving.
-            .environment(\.timeZone, .gmt)
-            .accessibilityIdentifier(id)
+    private func picker(_ title: String, systemImage: String, minutes: Binding<Int>, id: String) -> some View {
+        DatePicker(selection: Self.date(minutes), displayedComponents: .hourAndMinute) {
+            SettingsLabel(title: title, systemImage: systemImage)
+        }
+        // A wall-clock time has no day, so the picker works on a fixed one without daylight saving.
+        .environment(\.timeZone, .gmt)
+        .accessibilityIdentifier(id)
     }
 
     /// Minutes after midnight as a time on the reference day in GMT.

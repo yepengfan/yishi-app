@@ -518,6 +518,7 @@ extension YishiAppEntry {
         switch raw {
         case "planning", "tasks": return .tasks
         case "queue": return .queue
+        case "settings": return .settings
         default: return .tasks
         }
     }

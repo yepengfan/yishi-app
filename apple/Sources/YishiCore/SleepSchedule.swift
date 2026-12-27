@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Bedtime may be before or after midnight. Equal times mean no sleep.
 public struct SleepSchedule: Codable, Equatable, Sendable {
-    private static let minutesPerDay = 24 * 60
+    public static let minutesPerDay = 24 * 60
 
     public let bedtime: Int
     public let wakeTime: Int
@@ -14,9 +14,20 @@ public struct SleepSchedule: Codable, Equatable, Sendable {
         self.wakeTime = Self.wrapped(wakeTime)
     }
 
+    public var isEmpty: Bool { bedtime == wakeTime }
+
+    /// The parts of a noon-to-noon day spent asleep, in minutes after noon. Only sleep across noon has two parts.
+    public var minutesAfterNoon: [Range<Int>] {
+        guard !isEmpty else { return [] }
+        let start = Self.wrapped(bedtime - Self.minutesPerDay / 2)
+        let end = start + Self.wrapped(wakeTime - bedtime)
+        guard end > Self.minutesPerDay else { return [start..<end] }
+        return [0..<end - Self.minutesPerDay, start..<Self.minutesPerDay]
+    }
+
     /// The parts of a day spent asleep, at that day's own wall-clock times.
     public func intervals(in day: DateInterval, calendar: Calendar) -> [DateInterval] {
-        guard bedtime != wakeTime else { return [] }
+        guard !isEmpty else { return [] }
         // Last night can reach into this day, and tonight begins on it.
         return [-1, 0].compactMap { offset in
             guard let night = calendar.date(byAdding: .day, value: offset, to: day.start),
