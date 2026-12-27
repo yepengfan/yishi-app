@@ -8,7 +8,7 @@ Read the relevant spec before changing architecture, UI, or phase scope:
 
 - [docs/architecture.md](docs/architecture.md): C4 Level 1/2 architecture, domain entities, urgency slack math, AWS Serverless design, observability, and offline evals contract.
 - [docs/design-system.md](docs/design-system.md): Locked iOS/iPadOS 27+ / macOS 26+ SwiftUI design constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet AI rules, and PR Design Review Checklist.
-- [docs/roadmap.md](docs/roadmap.md): Phased delivery plan (Phases 0-5) and exit criteria.
+- [docs/roadmap.md](docs/roadmap.md): What is shipped, the direction, and the next phases with exit criteria.
 
 ## Architecture Layering Rules
 

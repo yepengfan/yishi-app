@@ -8,7 +8,7 @@ Serve as a hands-on AI system design playground with first-class observability, 
 
 - [Architecture](architecture.md): locked iOS/macOS SwiftUI + AWS Serverless Python design, core domain entities, urgency slack logic, and observability/evals contract.
 - [Design System](design-system.md): locked Apple-native iOS/iPadOS 27+ / macOS 26+ SwiftUI visual constitution, Palette D tokens (`YishiPalette`), flow overrun contract, quiet overridable AI rules, and PR Design Review Checklist.
-- [Development Roadmap](roadmap.md): phased delivery plan (Phases 0-5) with goals, deliverables, exit criteria, and near-term Phase 0 breakdown.
+- [Development Roadmap](roadmap.md): what is shipped, the direction, and the next phases with exit criteria.
 - [Localization](localization.md): String Catalogs, adding a language, and testing on both Apple platforms.
 - [Third-Party Notices](third-party-notices.md): adapted code, and the source of every bundled model and texture.
 - [Agent & Engineering Guardrails](../AGENTS.md): architecture layering rules, testing standards, and PR hygiene (also referenced by [CLAUDE.md](../CLAUDE.md)).
