@@ -2,10 +2,6 @@ import Foundation
 import SwiftUI
 import YishiCore
 
-#if os(iOS) && canImport(ActivityKit)
-import ActivityKit
-#endif
-
 /// Coordinates iOS Lock Screen and Dynamic Island Live Activity updates from `PomodoroEngine` snapshots.
 @MainActor
 public protocol FocusLiveActivityCoordinating: AnyObject {
@@ -27,31 +23,24 @@ public final class NoOpFocusLiveActivityCoordinator: FocusLiveActivityCoordinati
     }
 }
 
-/// Serialized, latest-snapshot coalescing queue that only caches snapshots after `apply` succeeds.
+/// Serialized queue that coalesces to the latest snapshot. Applying the same snapshot again must be harmless,
+/// because the system can remove an activity without a change in the timer.
 @MainActor
 final class FocusLiveActivitySyncQueue {
-    private let applyHandler: @Sendable (FocusLiveActivitySnapshot?) async -> Bool
-    private var lastAppliedSnapshot: FocusLiveActivitySnapshot?
-    private var hasSyncedOnce: Bool = false
+    private let applyHandler: @Sendable (FocusLiveActivitySnapshot?) async -> Void
     private var pendingSnapshot: FocusLiveActivitySnapshot?
     private var hasPendingUpdate: Bool = false
-    private var isProcessing: Bool = false
     private var activeTask: Task<Void, Never>?
 
-    init(applyHandler: @escaping @Sendable (FocusLiveActivitySnapshot?) async -> Bool) {
+    init(applyHandler: @escaping @Sendable (FocusLiveActivitySnapshot?) async -> Void) {
         self.applyHandler = applyHandler
     }
 
     func sync(_ snapshot: FocusLiveActivitySnapshot?) {
-        if hasSyncedOnce && snapshot == lastAppliedSnapshot && !hasPendingUpdate {
-            return
-        }
-
         pendingSnapshot = snapshot
         hasPendingUpdate = true
 
-        guard !isProcessing else { return }
-        isProcessing = true
+        guard activeTask == nil else { return }
         activeTask = Task { @MainActor [weak self] in
             await self?.drainQueue()
         }
@@ -59,110 +48,17 @@ final class FocusLiveActivitySyncQueue {
 
     /// Awaits completion of any in-flight drain loop (used by deterministic tests).
     func waitUntilIdle() async {
-        while let task = activeTask {
-            await task.value
-            if !isProcessing {
-                break
-            }
-        }
+        await activeTask?.value
     }
 
     private func drainQueue() async {
-        defer {
-            isProcessing = false
-            activeTask = nil
-        }
-
         while hasPendingUpdate {
-            let nextSnapshot = pendingSnapshot
             hasPendingUpdate = false
-
-            if hasSyncedOnce && nextSnapshot == lastAppliedSnapshot {
-                continue
-            }
-
-            let applied = await applyHandler(nextSnapshot)
-            if applied {
-                lastAppliedSnapshot = nextSnapshot
-                hasSyncedOnce = true
-            } else {
-                lastAppliedSnapshot = nil
-                hasSyncedOnce = false
-            }
+            await applyHandler(pendingSnapshot)
         }
+        activeTask = nil
     }
 }
-
-#if os(iOS) && canImport(ActivityKit)
-/// Production ActivityKit coordinator with serialized, coalesced updates and safe authorization handling.
-@MainActor
-public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
-    private let queue: FocusLiveActivitySyncQueue
-
-    public init() {
-        self.queue = FocusLiveActivitySyncQueue(applyHandler: Self.applySnapshot)
-    }
-
-    public func sync(_ snapshot: FocusLiveActivitySnapshot?) {
-        queue.sync(snapshot)
-    }
-
-    public func waitForUpdates() async {
-        await queue.waitUntilIdle()
-    }
-
-    /// Applies `snapshot` to ActivityKit, returning `true` only when the target state is reflected.
-    private nonisolated static func applySnapshot(_ snapshot: FocusLiveActivitySnapshot?) async -> Bool {
-        guard let snapshot else {
-            await endAllActivities()
-            return true
-        }
-
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            await endAllActivities()
-            return false
-        }
-
-        let contentState = FocusActivityAttributes.ContentState(snapshot: snapshot)
-        let staleDate = snapshot.autoTransitionDate
-        let content = ActivityContent(state: contentState, staleDate: staleDate)
-
-        let existing = Activity<FocusActivityAttributes>.activities
-        if let matching = existing.first(where: {
-            $0.attributes.sessionID == snapshot.sessionID &&
-                ($0.activityState == .active || $0.activityState == .stale)
-        }) {
-            // End any stale duplicate activities before updating the active one.
-            for activity in existing where activity.id != matching.id {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-            await matching.update(content)
-            return true
-        }
-
-        await endAllActivities()
-
-        let attributes = FocusActivityAttributes(sessionID: snapshot.sessionID)
-        do {
-            _ = try Activity<FocusActivityAttributes>.request(
-                attributes: attributes,
-                content: content,
-                pushType: nil
-            )
-            return true
-        } catch {
-            // Live Activities can fail when backgrounded or restricted by system policy; retry on next sync.
-            return false
-        }
-    }
-
-    private nonisolated static func endAllActivities() async {
-        for activity in Activity<FocusActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
-    }
-}
-#endif
 
 /// SwiftUI view modifier binding `PomodoroEngine` state changes to a `FocusLiveActivityCoordinating` instance.
 public struct FocusLiveActivitySyncModifier: ViewModifier {
