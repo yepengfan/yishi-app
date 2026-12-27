@@ -1,171 +1,96 @@
 # Development Roadmap
 
-This roadmap sequences **一事** (`yepengfan/yishi-app`) into six delivery phases (Phase 0 through Phase 5). The guiding principle is to get a fast, daily-usable execution loop running early so real task-bound Pomodoro ground truth accumulates before training, prompting, or evaluating AI duration estimation.
+What **一事** (Next) does today, and what comes next. No phase has started, and the phases have no dates.
 
-See [Architecture](architecture.md) for the locked system design and domain model.
+[Architecture](architecture.md) covers the current app and an earlier backend design. Where it disagrees with this page about the future, this page is newer.
 
-## Phase Overview
+## Today
 
-| Phase | Focus | Primary Outcome |
-| --- | --- | --- |
-| Phase 0 | Foundation & Contracts | Shared domain schemas, monorepo layout, CDK four-stage deploy pipeline, telemetry baseline |
-| Phase 1 | Core Execution Loop (v0 MVP) | Daily-usable iOS/macOS app + Serverless API collecting real Pomodoro duration data |
-| Phase 2 | Budget Queues & Native Polish | Priority + time-budget queues with Pomodoro deduction, macOS menu bar & iOS Live Activity |
-| Phase 3 | MCP Server Integration | Streamable HTTP MCP endpoint over the shared Python domain layer with auth & audit |
-| Phase 4 | AI Duration Estimation & Offline Evals | Replay eval harness first, Baseline v0 vs. retrieval + LLM v1 (`P50`/`P80` + rationale) |
-| Phase 5 | Online Monitoring & Feedback Loop | CloudWatch EMF dashboards/alarms and automated override/delta feedback into offline evals |
+Next is a native app for iPhone, iPad and Mac, in private testing on TestFlight. Shipped:
 
----
+- **Tasks** with nested steps, notes, reminders and repeats
+- **Focus timer** bound to a task or queue item, with breaks. It records the time really spent.
+- **Quadrants radar and Next order**, from importance, deadline and remaining effort
+- **Queues** with an optional daily or weekly time budget
+- **Schedule page** with calendar events beside recorded focus time, and a replay of ended days
+- **Widgets**, **Live Activity** on iPhone and **Mac menu bar** timer
+- **Apple Health**: iPhone breaks can be saved as Mindful Minutes
+- **iCloud sync** between one person's devices
 
-## Phase 0: Foundation, Domain Contracts & Deployment Pipeline
+There is no backend, login, MCP server or AI yet.
 
-### Goals
+The time estimate is a simple statistic on the device. It uses the first of these that exists:
 
-- Lock canonical data contracts across Swift, Python, TypeScript CDK, and offline evals before writing feature code.
-- Establish the monorepo structure, local quality gates, and secure AWS CDK deployment workflow.
-- Put structured logging and CloudWatch EMF telemetry primitives in place from day one.
+1. The person's own value for the task.
+2. The 80th percentile of recorded focus time across all completed tasks, once three of them have recorded time.
+3. The task's planned 25-minute blocks, or 50 minutes.
 
-### Key Deliverables
+It does not look at what the task is, and no history of estimates is stored.
 
-- Canonical domain schemas and serialization contracts for `Task`, `FocusSession`, `EstimateEvent`, `BudgetQueue`, and `QueueItem`.
-- Monorepo skeleton (`apple/`, `backend/`, `infra/`, `evals/`, `docs/`) with per-stack lint/test/typecheck entry points integrated into CI.
-- AWS CDK (TypeScript) bootstrap and baseline stack following `yepengfan/.github-workflows/docs/cloud-deployment.md`: four-stage pipeline (`check-deployment-source` -> `check-deployment-trust` -> `plan` -> `apply`) with scoped GitHub OIDC trust and protected environment approval.
-- Structured telemetry baseline: shared Python JSON logger with correlation IDs and CloudWatch EMF metric emission helpers.
+## Direction
 
-### Exit Criteria
+Decided by the owner on 2026-12-28:
 
-- All five domain schemas are versioned, documented, and validated by automated unit tests.
-- CI runs lint/test checks cleanly across initialized packages.
-- A non-production CDK stack completes a full `check-deployment-source` -> `check-deployment-trust` -> `plan` -> `apply` dry-run/deploy cycle using scoped OIDC without static AWS keys.
-- Sample Lambda invocation emits verified structured JSON logs and CloudWatch EMF metrics.
+- **Audience**: the App Store, for other people too. First outside mainland China. Mainland China comes later, after its requirements are checked.
+- **Data**: AWS becomes the one source of truth for signed-in people, with each person's data strictly isolated from the start. iCloud sync is retired after a checked move.
+- **Offline**: signing in is optional. Without it, the app keeps working on one device. The device always keeps its own copy, so tasks and the timer work offline.
+- **Login**: Sign in with Apple and Google first. The login service must stay replaceable.
+- **MCP**: external tools such as Claude connect through this open standard. The product is not built around one tool or one model vendor.
+- **Price**: core features are free. Sync, MCP and AI estimates are part of a subscription.
+- **AI**: estimates and their evals run on AWS. Evals use the owner's own data first. Data of other people needs their consent.
 
----
+## Phases
 
-## Phase 1: Daily-Usable Core Execution Loop (v0 MVP)
+### Phase 1: Login check
 
-### Goals
+**Goal**: find a login service that works for the app and for standard MCP tools. Amazon Cognito is the first candidate and WorkOS the second. Nothing is chosen.
 
-- Deliver an end-to-end daily-usable planner and task-bound Pomodoro tracker on iOS and macOS.
-- Replace manual urgency tagging with deterministic rule-based slack computation.
-- Begin accumulating clean, real-world Pomodoro ground-truth duration data for every completed task.
+- Trial with test accounts and made-up data: tools connect without typing in an ID, two accounts stay apart, and a person can see which tool asks for access and revoke it
+- Then real Apple and Google login, and joining both to one account
 
-### Key Deliverables
+**Exit**: one service is chosen on results from real runs.
 
-- AWS Serverless backend (API Gateway HTTP API + Python Lambda + DynamoDB) providing CRUD for `Task` and `FocusSession`, delta sync, and idempotent write handling.
-- Shared Swift Package (`apple/`) implementing canonical models, rule-based urgency calculation (`(deadline - now) - remaining_estimate`), local offline cache, and durable outbound sync queue.
-- Minimal native SwiftUI apps for iOS and macOS featuring:
-  - Quick task capture with optional deadline, importance toggle, and manual duration estimate.
-  - Eisenhower quadrant view and single-focus **"Next"** view.
-  - Task-bound Pomodoro timer that logs `FocusSession` records and rolls `actual_minutes_spent` onto the task.
+### Phase 2: Backend and sync
 
-### Exit Criteria
+**Goal**: move signed-in people from iCloud to AWS without losing a record.
 
-- User can capture tasks, view quadrants and "Next", and run task-bound Pomodoro sessions smoothly on both iOS and macOS, including while offline with automatic sync on reconnect.
-- Rule-based slack urgency calculation matches identically between the Python backend and the shared Swift Package (verified via shared test vectors).
-- Completed Pomodoro sessions persist durably in DynamoDB and accurately roll up to task actual durations with zero duplicate writes under retry.
+- Multi-user backend on AWS, optional login in the app, and sync
+- The move: upload a copy and compare it, then switch, with a backup and a way back
+- Start to record estimates: the estimate, any change by the person, and the actual time
 
----
+**Exit**: daily use runs on the new sync, and the comparison shows no lost record.
 
-## Phase 2: Priority + Time-Budget Queues & Native Polish
+### Phase 3: MCP
 
-### Goals
+**Goal**: let external tools work with tasks under the same rules as the app.
 
-- Support recurring priority queues (such as reading) governed by daily or weekly time budgets.
-- Elevate daily ergonomics with native Apple platform integrations that keep focus friction near zero.
+- Read only first, then writing
+- A record of each change
 
-### Key Deliverables
+**Exit**: at least two different MCP tools can read, add, change and complete tasks, and the changes reach the app.
 
-- Backend APIs and DynamoDB access patterns for `BudgetQueue` and `QueueItem`, including period rollover rules and atomic budget deduction when task-bound `FocusSession`s complete.
-- Queue surfacing logic in the "Next" view that recommends top-priority queued items fitting the user's remaining period budget and available focus block.
-- Native macOS polish: menu bar live Pomodoro timer and system-wide global quick-capture shortcut.
-- Native iOS polish: Pomodoro Live Activity (Dynamic Island / Lock Screen) and Home/Lock Screen widgets showing the current "Next" task and budget progress.
+### Phase 4: AI estimates
 
-### Exit Criteria
+**Goal**: beat the current statistic. The work goes in this order:
 
-- A configured weekly or daily queue (e.g., Reading) automatically deducts completed Pomodoro durations from its active period budget and resets cleanly at period boundaries.
-- macOS menu bar timer and global quick-capture work reliably without bringing the main window into focus.
-- iOS Live Activity stays in sync with active Pomodoro state and completes/logs sessions cleanly across background transitions.
+1. Evals that replay history with no future data
+2. Comparison of the current statistic, similar past tasks and a language model
+3. Interface, after the owner approves a prototype
+4. Monitoring of error, how often people change the estimate, and cost
 
----
+**Exit**: it ships only if it beats the current estimate in the evals.
 
-## Phase 3: MCP Server Integration
+### Phase 5: App Store
 
-### Goals
+**Goal**: offer the app to other people. Phase 4 does not block this: if there is not enough data yet, AI estimates can follow later.
 
-- Enable external AI agents and workflows to read and act on `一事` safely through Model Context Protocol tools.
-- Guarantee behavioral parity between native clients and MCP callers by routing through the same domain service layer.
+- Subscription
+- Deleting the account inside the app
+- Privacy policy, and consent before personal data goes to an AI provider
+- Store material
 
-### Key Deliverables
+**Exit**: the app can be downloaded outside mainland China.
 
-- Streamable HTTP MCP endpoint (`/mcp`) running on AWS Lambda (Python) over the shared domain service layer (no duplicated business rules).
-- Scoped authentication and authorization for MCP clients with least-privilege tool access.
-- Core MCP tools covering task lookup/capture/updates, "Next" task recommendation, focus session inspection/logging, and budget queue inspection/item management.
-- End-to-end MCP tool call tracing, structured audit logging, and CloudWatch EMF metrics (per-tool call volume, latency, and error rates).
+### Later
 
-### Exit Criteria
-
-- External MCP clients can authenticate and execute all core tools over Streamable HTTP against the live serverless backend.
-- Mutations performed via MCP immediately reflect in iOS/macOS clients via normal sync with identical validation and concurrency guarantees.
-- Every MCP tool invocation produces a correlated audit log entry and CloudWatch EMF metrics; unauthorized or malformed calls fail closed with clear diagnostics.
-
----
-
-## Phase 4: AI Duration Estimation & Offline Evals
-
-### Goals
-
-- Build a rigorous offline replay evaluation harness *before* shipping LLM-based duration estimation.
-- Ship personalized, grounded duration estimation (`P50`, `P80`, and rationale) using zero-idle-cost retrieval over personal task history.
-
-### Key Deliverables
-
-- Immutable archival pipeline writing `EstimateEvent` records and completed `Task`/`FocusSession` outcomes to S3.
-- Offline replay eval harness (`evals/`) enforcing strict point-in-time evaluation (no future task leakage) and reporting:
-  - Duration error: MAE and MAPE.
-  - Uncertainty calibration: `P80` empirical coverage.
-  - Downstream decision quality: urgency classification precision and recall against ground-truth actual durations.
-  - Efficiency: latency (`P50`/`P95`) and cost per estimation.
-- Statistical **Baseline v0** estimator (historical percentiles by queue/tag/global) benchmarked on the replay dataset.
-- Event-driven **AI Estimator v1** (DynamoDB Streams / EventBridge -> async Python Lambda):
-  - Lightweight personal task embeddings stored in S3 and searched in-memory in Lambda (no always-on vector DB).
-  - Structured LLM output producing `predicted_p50_minutes`, `predicted_p80_minutes`, and concise rationale, recorded as an immutable `EstimateEvent`.
-- Client UI surfacing `P50`/`P80` estimates, rationale, and one-tap user override.
-
-### Exit Criteria
-
-- Offline replay harness runs reproducibly from S3 snapshots and outputs full comparison reports (MAE, MAPE, `P80` coverage, urgency precision/recall, latency, cost).
-- AI Estimator v1 demonstrably outperforms Baseline v0 on offline replay benchmarks within target latency and cost bounds before enabling in production.
-- Async estimation never blocks interactive task capture, respects explicit user overrides, and archives every `EstimateEvent` immutably to S3.
-
----
-
-## Phase 5: Online Monitoring & Feedback Loop
-
-### Goals
-
-- Maintain continuous visibility into production service health, AI cost, and estimation quality over time.
-- Close the loop automatically so real-world user overrides and Pomodoro deltas improve future offline eval suites and estimator iterations.
-
-### Key Deliverables
-
-- CloudWatch EMF operational and ML quality metrics covering API/MCP latency and errors, AI token/USD spend, schema validation failures, user override rates, and realized post-completion accuracy (`MAE`, `MAPE`, `P80` coverage).
-- CloudWatch Dashboards and Alarms for error/latency SLO breaches, daily AI cost limits, elevated override rates, and estimation quality drift.
-- Automated feedback pipeline capturing user estimate overrides and completed Pomodoro actual-vs-estimated deltas into versioned S3 eval dataset slices.
-- Documented review cadence and regression workflow for evaluating prompt, retrieval, or model updates against freshly accumulated slices.
-
-### Exit Criteria
-
-- CloudWatch dashboards display live operational and ML quality metrics, and test alerts fire correctly for cost, error, drift, and override-rate alarm conditions.
-- New completed tasks and user overrides automatically appear in versioned S3 eval slices without manual data wrangling.
-- At least one end-to-end model/prompt iteration is evaluated and verified through the closed offline-to-online loop.
-
----
-
-## Near-Term Phase 0 Breakdown
-
-Concrete, PR-sized milestones to kick off implementation cleanly:
-
-1. **P0.1 - Domain Contracts & Shared Test Vectors**: Define canonical JSON schemas (and Pydantic/Swift contract definitions) for `Task`, `FocusSession`, `EstimateEvent`, `BudgetQueue`, and `QueueItem`, plus shared test vectors for slack-urgency classification, `active_estimate`/`active_estimate_source` precedence, and `BudgetQueue` period-rollover reads.
-2. **P0.2 - Monorepo Skeleton & CI Checks**: Initialize minimal `apple/`, `backend/`, `infra/`, and `evals/` directories with reproducible local lint, typecheck, and unit test commands wired into `.github/workflows/ci.yml`.
-3. **P0.3 - AWS CDK Bootstrap & Four-Stage Deployment Pipeline**: Scaffold `infra/` in TypeScript CDK with baseline stack resources and configure the `check-deployment-source` -> `check-deployment-trust` -> `plan` -> `apply` workflow with scoped OIDC trust and protected environment approval.
-4. **P0.4 - Telemetry & EMF Baseline**: Implement the shared Python structured JSON logging, correlation context, and CloudWatch EMF metric utility with unit tests and a smoke-tested health Lambda.
+Mainland China, after its requirements are checked.
