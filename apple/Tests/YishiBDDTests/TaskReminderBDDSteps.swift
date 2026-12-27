@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum TaskReminderBDDSteps {
@@ -21,6 +22,12 @@ enum TaskReminderBDDSteps {
         }
         try registry.register(#"the device schedules (\d+) task reminders"#) { world, count in
             #expect(desired(in: world).count == Int(count[0]))
+        }
+        try registry.register("no task reminder is Time Sensitive") { world, _ in
+            for reminder in desired(in: world) {
+                let content = try TaskReminderCoordinator.notification(for: reminder).content
+                #expect(content.interruptionLevel == .active)
+            }
         }
         try registry.register(#"the first reminder lists "([^"]+)" then "([^"]+)""#) { world, names in
             #expect(desired(in: world).first?.members.map(\.title) == names)

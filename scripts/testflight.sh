@@ -69,6 +69,12 @@ if ! container=$(/usr/libexec/PlistBuddy -c 'Print :YishiCloudKitContainer' "$ar
   exit 1
 fi
 
+if [[ "$(codesign -d --entitlements - --xml "$archive/Products/$app_path" |
+        plutil -extract 'com\.apple\.developer\.usernotifications\.time-sensitive' raw -o - -)" != true ]]; then
+  echo "The $platform TestFlight archive must carry the Time Sensitive Notifications entitlement." >&2
+  exit 1
+fi
+
 xcodebuild -exportArchive -archivePath "$archive" \
   -exportPath "$RELEASE_DIR/$action-$platform" -exportOptionsPlist "$options" \
   -allowProvisioningUpdates \
