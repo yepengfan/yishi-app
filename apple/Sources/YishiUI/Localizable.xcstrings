@@ -4393,6 +4393,57 @@
         }
       }
     },
+    "Collapse Radar": {
+      "comment": "Button that turns the full radar on iPhone back into one line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse Radar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起雷达"
+          }
+        }
+      }
+    },
+    "Show Radar": {
+      "comment": "VoiceOver hint of the one-line radar on iPhone. A tap opens the full radar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Radar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开雷达"
+          }
+        }
+      }
+    },
+    "Radar: Urgent: %lld, On track: %lld": {
+      "comment": "VoiceOver label of the one-line radar. The number of urgent tasks and of tasks with time to spare.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radar: Urgent: %lld, On track: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雷达：紧急 %lld 项，从容 %lld 项"
+          }
+        }
+      }
+    },
     "Queue": {
       "comment": "Primary tab and screen title for the budgeted queue list.",
       "localizations": {

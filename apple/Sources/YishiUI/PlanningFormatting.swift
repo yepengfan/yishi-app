@@ -131,6 +131,14 @@ public enum PlanningFormatting {
         return evaluation.isUrgent ? "\(next) · \(urgencyLabel(isUrgent: true, locale: locale))" : next
     }
 
+    static func radarLineSummary(_ evaluations: [PlannedTaskEvaluation], locale: Locale = .autoupdatingCurrent) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let urgent = evaluations.count(where: \.isUrgent)
+        return String(localized: LocalizedStringResource(
+            "Radar: Urgent: \(urgent), On track: \(evaluations.count - urgent)", locale: locale, bundle: bundle
+        ))
+    }
+
     /// The line above the radar on the Mac.
     static func radarSummary(_ evaluations: [PlannedTaskEvaluation], locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)

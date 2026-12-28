@@ -104,3 +104,19 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
     And the radar line says "Urgent: 1 · On track: 1" in English and "紧急 1 项 · 从容 1 项" in Chinese
     When 200 minutes pass without timer reconciliation
     Then the first row says "Next #1 · Overdue" in English and "NEXT #1 · 已逾期" in Chinese
+
+  Scenario: The one-line radar uses the time axis of the full radar
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize the design" due in 3 hours with manual duration 120 minutes
+    And I add a normal task "Read one chapter" with no deadline
+    Then the one-line radar shows 2 separate dots
+    And each dot on the one-line radar lies at the position of its task on the time axis
+    And the one-line radar says "Radar: Urgent: 1, On track: 1" in English and "雷达：紧急 1 项，从容 1 项" in Chinese
+
+  Scenario: Dots that would lie on top of each other become one dot with a number
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize the design" due in 3 hours with manual duration 120 minutes
+    And I add a normal task "Read one chapter" with no deadline
+    And I add a normal task "Renew the domain" with no deadline
+    And I add an important task "Plan the trip" with no deadline
+    Then the one-line radar shows a dot for 1 task and a dot for 3 tasks

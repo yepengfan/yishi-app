@@ -9,6 +9,7 @@ import YishiSync
 enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
+        try registerSwitchSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
         try registerDotOrderSteps(on: registry)
         try registerCompactRingSteps(on: registry)
@@ -95,12 +96,6 @@ enum TaskFirstBDDSteps {
             let task = try world.task(titled: captures[0])
             #expect(world.engine.startTimer(for: .task(task.id), replacingActive: true) == .opened)
         }
-        try registry.register(#"the switch question for "([^"]+)" says "([^"]+)""#) { world, captures in
-            let task = try world.task(titled: captures[0])
-            let question = try #require(TimerSwitchQuestion(engine: world.engine, target: .task(task.id)))
-            #expect(question.title(locale: Locale(identifier: "en")) == "Switch to “\(captures[0])”?")
-            #expect(question.message(locale: Locale(identifier: "en")) == captures[1])
-        }
         try registry.register("the last session has ([0-9]+) recorded seconds") { world, captures in
             #expect(world.engine.sessions.last?.actualSeconds == Double(captures[0]))
         }
@@ -115,6 +110,15 @@ enum TaskFirstBDDSteps {
             let pips = world.engine.effortPips(for: task)
             let minutes = try #require(Double(captures[1]))
             #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: minutes * 60), .remaining])
+        }
+    }
+
+    private static func registerSwitchSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the switch question for "([^"]+)" says "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let question = try #require(TimerSwitchQuestion(engine: world.engine, target: .task(task.id)))
+            #expect(question.title(locale: Locale(identifier: "en")) == "Switch to “\(captures[0])”?")
+            #expect(question.message(locale: Locale(identifier: "en")) == captures[1])
         }
     }
 

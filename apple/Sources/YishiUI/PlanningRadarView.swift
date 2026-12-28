@@ -22,6 +22,7 @@ public struct PlanningRadarView: View {
     private let onDismissCallout: () -> Void
     private let onClearSelection: () -> Void
     private let onCommitImportance: (UUID, Double) -> Void
+    private let onCollapse: (() -> Void)?
 
     @State private var draggingTaskID: UUID?
     @State private var draggingImportance: Double?
@@ -38,7 +39,8 @@ public struct PlanningRadarView: View {
         onActivateCallout: @escaping (UUID) -> Void,
         onDismissCallout: @escaping () -> Void,
         onClearSelection: @escaping () -> Void,
-        onCommitImportance: @escaping (UUID, Double) -> Void
+        onCommitImportance: @escaping (UUID, Double) -> Void,
+        onCollapse: (() -> Void)? = nil
     ) {
         self.evaluations = evaluations
         self.nextTaskID = nextTaskID
@@ -50,6 +52,7 @@ public struct PlanningRadarView: View {
         self.onDismissCallout = onDismissCallout
         self.onClearSelection = onClearSelection
         self.onCommitImportance = onCommitImportance
+        self.onCollapse = onCollapse
     }
 
     private var usesImportanceMenu: Bool {
@@ -400,7 +403,7 @@ private extension PlanningRadarView {
             .multilineTextAlignment(.center)
 
         return Group {
-            if isCompact && !dynamicTypeSize.isAccessibilitySize {
+            if isCompact && !dynamicTypeSize.isAccessibilitySize && onCollapse == nil {
                 HStack(spacing: 6) {
                     left
                     Spacer(minLength: 4)
@@ -415,12 +418,29 @@ private extension PlanningRadarView {
                         Spacer()
                         right
                     }
+                    .overlay { collapseButton }
                     hint
                 }
             }
         }
         .font(.caption2)
         .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    var collapseButton: some View {
+        if let onCollapse {
+            Button(action: onCollapse) {
+                Image(systemName: "chevron.up")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 60, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Collapse Radar", bundle: .module))
+            .accessibilityIdentifier("planning-radar-collapse")
+        }
     }
 
     var footerCenterHint: String {

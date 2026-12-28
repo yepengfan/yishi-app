@@ -5,7 +5,7 @@ extension EnvironmentValues {
     @Entry var scheduleTaskToReveal: Binding<UUID?>?
 }
 
-/// Planning screen combining the label-free 2D quadrant slack radar with the bidirectional anti-slip Next list.
+/// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -220,9 +220,13 @@ public struct PlanningScreenView: View {
 
     #if os(iOS)
     private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
-        radarSection(plan: plan, nextID: nextID, now: now, isCompact: true)
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
+        PlanningPhoneRadar(
+            evaluations: plan, nextTaskID: nextID, onCollapse: { dismissRadarInspection() }, full: { collapse in
+                radarSection(plan: plan, nextID: nextID, now: now, isCompact: true, onCollapse: collapse)
+            }
+        )
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
     }
     #endif
 
@@ -230,7 +234,8 @@ public struct PlanningScreenView: View {
         plan: [PlannedTaskEvaluation],
         nextID: UUID?,
         now: Date,
-        isCompact: Bool
+        isCompact: Bool,
+        onCollapse: (() -> Void)? = nil
     ) -> some View {
         PlanningRadarView(
             evaluations: plan,
@@ -249,7 +254,8 @@ public struct PlanningScreenView: View {
                     engine.inspectPlanningTask(taskID)
                 }
                 revealRadarSelection(taskID)
-            }
+            },
+            onCollapse: onCollapse
         )
     }
 
