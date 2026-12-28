@@ -15,13 +15,13 @@ struct TodayLockScreenTests {
 
     private func hour(_ hour: Double) -> Date { Self.day.addingTimeInterval(hour * 3_600) }
 
-    /// Each block is a start hour, its minutes and whether it was stopped early.
-    private func day(_ blocks: [(start: Double, minutes: Double, stopped: Bool)], now: Double = 21) -> ScheduleDay {
+    /// Each block is a start hour and its minutes. A block under 25 minutes was stopped early.
+    private func day(_ blocks: [(start: Double, minutes: Double)], now: Double = 21) -> ScheduleDay {
         let sessions = blocks.map {
             FocusSession(
                 taskID: UUID(), taskTitle: "Draft", startedAt: hour($0.start),
                 endedAt: hour($0.start).addingTimeInterval($0.minutes * 60), plannedSeconds: 1_500,
-                actualSeconds: $0.minutes * 60, outcome: $0.stopped ? .interrupted : .completed
+                actualSeconds: $0.minutes * 60, outcome: $0.minutes < 25 ? .interrupted : .completed
             )
         }
         return ScheduleDay(
@@ -30,7 +30,7 @@ struct TodayLockScreenTests {
     }
 
     private var threeSessions: ScheduleDay {
-        day([(9, 25, false), (9.7, 5, true), (10.5, 25, false), (13.5, 50, false)])
+        day([(9, 25), (9.7, 5), (10.5, 25), (13.5, 50)])
     }
 
     // MARK: Texts
@@ -40,7 +40,7 @@ struct TodayLockScreenTests {
         #expect(english.lines == ["3 focus sessions · 1h 45m", "3 focus sessions"])
         let chinese = TodayWidgetText(day: threeSessions, locale: Locale(identifier: "zh_CN"))
         #expect(chinese.lines == ["3 次专注 · 1小时45分钟", "3 次专注"])
-        let one = TodayWidgetText(day: day([(9, 25, false)]), locale: Locale(identifier: "en_US"))
+        let one = TodayWidgetText(day: day([(9, 25)]), locale: Locale(identifier: "en_US"))
         #expect(one.lines == ["1 focus session · 25m", "1 focus session"])
     }
 
@@ -56,7 +56,7 @@ struct TodayLockScreenTests {
         let english = TodayWidgetText(day: threeSessions, locale: Locale(identifier: "en_US"))
         #expect(english.spoken(isInProgress: false) == "Today: 3 focus sessions, 1 hour, 45 minutes in total")
         #expect(english.spoken(isInProgress: true) == "Today: 3 focus sessions, 1 hour, 45 minutes in total, and one in progress")
-        let one = TodayWidgetText(day: day([(9, 25, false)]), locale: Locale(identifier: "en_US"))
+        let one = TodayWidgetText(day: day([(9, 25)]), locale: Locale(identifier: "en_US"))
         #expect(one.spoken(isInProgress: false) == "Today: 1 focus session, 25 minutes in total")
         let chinese = TodayWidgetText(day: threeSessions, locale: Locale(identifier: "zh_CN"))
         #expect(chinese.spoken(isInProgress: true) == "今天 3 次专注，共 1小时45分钟，有一次正在进行")
@@ -65,7 +65,7 @@ struct TodayLockScreenTests {
     // MARK: Ring
 
     @Test func theRingShowsTwelveSegmentsAtTheRealSize() throws {
-        let busy = day((0..<12).map { (8 + Double($0) / 2, 25, false) })
+        let busy = day((0..<12).map { (8 + Double($0) / 2, 25) })
         #expect(try brightSegments(on: busy, now: 21) == 12)
         #expect(try brightSegments(on: day([]), now: 21) == 0)
     }
