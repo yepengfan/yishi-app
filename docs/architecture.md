@@ -175,6 +175,9 @@ midnight and gives the completion to the day a session ends. A session that ends
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
 
+Stopping a paused timer records the block up to the pause, so the Schedule page, Replay Day and the queue
+budget count it when the work happened. A pause that was resumed stays inside the recorded interval.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds

@@ -40,6 +40,7 @@ enum ScheduleBDDSteps {
             #expect(day.focus.isEmpty)
         }
         try registerMidnightSteps(on: registry)
+        try registerPausedStop(on: registry)
         try registerDaySelection(on: registry)
     }
 
@@ -62,6 +63,29 @@ enum ScheduleBDDSteps {
             let day = project(world, day: world.clock.now())
             #expect(day.spentSeconds == 900)
             #expect(day.tasks.flatMap(\.pips).map(\.kind) == [.completed])
+        }
+    }
+
+    private static func registerPausedStop(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I focus for 20 minutes late in the evening and pause") { world, _ in
+            let midnight = calendar.startOfDay(for: world.clock.now()).addingTimeInterval(86_400)
+            world.clock.set(midnight.addingTimeInterval(-7200))
+            world.engine.launchFocus(on: try #require(world.engine.addTask(title: "Review")).id)
+            world.clock.advance(by: 1200)
+            world.engine.pauseFocus()
+        }
+        try registry.register("I stop the timer the next morning") { world, _ in
+            world.clock.advance(by: 11 * 3600)
+            world.engine.stopFocusSession()
+            world.recordedSessions = world.engine.sessions
+        }
+        try registry.register("the evening shows one 20-minute block with 20 minutes of focus") { world, _ in
+            let day = project(world, day: world.clock.now().addingTimeInterval(-86_400))
+            #expect(day.focus.map(\.interval.duration) == [1200])
+            #expect(day.spentSeconds == 1200)
+        }
+        try registry.register("the next day shows no focus") { world, _ in
+            #expect(project(world, day: world.clock.now()).focus.isEmpty)
         }
     }
 

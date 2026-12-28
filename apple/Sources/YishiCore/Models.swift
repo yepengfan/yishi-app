@@ -290,11 +290,16 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         return accumulatedActiveSeconds + max(0, now.timeIntervalSince(lastResumedAt))
     }
 
+    /// When the block's interval ends if it is read or stopped at `now`. A paused block ended at its pause.
+    func intervalEnd(at now: Date) -> Date {
+        lastResumedAt == nil ? lastPausedAt ?? startedAt.addingTimeInterval(accumulatedActiveSeconds) : now
+    }
+
     /// The history record for a block that stops at `date`.
     func recorded(endingAt date: Date, outcome: SessionOutcome) -> FocusSession {
         FocusSession(
             id: sessionID, taskID: taskID, taskTitle: taskTitle, startedAt: startedAt,
-            endedAt: max(date, startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
+            endedAt: max(intervalEnd(at: date), startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
             actualSeconds: elapsedActiveSeconds(at: date), outcome: outcome, queueID: queueID, queueItemID: queueItemID
         )
     }
