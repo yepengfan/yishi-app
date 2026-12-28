@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import UserNotifications
 import YishiCore
 
@@ -21,6 +22,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private nonisolated static let fireDateKey = "fireDate"
     private nonisolated static let deliveryDateKey = "deliveryDate"
     private nonisolated static let membersKey = "members"
+    private static let logger = Logger(subsystem: "com.yepengfan.yishi", category: "Storage")
     private static let permissionRequestedKey = "taskReminderPermissionRequested"
 
     public private(set) var requestToOpen: UUID?
@@ -88,6 +90,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     }
 
     public func reconcileDeliveredTimerAlerts() async {
+        guard engine.storageStatus.isReady else { return }
         let delivered = await center.deliveredNotifications()
         removeOlderTimerAlerts(from: delivered)
     }
@@ -96,6 +99,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         withObservationTracking {
             _ = engine.tasks
             _ = engine.sessions
+            _ = engine.storageStatus.isReady
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeTasks() }
         }
@@ -201,6 +205,8 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     }
 
     private func reconcileOnce() async {
+        // Until the data file is open the tasks are unknown, so every request stays as it is.
+        guard engine.storageStatus.isReady else { return }
         var authorization = await center.notificationSettings().authorizationStatus
         if authorization == .notDetermined,
            !engine.timerAlertChanges(pending: [:]).schedule.isEmpty
@@ -345,6 +351,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     private func presentTimerAlert(
         _ alert: TimerAlertRequest, delivery: TimerAlertDelivery
     ) async -> UNNotificationPresentationOptions {
+        guard engine.storageStatus.isReady else { return [.banner, .list, .sound] }
         let delivered = await center.deliveredNotifications()
         guard engine.isCurrentTimerAlert(alert), removeOlderTimerAlerts(from: delivered, presenting: delivery) else { return [] }
         return [.banner, .list, .sound]
@@ -363,6 +370,11 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         Task { @MainActor in
             // UIKit can update background snapshots when the notification callback finishes.
             defer { completionHandler() }
+            // Opening a task waits for the data. Any other action has no effect while the file is closed.
+            if !engine.openStorage(), action == Self.completeID || breakID != nil {
+                Self.logger.notice("A reminder action had no effect because the data file cannot be opened yet")
+                return
+            }
             if let breakID {
                 engine.tick()
                 if engine.breakContext?.sessionID == breakID { requestToOpenBreak = breakID }

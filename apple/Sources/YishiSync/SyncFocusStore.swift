@@ -1,27 +1,31 @@
 import CloudKit
 import Foundation
+import os
 import YishiCore
 
 /// The local snapshot and outbox share one atomic write. The top-level snapshot remains
 /// readable by LocalFocusStore so existing installations can be upgraded in place.
 final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
-    private let fileURL: URL
+    private static let logger = Logger(subsystem: "com.yepengfan.yishi", category: "CloudSync")
     private let clock: any FocusClock
     private let lock = NSLock()
-    private var document: Document
+    private var file: FocusStoreFile<SyncDocument>
     private var didWriteChanges: (@Sendable () -> Void)?
+    private var document: SyncDocument { file.document }
 
-    init(fileURL: URL, legacy: LocalFocusStore? = nil, clock: any FocusClock = SystemFocusClock()) throws {
-        self.fileURL = fileURL
+    /// `legacy` is the older location of the file, read once when there is no file at `fileURL` yet.
+    init(fileURL: URL, legacy: LocalFocusStore? = nil, clock: any FocusClock = SystemFocusClock()) {
         self.clock = clock
-        if FileManager.default.fileExists(atPath: fileURL.path) {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            document = try decoder.decode(Document.self, from: Data(contentsOf: fileURL))
-        } else {
-            document = Document(snapshot: try legacy?.load() ?? FocusStoreSnapshot())
-        }
+        file = FocusStoreFile(url: fileURL, importing: legacy?.fileURL, clock: clock)
     }
+
+    var status: FocusStorageStatus { lock.withLock { file.status } }
+
+    func reopen() {
+        lock.withLock { if !file.status.isReady { file.open() } }
+    }
+
+    func setAsideClosedFile() { lock.withLock { file.setAsideClosedFile() } }
 
     func observeLocalChanges(_ callback: @escaping @Sendable () -> Void) {
         lock.withLock { didWriteChanges = callback }
@@ -37,7 +41,8 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             next.replica.capture(old: next.snapshot, new: snapshot, now: clock.now())
             next.snapshot = snapshot
             let changed = next.replica.pending != document.replica.pending
-            try commit(next)
+            // A change that cannot be written stays in memory, so the next write or fetched record includes it.
+            try file.commit(next)
             return changed ? didWriteChanges : nil
         }
         callback?()
@@ -55,6 +60,9 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
             var next = document
             next.account = account
             try commit(next)
+            if file.status.recoveredThisLaunch {
+                Self.logger.notice("The damaged file had no readable account name, so it now belongs to the active account")
+            }
             return true
         }
     }
@@ -104,7 +112,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
                 next.replica.requeueAll()
                 next.catchUpCursor = nil
             } else {
-                next = Document(
+                next = SyncDocument(
                     snapshot: FocusStoreSnapshot(
                         selectedPresetMinutes: document.snapshot.selectedPresetMinutes,
                         hiddenCalendarIDs: document.snapshot.hiddenCalendarIDs
@@ -114,64 +122,18 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
                 next.state = document.state
             }
             try commit(next)
+            if !recover {
+                // Clearing the iCloud data clears this device too, so no copy of it may stay behind.
+                do {
+                    try file.deleteCopies()
+                } catch {
+                    Self.logger.error("Dated copies could not be deleted (code \((error as NSError).code))")
+                }
+            }
             return recover
         }
     }
 
-    private func commit(_ next: Document) throws {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(next)
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: fileURL, options: .atomic)
-        document = next
-    }
-
-    private struct Document: Codable {
-        private static let recordTypeVersion = 2
-
-        var snapshot: FocusStoreSnapshot
-        var replica: SyncReplica
-        var account: String?
-        var state: CKSyncEngine.State.Serialization?
-        var catchUpCursor: CloudCatchUpCursor?
-
-        private enum CodingKeys: String, CodingKey {
-            case cloudReplica, cloudAccount, cloudState, cloudCatchUpCursor, cloudRecordTypeVersion
-        }
-
-        init(snapshot: FocusStoreSnapshot) {
-            replica = SyncReplica(legacy: snapshot)
-            self.snapshot = replica.project(onto: snapshot)
-        }
-
-        init(from decoder: any Decoder) throws {
-            let fields = try decoder.container(keyedBy: CodingKeys.self)
-            let local = try FocusStoreSnapshot(from: decoder)
-            if let data = try fields.decodeIfPresent(Data.self, forKey: .cloudReplica) {
-                replica = try JSONDecoder().decode(SyncReplica.self, from: data)
-            } else {
-                replica = SyncReplica(legacy: local)
-            }
-            snapshot = replica.project(onto: local)
-            account = try fields.decodeIfPresent(String.self, forKey: .cloudAccount)
-            let receivedVersion = try fields.decodeIfPresent(Int.self, forKey: .cloudRecordTypeVersion) ?? 0
-            // Older clients can advance past TaskStep records they don't recognize: version 1 added
-            // TaskStep, and version 2 added queue item steps, which earlier clients cannot decode.
-            if receivedVersion >= Self.recordTypeVersion {
-                state = try fields.decodeIfPresent(CKSyncEngine.State.Serialization.self, forKey: .cloudState)
-                catchUpCursor = try fields.decodeIfPresent(CloudCatchUpCursor.self, forKey: .cloudCatchUpCursor)
-            }
-        }
-
-        func encode(to encoder: any Encoder) throws {
-            try snapshot.encode(to: encoder)
-            var fields = encoder.container(keyedBy: CodingKeys.self)
-            try fields.encode(JSONEncoder().encode(replica), forKey: .cloudReplica)
-            try fields.encodeIfPresent(account, forKey: .cloudAccount)
-            try fields.encodeIfPresent(state, forKey: .cloudState)
-            try fields.encodeIfPresent(catchUpCursor, forKey: .cloudCatchUpCursor)
-            try fields.encode(Self.recordTypeVersion, forKey: .cloudRecordTypeVersion)
-        }
-    }
+    /// Sync data that cannot be written is dropped, so it is fetched again from the last saved position.
+    private func commit(_ next: SyncDocument) throws { try file.commit(next, keepsOnFailure: false) }
 }

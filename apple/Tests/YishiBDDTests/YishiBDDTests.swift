@@ -36,6 +36,7 @@ final class YishiBDDWorld {
     var openedTask: TaskItem?
     var openedQueueItem: QueueItem?
     let sync = CloudSyncBDDWorld()
+    let dataSafety = DataSafetyBDDWorld()
     let replay = DayReplayBDDWorld()
 
     init() {
@@ -161,6 +162,7 @@ struct YishiBDDTests {
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)
         try CloudSyncBDDSteps.register(on: registry)
+        try DataSafetyBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
         try TaskReminderBDDSteps.register(on: registry)

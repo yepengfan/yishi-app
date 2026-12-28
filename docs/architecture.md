@@ -186,11 +186,32 @@ First sync merges the union of UUIDs. For conflicting edits of the same UUID, th
 modification timestamp wins, with a revision UUID breaking ties. A tombstone wins against any
 edit and stays in the zone to protect against devices that have been offline. Outbound saves
 read and patch the current server record using its change tag. The mapping retains newer
-fields and keeps the higher schema version. A disk-write failure pauses the engine so it can
+fields and keeps the higher schema version. A disk-write failure pauses the sync engine so it can
 retry from the last durable cursor. Sync resumes when the same iCloud account returns. The
 local store stays available if iCloud is signed out or the active account changes.
-Removing the iCloud zone clears synced entities and their pending changes on the device.
+Removing the iCloud zone clears synced entities, their pending changes, and every dated copy of a
+damaged data file on the device.
 An iCloud encrypted-data reset is recoverable, so it recreates the zone from the local replica.
+
+#### Data file safety
+
+`FocusStoreFile` is the only owner of a data file, for `LocalFocusStore` and for the sync store.
+`FocusStorageStatus` reports what it found, and the host logs it with codes and counts only.
+
+- **The file is there but cannot be opened**, for example before the first unlock: the engine takes no
+  change, sync does not start, and widgets, reminders and the Live Activity stay as they are. The app
+  tries again when protected data becomes available, when it is active, and on the next widget or
+  reminder action. Only on an unlocked device with the app open, after three seconds, the closed file
+  moves to a dated name and the app starts without it.
+- **The content cannot be read in full**, because of damage or a value from a newer version: before
+  the first write the original bytes are copied to `<name>.damaged-<UTC date>.json`. At most three
+  copies stay. Every readable record is kept. Intact records with an unknown value stay in the file
+  under `recovery` and are tried again at each launch, so an app update brings them back.
+- **Sync after such a recovery** starts without a cursor and compares every record with the server. The
+  snapshot and the replica fill each other's gaps, and a missing record is never a deletion. A record
+  that only the snapshot still had loses against any version or tombstone on the server.
+- **A save fails**: the change stays in memory, the failure stays in the status until a save works, and
+  a fetched record cannot replace the unsaved change.
 
 Queue item totals are the sum of distinct settled session durations plus a one-time migration
 baseline of `max(0, legacySpentSeconds - matchingSessionSeconds)`. This preserves time when

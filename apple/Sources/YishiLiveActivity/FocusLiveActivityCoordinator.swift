@@ -78,19 +78,21 @@ public struct FocusLiveActivitySyncModifier: ViewModifier {
         let snapshot = engine.systemLiveActivitySnapshot()
 
         content
-            .onAppear {
-                engine.tick()
-                coordinator.sync(engine.systemLiveActivitySnapshot())
-            }
+            .onAppear(perform: refresh)
             .onChange(of: snapshot) { _, newSnapshot in
-                coordinator.sync(newSnapshot)
+                if engine.storageStatus.isReady { coordinator.sync(newSnapshot) }
             }
+            .onChange(of: engine.storageStatus.isReady, refresh)
             .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active {
-                    engine.tick()
-                    coordinator.sync(engine.systemLiveActivitySnapshot())
-                }
+                if newPhase == .active { refresh() }
             }
+    }
+
+    /// The activity stays as it is until the data file is open and the timer is known.
+    private func refresh() {
+        guard engine.storageStatus.isReady else { return }
+        engine.tick()
+        coordinator.sync(engine.systemLiveActivitySnapshot())
     }
 }
 

@@ -32,6 +32,7 @@ struct YishiAppEntry: App {
     init() {
         #if DEBUG && os(iOS) && targetEnvironment(simulator)
         if Self.disablesDemoAnimations { UIView.setAnimationsEnabled(false) }
+        YishiStorageSupport.installTestStore()
         #endif
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
@@ -144,6 +145,7 @@ struct YishiAppEntry: App {
         let settingsSync = FocusSettingsSync()
         settingsSync.attach(to: engine)
         YishiWidgetIntegration.publishChanges(from: engine)
+        YishiStorageSupport.watch(engine, sync: sync)
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),

@@ -26,14 +26,9 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     public static func connect(bundle: Bundle = .main) -> CloudFocusSync? {
         guard let identifier = bundle.object(forInfoDictionaryKey: "YishiCloudKitContainer") as? String,
               identifier.hasPrefix("iCloud.") else { return nil }
-        let local = localStore(bundle: bundle)
-        do {
-            let store = try SyncFocusStore(fileURL: local.fileURL, legacy: legacyMacStore(bundle: bundle))
-            return CloudFocusSync(identifier: identifier, store: store, transportEnabled: transportEnabled(bundle: bundle))
-        } catch {
-            logger.error("Sync store could not be opened: \(error.localizedDescription, privacy: .private)")
-            return nil
-        }
+        // A file that cannot be opened or read is the store's to handle. A second store on it could replace it.
+        let store = SyncFocusStore(fileURL: localStore(bundle: bundle).fileURL, legacy: legacyMacStore(bundle: bundle))
+        return CloudFocusSync(identifier: identifier, store: store, transportEnabled: transportEnabled(bundle: bundle))
     }
 
     private static func transportEnabled(bundle: Bundle) -> Bool {
@@ -99,6 +94,10 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     }
 
     public func refresh() async {
+        guard focus.openStorage() else {
+            Self.logger.notice("Sync waits for the data file")
+            return
+        }
         guard transportEnabled, !refreshing else { return }
         refreshing = true
         let generation = accountGeneration

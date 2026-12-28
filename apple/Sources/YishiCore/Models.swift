@@ -161,7 +161,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.importanceScore = Self.clampedImportance(rawImportance)
         self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
         self.isDueAllDay = deadline != nil && (try? container.decode(Bool.self, forKey: .isDueAllDay)) == true
-        self.reminder = deadline == nil ? nil : try? container.decode(TaskReminder.self, forKey: .reminder)
+        if deadline != nil, container.contains(.reminder) {
+            self.reminder = try? container.decode(TaskReminder.self, forKey: .reminder)
+            if reminder == nil, (try? container.decodeNil(forKey: .reminder)) != true { decoder.reportDroppedValue() }
+        }
         let decodedOverride = try container.decodeIfPresent(Int.self, forKey: .userOverrideMinutes)
         self.userOverrideMinutes = decodedOverride.flatMap { $0 > 0 ? $0 : nil }
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)

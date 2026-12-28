@@ -109,7 +109,6 @@ public struct YishiRootView: View {
     public var body: some View {
         timerSwitchDialog(on: navigator)
             .tint(YishiPalette.focus)
-            .onOpenURL(perform: handleDeepLink)
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { engine.tick() }
             }
@@ -141,6 +140,7 @@ public struct YishiRootView: View {
                     collapseTimer()
                 }
             }
+            .storageGate(engine: engine, onOpenURL: handleDeepLink)
     }
 
     private func timerSwitchDialog<Content: View>(on content: Content, inCover: Bool = false) -> some View {
