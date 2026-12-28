@@ -203,7 +203,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             allowLiveActivities(in: springboard)
             captureScreen("\(language) Lock Screen \(phase)")
             lockCard.tap()
-            assertTimer(title: title, in: app)
+            assertTimerAfterZoom(title: title, in: app)
 
             activate(app.buttons["collapse-timer"])
             XCUIDevice.shared.press(.home)
@@ -215,7 +215,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             captureScreen("\(language) Compact Island \(phase)")
             if index == 0 {
                 island.tap()
-                assertTimer(title: title, in: app)
+                assertTimerAfterZoom(title: title, in: app)
                 activate(app.buttons["collapse-timer"])
                 XCUIDevice.shared.press(.home)
                 XCTAssertTrue(island.waitForExistence(timeout: 6), springboard.debugDescription)
@@ -225,13 +225,14 @@ final class YishiFocusSettingsUITests: XCTestCase {
             XCTAssertTrue(expanded.waitForExistence(timeout: 6), springboard.debugDescription)
             captureScreen("\(language) Expanded Island \(phase)")
             expanded.tap()
-            assertTimer(title: title, in: app)
+            assertTimerAfterZoom(title: title, in: app)
         }
         finishLiveActivity(in: app, springboard: springboard)
     }
 
     private func finishLiveActivity(in app: XCUIApplication, springboard: XCUIApplication) {
         app.activate()
+        letZoomEnd()
         activate(app.buttons["focus-control-play.fill"])
         activate(app.buttons["focus-control-stop.fill"])
         XCUIDevice.shared.press(.home)
@@ -265,6 +266,17 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func assertTimer(title: String, in app: XCUIApplication) {
         XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts[title].exists)
+    }
+
+    private func assertTimerAfterZoom(title: String, in app: XCUIApplication) {
+        assertTimer(title: title, in: app)
+        letZoomEnd()
+    }
+
+    /// The app zooms in when it comes back from the system. Its buttons are there at once, but a tap during the zoom is
+    /// lost.
+    private func letZoomEnd() {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
     }
 
     private func captureScreen(_ name: String) {
