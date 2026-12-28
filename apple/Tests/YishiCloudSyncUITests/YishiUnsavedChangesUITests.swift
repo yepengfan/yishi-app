@@ -81,9 +81,7 @@ final class YishiUnsavedChangesUITests: XCTestCase {
         XCTAssertTrue(app.mainTestWindow.exists)
 
         // Without a title nothing can be saved, and Return must not throw the changes away.
-        title.click()
-        app.typeKey("a", modifierFlags: .command)
-        app.typeKey(.delete, modifierFlags: [])
+        eraseTitle(title, in: app)
         otherRow.click()
         let question = app.staticTexts["Save your changes?"].firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 5), app.debugDescription)
@@ -95,8 +93,7 @@ final class YishiUnsavedChangesUITests: XCTestCase {
         title.typeText("Report draft")
         otherRow.click()
         answer("Save", in: app)
-        let shows = NSPredicate { _, _ in title.exists && (title.value as? String)?.contains("draft") == false }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shows, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { title.exists && (title.value as? String)?.contains("draft") == false })
         XCTAssertTrue(row.label.contains("draft"), row.label)
 
         let delete = app.buttons["task-detail-delete"].firstMatch
@@ -110,10 +107,74 @@ final class YishiUnsavedChangesUITests: XCTestCase {
     }
     #endif
 
-    private func launch(_ arguments: [String]) -> XCUIApplication {
+    /// The message, the questions and the pill in Chinese and dark. English proves what the controls do.
+    func testPagesChineseDark() {
+        let app = launch(["--demo-tab=tasks", "--demo-storage=save-failed"], chineseDark: true)
+        let notice = app.descendants(matching: .any)["data-notice"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), app.debugDescription)
+        attachPage("Changes not saved", app)
+
+        let row = app.buttons["task-details-\(report)"].firstMatch
+        press(row)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        eraseTitle(title, in: app)
+        press(app.buttons["task-detail-cancel"].firstMatch)
+        let question = app.staticTexts["要保存修改吗？"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), app.debugDescription)
+        attachPage("Leaving without a title", app)
+        press(app.buttons["继续编辑"].firstMatch)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+
+        press(title)
+        title.typeText("2")
+        press(app.buttons["task-detail-cancel"].firstMatch)
+        XCTAssertTrue(question.waitForExistence(timeout: 5), app.debugDescription)
+        attachPage("Leaving with changes", app)
+        press(app.buttons["放弃修改"].firstMatch)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+
+        press(row)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let delete = app.buttons["task-detail-delete"].firstMatch
+        #if os(macOS)
+        let form = app.descendants(matching: .any)["task-detail-form"].firstMatch
+        form.scroll(byDeltaX: 0, deltaY: -form.frame.height)
+        #else
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        #endif
+        press(delete)
+        XCTAssertTrue(app.buttons["task-deletion-undo"].waitForExistence(timeout: 2), app.debugDescription)
+        attachPage("Task deleted", app)
+    }
+
+    private func press(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
+        #if os(macOS)
+        // AppKit exposes the inspector footer buttons without an XCTest hit point.
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    private func eraseTitle(_ title: XCUIElement, in app: XCUIApplication) {
+        #if os(macOS)
+        title.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        #else
+        let count = (title.value as? String)?.count ?? 0
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
+        #endif
+    }
+
+    private func launch(_ arguments: [String], chineseDark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-task-first-today", "--demo-light", "-AppleLanguages", "(en)", "-AppleLocale", "en_AU",
+            "--seed-demo", "--demo-task-first-today", chineseDark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", chineseDark ? "(zh-Hans)" : "(en)", "-AppleLocale", chineseDark ? "zh_CN" : "en_AU",
         ] + arguments
         #if os(macOS)
         app.launchMacUITest()

@@ -13,7 +13,7 @@ final class YishiDataRecoveryUITests: XCTestCase {
         "sessions":[],"selectedPresetMinutes":25,"hiddenCalendarIDs":[]}
         """
         var app = launch(["YISHI_TEST_STORE": file])
-        capture("First launch", app)
+        attachPage("First launch", app)
         XCTAssertTrue(row(1, app).waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(row(2, app).exists)
 
@@ -27,7 +27,7 @@ final class YishiDataRecoveryUITests: XCTestCase {
         app.terminate()
 
         app = launch([:])
-        capture("Next launch", app)
+        attachPage("Next launch", app)
         XCTAssertTrue(row(1, app).waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(row(2, app).exists)
         XCTAssertTrue(app.staticTexts["Call the bank"].firstMatch.exists)
@@ -50,13 +50,6 @@ final class YishiDataRecoveryUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["task-new"].firstMatch.waitForExistence(timeout: 10))
         return app
-    }
-
-    private func capture(_ name: String, _ app: XCUIApplication) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 #endif
