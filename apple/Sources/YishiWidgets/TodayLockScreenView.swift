@@ -25,11 +25,13 @@ public struct TodayLockScreenView: View {
         let day = snapshot.scheduleDay(at: date, calendar: calendar)
         let strip = FocusDayStrip(day: day, now: date, calendar: calendar)
         let text = TodayWidgetText(day: day, locale: locale)
+        // The Lock Screen keeps the label of a text, but not of a container or a clear layer. So the count speaks for
+        // the whole shape and everything beside it is hidden.
         let sentence = Text(verbatim: text.spoken(isInProgress: snapshot.focus(at: date) != nil))
         Group {
             switch layout {
-            case .rectangular: rectangular(text, strip: strip).spoken(as: sentence)
-            case .circular: circular(day, strip: strip).spoken(as: sentence)
+            case .rectangular: rectangular(text, sentence: sentence, strip: strip)
+            case .circular: circular(day, sentence: sentence, strip: strip)
             case .inline: inline(text).accessibilityElement(children: .ignore).accessibilityLabel(sentence)
             }
         }
@@ -40,7 +42,7 @@ public struct TodayLockScreenView: View {
     private var usesColor: Bool { renderingMode == .fullColor }
 
     // The system gives these shapes one fixed size at every text size, so their type is fixed too.
-    private func rectangular(_ text: TodayWidgetText, strip: FocusDayStrip?) -> some View {
+    private func rectangular(_ text: TodayWidgetText, sentence: Text, strip: FocusDayStrip?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if text.day.focus.isEmpty {
                 Text(verbatim: text.noFocus)
@@ -51,7 +53,7 @@ public struct TodayLockScreenView: View {
                 // A narrow widget makes the unit smaller before it touches the number.
                 ViewThatFits(in: .horizontal) {
                     ForEach(TodayLockScreenHeadline.Style.widestFirst, id: \.self) { style in
-                        TodayLockScreenHeadline(text: text, style: style)
+                        TodayLockScreenHeadline(text: text, sentence: sentence, style: style)
                     }
                 }
                 .frame(height: 28)
@@ -64,7 +66,7 @@ public struct TodayLockScreenView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func circular(_ day: ScheduleDay, strip: FocusDayStrip?) -> some View {
+    private func circular(_ day: ScheduleDay, sentence: Text, strip: FocusDayStrip?) -> some View {
         ZStack {
             if let strip {
                 FocusDayRingView(strip: strip, usesColor: usesColor)
@@ -74,8 +76,10 @@ public struct TodayLockScreenView: View {
                     .font(.system(size: 27, weight: .semibold))
                     .monospacedDigit()
                     .frame(height: 27)
+                    .accessibilityLabel(sentence)
                 Text("focus", bundle: .module)
                     .font(.system(size: 9, weight: .medium))
+                    .accessibilityHidden(true)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -108,29 +112,20 @@ struct TodayLockScreenHeadline: View {
     }
 
     let text: TodayWidgetText
+    let sentence: Text
     let style: Style
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(text.count(size: 26, unit: .system(size: style.size).width(style.width)))
+                .accessibilityLabel(sentence)
             Spacer(minLength: 5)
             Text(verbatim: text.shortTime)
                 .font(.system(size: min(style.size, 11)).width(style.width))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
         .monospacedDigit()
         .lineLimit(1)
-    }
-}
-
-private extension View {
-    /// The Lock Screen puts the label of a drawn view on one of its small shapes. A clear layer gives it the whole widget.
-    func spoken(as sentence: Text) -> some View {
-        accessibilityHidden(true)
-            .overlay {
-                Color.clear
-                    .accessibilityElement()
-                    .accessibilityLabel(sentence)
-            }
     }
 }

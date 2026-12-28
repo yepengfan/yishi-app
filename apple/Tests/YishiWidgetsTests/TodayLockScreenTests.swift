@@ -72,7 +72,8 @@ struct TodayLockScreenTests {
         let text = TodayWidgetText(day: long, locale: Locale(identifier: locale))
         #expect(text.day.spentSeconds > 10 * 3_600)
         let narrowest = try #require(TodayLockScreenHeadline.Style.widestFirst.last)
-        let size = NSHostingView(rootView: TodayLockScreenHeadline(text: text, style: narrowest)).fittingSize
+        let headline = TodayLockScreenHeadline(text: text, sentence: Text(verbatim: ""), style: narrowest)
+        let size = NSHostingView(rootView: headline).fittingSize
         // A 375-point iPhone gives the rectangular widget 153 points and keeps 6 on each side.
         #expect(size.width <= 141)
         #expect(size.height <= 34)
