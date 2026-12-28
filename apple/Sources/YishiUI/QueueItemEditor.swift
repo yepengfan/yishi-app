@@ -108,8 +108,8 @@ struct QueueItemEditor: View {
     private func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
         engine.updateQueueItem(
-            selection.item.id, in: selection.queueID, from: openedItem, title: title, notes: notes,
-            steps: stepModel.committedSteps()
+            in: selection.queueID, from: openedItem,
+            to: QueueItemDraft(title: title, notes: notes, steps: stepModel.committedSteps())
         )
         if completing { engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id)) }
         onClose()

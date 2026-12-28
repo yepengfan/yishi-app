@@ -36,8 +36,8 @@ enum TaskEditorBDDSteps {
         try registry.register("I rename the queue item to \"([^\"]+)\" in the editor and save") { world, captures in
             let opened = try #require(world.openedQueueItem)
             world.engine.updateQueueItem(
-                opened.id, in: try world.queue(named: "Reading").id, from: opened, title: captures[0],
-                notes: opened.notes ?? "", steps: opened.steps
+                in: try world.queue(named: "Reading").id, from: opened,
+                to: QueueItemDraft(title: captures[0], notes: opened.notes ?? "", steps: opened.steps)
             )
         }
         try registry.register("the queue item \"([^\"]+)\" has the notes \"([^\"]+)\"") { world, captures in

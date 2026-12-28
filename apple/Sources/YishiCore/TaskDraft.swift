@@ -52,6 +52,23 @@ public struct TaskDraft: Equatable, Sendable {
     }
 }
 
+/// The queue item fields an editor shows.
+public struct QueueItemDraft: Equatable, Sendable {
+    public var title: String
+    public var notes: String
+    public var steps: [TaskStep]
+
+    public init(title: String, notes: String, steps: [TaskStep]) {
+        self.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.notes = notes
+        self.steps = steps
+    }
+
+    public init(_ item: QueueItem) {
+        self.init(title: item.title, notes: item.notes ?? "", steps: item.steps)
+    }
+}
+
 extension PomodoroEngine {
     /// Saves an editor that opened on `opened`. A field the person left alone keeps its current value,
     /// so a change made elsewhere while the editor was open survives.
@@ -85,15 +102,15 @@ extension PomodoroEngine {
     }
 
     /// Saves the queue item editor by the same rule.
-    public func updateQueueItem(
-        _ itemID: UUID, in queueID: UUID, from opened: QueueItem, title: String, notes: String, steps: [TaskStep]
-    ) {
-        guard let latest = queues.first(where: { $0.id == queueID })?.items.first(where: { $0.id == itemID }) else { return }
+    public func updateQueueItem(in queueID: UUID, from opened: QueueItem, to draft: QueueItemDraft) {
+        guard let queue = queues.first(where: { $0.id == queueID }),
+              let latest = queue.items.first(where: { $0.id == opened.id }) else { return }
+        let before = QueueItemDraft(opened)
         updateQueueItem(
-            itemID, in: queueID,
-            title: title == opened.title ? latest.title : title,
-            notes: notes == opened.notes ?? "" ? latest.notes ?? "" : notes,
-            steps: latest.steps.applyingStepEdits(from: opened.steps, to: steps)
+            opened.id, in: queueID,
+            title: draft.title == before.title ? latest.title : draft.title,
+            notes: draft.notes == before.notes ? latest.notes ?? "" : draft.notes,
+            steps: latest.steps.applyingStepEdits(from: opened.steps, to: draft.steps)
         )
     }
 }

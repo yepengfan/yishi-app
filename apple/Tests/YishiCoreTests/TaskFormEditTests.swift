@@ -108,7 +108,7 @@ struct TaskFormEditTests {
         let opened = queue.items[0]
         engine.updateQueueItem(opened.id, in: queue.id, title: "Chapter 1", notes: "From the Mac")
         engine.updateQueueItem(
-            opened.id, in: queue.id, from: opened, title: "Chapter one", notes: "", steps: opened.steps
+            in: queue.id, from: opened, to: QueueItemDraft(title: "Chapter one", notes: "", steps: opened.steps)
         )
         #expect(engine.queues[0].items[0].title == "Chapter one")
         #expect(engine.queues[0].items[0].notes == "From the Mac")
