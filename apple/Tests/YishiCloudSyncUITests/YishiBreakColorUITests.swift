@@ -70,7 +70,7 @@ final class YishiBreakColorUITests: XCTestCase {
             let value = mini.value as? String ?? ""
             XCTAssertTrue(value.contains(chinese ? "剩余时间" : "Remaining time"), value)
             if phase == "overrun" {
-                XCTAssertTrue(value.contains(chinese ? "已超出" : "Overtime"), value)
+                XCTAssertTrue(value.contains(chinese ? "超时" : "Overrun"), value)
                 XCTAssertTrue(value.contains(chinese ? "0秒" : "0 seconds"), value)
             }
             if phase == "break-over" {

@@ -900,19 +900,19 @@
         }
       }
     },
-    "%@. Overtime: %@": {
-      "comment": "VoiceOver ring value. The first duration is time remaining and the second is elapsed overtime.",
+    "%@. Overrun: %@": {
+      "comment": "VoiceOver ring value. The first duration is time remaining and the second is the time past the planned length.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Overtime: %@"
+            "value": "%@. Overrun: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@。已超出：%2$@"
+            "value": "%1$@。超时：%2$@"
           }
         }
       }
@@ -1226,19 +1226,19 @@
         }
       }
     },
-    "Add a task to see it on the radar based on its importance and time remaining.": {
-      "comment": "Planning task list",
+    "Add a task to see it on the radar based on its importance and deadline.": {
+      "comment": "Empty task list",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a task to see it on the radar based on its importance and time remaining."
+            "value": "Add a task to see it on the radar based on its importance and deadline."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。"
+            "value": "添加第一个任务后，它会按重要度和截止时间出现在雷达上。"
           }
         }
       }
@@ -1260,19 +1260,19 @@
         }
       }
     },
-    "Add to Radar": {
-      "comment": "Task editor form",
+    "Add": {
+      "comment": "Adds the new task. Task form",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add to Radar"
+            "value": "Add"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入雷达"
+            "value": "添加"
           }
         }
       }
@@ -1392,23 +1392,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "截止时"
-          }
-        }
-      }
-    },
-    "At risk (Q1)": {
-      "comment": "Planning radar",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At risk (Q1)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "← 逼近红线（Q1）"
           }
         }
       }
@@ -3126,36 +3109,36 @@
         }
       }
     },
-    "Horizontal axis: time remaining": {
-      "comment": "Planning radar",
+    "Further right means more time to spare": {
+      "comment": "Explains the horizontal direction of the radar on the Mac.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Horizontal axis: time remaining"
+            "value": "Further right means more time to spare"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "X 轴 = 松弛时间（自动锁死）"
+            "value": "越靠右越从容"
           }
         }
       }
     },
-    "Importance (vertical axis)": {
-      "comment": "Task editor form",
+    "Importance": {
+      "comment": "Heading in the task form and in the radar menu",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importance (vertical axis)"
+            "value": "Importance"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重要度（纵轴）"
+            "value": "重要度"
           }
         }
       }
@@ -3594,87 +3577,19 @@
         }
       }
     },
-    "Next #1 · At risk": {
-      "comment": "Planning task metadata",
+    "Next #1": {
+      "comment": "Marks the first task in the list. A state such as Urgent or Overdue can follow after a dot.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next #1 · At risk"
+            "value": "Next #1"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEXT #1 · 防滑落优先"
-          }
-        }
-      }
-    },
-    "Next #1 · Due soon": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Due soon"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 临期可清"
-          }
-        }
-      }
-    },
-    "Next #1 · Overdue": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Overdue"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 已逾期优先"
-          }
-        }
-      }
-    },
-    "Next #1 · Q2 on track": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Q2 on track"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · Q2 从容推进"
-          }
-        }
-      }
-    },
-    "Next #1 · Top choice": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Top choice"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 顺位首选"
+            "value": "NEXT #1"
           }
         }
       }
@@ -3776,7 +3691,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无 DDL"
+            "value": "无截止时间"
           }
         }
       }
@@ -3896,23 +3811,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "普通"
-          }
-        }
-      }
-    },
-    "Normal priority": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal priority"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "常规"
           }
         }
       }
@@ -4053,36 +3951,19 @@
         }
       }
     },
-    "On track (Q2)": {
-      "comment": "Planning radar",
+    "On track: %lld": {
+      "comment": "Line above the radar on the Mac when no task is urgent.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On track (Q2)"
+            "value": "On track: %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "余量充裕（Q2）→"
-          }
-        }
-      }
-    },
-    "On track in Q2: %lld": {
-      "comment": "Planning radar. Placeholders in English order: q2count",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On track in Q2: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全局稳态 · %lld 项稳在 Q2 从容区"
+            "value": "从容 %lld 项"
           }
         }
       }
@@ -4456,126 +4337,58 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "防滑落顺位 · %lld 项"
+            "value": "优先顺序 · %lld 项"
           }
         }
       }
     },
-    "Q1 At Risk": {
-      "comment": "Planning radar",
+    "Urgent": {
+      "comment": "State of a task with little time to spare. Used on the radar, in the task list and in the task form.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 At Risk"
+            "value": "Urgent"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "红线 Q1"
+            "value": "紧急"
           }
         }
       }
     },
-    "Q1 · At risk": {
-      "comment": "Planning task metadata",
+    "On track": {
+      "comment": "State of a task with time to spare. Used on the radar and in the task form.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 · At risk"
+            "value": "On track"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 · 逼近红线"
+            "value": "从容"
           }
         }
       }
     },
-    "Q2 On Track": {
-      "comment": "Planning radar",
+    "Urgent: %lld · On track: %lld": {
+      "comment": "Line above the radar on the Mac. The number of urgent tasks and of tasks with time to spare.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 On Track"
+            "value": "Urgent: %lld · On track: %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从容 Q2"
-          }
-        }
-      }
-    },
-    "Q2 on track: %lld · At risk: %lld": {
-      "comment": "Planning radar. Placeholders in English order: q2count, q1count",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q2 on track: %lld · At risk: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q2 从容 %lld 项 · %lld 项逼近红线"
-          }
-        }
-      }
-    },
-    "Q2 · On track": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q2 · On track"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q2 · 从容推进"
-          }
-        }
-      }
-    },
-    "Q3 · Due soon": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q3 · Due soon"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q3 · 临期琐事"
-          }
-        }
-      }
-    },
-    "Q4 · Later": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q4 · Later"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q4 · 以后再说"
+            "value": "紧急 %lld 项 · 从容 %lld 项"
           }
         }
       }
@@ -4784,19 +4597,19 @@
         }
       }
     },
-    "Release to set %@ (%@ · Horizontal axis fixed)": {
-      "comment": "Planning radar. Placeholders in English order: tier, raw value",
+    "Release to set %@ (%@)": {
+      "comment": "Shown while a radar dot is dragged. Placeholders in English order: importance, quadrant such as Q1",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Release to set %@ (%@ · Horizontal axis fixed)"
+            "value": "Release to set %@ (%@)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "松手设为：%@（%@ · X 轴锁死）"
+            "value": "松手设为：%@（%@）"
           }
         }
       }
@@ -4967,23 +4780,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回到现在"
-          }
-        }
-      }
-    },
-    "Running": {
-      "comment": "Status of the running Schedule focus session.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进行中"
           }
         }
       }
@@ -6311,23 +6107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息"
-          }
-        }
-      }
-    },
-    "Focus overtime": {
-      "comment": "Day replay label for focus time past the planned length.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus overtime"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注超时"
           }
         }
       }

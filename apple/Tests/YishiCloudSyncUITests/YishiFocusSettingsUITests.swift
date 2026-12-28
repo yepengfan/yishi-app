@@ -154,7 +154,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         verifyLiveActivity(
             language: "en", dark: false,
             title: "Finalize DynamoDB single-table design and document the rollout and verification plan",
-            phases: ["Focusing", "Flow overrun", "Break", "Break over"]
+            phases: ["Focusing", "Overrun", "Break", "Break over"]
         )
     }
 

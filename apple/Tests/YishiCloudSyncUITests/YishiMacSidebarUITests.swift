@@ -426,7 +426,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         }
         let budget = window.staticTexts["25m left today"].firstMatch
         XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
-        let axis = window.staticTexts["Horizontal axis: time remaining"].firstMatch
+        let axis = window.staticTexts["Further right means more time to spare"].firstMatch
         XCTAssertEqual(axis.exists, !compact, "The radar header should keep its summary on one line.")
     }
 

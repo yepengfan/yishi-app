@@ -202,7 +202,7 @@ public struct NewTaskSheet: View {
 
             TaskStepsSection(model: stepModel, parentID: nil)
 
-            Section(String(localized: "Importance (vertical axis)", bundle: .module)) {
+            Section(String(localized: "Importance", bundle: .module)) {
                 importanceChips
             }
 
@@ -298,7 +298,7 @@ public struct NewTaskSheet: View {
 
     private var saveButton: some View {
         Button(editingTask == nil
-            ? String(localized: "Add to Radar", bundle: .module)
+            ? String(localized: "Add", bundle: .module)
             : String(localized: "Save", bundle: .module), action: submit)
             .disabled(trimmedTitle.isEmpty)
             .keyboardShortcut(.defaultAction)

@@ -107,16 +107,10 @@ public struct PlanningRadarView: View {
     }
 
     private var desktopSummaryHeader: some View {
-        let q1Count = evaluations.filter { $0.quadrant == .q1 }.count
-        let q2Count = evaluations.filter { $0.quadrant == .q2 }.count
-        let summaryText = q1Count > 0
-            ? String(localized: "Q2 on track: \(q2Count) · At risk: \(q1Count)", bundle: .module)
-            : String(localized: "On track in Q2: \(q2Count)", bundle: .module)
-
-        let summary = Text(summaryText)
+        let summary = Text(PlanningFormatting.radarSummary(evaluations))
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
-        let axis = Text("Horizontal axis: time remaining", bundle: .module)
+        let axis = Text("Further right means more time to spare", bundle: .module)
             .font(.caption2)
             .foregroundStyle(.tertiary)
 
@@ -288,7 +282,7 @@ public struct PlanningRadarView: View {
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
             Text(
-                "\(evaluation.quadrant.rawValue), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))",
+                "\(PlanningFormatting.quadrantPreviewLabel(for: evaluation.quadrant)), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))",
                 bundle: .module
             )
         )
@@ -395,17 +389,10 @@ private extension PlanningRadarView {
     }
 
     var radarFooter: some View {
-        let leftCue = isCompact
-            ? String(localized: "Q1 At Risk", bundle: .module)
-            : String(localized: "At risk (Q1)", bundle: .module)
-        let rightCue = isCompact
-            ? String(localized: "Q2 On Track", bundle: .module)
-            : String(localized: "On track (Q2)", bundle: .module)
-
-        let left = Text(leftCue)
+        let left = Text(PlanningFormatting.urgencyLabel(isUrgent: true))
             .fontWeight(.semibold)
             .foregroundStyle(YishiPalette.quadrantQ1Accent)
-        let right = Text(rightCue)
+        let right = Text(PlanningFormatting.urgencyLabel(isUrgent: false))
             .fontWeight(.semibold)
             .foregroundStyle(YishiPalette.quadrantQ2Accent)
         let hint = Text(footerCenterHint)
@@ -450,7 +437,7 @@ private extension PlanningRadarView {
             isImportant: score >= TaskItem.importanceThreshold,
             isUrgent: eval.isUrgent
         )
-        return String(localized: "Release to set \(tier) (\(targetQ.rawValue) · Horizontal axis fixed)", bundle: .module)
+        return String(localized: "Release to set \(tier) (\(targetQ.rawValue))", bundle: .module)
     }
 
     func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {
@@ -496,7 +483,7 @@ private extension PlanningRadarView {
                 Text(PlanningFormatting.importanceTierLabel(for: tier.score)).tag(tier)
             }
         } label: {
-            Text("Importance (vertical axis)", bundle: .module)
+            Text("Importance", bundle: .module)
         }
         .pickerStyle(.inline)
     }

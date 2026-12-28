@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import YishiCore
 @testable import YishiUI
 
 struct PlanningFormattingTests {
@@ -24,5 +25,16 @@ struct PlanningFormattingTests {
         #expect(PlanningFormatting.taskDayLabel(
             tomorrow, relativeTo: today, calendar: calendar, locale: locale, showsCalendarDate: true
         ) == futureDate)
+    }
+
+    @Test(arguments: [
+        ("en", "Q1 · Urgent, Q2 · On track, Q3 · Urgent, Q4 · On track"),
+        ("zh-Hans", "Q1 · 紧急, Q2 · 从容, Q3 · 紧急, Q4 · 从容")
+    ])
+    func eachQuadrantUsesOneOfTwoWords(language: String, labels: String) {
+        let locale = Locale(identifier: language)
+        #expect(EisenhowerQuadrant.allCases.map {
+            PlanningFormatting.quadrantPreviewLabel(for: $0, locale: locale)
+        }.joined(separator: ", ") == labels)
     }
 }

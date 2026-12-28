@@ -14,7 +14,7 @@ struct PlanningEmptyTasks: View {
         ContentUnavailableView {
             Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
         } description: {
-            Text("Add a task to see it on the radar based on its importance and time remaining.", bundle: .module)
+            Text("Add a task to see it on the radar based on its importance and deadline.", bundle: .module)
         } actions: {
             Button(String(localized: "New Task", bundle: .module), action: onAdd)
                 .buttonStyle(.borderedProminent)

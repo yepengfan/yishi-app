@@ -141,7 +141,7 @@ extension YishiTaskFirstUITests {
         let app = launchRadar(language: language, dark: dark, arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
-        let (important, normal) = language == "en" ? ("Important", "Normal priority") : ("重要", "常规")
+        let (important, normal) = language == "en" ? ("Important", "Normal") : ("重要", "普通")
         let held = "radar-task-66666666-6666-6666-6666-666666666666"
         let dot = app.buttons[held].firstMatch
         XCTAssertTrue(dot.waitForExistence(timeout: 5))

@@ -32,7 +32,7 @@ struct DayReplayText {
         let kind: String
         switch span.kind {
         case .focus: kind = string("Focus")
-        case .overtime: kind = string("Focus overtime")
+        case .overtime: kind = string("Overrun")
         case .meeting: kind = string("Meeting")
         case .sleep, .rest: return ""
         }
