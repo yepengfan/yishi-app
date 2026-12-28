@@ -376,7 +376,8 @@ extension FocusScreenView {
                             ? String(localized: "Resume Focus", bundle: .module)
                             : String(localized: "Pause Focus", bundle: .module),
                         tint: accent,
-                        action: paused ? engine.resumeFocus : engine.pauseFocus
+                        // Reads the phase when it runs. The Space shortcut keeps the action the button first had.
+                        action: { if engine.phase == .paused { engine.resumeFocus() } else { engine.pauseFocus() } }
                     )
                     .spaceKeyShortcut()
                     stopFocusButton(isQueueTarget: isQueueTarget)

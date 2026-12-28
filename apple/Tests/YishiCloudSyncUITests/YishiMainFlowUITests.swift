@@ -159,7 +159,8 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         let message = language == "en"
             ? "This session is under a minute. It will be recorded too." : "现在这次不到 1 分钟，也会记下来。"
-        XCTAssertTrue(app.staticTexts[message].firstMatch.exists, app.debugDescription)
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", message, message)).firstMatch
+        XCTAssertTrue(text.exists, app.debugDescription)
         capture("\(prefix) 04 switch question", app)
         activate(confirm)
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "The other timer must run at once.")
