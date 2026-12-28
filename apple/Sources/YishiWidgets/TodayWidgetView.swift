@@ -83,14 +83,15 @@ public struct TodayWidgetView: View {
     }
 
     private func summary(_ day: ScheduleDay, metrics: TodayWidgetMetrics) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        let text = TodayWidgetText(day: day, locale: locale)
+        return VStack(alignment: .leading, spacing: 1) {
             Text("Today", bundle: .module)
                 .font(TodayWidgetFont.label)
                 .foregroundStyle(.secondary)
             // A narrow widget makes the unit smaller before it touches the number.
             ViewThatFits(in: .horizontal) {
                 ForEach(TodayWidgetFont.units, id: \.self) { unit in
-                    Text(countLabel(day.completedPomodoros, size: metrics.countSize, unit: unit))
+                    Text(text.count(size: metrics.countSize, unit: unit))
                 }
             }
             .monospacedDigit()
@@ -110,18 +111,6 @@ public struct TodayWidgetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityValue(snapshot.focus(at: date) == nil ? Text(verbatim: "") : Text("In progress", bundle: .module))
-    }
-
-    /// The catalog owns the plural and the word order. Only the number gets the large type.
-    private func countLabel(_ count: Int, size: CGFloat, unit: Font) -> AttributedString {
-        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let resource = LocalizedStringResource("\(count) focus sessions", locale: locale, bundle: bundle)
-        var label = AttributedString(localized: resource)
-        label.font = unit.weight(.medium)
-        if let number = label.range(of: count.formatted(.number.locale(locale))) {
-            label[number].font = .system(size: size, weight: .semibold)
-        }
-        return label
     }
 
     @ViewBuilder

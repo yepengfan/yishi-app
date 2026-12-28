@@ -66,6 +66,29 @@ final class YishiTodayWidgetUITests: XCTestCase {
 
     #if os(iOS)
     @MainActor
+    func testTodayLockScreenShapes() {
+        let app = widgetApp(language: "en", mode: "lock-screen")
+        app.launch()
+        let page = app.descendants(matching: .any)["today-widget-page"].firstMatch
+        let pages = [
+            ("en_US", "Today: 3 focus sessions, 1 hour, 45 minutes in total, and one in progress"),
+            ("zh_CN", "今天 3 次专注，共 1小时45分钟，有一次正在进行")
+        ]
+        for (language, sentence) in pages {
+            for appearance in ["dark", "light"] {
+                let name = "\(language)-\(appearance)"
+                let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: page)
+                XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed, name)
+                // Each of the three shapes is one element that says the count, the time and that a session runs.
+                let spoken = page.descendants(matching: .any).matching(NSPredicate(format: "label == %@", sentence))
+                XCTAssertEqual(spoken.count, 3, name)
+                attach(page.screenshot(), name: "Today Lock Screen shapes \(name)")
+                app.buttons["today-widget-next-page"].tap()
+            }
+        }
+    }
+
+    @MainActor
     func testScheduleLinkReturnsToToday() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--seed-demo", "--demo-schedule", "--demo-no-animations", "-AppleLanguages", "(en)"]

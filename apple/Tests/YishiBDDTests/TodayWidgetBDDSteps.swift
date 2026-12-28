@@ -14,6 +14,7 @@ enum TodayWidgetBDDSteps {
         try registerStripSteps(on: registry)
         try registerTaskSteps(on: registry)
         try registerDaySteps(on: registry)
+        try registerLockScreenSteps(on: registry)
     }
 
     private static func registerStripSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -152,6 +153,64 @@ enum TodayWidgetBDDSteps {
             #expect(blocks.isEmpty)
             #expect(world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar).total == 0)
         }
+    }
+
+    private static func registerLockScreenSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("twelve focus sessions today with five-minute breaks") { world, _ in
+            world.engine.settings = FocusSettings(endBehavior: .keepCounting)
+            let task = try #require(world.engine.addTask(title: "Review"))
+            world.clock.set(date(world, hour: 8))
+            for _ in 0..<12 {
+                world.engine.startWidgetTask(task.id)
+                world.clock.advance(by: 1_500)
+                world.engine.tick()
+                world.engine.finishSession(outcome: .completed)
+                world.clock.advance(by: 300)
+            }
+        }
+        try registry.register("the Lock Screen ring shows (\\d+) separate bright segments") { world, captures in
+            let segments = try ring(world).segments
+            #expect(segments.count == Int(captures[0]))
+            #expect(segments.allSatisfy { $0.length >= 2 && !$0.isRunning })
+            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.9 })
+        }
+        try registry.register("a thin mark on the Lock Screen ring shows the current time") { world, _ in
+            let now = try #require(try ring(world).now)
+            #expect(!now.endsRunningBlock)
+        }
+        try registry.register("the Lock Screen ring shows an open outline that ends at the current time") { world, _ in
+            world.clock.advance(by: 60)
+            let ring = try ring(world)
+            let outline = try #require(ring.segments.last)
+            #expect(outline.isRunning)
+            #expect(outline.length == 4.5)
+            #expect(ring.now?.endsRunningBlock == true)
+        }
+        try registry.register("a 25-minute timer with an automatic break started from the widget") { world, _ in
+            world.engine.settings = FocusSettings(endBehavior: .automaticBreak)
+            let task = try #require(world.engine.addTask(title: "Review"))
+            world.clock.set(date(world, hour: 9))
+            world.engine.startWidgetTask(task.id)
+        }
+        try registry.register("the Today widget is scheduled to refresh when that session ends") { world, _ in
+            let dates = world.engine.taskWidgetSnapshot().todayRefreshDates(after: world.clock.now(), calendar: calendar)
+            #expect(dates.contains(world.clock.now().addingTimeInterval(1_500)))
+        }
+        try registry.register("at that refresh it counts 1 focus session with nothing in progress") { world, _ in
+            let end = world.clock.now().addingTimeInterval(1_500)
+            let snapshot = world.engine.taskWidgetSnapshot()
+            let day = snapshot.scheduleDay(at: end, calendar: calendar)
+            #expect(day.completedPomodoros == 1)
+            #expect(day.spentSeconds == 1_500)
+            #expect(snapshot.focus(at: end) == nil)
+            let blocks = try #require(FocusDayStrip(day: day, now: end, calendar: calendar)).blocks
+            #expect(blocks.map(\.isRunning) == [false])
+        }
+    }
+
+    /// The 270-degree ring of the smallest Lock Screen circle is about 150 points long.
+    private static func ring(_ world: YishiBDDWorld) throws -> FocusDayStrip.Drawing {
+        try strip(world).drawing(length: 150)
     }
 
     private static func date(_ world: YishiBDDWorld, hour: Double) -> Date {

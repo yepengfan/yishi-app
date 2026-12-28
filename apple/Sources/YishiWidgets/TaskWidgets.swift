@@ -32,6 +32,16 @@ struct TaskWidgetProvider: TimelineProvider {
     }
 }
 
+private extension [WidgetFamily] {
+    static var homeAndLockScreen: Self {
+        #if os(iOS)
+        [.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryRectangular, .accessoryCircular]
+        #else
+        [.systemSmall, .systemMedium, .systemLarge]
+        #endif
+    }
+}
+
 public struct NextUpWidget: Widget {
     public nonisolated static let kind = "NextUp"
 
@@ -43,15 +53,7 @@ public struct NextUpWidget: Widget {
         }
         .configurationDisplayName(Text("Next Up", bundle: .module))
         .description(Text("See what’s next and start or complete tasks.", bundle: .module))
-        .supportedFamilies(Self.families)
-    }
-
-    private static var families: [WidgetFamily] {
-        #if os(iOS)
-        [.systemSmall, .systemMedium, .systemLarge, .accessoryInline, .accessoryRectangular, .accessoryCircular]
-        #else
-        [.systemSmall, .systemMedium, .systemLarge]
-        #endif
+        .supportedFamilies(.homeAndLockScreen)
     }
 }
 
@@ -83,7 +85,7 @@ public struct TodayWidget: Widget {
         }
         .configurationDisplayName(Text("Today", bundle: .module))
         .description(Text("See today’s focus sessions and tasks.", bundle: .module))
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies(.homeAndLockScreen)
     }
 }
 
@@ -92,8 +94,27 @@ private struct TodayWidgetContent: View {
     let entry: TaskWidgetEntry
 
     var body: some View {
+        #if os(iOS)
+        switch family {
+        case .accessoryInline: lockScreen(.inline)
+        case .accessoryRectangular: lockScreen(.rectangular)
+        case .accessoryCircular: lockScreen(.circular)
+        default: homeScreen
+        }
+        #else
+        homeScreen
+        #endif
+    }
+
+    private var homeScreen: some View {
         TodayWidgetView(layout: layout, snapshot: entry.snapshot, date: entry.date)
     }
+
+    #if os(iOS)
+    private func lockScreen(_ layout: TodayLockScreenLayout) -> some View {
+        TodayLockScreenView(layout: layout, snapshot: entry.snapshot, date: entry.date)
+    }
+    #endif
 
     private var layout: TodayWidgetLayout {
         switch family {

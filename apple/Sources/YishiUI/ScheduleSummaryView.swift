@@ -87,10 +87,13 @@ public enum ScheduleFormatting {
         return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
     }
 
-    public static func duration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+    public static func duration(
+        _ seconds: TimeInterval, width: Duration.UnitsFormatStyle.UnitWidth = .abbreviated,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String {
         let roundedSeconds = seconds < 60 ? Int(seconds.rounded(.down)) : Int(seconds / 60) * 60
         let units: Set<Duration.UnitsFormatStyle.Unit> = roundedSeconds < 60 ? [.seconds] : [.hours, .minutes]
-        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated).locale(locale))
+        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: width).locale(locale))
     }
 
     static func timeRange(_ start: Date, _ end: Date, calendar: Calendar = .autoupdatingCurrent) -> String {

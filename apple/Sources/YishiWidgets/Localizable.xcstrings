@@ -88,6 +88,41 @@
         }
       }
     },
+    "%lld focus sessions · %@": {
+      "comment": "Today widget on one line above the Lock Screen clock. First value is the completed focus sessions, second is the total time.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld focus session · %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld focus sessions · %2$@"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld 次专注 · %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more": {
       "comment": "Number of additional tasks in a quadrant that do not fit in the widget.",
       "localizations": {
@@ -527,6 +562,93 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天"
+          }
+        }
+      }
+    },
+    "Today: %lld focus sessions, %@ in total": {
+      "comment": "VoiceOver sentence for the Today widget on the Lock Screen. Second value is a spoken duration.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$lld focus session, %2$@ in total"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$lld focus sessions, %2$@ in total"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "今天 %1$lld 次专注，共 %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Today: %lld focus sessions, %@ in total, one in progress": {
+      "comment": "VoiceOver sentence for the Today widget on the Lock Screen while a focus session runs or is paused.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$lld focus session, %2$@ in total, and one in progress"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$lld focus sessions, %2$@ in total, and one in progress"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "今天 %1$lld 次专注，共 %2$@，有一次正在进行"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "focus": {
+      "comment": "Unit below the number of focus sessions in the Lock Screen circle. Must stay very short.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次专注"
           }
         }
       }
