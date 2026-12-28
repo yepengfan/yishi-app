@@ -239,11 +239,22 @@ public struct PlanningScreenView: View {
     }
 
     private func listHeader(groups: PlanningVisibleTaskGroups) -> some View {
-        PlanningPriorityHeader(
-            groups: groups,
-            engine: engine,
-            onBackToNext: { dismissRadarInspection(scrollTo: .top) }
-        )
+        VStack(spacing: 10) {
+            DataNoticeRow(engine: engine)
+                #if os(iOS)
+                .padding(.horizontal, 16)
+                #else
+                .padding(.trailing, 4)
+                #endif
+            PlanningPriorityHeader(
+                groups: groups,
+                engine: engine,
+                onBackToNext: { dismissRadarInspection(scrollTo: .top) }
+            )
+            #if os(iOS)
+            .padding(.horizontal, 20)
+            #endif
+        }
     }
 
     private func taskScrollList(

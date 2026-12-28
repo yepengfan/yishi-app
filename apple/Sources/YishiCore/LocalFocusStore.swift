@@ -97,6 +97,7 @@ public protocol FocusStoreProtocol: Sendable {
     func reopen()
     /// Moves a file that stays closed to a dated name, unread, and starts without it.
     func setAsideClosedFile()
+    func acknowledgeRecovery()
     /// A snapshot whose save failed stays in the store and comes back here.
     func load() throws -> FocusStoreSnapshot?
     func save(_ snapshot: FocusStoreSnapshot) throws
@@ -107,6 +108,7 @@ public extension FocusStoreProtocol {
     var status: FocusStorageStatus { FocusStorageStatus() }
     func reopen() {}
     func setAsideClosedFile() {}
+    func acknowledgeRecovery() {}
 }
 
 /// Atomic JSON store persisted under Application Support (or an explicit URL for tests).
@@ -149,6 +151,8 @@ public final class LocalFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     public func setAsideClosedFile() { withFile { $0.setAsideClosedFile() } }
+
+    public func acknowledgeRecovery() { withFile { $0.acknowledgeRecovery() } }
 
     public func load() throws -> FocusStoreSnapshot? { withFile { $0.document.isEmpty ? nil : $0.document.snapshot } }
 

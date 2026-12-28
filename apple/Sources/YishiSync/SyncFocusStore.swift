@@ -27,6 +27,8 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
 
     func setAsideClosedFile() { lock.withLock { file.setAsideClosedFile() } }
 
+    func acknowledgeRecovery() { lock.withLock { file.acknowledgeRecovery() } }
+
     func observeLocalChanges(_ callback: @escaping @Sendable () -> Void) {
         lock.withLock { didWriteChanges = callback }
     }
@@ -53,6 +55,9 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     var pending: [SyncEntity] { lock.withLock { document.replica.pending } }
+
+    /// True once this data belongs to an iCloud account.
+    var isBound: Bool { lock.withLock { document.account != nil } }
 
     func bind(to account: String) throws -> Bool {
         try lock.withLock {

@@ -50,6 +50,26 @@ enum YishiStorageSupport {
         "\(failure.domain) \(failure.code), system \(failure.systemCode.map(String.init) ?? "none")"
     }
 
+    /// What sync reports. Nil in a build without iCloud, which then has no row in Settings.
+    @MainActor static func monitor(of sync: CloudFocusSync?) -> SyncMonitor? {
+        #if DEBUG
+        if let demoMonitor { return demoMonitor }
+        #endif
+        return sync?.monitor
+    }
+
+    #if DEBUG
+    @MainActor private static let demoMonitor = argument("--demo-sync=").map { SyncMonitor.demo($0) }
+
+    static func demoStore(_ snapshot: FocusStoreSnapshot) -> (any FocusStoreProtocol)? {
+        argument("--demo-storage=").flatMap(DebugStorageStore.Demo.init).map { DebugStorageStore($0, snapshot: snapshot) }
+    }
+
+    private static func argument(_ prefix: String) -> String? {
+        ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+    }
+    #endif
+
     #if DEBUG && os(iOS) && targetEnvironment(simulator)
     /// Puts a made-up data file in place before the real launch path opens it.
     static func installTestStore() {

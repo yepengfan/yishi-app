@@ -199,7 +199,7 @@ struct YishiAppEntry: App {
         let scrollToCandidates = args.contains("--demo-scroll-candidates")
         let (now, clock) = makeDemoClock(fixedTime: scrollToCandidates, args: args)
         let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
-        let demoStore = TaskWidgetTestHost.store(seededWith: snapshot)
+        let demoStore = YishiStorageSupport.demoStore(snapshot) ?? TaskWidgetTestHost.store(seededWith: snapshot)
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, clock: clock, now: now, args: args)
         #else
@@ -289,6 +289,7 @@ struct YishiAppEntry: App {
             initialDemoScrollToCandidates: launchState.demoScrollToCandidates
         )
         .environment(launchState.reminders)
+        .environment(YishiStorageSupport.monitor(of: launchState.cloudSync))
         .dayReplayRoom()
         .preferredColorScheme(demoAppearance)
         #if DEBUG && os(iOS) && targetEnvironment(simulator)

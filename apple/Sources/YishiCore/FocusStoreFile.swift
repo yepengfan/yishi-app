@@ -106,6 +106,15 @@ package struct FocusStoreFile<Document: FocusStoreDocument>: Sendable {
         status.recovery = next.recovery
     }
 
+    /// The person has read the message about the last recovery. A later one is told again.
+    package mutating func acknowledgeRecovery() {
+        guard document.recovery != nil else { return }
+        var next = document
+        next.recovery?.isAcknowledged = true
+        try? commit(next)
+        status.recovery = document.recovery
+    }
+
     /// Removes the file and its dated copies.
     package mutating func delete() throws {
         try deleteCopies()

@@ -22,6 +22,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     private var zoneGeneration = 0
     private var deferredRecords: Set<CKRecord.ID> = []
     public let focus: PomodoroEngine
+    public let monitor = SyncMonitor()
 
     public static func connect(bundle: Bundle = .main) -> CloudFocusSync? {
         guard let identifier = bundle.object(forInfoDictionaryKey: "YishiCloudKitContainer") as? String,
@@ -75,8 +76,11 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
             Task { @MainActor in self?.enqueuePending() }
         }
         reachability.pathUpdateHandler = { [weak self] path in
-            guard path.status == .satisfied else { return }
-            Task { @MainActor in await self?.refresh() }
+            let isOnline = path.status == .satisfied
+            Task { @MainActor in
+                self?.monitor.networkChanged(isOnline: isOnline)
+                if isOnline { await self?.refresh() }
+            }
         }
         reachability.start(queue: DispatchQueue(label: "com.yepengfan.yishi.CloudSync"))
         accountObserver = NotificationCenter.default.addObserver(
@@ -101,8 +105,12 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         guard transportEnabled, !refreshing else { return }
         refreshing = true
         let generation = accountGeneration
+        // Without a position every record is fetched again, which also brings back what a damaged file lost.
+        monitor.began(isRestoring: store.status.recovery != nil && store.state == nil)
         defer {
             refreshing = false
+            monitor.ended()
+            monitor.pendingChanged(!store.pending.isEmpty)
             if generation != accountGeneration {
                 Task { await refresh() }
             }
@@ -110,7 +118,9 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
         do {
             let user = try await container.userRecordID()
             guard generation == accountGeneration else { return }
-            guard try store.bind(to: user.recordName) else {
+            let isSameAccount = try store.bind(to: user.recordName)
+            monitor.accountFound(isSame: isSameAccount)
+            guard isSameAccount else {
                 Self.logger.notice("Sync is paused because the active iCloud account differs from the local account")
                 return
             }
@@ -119,10 +129,16 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
             let sync = engine ?? startEngine()
             enqueuePending()
             try await sync.fetchChanges()
-            guard sync === engine, !store.pending.isEmpty else { return }
+            guard sync === engine else { return }
+            monitor.fetched()
+            guard !store.pending.isEmpty else { return }
             try await sync.sendChanges()
         } catch {
             let code = (error as NSError).code
+            let isFromICloud = error is CKError && store.isBound || error is URLError
+            let failure = SyncFailure(error)
+            // Without an account of its own, or with a local error, the data has nothing that sync could stop.
+            monitor.requestFailed(failure == .lasting && !isFromICloud ? .temporary : failure)
             Self.logger.debug("Sync refresh deferred (code \(code)): \(error.localizedDescription, privacy: .private)")
         }
     }
@@ -163,8 +179,10 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
     }
 
     private func enqueuePending() {
+        let pending = store.pending
+        monitor.pendingChanged(!pending.isEmpty)
         guard let engine else { return }
-        let changes = store.pending.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(recordID($0.key)) }
+        let changes = pending.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(recordID($0.key)) }
         let queued = Set(engine.state.pendingRecordZoneChanges)
         let missing = changes.filter { !queued.contains($0) }
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing) }
@@ -190,6 +208,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
                 try handleDatabaseChanges(changes, engine: syncEngine)
             case .sentDatabaseChanges(let changes):
                 changes.failedZoneSaves.forEach { save in
+                    monitor.changeFailed(save.zone.zoneID.zoneName, SyncFailure(save.error))
                     Self.logger.error("Zone save failed with CloudKit code \(save.error.errorCode)")
                 }
             default:
@@ -243,11 +262,13 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
                 engine.state.add(pendingRecordZoneChanges: [.saveRecord(failure.record.recordID)])
             } else {
                 deferredRecords.insert(failure.record.recordID)
+                monitor.changeFailed(failure.record.recordID.recordName, SyncFailure(failure.error))
                 scheduleRetry(after: failure.error.retryAfterSeconds ?? 60)
             }
             Self.logger.notice("Record save failed with CloudKit code \(failure.error.errorCode)")
         }
         try receive(records, acknowledgementsOnly: true)
+        monitor.changesSaved(changes.savedRecords.map(\.recordID.recordName))
         // A new local mutation may have replaced the revision that just finished sending.
         enqueuePending()
         Self.logger.info("Saved \(changes.savedRecords.count) records")
@@ -330,6 +351,7 @@ public final class CloudFocusSync: CKSyncEngineDelegate {
                 records.append(try prepareRecord(entity, result: result, engine: engine))
             } catch {
                 deferredRecords.insert(id)
+                monitor.changeFailed(id.recordName, SyncFailure(error))
                 Self.logger.notice("Record preparation deferred: \(error.localizedDescription, privacy: .private)")
                 scheduleRetry(after: (error as? CKError)?.retryAfterSeconds ?? 60)
             }
@@ -434,6 +456,24 @@ private extension CloudFocusSync {
             enqueuePending()
             Self.logger.info("Background catch-up fetched \(records.count) changed and \(removed.count) removed records")
             if !changes.moreComing { return }
+        }
+    }
+}
+
+extension SyncFailure {
+    init(_ error: any Error) {
+        guard let error = error as? CKError else {
+            self = error is URLError ? .network : .lasting
+            return
+        }
+        self = switch error.code {
+        case .networkUnavailable, .networkFailure: .network
+        case .notAuthenticated: .signedOut
+        case .quotaExceeded: .storageFull
+        case .serviceUnavailable, .requestRateLimited, .zoneBusy, .accountTemporarilyUnavailable, .operationCancelled,
+             // Reported again for each record or zone, or solved by the next request.
+             .partialFailure, .zoneNotFound, .userDeletedZone, .changeTokenExpired, .serverRecordChanged: .temporary
+        default: .lasting
         }
     }
 }

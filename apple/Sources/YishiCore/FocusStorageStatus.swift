@@ -36,6 +36,13 @@ public struct FocusStorageFailure: Equatable, Sendable {
         code = error.code
         systemCode = (error.userInfo[NSUnderlyingErrorKey] as? NSError)?.code
     }
+
+    public var isDiskFull: Bool {
+        let diskFullCodes = [Int(ENOSPC), Int(EDQUOT)]
+        return domain == NSCocoaErrorDomain && code == CocoaError.Code.fileWriteOutOfSpace.rawValue
+            || domain == NSPOSIXErrorDomain && diskFullCodes.contains(code)
+            || systemCode.map(diskFullCodes.contains) == true
+    }
 }
 
 /// What happened when a data file could not be read in full.
@@ -50,7 +57,15 @@ public struct FocusStorageRecovery: Codable, Equatable, Sendable {
     /// Intact records with a value this version does not know. Every launch tries them again.
     package var unread: [UnreadRecord]
 
+    /// The person has read the message about it.
+    var isAcknowledged = false
+
     public var unreadCount: Int { unread.count }
+
+    /// True while there is something to tell: the original is kept, and data from it is still missing.
+    var isUnseen: Bool {
+        !isAcknowledged && copyName != nil && (damagedPlaces > 0 || couldNotOpen || !unread.isEmpty)
+    }
 
     package init(
         date: Date, copyName: String? = nil, damagedPlaces: Int = 0, couldNotOpen: Bool = false, unread: [UnreadRecord] = []

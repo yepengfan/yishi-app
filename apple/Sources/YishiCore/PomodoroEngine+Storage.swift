@@ -2,6 +2,12 @@ import Foundation
 
 /// Loading, saving and the state of the data file.
 extension PomodoroEngine {
+    /// Hides the message about data that could not be read. A later recovery shows a new one.
+    public func acknowledgeRecovery() {
+        store.acknowledgeRecovery()
+        updateStorageStatus()
+    }
+
     /// Reports the state now and after each change.
     public func observeStorageStatus(_ onChange: @escaping (FocusStorageStatus) -> Void) {
         storageChanged = onChange
