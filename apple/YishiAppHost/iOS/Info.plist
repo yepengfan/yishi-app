@@ -4,6 +4,10 @@
 <dict>
 	<key>YishiWidgetAppGroup</key>
 	<string>$(YISHI_WIDGET_APP_GROUP)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).close-timer</string>
+	</array>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
 	<key>CFBundleName</key>
@@ -31,6 +35,7 @@
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
 	<key>YishiCloudKitContainer</key>

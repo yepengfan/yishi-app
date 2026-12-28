@@ -175,12 +175,12 @@ extension YishiTaskFirstUITests {
     /// Seed deadlines count from launch, so the radar tests start at 10:00 to keep every task they hold in Today.
     /// Later in the evening the receipts task is due tomorrow, and choosing a tier for a Later dot reveals its row.
     func launchRadar(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
-        launch(language: language, dark: dark, arguments: ["--demo-morning"] + arguments)
+        launch(language: language, dark: dark, arguments: ["--demo-morning", "-planning.radarExpanded", "YES"] + arguments)
     }
 
     private func launchShortPriorityList(language: String, dark: Bool) -> XCUIApplication {
         let app = launch(language: language, dark: dark, arguments: [
-            "--demo-settings", "--demo-short-priority-list", "--demo-morning",
+            "--demo-settings", "--demo-short-priority-list", "--demo-morning", "-planning.radarExpanded", "YES",
         ])
         let laterTask = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
         if laterTask.exists {

@@ -27,6 +27,9 @@ struct YishiAppEntry: App {
     #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator: any FocusLiveActivityCoordinating
+    private var timerCloseRefresh: TimerCloseRefresh {
+        TimerCloseRefresh(engine: launchState.engine, liveActivity: liveActivityCoordinator)
+    }
     #endif
 
     init() {
@@ -365,6 +368,10 @@ struct YishiAppEntry: App {
             mainView
                 #if canImport(ActivityKit)
                 .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .background else { return }
+                    Task { await timerCloseRefresh.schedule() }
+                }
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
@@ -379,6 +386,11 @@ struct YishiAppEntry: App {
                     await launchState.engine.refreshMindfulBreaks()
                 }
         }
+        #if canImport(ActivityKit)
+        .backgroundTask(.appRefresh(TimerCloseRefresh.identifier)) { [timerCloseRefresh] in
+            await timerCloseRefresh.run()
+        }
+        #endif
         #endif
     }
 }

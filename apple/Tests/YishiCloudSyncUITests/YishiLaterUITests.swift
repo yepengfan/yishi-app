@@ -116,7 +116,8 @@ final class YishiLaterUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         if clockControl { app.launchArguments.append("--demo-later-clock-control") }

@@ -44,6 +44,11 @@ extension PomodoroEngine {
         }
     }
 
+    /// When the timer goes away with no further action. Nil without a timer that ends by itself.
+    public var timerClosesAt: Date? {
+        (breakContext ?? scheduledBreak).map { systemDate(for: $0.closesAt) }
+    }
+
     /// The stable interval for a system-driven countdown on clocks that follow wall time.
     public func wallClockCountdown(at now: Date) -> ClosedRange<Date>? {
         guard supportsWallClockCountdown else { return nil }

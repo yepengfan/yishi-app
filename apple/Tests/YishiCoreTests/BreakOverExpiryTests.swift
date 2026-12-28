@@ -48,6 +48,21 @@ import Testing
         #expect(try store.load()?.timer == nil)
     }
 
+    @Test func theClosingTimeIsKnownFromTheStartOfTheFocusBlock() throws {
+        let (engine, _) = try makeRunningEngine()
+        let closing = clock.now().addingTimeInterval(5 * 60 + PomodoroEngine.breakOverSeconds)
+        #expect(engine.timerClosesAt == closing)
+        engine.pauseFocus()
+        #expect(engine.timerClosesAt == nil)
+        engine.resumeFocus()
+        clock.advance(by: 5 * 60)
+        engine.tick()
+        #expect(engine.timerClosesAt == closing)
+        clock.set(closing)
+        engine.tick()
+        #expect(engine.timerClosesAt == nil)
+    }
+
     @Test func aStoredBreakOverIsGoneAfterARelaunch() throws {
         let (engine, _) = try makeRunningEngine()
         clock.advance(by: 5 * 60)

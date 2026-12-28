@@ -21,7 +21,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
         let title = "Saved task \(UUID().uuidString.prefix(8))"
         let point = app.buttons["Radar point: \(title)"]
-        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-planning.radarExpanded", "YES"]
         app.launch()
         tap(app.buttons["New Task"].firstMatch)
         let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
