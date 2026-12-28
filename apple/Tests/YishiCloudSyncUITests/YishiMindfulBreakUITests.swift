@@ -124,8 +124,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
             permission.tap()
         } else {
             app.buttons["UIA.Health.DoNotAllow.Button"].tap()
-            let confirmation = app.alerts.buttons.firstMatch
-            if confirmation.waitForExistence(timeout: 4) { confirmation.tap() }
+            app.alerts.buttons.firstMatch.answerIfAsked(within: 4)
         }
     }
 
