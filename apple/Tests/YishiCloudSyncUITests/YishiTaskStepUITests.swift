@@ -6,7 +6,7 @@ extension YishiTaskFirstUITests {
     func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: true) }
 
     #if os(macOS)
-    func testSavingAfterTaskDeletionClosesEditor() {
+    func testDeletingATaskClosesItsEditor() {
         let app = launch(language: "en", dark: false)
         let id = "22222222-2222-2222-2222-222222222222"
         let detail = app.buttons["task-details-\(id)"]
@@ -19,8 +19,9 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(delete.waitForExistence(timeout: 5), app.debugDescription)
         delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
-        tap(save)
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "The editor of a deleted task must not stay open")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "Undo must bring the task back")
     }
     #endif
 
