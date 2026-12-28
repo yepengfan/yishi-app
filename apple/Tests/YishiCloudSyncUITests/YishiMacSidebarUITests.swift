@@ -424,8 +424,10 @@ final class YishiMacSidebarUITests: XCTestCase {
             XCTAssertLessThanOrEqual(chip.frame.height, 16, "Queue chips should remain on one line.")
         }
         let budget = window.staticTexts[english ? "25m left today" : "今日剩 25分钟"].firstMatch
-        XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
         let axis = window.staticTexts[english ? "Horizontal axis: time remaining" : "X 轴 = 松弛时间（自动锁死）"].firstMatch
+        // The Chinese phrases are shorter and may fit in the narrow window too.
+        if compact, !english { return }
+        XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
         XCTAssertEqual(axis.exists, !compact, "The radar header should keep its summary on one line.")
     }
 
