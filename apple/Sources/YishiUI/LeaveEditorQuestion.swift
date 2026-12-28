@@ -1,6 +1,19 @@
 import SwiftUI
 import YishiCore
 
+/// The button of an alert or a confirmation dialog that throws something away.
+///
+/// In dark mode macOS draws a destructive one as red text on a dark red fill, at a contrast below 2 to 1, so a Mac
+/// gets a plain button. Command-D, the usual key for it, also keeps macOS from giving the plain button the Return key.
+@MainActor
+func discardingButton(_ title: String, action: @escaping () -> Void) -> some View {
+    #if os(macOS)
+    Button(title, action: action).keyboardShortcut("d", modifiers: .command)
+    #else
+    Button(title, role: .destructive, action: action)
+    #endif
+}
+
 /// The question before unsaved changes are lost. iPhone and Mac, a task and a queue item share it.
 struct LeaveEditorQuestion {
     let canSave: Bool
@@ -24,7 +37,7 @@ struct LeaveEditorQuestion {
                 #endif
                 .accessibilityIdentifier("leave-editor-save")
         }
-        Button(String(localized: "Discard Changes", bundle: .module), role: .destructive) { answer(.discard) }
+        discardingButton(String(localized: "Discard Changes", bundle: .module)) { answer(.discard) }
             .accessibilityIdentifier("leave-editor-discard")
         Button(String(localized: "Keep Editing", bundle: .module), role: .cancel) { answer(.keepEditing) }
             .accessibilityIdentifier("leave-editor-keep")

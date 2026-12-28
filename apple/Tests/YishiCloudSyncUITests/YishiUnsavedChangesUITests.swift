@@ -79,6 +79,20 @@ final class YishiUnsavedChangesUITests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
         answer("Keep Editing", in: app)
         XCTAssertTrue(app.mainTestWindow.exists)
+
+        // Without a title nothing can be saved, and Return must not throw the changes away.
+        title.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        otherRow.click()
+        let question = app.staticTexts["Save your changes?"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), app.debugDescription)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertFalse(question.waitForNonExistence(timeout: 1), "Return must not discard")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        title.click()
+        title.typeText("Report draft")
         otherRow.click()
         answer("Save", in: app)
         let shows = NSPredicate { _, _ in title.exists && (title.value as? String)?.contains("draft") == false }
