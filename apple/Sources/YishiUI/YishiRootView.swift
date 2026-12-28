@@ -63,7 +63,7 @@ public struct YishiRootView: View {
     private let initialDemoScrollToCandidates: Bool
 
     @State private var isTimerPresented: Bool
-    @State private var switchTarget: TimerTarget?
+    @State private var switchQuestion: TimerSwitchQuestion?
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
     @State private var scheduleTaskToReveal: UUID?
@@ -107,7 +107,7 @@ public struct YishiRootView: View {
     }
 
     public var body: some View {
-        timerSwitchDialog(on: navigator)
+        timerSwitchAlert(on: navigator)
             .tint(YishiPalette.focus)
             .onOpenURL(perform: handleDeepLink)
             .onChange(of: scenePhase, initial: true) { _, phase in
@@ -143,7 +143,7 @@ public struct YishiRootView: View {
             }
     }
 
-    private func timerSwitchDialog<Content: View>(on content: Content, inCover: Bool = false) -> some View {
+    private func timerSwitchAlert<Content: View>(on content: Content, inCover: Bool = false) -> some View {
         let presented = Binding {
             #if os(iOS)
             confirmingSwitch && inCover == isTimerPresented
@@ -151,25 +151,9 @@ public struct YishiRootView: View {
             confirmingSwitch
             #endif
         } set: { confirmingSwitch = $0 }
-        return content
-            .confirmationDialog(
-                Text("Switch timers?", bundle: .module),
-                isPresented: presented,
-                titleVisibility: .visible,
-                presenting: switchTarget
-            ) { target in
-                Button(String(localized: "End Session and Switch", bundle: .module)) {
-                    switchTarget = nil
-                    openTimer(target, replacingActive: true)
-                }
-                .accessibilityIdentifier("timer-switch-confirm")
-                Button(String(localized: "Cancel", bundle: .module)) {
-                    switchTarget = nil
-                }
-                .accessibilityIdentifier("timer-switch-cancel")
-            } message: { _ in
-                Text("Your time on the current item will be recorded.", bundle: .module)
-            }
+        return content.timerSwitchAlert(switchQuestion, isPresented: presented) { target in
+            showTimer(target, engine.startTimer(for: target, replacingActive: true))
+        }
     }
 
     #if os(iOS)
@@ -182,7 +166,7 @@ public struct YishiRootView: View {
             .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
             .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
             .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
-                let timer = timerSwitchDialog(on: focusScreen, inCover: true)
+                let timer = timerSwitchAlert(on: focusScreen, inCover: true)
                 if isPhone {
                     timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
                 } else {
@@ -378,8 +362,12 @@ public struct YishiRootView: View {
         openTimer(target)
     }
 
-    private func openTimer(_ target: TimerTarget, replacingActive: Bool = false, fromMiniTimer: Bool = false) {
-        switch engine.openTimer(for: target, replacingActive: replacingActive) {
+    private func openTimer(_ target: TimerTarget, fromMiniTimer: Bool = false) {
+        showTimer(target, engine.openTimer(for: target), fromMiniTimer: fromMiniTimer)
+    }
+
+    private func showTimer(_ target: TimerTarget, _ result: TimerOpenResult, fromMiniTimer: Bool = false) {
+        switch result {
         case .opened:
             #if os(iOS)
             if !isTimerPresented {
@@ -388,7 +376,7 @@ public struct YishiRootView: View {
             #endif
             isTimerPresented = true
         case .requiresConfirmation:
-            switchTarget = target
+            switchQuestion = TimerSwitchQuestion(engine: engine, target: target)
             confirmingSwitch = true
         case .unavailable:
             break

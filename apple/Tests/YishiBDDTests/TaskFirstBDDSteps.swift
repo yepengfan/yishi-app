@@ -93,7 +93,13 @@ enum TaskFirstBDDSteps {
         }
         try registry.register(#"I confirm the switch to "([^"]+)""#) { world, captures in
             let task = try world.task(titled: captures[0])
-            #expect(world.engine.openTimer(for: .task(task.id), replacingActive: true) == .opened)
+            #expect(world.engine.startTimer(for: .task(task.id), replacingActive: true) == .opened)
+        }
+        try registry.register(#"the switch question for "([^"]+)" says "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let question = try #require(TimerSwitchQuestion(engine: world.engine, target: .task(task.id)))
+            #expect(question.title(locale: Locale(identifier: "en")) == "Switch to “\(captures[0])”?")
+            #expect(question.message(locale: Locale(identifier: "en")) == captures[1])
         }
         try registry.register("the last session has ([0-9]+) recorded seconds") { world, captures in
             #expect(world.engine.sessions.last?.actualSeconds == Double(captures[0]))

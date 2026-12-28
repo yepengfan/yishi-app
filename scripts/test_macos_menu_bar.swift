@@ -312,7 +312,7 @@ private struct MenuBarSmokeTest {
         }
         try press(start)
         let confirm = try await wait("switch-timer confirmation") {
-            windows(app).compactMap { find("End Session and Switch", in: $0) }.first
+            windows(app).compactMap { find("End and Start", in: $0) }.first
         }
         try click(confirm)
         let switched = try await wait("timer starts for the confirmed task") {

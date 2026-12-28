@@ -2441,19 +2441,19 @@
         }
       }
     },
-    "End Session and Switch": {
-      "comment": "Confirmation action that records the current session and opens the new timer.",
+    "End and Start": {
+      "comment": "Alert action that records the current session and starts the timer of the other item at once.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "End Session and Switch"
+            "value": "End and Start"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结束当前计时并切换"
+            "value": "结束并开始"
           }
         }
       }
@@ -5328,19 +5328,19 @@
         }
       }
     },
-    "Switch timers?": {
-      "comment": "Confirmation title when opening a different timer during an active or paused session.",
+    "Switch to “%@”?": {
+      "comment": "Alert title when starting another item during an active or paused session. The value is the item's title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch timers?"
+            "value": "Switch to “%@”?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换计时？"
+            "value": "换到「%@」？"
           }
         }
       }
@@ -6076,19 +6076,54 @@
         }
       }
     },
-    "Your time on the current item will be recorded.": {
-      "comment": "Explains what happens to the active session when switching timers.",
+    "The %lld minutes of this session will be recorded.": {
+      "comment": "Alert message. The value is the length of the current session in whole minutes.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The %lld minute of this session will be recorded."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The %lld minutes of this session will be recorded."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "现在这次的 %lld 分钟会记下来。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This session is under a minute. It will be recorded too.": {
+      "comment": "Alert message when the current session is shorter than one minute.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your time on the current item will be recorded."
+            "value": "This session is under a minute. It will be recorded too."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前事项的计时将被记录。"
+            "value": "现在这次不到 1 分钟，也会记下来。"
           }
         }
       }
