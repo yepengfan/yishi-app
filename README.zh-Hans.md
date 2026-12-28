@@ -84,9 +84,12 @@
 
 ## 接下来
 
-- **AI 时长估算**会从你的历史用时中学习，帮你判断哪些任务真的紧急。
-- **MCP 集成**让 AI 智能体读取并规划你的任务。
-- **可观测性和评估**从一开始就纳入 AI 功能的设计。
+以下内容都还没有动工，也没有时间表。详见[路线图](docs/roadmap.md)。
+
+- **登录可选**。用 Apple 或 Google 账号登录后，数据通过我们自己的 AWS 后端同步。不登录，也能在一台设备上照常使用。
+- **MCP**。借助这一开放标准，外部工具可以读取并规划你的任务。
+- **AI 时长估算**。从你自己的历史用时中学习。只有评估证明它比现在的简单估算更准，才会上线。
+- **上架 App Store**。
 
 ## 如何体验
 
@@ -94,6 +97,6 @@
 
 ## 技术实现
 
-使用 SwiftUI，iPhone 和 Mac 共用 Swift Package，并采用 CloudKit 同步、EventKit、HealthKit、WidgetKit 和 ActivityKit。计划在 AWS 无服务器后端运行 AI 和 MCP 服务。参见[架构](docs/architecture.md)和[设计系统](docs/design-system.md)。
+使用 SwiftUI，iPhone 和 Mac 共用 Swift Package，并采用 CloudKit 同步、EventKit、HealthKit、WidgetKit 和 ActivityKit。计划中的 AWS 后端会保存登录用户的数据，为他们取代 iCloud 同步，并运行 MCP 服务和 AI 时长估算。这个后端目前还不存在。参见[架构](docs/architecture.md)和[设计系统](docs/design-system.md)。
 
 构建、测试与贡献指南见 [docs/development.md](docs/development.md)。
