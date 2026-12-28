@@ -26,7 +26,8 @@ public struct NewTaskSheet: View {
     @State private var title: String
     @State private var notes: String
     @State private var stepModel: StepEditorModel
-    private let originalSteps: [TaskStep]
+    /// The task as it was when the form opened. Save compares with it, so only edited fields are written.
+    @State private var openedTask: TaskItem?
     @State private var repeatRule: TaskRepeatRule
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
@@ -63,7 +64,7 @@ public struct NewTaskSheet: View {
         _reminder = State(initialValue: editingTask?.reminder)
         _notes = State(initialValue: editingTask?.notes ?? "")
         _stepModel = State(initialValue: StepEditorModel(steps: editingTask?.steps ?? []))
-        originalSteps = editingTask?.steps ?? []
+        _openedTask = State(initialValue: editingTask)
         _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
 
         if let task = editingTask {
@@ -90,14 +91,13 @@ public struct NewTaskSheet: View {
     }
 
     private var trimmedTitle: String {
-        singleLineTitle(title).trimmingCharacters(in: .whitespacesAndNewlines)
+        TaskDraft.singleLine(title)
     }
 
     private var resolvedDeadline: Date? {
         guard hasDueDate else { return nil }
         guard hasDueTime else { return TaskItem.encodedAllDayDeadline(for: dueDay, calendar: calendar) }
-        let time = calendar.dateComponents([.hour, .minute], from: dueTime)
-        return calendar.date(bySettingHour: time.hour ?? 18, minute: time.minute ?? 0, second: 0, of: dueDay)
+        return TaskDraft.dueDate(day: dueDay, time: dueTime, calendar: calendar)
     }
 
     private var resolvedReminder: TaskReminder? { hasDueDate ? reminder : nil }
@@ -450,23 +450,16 @@ private extension NewTaskSheet {
 
         let savedID: UUID
         if let existing = editingTask {
-            guard let latest = engine.tasks.first(where: { $0.id == existing.id }) else {
+            guard engine.tasks.contains(where: { $0.id == existing.id }) else {
                 close()
                 return
             }
-            engine.updateTask(
-                existing.id,
-                title: trimmedTitle,
-                importanceScore: importanceScore,
-                deadline: resolvedDeadline,
-                userOverrideMinutes: resolvedOverrideMinutes,
-                isDueAllDay: !hasDueTime,
-                reminder: resolvedReminder,
-                notes: notes,
-                repeatRule: repeatRule,
-                calendar: calendar,
-                steps: latest.steps.applyingStepEdits(from: originalSteps, to: edited)
+            let draft = TaskDraft(
+                title: trimmedTitle, importanceScore: importanceScore, deadline: resolvedDeadline, isDueAllDay: !hasDueTime,
+                reminder: resolvedReminder, userOverrideMinutes: resolvedOverrideMinutes, notes: notes,
+                repeatRule: repeatRule, steps: edited
             )
+            engine.updateTask(existing.id, from: openedTask ?? existing, to: draft, calendar: calendar)
             savedID = existing.id
         } else {
             guard let created = engine.addTask(

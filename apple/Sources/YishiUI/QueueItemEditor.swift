@@ -12,6 +12,8 @@ struct QueueItemEditor: View {
     let selection: QueueItemSelection
     let embedded: Bool
     let onClose: () -> Void
+    /// The item as it was when the editor opened. Save compares with it, so only edited fields are written.
+    @State private var openedItem: QueueItem
     @State private var title: String
     @State private var notes: String
     @State private var stepModel: StepEditorModel
@@ -21,6 +23,7 @@ struct QueueItemEditor: View {
         self.selection = selection
         self.embedded = embedded
         self.onClose = onClose
+        _openedItem = State(initialValue: selection.item)
         _title = State(initialValue: selection.item.title)
         _notes = State(initialValue: selection.item.notes ?? "")
         _stepModel = State(initialValue: StepEditorModel(steps: selection.item.steps))
@@ -104,13 +107,10 @@ struct QueueItemEditor: View {
 
     private func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
-        let latest = engine.queues.first { $0.id == selection.queueID }?.items.first { $0.id == selection.item.id }
-        guard let latest else {
-            onClose()
-            return
-        }
-        let steps = latest.steps.applyingStepEdits(from: selection.item.steps, to: stepModel.committedSteps())
-        engine.updateQueueItem(selection.item.id, in: selection.queueID, title: title, notes: notes, steps: steps)
+        engine.updateQueueItem(
+            selection.item.id, in: selection.queueID, from: openedItem, title: title, notes: notes,
+            steps: stepModel.committedSteps()
+        )
         if completing { engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id)) }
         onClose()
     }
