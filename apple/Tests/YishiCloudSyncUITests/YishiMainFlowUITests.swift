@@ -27,8 +27,8 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(collapse.waitForExistence(timeout: 8), "The device must remember the open radar.")
         collapse.tap()
         XCTAssertTrue(line.waitForExistence(timeout: 3))
-        checkQuickAdd(in: app, prefix: "en light", language: "en")
         checkSwitch(in: app, prefix: "en light", language: "en")
+        checkQuickAdd(in: app, prefix: "en light", language: "en")
     }
 
     func testPagesChineseDark() {
@@ -37,8 +37,8 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertNotNil(line.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), line.label)
         capture("zh dark 01 radar line", app)
-        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
+        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }
     #else
     func testKeyboardEnglishLight() {
@@ -57,8 +57,10 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(title.exists, "A page shortcut must not close the sheet.")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
-        checkQuickAdd(in: app, prefix: "en light", language: "en")
         checkSwitch(in: app, prefix: "en light", language: "en")
+        checkQuickAdd(in: app, prefix: "en light", language: "en")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(list.waitForNonExistence(timeout: 3))
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(list.waitForExistence(timeout: 3))
     }
@@ -66,8 +68,8 @@ final class YishiMainFlowUITests: XCTestCase {
     func testPagesChineseDark() {
         let app = launch(language: "zh-Hans", dark: true)
         capture("zh dark 01 tasks", app)
-        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
+        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }
     #endif
 
@@ -76,6 +78,7 @@ final class YishiMainFlowUITests: XCTestCase {
         let english = language == "en"
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
         let add = app.buttons["task-detail-save"].firstMatch
+        activate(app.buttons["collapse-timer"].firstMatch)
         let place = app.staticTexts["task-add-place"].firstMatch
         activate(app.buttons["task-new"].firstMatch)
         XCTAssertTrue(title.waitForExistence(timeout: 5))

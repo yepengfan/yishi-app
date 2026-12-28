@@ -131,12 +131,8 @@ public struct PlanningScreenView: View {
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
         }
         .onDisappear(perform: dismissReminderHighlights)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshGroupingDate() }
-        }
-        .onReceive(CalendarChange.publisher) { _ in
-            refreshGroupingDate()
-        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { refreshGroupingDate() } }
+        .onReceive(CalendarChange.publisher) { _ in refreshGroupingDate() }
         .clearing($laterHighlight, after: 3)
         .clearing($addedTaskID, after: 1.6)
         .task {
@@ -406,13 +402,10 @@ private extension PlanningScreenView {
         return groupingCalendar
     }
 
-    func taskGroups(for tasks: [TaskItem]) -> PlanningTaskGroups {
-        PlanningTaskGroups(tasks: tasks, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone)
-    }
-
     func isTaskInLater(_ id: UUID) -> Bool {
-        let tasks = engine.tasks.filter { $0.id == id }
-        return !taskGroups(for: tasks).later.isEmpty
+        !PlanningTaskGroups(
+            tasks: engine.tasks.filter { $0.id == id }, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone
+        ).later.isEmpty
     }
 
     func selectRadarTask(_ id: UUID) {
