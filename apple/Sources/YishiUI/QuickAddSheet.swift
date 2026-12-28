@@ -9,10 +9,10 @@ struct QuickAddSheet: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft: QuickAddDraft
     @State private var showsFullForm = false
-    @State private var contentHeight: CGFloat = 150
-    @State private var barHeight: CGFloat = 60
+    @State private var contentHeight: CGFloat = 200
     @FocusState private var titleFocused: Bool
 
     init(engine: PomodoroEngine, calendar: Calendar = .current, onSaved: @escaping (UUID) -> Void) {
@@ -33,19 +33,26 @@ struct QuickAddSheet: View {
             }
         }
         #if os(iOS)
-        .presentationDetents(showsFullForm ? [.large] : [.height(contentHeight + barHeight)])
+        .presentationDetents(showsFullForm || dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight)])
         .presentationBackground(YishiPalette.canvasBackground)
         #endif
     }
 
     private var page: some View {
         #if os(iOS)
-        // Large text can need more room than the keyboard leaves.
-        ScrollView { content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 } }
-            .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
-            .navigationTitle(String(localized: "New Task", bundle: .module))
-            .navigationBarTitleDisplayMode(.inline)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Needs more room than the keyboard leaves.
+                ScrollView { content }
+            } else {
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { contentHeight = $0 }
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+        .navigationTitle(String(localized: "New Task", bundle: .module))
+        .navigationBarTitleDisplayMode(.inline)
         #else
         content
         #endif
