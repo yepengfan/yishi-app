@@ -1977,8 +1977,18 @@
     "Custom repeat": {
       "comment": "Read-only summary of a Calendar recurrence with a custom pattern.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Custom repeat" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义重复" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom repeat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义重复"
+          }
+        }
       }
     },
     "Daily": {
@@ -3386,8 +3396,18 @@
     "Location": {
       "comment": "Accessibility label for a read-only Calendar event location.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Location" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "地点" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点"
+          }
+        }
       }
     },
     "Log & Complete Task": {
@@ -6687,7 +6707,58 @@
           }
         }
       }
-    }
+    },
+    "Deleted “%@”": {
+      "comment": "Undo message. Placeholders in English order: title of the task or queue item",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除「%@」"
+          }
+        }
+      }
+    },
+    "Undo deletion of %@": {
+      "comment": "Undo button accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo deletion of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销删除 %@"
+          }
+        }
+      }
+    },
+    "Delete Item": {
+      "comment": "Name of the action in the Mac's Edit menu, after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除条目"
+          }
+        }
+      }
+    },
   },
   "version": "1.0"
 }

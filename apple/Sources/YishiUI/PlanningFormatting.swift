@@ -129,4 +129,15 @@ public enum PlanningFormatting {
         case .q4: String(localized: "Next #1 · Top choice", bundle: .module)
         }
     }
+
+    /// A repeating task names its next date instead of its title.
+    static func completedMessage(_ notice: CompletedTaskUndoNotice, now: Date, calendar: Calendar, locale: Locale) -> String {
+        guard let deadline = notice.nextDueDate else {
+            return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
+        }
+        let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
+        let day = taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        let next = notice.nextDueAllDay ? day : "\(day) \(taskTimeLabel(date, calendar: calendar, locale: locale))"
+        return String(localized: "Completed · Next \(next)", bundle: .module)
+    }
 }

@@ -149,23 +149,6 @@ public struct PlanningScreenView: View {
                 await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
             }
         }
-        .task(id: engine.pendingUndoCompletion?.id) {
-            guard let notice = engine.pendingUndoCompletion else { return }
-            let remaining = notice.remainingDisplaySeconds(at: overrideNow ?? engine.currentDate)
-            if remaining <= 0 {
-                engine.dismissPendingUndoCompletion(id: notice.id)
-                return
-            }
-            do {
-                try await Task.sleep(for: .seconds(remaining))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    engine.dismissPendingUndoCompletion(id: notice.id)
-                }
-            } catch {
-                return
-            }
-        }
     }
 
     @ViewBuilder
@@ -304,7 +287,7 @@ public struct PlanningScreenView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PlanningUndoCompletion(engine: engine, referenceNow: overrideNow ?? engine.currentDate)
+            UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: undoInsets)
         }
         .onAppear {
             if initialDemoScrollToCandidates {
@@ -378,6 +361,14 @@ public struct PlanningScreenView: View {
 }
 
 private extension PlanningScreenView {
+    var undoInsets: EdgeInsets {
+        #if os(iOS)
+        EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+        #else
+        EdgeInsets(top: 0, leading: 4, bottom: 10, trailing: 4)
+        #endif
+    }
+
     var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
 
     func showReminderTasks(_ reveal: TaskReminderReveal, main: [PlannedTaskEvaluation], later: [PlannedTaskEvaluation]) {
@@ -485,7 +476,8 @@ private extension PlanningScreenView {
 
     func removeTask(_ id: UUID) {
         dismissReminderHighlights()
-        engine.deleteTask(id)
+        withAnimation(.easeInOut(duration: 0.2)) { engine.deleteTask(id) }
+        if taskToEdit.wrappedValue?.id == id { taskToEdit.wrappedValue = nil }
     }
 
     func openTaskDetails(_ task: TaskItem) {

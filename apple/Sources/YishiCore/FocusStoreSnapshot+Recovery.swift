@@ -4,8 +4,8 @@ extension FocusStoreSnapshot {
     /// The top-level keys of a data file, of both stores.
     package static let fileKeys = [
         "tasks", "queues", "sessions", "selectedTaskID", "selectedQueueID", "selectedQueueItemID", "selectedPresetMinutes",
-        "hiddenCalendarIDs", "timer", "recovery", "cloudReplica", "cloudAccount", "cloudState", "cloudCatchUpCursor",
-        "cloudRecordTypeVersion"
+        "hiddenCalendarIDs", "timer", "deletionInUndo", "recovery", "cloudReplica", "cloudAccount", "cloudState",
+        "cloudCatchUpCursor", "cloudRecordTypeVersion"
     ]
 
     /// Reads every record of a damaged file that can still be read.
@@ -18,6 +18,7 @@ extension FocusStoreSnapshot {
             hiddenCalendarIDs: Set(file.value([String].self, "hiddenCalendarIDs") ?? [])
         )
         snapshot.timer = file.value(Data.self, "timer").flatMap { try? JSONDecoder().decode(StoredFocusTimer.self, from: $0) }
+        snapshot.deletionInUndo = file.value(TimerTarget.self, "deletionInUndo")
         var records = file.value(FocusStorageRecovery.self, "recovery", dates: .iso8601)?.unread ?? []
         var damaged = file.contains("timer") && snapshot.timer == nil ? 1 : 0
         for (list, fields) in [

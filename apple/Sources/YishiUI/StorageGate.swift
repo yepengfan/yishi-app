@@ -41,6 +41,19 @@ private struct StorageGate: ViewModifier {
             waitingLink = nil
             openLink(link)
         }
+        // A deletion becomes final even when its undo pill is not on screen.
+        .task(id: engine.pendingDeletion?.id) {
+            guard let notice = engine.pendingDeletion else { return }
+            try? await Task.sleep(for: .seconds(max(0, notice.expiresAt.timeIntervalSince(engine.currentDate))))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { engine.finishUndo(id: notice.id) }
+        }
+        #if os(iOS)
+        // The system can stop the app at any time from here, so the deletion is sent now.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { engine.finishDeletion() }
+        }
+        #endif
         .task(id: RetryKey(needsRetry: engine.storageStatus.needsRetry, phase: scenePhase)) {
             while !Task.isCancelled, engine.storageStatus.needsRetry {
                 engine.retryStorage(isAppActive: isAppActive, isDeviceUnlocked: isDeviceUnlocked)

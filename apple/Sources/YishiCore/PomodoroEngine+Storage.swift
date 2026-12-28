@@ -43,8 +43,9 @@ extension PomodoroEngine {
 
     /// Reloads durable entities after an external store update, preserving transient timer state.
     public func reloadStoredEntities() throws {
-        guard storageStatus.isReady, let snapshot = try store.load() else { return }
+        guard storageStatus.isReady, var snapshot = try store.load() else { return }
         updateStorageStatus()
+        refreshHeldDeletion(from: &snapshot)
         tasks = snapshot.tasks
         queues = snapshot.queues
         sessions = snapshot.sessions
@@ -74,6 +75,10 @@ extension PomodoroEngine {
             selectedPresetMinutes: storedDurationMinutes,
             hiddenCalendarIDs: hiddenCalendarIDs
         )
+        if let heldDeletion {
+            snapshot.insert(heldDeletion)
+            snapshot.deletionInUndo = heldDeletion.notice.target
+        }
         if let activeSession {
             snapshot.timer = .active(activeSession, phase: phase, settings: runningSettings)
         } else if let breakContext {
@@ -95,16 +100,17 @@ extension PomodoroEngine {
     }
 
     func restoreFromStore() {
-        let snapshot: FocusStoreSnapshot?
+        var snapshot: FocusStoreSnapshot?
         do {
             snapshot = try store.load()
         } catch {
             snapshot = nil
             updateStorageStatus(after: error)
         }
+        let finishedDeletion = snapshot?.finishDeletion() == true
         apply(snapshot ?? FocusStoreSnapshot())
         guard storageStatus.isReady else { return }
-        if repairLegacyCompletions() { persist() }
+        if repairLegacyCompletions() || finishedDeletion { persist() }
         tick()
         if discardUnavailableBreak() { persist() }
         if mindfulBreakRecorder != nil { recoverMindfulBreaks() }
@@ -119,6 +125,7 @@ extension PomodoroEngine {
         pendingUndoCompletion = nil
         pendingStepUndo = nil
         pendingQueueItemUndo = nil
+        heldDeletion = nil
         timerDraft = nil
         hiddenCalendarIDs = snapshot.hiddenCalendarIDs
         storedDurationMinutes = Self.clampedFocusDurationMinutes(snapshot.selectedPresetMinutes)

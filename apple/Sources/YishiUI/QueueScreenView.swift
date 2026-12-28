@@ -53,9 +53,8 @@ public struct QueueScreenView: View {
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .overlay(alignment: .bottom) {
-            undoToastOverlay(at: now)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
+            // The sheet of a queue shows its own.
+            if selectedDetailQueueID == nil { UndoPill(engine: engine, page: .queues, overrideNow: overrideNow) }
         }
         .navigationTitle(YishiTab.queue.title)
         #if os(iOS)
@@ -108,23 +107,6 @@ public struct QueueScreenView: View {
                 openDetail(reading.id)
             }
             #endif
-        }
-        .task(id: engine.pendingQueueItemUndo?.id) {
-            guard let notice = engine.pendingQueueItemUndo else { return }
-            let remaining = notice.remainingDisplaySeconds(at: overrideNow ?? engine.currentDate)
-            if remaining <= 0 {
-                engine.dismissPendingQueueItemUndo(id: notice.id)
-                return
-            }
-            do {
-                try await Task.sleep(for: .seconds(remaining))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    engine.dismissPendingQueueItemUndo(id: notice.id)
-                }
-            } catch {
-                return
-            }
         }
     }
 
@@ -276,18 +258,6 @@ public struct QueueScreenView: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(listCardInsets)
-        }
-    }
-
-    @ViewBuilder
-    private func undoToastOverlay(at now: Date) -> some View {
-        if let notice = engine.activeQueueItemUndo(at: now) {
-            QueueUndoToastPill(notice: notice) {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.undoPendingQueueItemCompletion()
-                }
-            }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 

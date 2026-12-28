@@ -91,6 +91,7 @@ extension PomodoroEngine {
     /// Reconciles elapsed time at the original deadline, even after suspension.
     public func tick(at now: Date? = nil) {
         let reference = now ?? currentDate
+        finishExpiredDeletion(at: reference)
         let projection = timerProjection(at: reference)
         guard projection.phase != phase else { return }
         if projection.elapsedAutomaticBlock != nil, let rest = projection.rest {

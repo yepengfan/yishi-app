@@ -178,6 +178,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.queueID == queueID {
             pendingQueueItemUndo = nil
         }
+        if case .queueItem(queueID, _) = heldDeletion?.notice.target { heldDeletion = nil }
         discardUnavailableBreak()
         persist()
     }
@@ -235,25 +236,6 @@ extension PomodoroEngine {
         persist()
     }
 
-    public func deleteQueueItem(_ itemID: UUID, in queueID: UUID) {
-        guard activeSession?.queueItemID != itemID,
-              let qIdx = queues.firstIndex(where: { $0.id == queueID }) else {
-            return
-        }
-        queues[qIdx].items.removeAll { $0.id == itemID }
-        if selectedQueueID == queueID && selectedQueueItemID == itemID {
-            selectedQueueItemID = queues[qIdx].headItem?.id
-            if selectedQueueItemID == nil {
-                selectedQueueID = nil
-            }
-        }
-        if pendingQueueItemUndo?.itemID == itemID {
-            pendingQueueItemUndo = nil
-        }
-        discardUnavailableBreak()
-        persist()
-    }
-
     @discardableResult
     public func completeQueueHeadItem(in queueID: UUID) -> QueueItem? {
         guard let qIdx = queues.firstIndex(where: { $0.id == queueID }),
@@ -286,6 +268,7 @@ extension PomodoroEngine {
         queues[qIdx].items[iIdx].completedAt = now
         let completed = queues[qIdx].items[iIdx]
 
+        heldDeletion = nil
         pendingQueueItemUndo = CompletedQueueItemUndoNotice(
             queueID: queueID,
             queueName: queues[qIdx].name,
@@ -480,6 +463,7 @@ extension PomodoroEngine {
             let now = currentDate
             queues[qIdx].items[iIdx].isCompleted = true
             queues[qIdx].items[iIdx].completedAt = now
+            heldDeletion = nil
             pendingQueueItemUndo = CompletedQueueItemUndoNotice(
                 queueID: queueID,
                 queueName: queues[qIdx].name,

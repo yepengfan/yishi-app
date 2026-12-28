@@ -65,6 +65,7 @@ public final class PomodoroEngine {
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     package internal(set) var pendingStepUndo: TaskStepUndoNotice?
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
+    var heldDeletion: HeldDeletion?
     public internal(set) var hiddenCalendarIDs: Set<String>
     var storedDurationMinutes: Int
     public var selectedDurationMinutes: Int { timerDraft?.durationMinutes ?? storedDurationMinutes }

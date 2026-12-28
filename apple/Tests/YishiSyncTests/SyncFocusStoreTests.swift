@@ -99,6 +99,7 @@ struct SyncFocusStoreTests {
         let engine = PomodoroEngine(clock: clock, store: store)
         clock.advance(by: 1)
         engine.deleteTask(task.id)
+        engine.finishDeletion()
 
         let reopened = SyncFocusStore(fileURL: path, clock: clock)
         #expect(try !reopened.bind(to: "different-account"))
@@ -212,5 +213,65 @@ struct SyncFocusStoreTests {
         FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
             .appendingPathComponent("focus-store.json")
+    }
+}
+
+/// A deletion wins against every other version, so it may only leave this device when it is final.
+@MainActor
+struct DeletionUndoSyncTests {
+    private let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_800_000_000))
+    private let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+
+    private func settledStore(_ engine: (PomodoroEngine) -> Void) throws -> (SyncFocusStore, PomodoroEngine) {
+        let store = SyncFocusStore(fileURL: url, clock: clock)
+        let phone = PomodoroEngine(clock: clock, store: store)
+        engine(phone)
+        _ = try store.receive(store.pending, acknowledgementsOnly: true)
+        #expect(store.pending.isEmpty)
+        return (store, phone)
+    }
+
+    @Test func anUndoneDeletionNeverReachesTheOutbox() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (store, phone) = try settledStore { engine in
+            _ = engine.addTask(title: "Report", steps: [TaskStep(title: "Draft", order: 0)])
+        }
+        let task = phone.tasks[0]
+        phone.deleteTask(task.id)
+        #expect(store.pending.isEmpty)
+        // A record that arrives meanwhile reloads the engine, and the task stays gone.
+        let remote = TaskItem(title: "Remote", createdAt: clock.now())
+        #expect(try store.receive([SyncEntity(key: RecordKey(.task, remote.id), modifiedAt: 1, payload: .task(remote))]))
+        try phone.reloadStoredEntities()
+        #expect(phone.tasks.map(\.title) == ["Remote"])
+        phone.undoDeletion()
+        #expect(phone.tasks.contains(task))
+        #expect(store.pending.isEmpty)
+    }
+
+    @Test func aFinalDeletionIsSent() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (store, phone) = try settledStore { _ = $0.addTask(title: "Report") }
+        let id = phone.tasks[0].id
+        phone.deleteTask(id)
+        clock.advance(by: 4)
+        phone.tick()
+        #expect(store.pending.map(\.key.id) == [id])
+        #expect(store.pending.first?.payload == nil)
+    }
+
+    @Test func closingTheAppInBetweenSendsTheDeletionAtTheNextLaunch() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (_, phone) = try settledStore { engine in
+            let queue = engine.addQueue(name: "Books", cadence: .daily(targetMinutes: 30), firstItemTitle: "A")
+            if let queue { _ = engine.appendQueueItem(to: queue.id, title: "B") }
+        }
+        let queue = phone.queues[0]
+        phone.deleteQueueItem(queue.items[1].id, in: queue.id)
+        let store = SyncFocusStore(fileURL: url, clock: clock)
+        #expect(store.pending.isEmpty)
+        let relaunched = PomodoroEngine(clock: clock, store: store)
+        #expect(relaunched.queues[0].items.map(\.title) == ["A"])
+        #expect(store.pending.map(\.key.id) == [queue.items[1].id])
     }
 }

@@ -17,6 +17,8 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
     public var selectedPresetMinutes: Int
     public var hiddenCalendarIDs: Set<String>
     var timer: StoredFocusTimer?
+    /// A record in this snapshot that the person deleted a moment ago and can still put back.
+    var deletionInUndo: TimerTarget?
 
     public init(
         tasks: [TaskItem] = [],
@@ -48,6 +50,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         case selectedPresetMinutes
         case hiddenCalendarIDs
         case timer
+        case deletionInUndo
     }
 
     public init(from decoder: any Decoder) throws {
@@ -62,6 +65,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
             ?? FocusPreset.classic.minutes
         let decodedHidden = try container.decodeIfPresent([String].self, forKey: .hiddenCalendarIDs) ?? []
         self.hiddenCalendarIDs = Set(decodedHidden)
+        self.deletionInUndo = try container.decodeIfPresent(TimerTarget.self, forKey: .deletionInUndo)
         if container.contains(.timer) {
             self.timer = (try? container.decode(Data.self, forKey: .timer)).flatMap {
                 try? JSONDecoder().decode(StoredFocusTimer.self, from: $0)
@@ -82,6 +86,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         try container.encode(hiddenCalendarIDs.sorted(), forKey: .hiddenCalendarIDs)
         // Timer deadlines retain subsecond precision independently of the history date format.
         if let timer { try container.encode(JSONEncoder().encode(timer), forKey: .timer) }
+        try container.encodeIfPresent(deletionInUndo, forKey: .deletionInUndo)
     }
 }
 
