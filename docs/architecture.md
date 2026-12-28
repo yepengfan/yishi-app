@@ -174,6 +174,7 @@ Schedule page, so its blocks and totals match the page for the same day. `Schedu
 midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+`FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
