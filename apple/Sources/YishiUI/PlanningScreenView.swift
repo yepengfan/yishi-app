@@ -89,10 +89,7 @@ public struct PlanningScreenView: View {
             PlanningTestClockToolbar()
             #endif
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    dismissRadarInspection()
-                    showingNewTaskSheet = true
-                } label: {
+                Button(action: startNewTask) {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(String(localized: "New Task", bundle: .module))
@@ -103,6 +100,7 @@ public struct PlanningScreenView: View {
             NewTaskSheet(engine: engine, onSaved: taskSaved)
         }
         #if os(macOS)
+        .onNewTaskCommand(perform: startNewTask)
         .inspector(isPresented: editingTaskPresented) {
             if let task = taskToEdit.wrappedValue {
                 taskEditor(task, embedded: true)
@@ -393,6 +391,11 @@ private extension PlanningScreenView {
         let highlighted = Set(reveal.taskIDs)
         if later.contains(where: { highlighted.contains($0.id) }) { isLaterExpanded = true }
         if let first = reveal.taskIDs.first(where: visible.contains) { revealTask(first) }
+    }
+
+    func startNewTask() {
+        dismissRadarInspection()
+        showingNewTaskSheet = true
     }
 
     func refreshGroupingDate() {

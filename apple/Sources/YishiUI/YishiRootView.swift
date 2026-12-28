@@ -225,6 +225,15 @@ public struct YishiRootView: View {
                 macNavigation?.requestedSettings = false
                 returnFromTimer(to: .settings)
             }
+            .onChange(of: macNavigation?.requestedPage, initial: true) { _, page in
+                guard let page else { return }
+                macNavigation?.requestedPage = nil
+                if page == .schedule, destination == .schedule, !isTimerPresented {
+                    chooseScheduleAgain()
+                } else {
+                    returnFromTimer(to: page)
+                }
+            }
             .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
                 guard requested == true else { return }
                 macNavigation?.requestedTasks = false

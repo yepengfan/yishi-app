@@ -6,6 +6,11 @@ import YishiCore
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
+    #if os(iOS)
+    private static let maxDialDiameter: CGFloat = 310
+    #else
+    private static let maxDialDiameter = FocusDialArtwork.size
+    #endif
     @Bindable private var engine: PomodoroEngine
     @State private var calendarController: CalendarTimelineController
     private let overrideNow: Date?
@@ -19,6 +24,8 @@ public struct FocusScreenView: View {
     @State private var showingCalendarSheet: Bool = false
     @State private var appliedDemoSheet: Bool = false
     @State private var inspectStart: Date?
+    /// What a title of two or three lines adds to the page.
+    @State private var wrappedTitleHeight: CGFloat = 0
     @State private var confirmingStepCompletion = false
     @State private var stepCompletion: StepCompletionRequest?
     #if os(iOS)
@@ -149,15 +156,11 @@ public struct FocusScreenView: View {
             .padding(.top, 12)
 
             GeometryReader { space in
-                let maxDiameter: CGFloat = {
-                    #if os(iOS)
-                    310
-                    #else
-                    FocusDialArtwork.size
-                    #endif
-                }()
-                let layout = TimerPageLayout(space: space.size, target: focusTarget, maxDiameter: maxDiameter)
-                VStack(spacing: 0) {
+                let layout = TimerPageLayout(
+                    space: space.size, target: focusTarget, maxDiameter: Self.maxDialDiameter,
+                    wrappedTitleHeight: focusTarget == nil ? 0 : wrappedTitleHeight
+                )
+                let page = VStack(spacing: 0) {
                     Spacer(minLength: layout.topSpace)
                     VStack(spacing: 12) {
                         FocusDialView(
@@ -180,8 +183,13 @@ public struct FocusScreenView: View {
                     }
                     Spacer(minLength: max(0, layout.undoSpace - layout.bottomSpace))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.bottom, layout.bottomSpace)
+
+                if layout.scrolls {
+                    ScrollView { page.frame(maxWidth: .infinity, minHeight: space.size.height) }
+                } else {
+                    page.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -234,10 +242,7 @@ public struct FocusScreenView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Complete queue item \(item.title)", bundle: .module))
 
-                    Text(item.title)
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
+                    TimerPageTitle(title: item.title, wrappedHeight: $wrappedTitleHeight)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
@@ -295,10 +300,7 @@ public struct FocusScreenView: View {
                     .accessibilityIdentifier("focus-complete")
                 }
 
-                Text(selectedTask.title)
-                    .font(.title3.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
+                TimerPageTitle(title: selectedTask.title, wrappedHeight: $wrappedTitleHeight)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -362,6 +364,7 @@ extension FocusScreenView {
                         tint: accent,
                         action: { engine.startFocus() }
                     )
+                    .spaceKeyShortcut()
                     .disabled(!canStartFocus)
                     .opacity(canStartFocus ? 1.0 : 0.4)
 
@@ -375,6 +378,7 @@ extension FocusScreenView {
                         tint: accent,
                         action: paused ? engine.resumeFocus : engine.pauseFocus
                     )
+                    .spaceKeyShortcut()
                     stopFocusButton(isQueueTarget: isQueueTarget)
 
                 case .overrun:
@@ -416,6 +420,7 @@ extension FocusScreenView {
             tint: accent,
             action: engine.startFocus
         )
+        .spaceKeyShortcut()
         .disabled(!enabled)
         .opacity(enabled ? 1.0 : 0.4)
     }
@@ -490,47 +495,14 @@ extension FocusScreenView {
 
 }
 
-private struct EffortSummaryPopover: View {
-    let task: TaskItem
-    let completedCount: Int
-    let actualMinutes: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(task.title)
-                .font(.headline)
-                .lineLimit(2)
-
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Actual", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(FocusText.compactMinutes(Int(actualMinutes.rounded())))
-                        .font(.title3.weight(.medium).monospacedDigit())
-                }
-
-                if let estimatedMinutes = task.estimatedMinutes {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Estimate", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text("About \(FocusText.compactMinutes(estimatedMinutes))", bundle: .module)
-                            .font(.title3.weight(.medium).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sessions", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(completedCount, format: .number)
-                        .font(.title3.weight(.medium).monospacedDigit())
-                }
-            }
-        }
-        .padding(14)
-        .frame(minWidth: 220, alignment: .leading)
+private extension View {
+    /// Space presses the main button of the timer page on the Mac.
+    @ViewBuilder
+    func spaceKeyShortcut() -> some View {
+        #if os(macOS)
+        keyboardShortcut(.space, modifiers: [])
+        #else
+        self
+        #endif
     }
 }

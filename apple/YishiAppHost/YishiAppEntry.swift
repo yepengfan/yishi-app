@@ -350,6 +350,7 @@ struct YishiAppEntry: App {
             SidebarCommands()
             InspectorCommands()
             ScheduleCommands()
+            YishiNavigationCommands(navigation: macNavigation)
             YishiSettingsCommands(navigation: macNavigation)
             #if DEBUG
             MenuBarFixtureCommands()
