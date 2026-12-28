@@ -131,6 +131,24 @@ public enum PlanningFormatting {
         return evaluation.isUrgent ? "\(next) · \(urgencyLabel(isUrgent: true, locale: locale))" : next
     }
 
+    /// The line in the small New Task sheet about the place of the new task.
+    static func quickAddPlace(_ place: QuickAddDraft.Place, locale: Locale = .autoupdatingCurrent) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let state = place.isOverdue
+            ? String(localized: LocalizedStringResource("Overdue", locale: locale, bundle: bundle))
+            : urgencyLabel(isUrgent: place.isUrgent, locale: locale)
+        let duration = FocusText.compactMinutes(place.minutes, locale: locale)
+        let line = switch place.section {
+        case .undated:
+            LocalizedStringResource("Goes to \(state), about \(duration)", locale: locale, bundle: bundle)
+        case .today:
+            LocalizedStringResource("Goes to Today, \(state), about \(duration)", locale: locale, bundle: bundle)
+        case .later:
+            LocalizedStringResource("Goes to Later, \(state), about \(duration)", locale: locale, bundle: bundle)
+        }
+        return String(localized: line)
+    }
+
     static func radarLineSummary(_ evaluations: [PlannedTaskEvaluation], locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
         let urgent = evaluations.count(where: \.isUrgent)

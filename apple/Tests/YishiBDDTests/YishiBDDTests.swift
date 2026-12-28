@@ -33,6 +33,7 @@ final class YishiBDDWorld {
     var mindfulBreakRecorder: MindfulBreakRecorder?
     var lastDialSnap: DialSnapResult?
     var lastStepCheckAskedToComplete = false
+    var quickAddDraft: QuickAddDraft?
     let sync = CloudSyncBDDWorld()
     let replay = DayReplayBDDWorld()
 
@@ -169,6 +170,7 @@ struct YishiBDDTests {
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
         try PlanningRadarBDDSteps.register(on: registry)
+        try QuickAddBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)
         try ResumeFirstBDDSteps.register(on: registry)
         try FocusLiveActivityBDDSteps.register(on: registry)

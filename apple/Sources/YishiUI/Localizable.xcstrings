@@ -5855,23 +5855,6 @@
         }
       }
     },
-    "What do you want to work on?": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What do you want to work on?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接下来想推进什么？（仅标题必填）"
-          }
-        }
-      }
-    },
     "When Time Is Up": {
       "comment": "Settings label for what happens when the focus countdown ends.",
       "localizations": {
@@ -6434,6 +6417,40 @@
         }
       }
     },
+    "Auto estimate": {
+      "comment": "Estimate menu of the small New Task sheet while the app estimates",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto estimate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动预估"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "comment": "Estimate menu item: the app estimates the duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
     "Start Break": {
       "comment": "Settings option to start a break when the focus countdown ends.",
       "localizations": {
@@ -6502,6 +6519,176 @@
         }
       }
     },
+    "Date and Time": {
+      "comment": "Label of the date and time picker in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date and Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期和时间"
+          }
+        }
+      }
+    },
+    "Estimated duration": {
+      "comment": "VoiceOver label of the estimate menu in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated duration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估"
+          }
+        }
+      }
+    },
+    "Goes to %@, about %@": {
+      "comment": "Small New Task sheet: state of the new task, then its duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "Goes to Later, %@, about %@": {
+      "comment": "Small New Task sheet: the task goes to the Later part of the list. State, then duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Later, %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在稍后，%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "Goes to Today, %@, about %@": {
+      "comment": "Small New Task sheet: the task goes to the Today part of the list. State, then duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Today, %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在今天，%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "More": {
+      "comment": "Opens the full form from the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
+    "Next Monday": {
+      "comment": "Date menu of the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Monday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下周一"
+          }
+        }
+      }
+    },
+    "No date": {
+      "comment": "Date menu of the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设日期"
+          }
+        }
+      }
+    },
+    "Opens the full form": {
+      "comment": "VoiceOver hint of the More button in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the full form"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开完整表单"
+          }
+        }
+      }
+    },
+    "Other Date and Time…": {
+      "comment": "Date menu of the small New Task sheet: shows a date and time picker",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Date and Time…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期和时间…"
+          }
+        }
+      }
+    },
     "Wake Up": {
       "comment": "Settings label for the time the user usually wakes up.",
       "localizations": {
@@ -6549,6 +6736,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "「回放这一天」不画睡眠。"
+          }
+        }
+      }
+    },
+    "What do you want to do?": {
+      "comment": "Placeholder of the title in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you want to do?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想做什么？"
           }
         }
       }

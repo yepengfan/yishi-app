@@ -27,6 +27,7 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(collapse.waitForExistence(timeout: 8), "The device must remember the open radar.")
         collapse.tap()
         XCTAssertTrue(line.waitForExistence(timeout: 3))
+        checkQuickAdd(in: app, prefix: "en light", language: "en")
         checkSwitch(in: app, prefix: "en light", language: "en")
     }
 
@@ -36,6 +37,7 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertNotNil(line.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), line.label)
         capture("zh dark 01 radar line", app)
+        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
     }
     #else
@@ -51,14 +53,11 @@ final class YishiMainFlowUITests: XCTestCase {
         app.typeKey("n", modifierFlags: .command)
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 3))
-        title.typeText("Two words")
         app.typeKey("3", modifierFlags: .command)
-        XCTAssertEqual(title.value as? String, "Two words", "A page shortcut must not close the sheet.")
-        capture("en light 02 new task", app)
-        app.buttons["task-detail-cancel"].firstMatch.click()
-        let discard = app.buttons["task-draft-discard"].firstMatch
-        if discard.waitForExistence(timeout: 1) { discard.click() }
-        XCTAssertTrue(list.waitForExistence(timeout: 3))
+        XCTAssertTrue(title.exists, "A page shortcut must not close the sheet.")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(title.waitForNonExistence(timeout: 3))
+        checkQuickAdd(in: app, prefix: "en light", language: "en")
         checkSwitch(in: app, prefix: "en light", language: "en")
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(list.waitForExistence(timeout: 3))
@@ -67,9 +66,48 @@ final class YishiMainFlowUITests: XCTestCase {
     func testPagesChineseDark() {
         let app = launch(language: "zh-Hans", dark: true)
         capture("zh dark 01 tasks", app)
+        checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
     }
     #endif
+
+    /// Types a title without a tap on the field, and adds it with Return.
+    private func checkQuickAdd(in app: XCUIApplication, prefix: String, language: String) {
+        let english = language == "en"
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        let add = app.buttons["task-detail-save"].firstMatch
+        let place = app.staticTexts["task-add-place"].firstMatch
+        activate(app.buttons["task-new"].firstMatch)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertFalse(add.isEnabled)
+        capture("\(prefix) 06 quick add empty", app)
+        let name = english ? "Book the dentist" : "预约牙医"
+        app.typeText(name)
+        XCTAssertEqual(title.value as? String, name, "The title must have the focus.")
+        XCTAssertEqual(place.text, english ? "Goes to On track, about 50m" : "会放在从容，约 50分钟")
+
+        let day = app.descendants(matching: .any)["task-add-day"].firstMatch
+        activate(day)
+        let tomorrow = english ? "Tomorrow" : "明天"
+        #if os(macOS)
+        let item = app.menuItems[tomorrow].firstMatch
+        #else
+        let item = app.buttons[tomorrow].firstMatch
+        #endif
+        XCTAssertTrue(item.waitForExistence(timeout: 3))
+        capture("\(prefix) 07 date menu", app)
+        activate(item)
+        XCTAssertTrue(place.text.contains(english ? "Later" : "稍后"), place.text)
+        capture("\(prefix) 08 quick add", app)
+        title.typeText("\n")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        let row = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'task-details-' AND label CONTAINS %@", name
+        )).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.isHittable, "The new row must be in view.")
+        capture("\(prefix) 09 new row", app)
+    }
 
     private func checkSwitch(in app: XCUIApplication, prefix: String, language: String) {
         let play = app.buttons["focus-control-play.fill"].firstMatch
@@ -143,5 +181,10 @@ final class YishiMainFlowUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+}
+
+private extension XCUIElement {
+    /// A text has its words in the label on iOS and in the value on the Mac.
+    var text: String { label.isEmpty ? value as? String ?? "" : label }
 }
 #endif

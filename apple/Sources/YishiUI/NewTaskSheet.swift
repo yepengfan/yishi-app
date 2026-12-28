@@ -11,6 +11,16 @@ public struct NewTaskSheet: View {
         case minutes60
         case minutes120
         case custom
+
+        init(minutes: Int?) {
+            self = switch minutes {
+            case nil: .auto
+            case 25: .minutes25
+            case 60: .minutes60
+            case 120: .minutes120
+            default: .custom
+            }
+        }
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -42,6 +52,7 @@ public struct NewTaskSheet: View {
     public init(
         engine: PomodoroEngine,
         editingTask: TaskItem? = nil,
+        startingWith quickAdd: QuickAddDraft? = nil,
         embedded: Bool = false,
         onClose: (() -> Void)? = nil,
         onSaved: ((UUID) -> Void)? = nil
@@ -66,27 +77,24 @@ public struct NewTaskSheet: View {
         originalSteps = editingTask?.steps ?? []
         _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
 
-        if let task = editingTask {
-            _title = State(initialValue: task.title)
-            _importanceScore = State(initialValue: task.importanceScore)
-            if let overrideMinutes = task.userOverrideMinutes {
-                switch overrideMinutes {
-                case 25: _durationChoice = State(initialValue: .minutes25)
-                case 60: _durationChoice = State(initialValue: .minutes60)
-                case 120: _durationChoice = State(initialValue: .minutes120)
-                default: _durationChoice = State(initialValue: .custom)
-                }
-                _customMinutes = State(initialValue: overrideMinutes)
-            } else {
-                _durationChoice = State(initialValue: .auto)
-                _customMinutes = State(initialValue: 60)
-            }
-        } else {
-            _title = State(initialValue: "")
-            _importanceScore = State(initialValue: TaskImportancePreset.important.score)
-            _durationChoice = State(initialValue: .auto)
-            _customMinutes = State(initialValue: 60)
-        }
+        _title = State(initialValue: editingTask?.title ?? "")
+        _importanceScore = State(initialValue: editingTask?.importanceScore ?? TaskImportancePreset.important.score)
+        _durationChoice = State(initialValue: DurationChoice(minutes: editingTask?.userOverrideMinutes))
+        _customMinutes = State(initialValue: editingTask?.userOverrideMinutes ?? 60)
+        if let quickAdd { take(quickAdd, now: now, calendar: calendar) }
+    }
+
+    /// Continues what the small New Task sheet holds.
+    private mutating func take(_ quickAdd: QuickAddDraft, now: Date, calendar: Calendar) {
+        _title = State(initialValue: quickAdd.title)
+        _importanceScore = State(initialValue: quickAdd.importance.score)
+        _durationChoice = State(initialValue: DurationChoice(minutes: quickAdd.minutes))
+        guard let day = quickAdd.dueDay(now: now, calendar: calendar) else { return }
+        _hasDueDate = State(initialValue: true)
+        _hasDueTime = State(initialValue: !quickAdd.isDueAllDay)
+        _dueDay = State(initialValue: day)
+        if !quickAdd.isDueAllDay { _dueTime = State(initialValue: day) }
+        _reminder = State(initialValue: quickAdd.reminder)
     }
 
     private var trimmedTitle: String {
@@ -261,7 +269,7 @@ public struct NewTaskSheet: View {
     }
 
     private var titleField: some View {
-        let prompt = Text("What do you want to work on?", bundle: .module)
+        let prompt = Text("What do you want to do?", bundle: .module)
         return TextField(text: $title, prompt: prompt, axis: .vertical) { EmptyView() }
             .font(.body)
             .labelsHidden()

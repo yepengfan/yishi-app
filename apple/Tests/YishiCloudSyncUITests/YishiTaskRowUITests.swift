@@ -250,7 +250,7 @@ extension YishiTaskFirstUITests {
     }
 
     private func addDailyEffortTask(in app: XCUIApplication, turnOffReminder: Bool = false) -> XCUIElement {
-        tap(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         let repeatPicker = app.descendants(matching: .any)["task-repeat-picker"].firstMatch
         show(repeatPicker, in: app)
         tap(repeatPicker)

@@ -34,6 +34,7 @@ public struct PlanningScreenView: View {
     @State private var scrollTarget: PlanningScrollTarget?
     @State private var taskSelectedInRadar: UUID?
     @State private var laterHighlight: UUID?
+    @State private var addedTaskID: UUID?
     @State private var isCompletedExpanded: Bool = false
 
     public init(
@@ -97,7 +98,7 @@ public struct PlanningScreenView: View {
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet(engine: engine, onSaved: taskSaved)
+            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
         }
         #if os(macOS)
         .onNewTaskCommand(perform: startNewTask)
@@ -136,12 +137,8 @@ public struct PlanningScreenView: View {
         .onReceive(CalendarChange.publisher) { _ in
             refreshGroupingDate()
         }
-        .task(id: laterHighlight) {
-            guard laterHighlight != nil else { return }
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) { laterHighlight = nil }
-        }
+        .clearing($laterHighlight, after: 3)
+        .clearing($addedTaskID, after: 1.6)
         .task {
             if let calendarController {
                 await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
@@ -367,7 +364,8 @@ public struct PlanningScreenView: View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
             reorder: reorder,
-            isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
+            isHighlighted: evaluation.id == addedTaskID
+                || reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
             onLaunchFocus: {
@@ -470,6 +468,12 @@ private extension PlanningScreenView {
             engine.inspectPlanningTask(id)
             revealTask(id)
         }
+    }
+
+    /// The new row shows itself for a moment and leaves nothing selected.
+    func taskAdded(_ id: UUID) {
+        addedTaskID = id
+        revealTask(id)
     }
 
     func taskSaved(_ id: UUID) {

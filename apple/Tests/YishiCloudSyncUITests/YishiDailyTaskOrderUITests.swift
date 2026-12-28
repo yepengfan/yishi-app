@@ -242,7 +242,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func addTaskDueToday(_ title: String, in app: XCUIApplication, language: String) {
-        activate(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
         XCTAssertTrue(due.waitForExistence(timeout: 5))
         #if os(iOS)
