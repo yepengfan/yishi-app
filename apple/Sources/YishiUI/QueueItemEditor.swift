@@ -8,12 +8,16 @@ struct QueueItemSelection: Identifiable {
 }
 
 struct QueueItemEditor: View {
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     let engine: PomodoroEngine
     let selection: QueueItemSelection
     let embedded: Bool
     let onClose: () -> Void
     /// The item as it was when the editor opened. Save compares with it, so only edited fields are written.
     @State private var openedItem: QueueItem
+    @State private var editorID = UUID()
+    /// What the form held when it opened. A form that holds the same again has no changes.
+    @State private var openedDraft: QueueItemDraft?
     @State private var title: String
     @State private var notes: String
     @State private var stepModel: StepEditorModel
@@ -31,7 +35,20 @@ struct QueueItemEditor: View {
 
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    private var draft: QueueItemDraft { QueueItemDraft(title: title, notes: notes, steps: stepModel.committedSteps()) }
+
     var body: some View {
+        let draft = draft
+        editor
+            .onAppear { openedDraft = openedDraft ?? draft }
+            .modifier(ProtectsUnsavedChanges(
+                id: editorID, isSheet: !embedded, hasChanges: openedDraft.map { $0 != draft } ?? false,
+                question: LeaveEditorQuestion(canSave: !trimmedTitle.isEmpty),
+                save: { store() }, close: onClose
+            ))
+    }
+
+    @ViewBuilder private var editor: some View {
         if embedded {
             stepNavigation { form }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -94,7 +111,9 @@ struct QueueItemEditor: View {
     }
 
     private var cancel: some View {
-        Button(String(localized: "Cancel", bundle: .module), action: onClose)
+        Button(String(localized: "Cancel", bundle: .module)) {
+            if let unsavedChanges { unsavedChanges.cancel(editorID) } else { onClose() }
+        }
             .accessibilityIdentifier("queue-item-cancel")
     }
 
@@ -107,11 +126,12 @@ struct QueueItemEditor: View {
 
     private func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
-        engine.updateQueueItem(
-            in: selection.queueID, from: openedItem,
-            to: QueueItemDraft(title: title, notes: notes, steps: stepModel.committedSteps())
-        )
-        if completing { engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id)) }
+        store(completing: completing)
         onClose()
+    }
+
+    private func store(completing: Bool = false) {
+        engine.updateQueueItem(in: selection.queueID, from: openedItem, to: draft)
+        if completing { engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id)) }
     }
 }

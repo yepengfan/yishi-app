@@ -13,6 +13,7 @@ public struct PlanningScreenView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.planningReminderPresentation) private var reminderPresentation
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -90,8 +91,10 @@ public struct PlanningScreenView: View {
             #endif
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    dismissRadarInspection()
-                    showingNewTaskSheet = true
+                    unsavedChanges.leave {
+                        dismissRadarInspection()
+                        showingNewTaskSheet = true
+                    }
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -192,7 +195,6 @@ public struct PlanningScreenView: View {
 
                 list.safeAreaBar(edge: .top, spacing: 10) {
                     listHeader(groups: groups)
-                        .padding(.horizontal, 20)
                         // Rows scroll under the header. The screen's own background keeps them from showing through.
                         .background(YishiPalette.canvasBackground)
                 }
@@ -257,7 +259,6 @@ public struct PlanningScreenView: View {
                 VStack(spacing: 10) {
                     compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
                     listHeader(groups: groups)
-                        .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 10)
             }
@@ -481,9 +482,12 @@ private extension PlanningScreenView {
     }
 
     func openTaskDetails(_ task: TaskItem) {
-        dismissReminderHighlights()
-        dismissRadarInspection()
-        taskToEdit.wrappedValue = task
+        guard task.id != taskToEdit.wrappedValue?.id else { return }
+        unsavedChanges.leave {
+            dismissReminderHighlights()
+            dismissRadarInspection()
+            taskToEdit.wrappedValue = task
+        }
     }
 
     func completeTask(_ id: UUID) {
@@ -494,13 +498,15 @@ private extension PlanningScreenView {
     }
 
     var editingTaskPresented: Binding<Bool> {
-        Binding(get: { taskToEdit.wrappedValue != nil }, set: { if !$0 { taskToEdit.wrappedValue = nil } })
+        Binding(get: { taskToEdit.wrappedValue != nil }, set: { isPresented in
+            if !isPresented { unsavedChanges.leave { taskToEdit.wrappedValue = nil } }
+        })
     }
 
     func taskEditor(_ task: TaskItem, embedded: Bool) -> some View {
         NewTaskSheet(
-            engine: engine, editingTask: task, embedded: embedded, onClose: { taskToEdit.wrappedValue = nil },
-            onSaved: taskSaved
+            engine: engine, editingTask: task, embedded: embedded,
+            onClose: { if taskToEdit.wrappedValue?.id == task.id { taskToEdit.wrappedValue = nil } }, onSaved: taskSaved
         )
     }
 

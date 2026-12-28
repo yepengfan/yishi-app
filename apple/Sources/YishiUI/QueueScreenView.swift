@@ -11,6 +11,7 @@ public struct QueueScreenView: View {
     private let onLaunchFocus: (TimerTarget) -> Void
     private let initialDemoOpenDetail: Bool
 
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @State private var showingCreateSheet: Bool = false
     @State private var selectedDetailQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
@@ -111,11 +112,15 @@ public struct QueueScreenView: View {
     }
 
     private var headEditorPresented: Binding<Bool> {
-        Binding(get: { editingHead != nil }, set: { if !$0 { editingHead = nil } })
+        Binding(get: { editingHead != nil }, set: { isPresented in
+            if !isPresented { unsavedChanges.leave { editingHead = nil } }
+        })
     }
 
     private func headEditor(_ selection: QueueItemSelection, embedded: Bool) -> some View {
-        QueueItemEditor(engine: engine, selection: selection, embedded: embedded) { editingHead = nil }
+        QueueItemEditor(engine: engine, selection: selection, embedded: embedded) {
+            if editingHead?.item.id == selection.item.id { editingHead = nil }
+        }
     }
 
     private func launchPendingQueueTimer() {
@@ -244,7 +249,10 @@ public struct QueueScreenView: View {
                 evaluation: evaluation,
                 onOpenDetail: { openDetail(evaluation.queue.id) },
                 onOpenHead: { item in
-                    editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
+                    guard item.id != editingHead?.item.id else { return }
+                    unsavedChanges.leave {
+                        editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
+                    }
                 },
                 onCompleteHead: {
                     withAnimation(.easeInOut(duration: 0.2)) {

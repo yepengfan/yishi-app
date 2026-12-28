@@ -6708,6 +6708,91 @@
         }
       }
     },
+    "Save your changes?": {
+      "comment": "Question before leaving the task or queue item editor with changes",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your changes?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要保存修改吗？"
+          }
+        }
+      }
+    },
+    "If you don't save, your changes will be lost.": {
+      "comment": "Question before leaving an editor with changes",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don't save, your changes will be lost."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存的话，刚才改的内容会丢失。"
+          }
+        }
+      }
+    },
+    "The title is empty, so this can't be saved.": {
+      "comment": "Question before leaving an editor with an empty title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The title is empty, so this can't be saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题是空的，不能保存。"
+          }
+        }
+      }
+    },
+    "Discard Changes": {
+      "comment": "Button that leaves an editor without saving",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃修改"
+          }
+        }
+      }
+    },
+    "Keep Editing": {
+      "comment": "Button that stays in the editor",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Editing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续编辑"
+          }
+        }
+      }
+    },
     "Deleted “%@”": {
       "comment": "Undo message. Placeholders in English order: title of the task or queue item",
       "localizations": {

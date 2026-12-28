@@ -16,6 +16,7 @@ public struct NewTaskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
 
     private let engine: PomodoroEngine
     private let editingTask: TaskItem?
@@ -28,6 +29,9 @@ public struct NewTaskSheet: View {
     @State private var stepModel: StepEditorModel
     /// The task as it was when the form opened. Save compares with it, so only edited fields are written.
     @State private var openedTask: TaskItem?
+    @State private var editorID = UUID()
+    /// What the form held when it opened. A form that holds the same again has no changes.
+    @State private var openedDraft: TaskDraft?
     @State private var repeatRule: TaskRepeatRule
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
@@ -149,7 +153,30 @@ public struct NewTaskSheet: View {
         )
     }
 
+    private var draft: TaskDraft {
+        TaskDraft(
+            title: trimmedTitle, importanceScore: importanceScore, deadline: resolvedDeadline, isDueAllDay: !hasDueTime,
+            reminder: resolvedReminder, userOverrideMinutes: resolvedOverrideMinutes, notes: notes,
+            repeatRule: repeatRule, steps: stepModel.committedSteps()
+        )
+    }
+
+    private var saveTitle: String {
+        editingTask == nil ? String(localized: "Add to Radar", bundle: .module) : String(localized: "Save", bundle: .module)
+    }
+
     public var body: some View {
+        let draft = draft
+        editor
+            .onAppear { openedDraft = openedDraft ?? draft }
+            .modifier(ProtectsUnsavedChanges(
+                id: editorID, isSheet: !embedded, hasChanges: openedDraft.map { $0 != draft } ?? false,
+                question: LeaveEditorQuestion(canSave: !trimmedTitle.isEmpty, saveTitle: saveTitle),
+                save: { store() }, close: close
+            ))
+    }
+
+    @ViewBuilder private var editor: some View {
         if embedded {
             stepNavigation { form }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -292,14 +319,14 @@ public struct NewTaskSheet: View {
     }
 
     private var cancelButton: some View {
-        Button(String(localized: "Cancel", bundle: .module), action: close)
+        Button(String(localized: "Cancel", bundle: .module)) {
+            if let unsavedChanges { unsavedChanges.cancel(editorID) } else { close() }
+        }
             .accessibilityIdentifier("task-detail-cancel")
     }
 
     private var saveButton: some View {
-        Button(editingTask == nil
-            ? String(localized: "Add to Radar", bundle: .module)
-            : String(localized: "Save", bundle: .module), action: submit)
+        Button(saveTitle, action: submit)
             .disabled(trimmedTitle.isEmpty)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("task-detail-save")
@@ -375,21 +402,6 @@ public struct NewTaskSheet: View {
         }
     }
 
-    private var importanceChips: some View {
-        HStack(spacing: 8) {
-            chipButton(String(
-                localized: "Important",
-                bundle: .module
-            ), isSelected: importanceScore >= TaskItem.importanceThreshold) {
-                importanceScore = TaskImportancePreset.important.score
-            }
-            chipButton(String(localized: "Normal", bundle: .module), isSelected: importanceScore < TaskItem.importanceThreshold) {
-                importanceScore = TaskImportancePreset.normal.score
-            }
-            Spacer()
-        }
-    }
-
     private var durationChips: some View {
         let baselineMinutes = autoBaselineMinutes
 
@@ -413,8 +425,25 @@ public struct NewTaskSheet: View {
             durationChoice = choice
         }
     }
+}
 
-    private func chipButton(
+private extension NewTaskSheet {
+    var importanceChips: some View {
+        HStack(spacing: 8) {
+            chipButton(String(
+                localized: "Important",
+                bundle: .module
+            ), isSelected: importanceScore >= TaskItem.importanceThreshold) {
+                importanceScore = TaskImportancePreset.important.score
+            }
+            chipButton(String(localized: "Normal", bundle: .module), isSelected: importanceScore < TaskItem.importanceThreshold) {
+                importanceScore = TaskImportancePreset.normal.score
+            }
+            Spacer()
+        }
+    }
+
+    func chipButton(
         _ label: String,
         isSelected: Bool,
         action: @escaping () -> Void
@@ -433,9 +462,6 @@ public struct NewTaskSheet: View {
         .buttonStyle(.plain)
     }
 
-}
-
-private extension NewTaskSheet {
     func close() {
         if let onClose { onClose() } else { dismiss() }
     }
@@ -446,40 +472,27 @@ private extension NewTaskSheet {
 
     func submit(completing: Bool) {
         guard !trimmedTitle.isEmpty else { return }
-        let edited = stepModel.committedSteps()
+        store(completing: completing)
+        close()
+    }
 
+    func store(completing: Bool = false) {
+        let draft = draft
         let savedID: UUID
         if let existing = editingTask {
-            guard engine.tasks.contains(where: { $0.id == existing.id }) else {
-                close()
-                return
-            }
-            let draft = TaskDraft(
-                title: trimmedTitle, importanceScore: importanceScore, deadline: resolvedDeadline, isDueAllDay: !hasDueTime,
-                reminder: resolvedReminder, userOverrideMinutes: resolvedOverrideMinutes, notes: notes,
-                repeatRule: repeatRule, steps: edited
-            )
+            guard engine.tasks.contains(where: { $0.id == existing.id }) else { return }
             engine.updateTask(existing.id, from: openedTask ?? existing, to: draft, calendar: calendar)
             savedID = existing.id
         } else {
             guard let created = engine.addTask(
-                title: trimmedTitle,
-                importanceScore: importanceScore,
-                deadline: resolvedDeadline,
-                isDueAllDay: !hasDueTime,
-                reminder: resolvedReminder,
-                userOverrideMinutes: resolvedOverrideMinutes,
-                select: false,
-                notes: notes,
-                repeatRule: repeatRule,
-                calendar: calendar,
-                steps: edited
+                title: draft.title, importanceScore: draft.importanceScore, deadline: draft.deadline,
+                isDueAllDay: draft.isDueAllDay, reminder: draft.reminder, userOverrideMinutes: draft.userOverrideMinutes,
+                select: false, notes: draft.notes, repeatRule: draft.repeatRule, calendar: calendar, steps: draft.steps
             ) else { return }
             savedID = created.id
         }
         onSaved?(savedID)
         if completing { engine.completeTaskWithDoneSteps(savedID) }
-        close()
     }
 
     @ViewBuilder
