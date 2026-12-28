@@ -269,6 +269,9 @@ enum PageCheck {
     /// sometimes reads the ellipsis after Chinese text as one period, so a period counts when the label goes on.
     private static func cutStart(of line: String, texts: [Text], titles: [String]) -> String? {
         let plain = line.trimmingCharacters(in: .whitespaces)
+        // The row of round dots under a task, which Vision reads as zeros and bullets.
+        let dots = plain.count { "0oO•".contains($0) }
+        if dots > 1, plain.wholeMatch(of: /[0oO•·.…⋯\s]+/) != nil { return nil }
         let start: String, isCertain: Bool
         if let match = plain.firstMatch(of: /^(.*?)\s*(…|⋯|\.{2,}|·{3,}|•{2,})/) {
             (start, isCertain) = (letters(String(match.1)), true)
@@ -334,6 +337,9 @@ final class YishiPageCheckUITests: XCTestCase {
         XCTAssertEqual(problems(["下一步：5.2 复制延迟问题"], picture: ["下一…"]).count, 1)
         XCTAssertEqual(problems([], picture: ["编写 AI 估时离钱评測…"]), [])
         XCTAssertEqual(problems(["剩余 6 轮"], picture: ["9000000…"]), [])
+        // Before ten o'clock a time begins with the zero that Vision reads for a round dot.
+        XCTAssertEqual(problems(["09:08 结束"], picture: ["0•••.0."]), [])
+        XCTAssertEqual(problems(["09:08 结束"], picture: ["0…"]).count, 1)
         XCTAssertEqual(problems(["时间到之后"], picture: ["时."]).count, 1)
         XCTAssertEqual(problems(["In progress"]), ["English text: In progress"])
         XCTAssertEqual(problems(["精读 DDIA 第七章事务隔离, Paused"]).count, 1)
