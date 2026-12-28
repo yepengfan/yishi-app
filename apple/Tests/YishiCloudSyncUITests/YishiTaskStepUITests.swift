@@ -100,7 +100,10 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(isChecked(toggle), toggle.debugDescription)
         #if os(iOS)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
-        app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
+        // At the top the same swipe pulls the sheet, and a form with changes then asks before it closes.
+        if !app.descendants(matching: .any)["task-detail-title"].firstMatch.isHittable {
+            app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
+        }
         #endif
         capture("Task steps detail", app)
         tap(app.buttons["task-detail-save"].firstMatch)

@@ -301,8 +301,8 @@ enum PageCheck {
         String(text.lowercased().filter { $0.isLetter || $0.isNumber })
     }
 
-    /// Names and one term that the Chinese app shows in Latin letters.
-    private static let appWords: Set<String> = ["Next", "NEXT", "DDL", "Apple", "Google", "iCloud"]
+    /// Names and terms that the Chinese app shows in Latin letters.
+    private static let appWords: Set<String> = ["Next", "NEXT", "DDL", "App", "Apple", "Google", "iCloud"]
     /// The name of the development build on Mac, and the Chinese titles of the demo data. People write their own titles, so these may mix languages and be shortened.
     private static let demoTitles = [
         "一事 Dev", "播客精听", "Lex Fridman #442 精听笔记", "Huberman Lab 睡眠节律与昼夜节律", "Acquired NVIDIA 深度专题（上）", "读书",
