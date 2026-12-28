@@ -25,15 +25,14 @@ public struct TodayLockScreenView: View {
         let day = snapshot.scheduleDay(at: date, calendar: calendar)
         let strip = FocusDayStrip(day: day, now: date, calendar: calendar)
         let text = TodayWidgetText(day: day, locale: locale)
+        let sentence = Text(verbatim: text.spoken(isInProgress: snapshot.focus(at: date) != nil))
         Group {
             switch layout {
-            case .rectangular: rectangular(text, strip: strip)
-            case .circular: circular(day, strip: strip)
-            case .inline: inline(text)
+            case .rectangular: rectangular(text, strip: strip).spoken(as: sentence)
+            case .circular: circular(day, strip: strip).spoken(as: sentence)
+            case .inline: inline(text).accessibilityElement(children: .ignore).accessibilityLabel(sentence)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: text.spoken(isInProgress: snapshot.focus(at: date) != nil)))
         .widgetURL(TaskWidgetLink.schedule)
         .containerBackground(.clear, for: .widget)
     }
@@ -51,8 +50,8 @@ public struct TodayLockScreenView: View {
             } else {
                 // A narrow widget makes the unit smaller before it touches the number.
                 ViewThatFits(in: .horizontal) {
-                    ForEach([12, 11, 10, 9], id: \.self) { unit in
-                        headline(text, unit: unit)
+                    ForEach(TodayLockScreenHeadline.Style.widestFirst, id: \.self) { style in
+                        TodayLockScreenHeadline(text: text, style: style)
                     }
                 }
                 .frame(height: 28)
@@ -63,17 +62,6 @@ public struct TodayLockScreenView: View {
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func headline(_ text: TodayWidgetText, unit: CGFloat) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(text.count(size: 26, unit: .system(size: unit)))
-            Spacer(minLength: 5)
-            Text(verbatim: text.shortTime)
-                .font(.system(size: min(unit, 11)))
-                .foregroundStyle(.secondary)
-        }
-        .monospacedDigit()
     }
 
     private func circular(_ day: ScheduleDay, strip: FocusDayStrip?) -> some View {
@@ -105,5 +93,44 @@ public struct TodayLockScreenView: View {
                 }
             }
         }
+    }
+}
+
+struct TodayLockScreenHeadline: View {
+    struct Style: Hashable {
+        let size: CGFloat
+        var width = Font.Width.standard
+
+        // Condensed letters at a readable size are clearer than normal ones at 9 points.
+        static let widestFirst = [
+            Self(size: 12), Self(size: 11), Self(size: 10), Self(size: 11, width: .condensed), Self(size: 10, width: .condensed)
+        ]
+    }
+
+    let text: TodayWidgetText
+    let style: Style
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(text.count(size: 26, unit: .system(size: style.size).width(style.width)))
+            Spacer(minLength: 5)
+            Text(verbatim: text.shortTime)
+                .font(.system(size: min(style.size, 11)).width(style.width))
+                .foregroundStyle(.secondary)
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+    }
+}
+
+private extension View {
+    /// The Lock Screen puts the label of a drawn view on one of its small shapes. A clear layer gives it the whole widget.
+    func spoken(as sentence: Text) -> some View {
+        accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityLabel(sentence)
+            }
     }
 }

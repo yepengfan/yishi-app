@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import YishiCore
@@ -62,6 +63,21 @@ struct TodayLockScreenTests {
         #expect(chinese.spoken(isInProgress: true) == "今天 3 次专注，共 1小时45分钟，有一次正在进行")
     }
 
+    // MARK: Headline
+
+    @Test(arguments: ["en_US", "zh_CN"])
+    func theLongestHeadlineFitsTheSmallestIPhone(locale: String) throws {
+        // Twelve sessions with overtime: two digits, the longer plural and a time of ten hours or more.
+        let long = day((0..<12).map { (6 + Double($0) * 1.2, 52) })
+        let text = TodayWidgetText(day: long, locale: Locale(identifier: locale))
+        #expect(text.day.spentSeconds > 10 * 3_600)
+        let narrowest = try #require(TodayLockScreenHeadline.Style.widestFirst.last)
+        let size = NSHostingView(rootView: TodayLockScreenHeadline(text: text, style: narrowest)).fittingSize
+        // A 375-point iPhone gives the rectangular widget 153 points and keeps 6 on each side.
+        #expect(size.width <= 141)
+        #expect(size.height <= 34)
+    }
+
     // MARK: Ring
 
     @Test func theRingShowsTwelveSegmentsAtTheRealSize() throws {
@@ -70,10 +86,10 @@ struct TodayLockScreenTests {
         #expect(try brightSegments(on: day([]), now: 21) == 0)
     }
 
-    /// Counts the bright stretches along the ring of the smallest Lock Screen circle on a 3x display.
+    /// Counts the bright stretches along the ring of the smallest Lock Screen circle, on a 2x display.
     private func brightSegments(on day: ScheduleDay, now: Double) throws -> Int {
         let strip = try #require(FocusDayStrip(day: day, now: hour(now), calendar: Self.calendar))
-        let size = 72.0, scale = 3.0
+        let size = 56.0, scale = 2.0
         let view = FocusDayRingView(strip: strip, usesColor: false)
             .frame(width: size, height: size)
             .background(.black)

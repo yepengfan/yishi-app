@@ -211,8 +211,8 @@ struct TodayWidgetTests {
 
     // MARK: Lock Screen
 
-    /// The length of the 270-degree ring in the smallest Lock Screen circle, in points.
-    private static let ringLength = 150.0
+    /// The length of the 270-degree ring in points. The smallest Lock Screen circle leaves 56 points for it.
+    private static let ringLength = 113.0
 
     @Test func keepsTwelveSessionsApartOnTheRing() throws {
         // Five-minute breaks, and an early start that stretches the range to the whole day.
@@ -220,8 +220,8 @@ struct TodayWidgetTests {
             let day = (0..<12).map { session(first + Double($0) / 2, minutes: 25) }
             let segments = try strip(day, now: hour(20)).drawing(length: Self.ringLength).segments
             #expect(segments.count == 12)
-            #expect(segments.allSatisfy { $0.length >= 2 })
-            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.9 })
+            #expect(segments.allSatisfy { $0.length >= 1.4 })
+            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.8 })
         }
     }
 
@@ -261,8 +261,9 @@ struct TodayWidgetTests {
 
         // After a pause the day goes on without the block, so now gets its own mark.
         #expect(try drawing(pausedAt: 9.2, now: 11).now?.endsRunningBlock == false)
-        #expect(try strip([session(9, minutes: 25)], now: hour(9.5)).drawing(length: 150).now?.endsRunningBlock == false)
-        #expect(try strip(now: hour(5)).drawing(length: 150).now == nil)
+        let finished = try strip([session(9, minutes: 25)], now: hour(9.5)).drawing(length: Self.ringLength)
+        #expect(finished.now?.endsRunningBlock == false)
+        #expect(try strip(now: hour(5)).drawing(length: Self.ringLength).now == nil)
     }
 
     // MARK: Tasks

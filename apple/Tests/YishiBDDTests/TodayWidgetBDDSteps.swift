@@ -171,8 +171,8 @@ enum TodayWidgetBDDSteps {
         try registry.register("the Lock Screen ring shows (\\d+) separate bright segments") { world, captures in
             let segments = try ring(world).segments
             #expect(segments.count == Int(captures[0]))
-            #expect(segments.allSatisfy { $0.length >= 2 && !$0.isRunning })
-            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.9 })
+            #expect(segments.allSatisfy { $0.length >= 1.4 && !$0.isRunning })
+            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.8 })
         }
         try registry.register("a thin mark on the Lock Screen ring shows the current time") { world, _ in
             let now = try #require(try ring(world).now)
@@ -208,9 +208,9 @@ enum TodayWidgetBDDSteps {
         }
     }
 
-    /// The 270-degree ring of the smallest Lock Screen circle is about 150 points long.
+    /// The 270-degree ring of the smallest Lock Screen circle is about 113 points long.
     private static func ring(_ world: YishiBDDWorld) throws -> FocusDayStrip.Drawing {
-        try strip(world).drawing(length: 150)
+        try strip(world).drawing(length: 113)
     }
 
     private static func date(_ world: YishiBDDWorld, hour: Double) -> Date {

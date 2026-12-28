@@ -46,8 +46,8 @@ struct TodayWidgetTestHost: View {
     private var lockScreenPage: some View {
         let isDark = page.isMultiple(of: 2)
         let language = page / 2 % 2 == 0 ? "en_US" : "zh_CN"
-        // The largest and the smallest size of the shapes on an iPhone.
-        let size = isDark ? CGSize(width: 172, height: 76) : CGSize(width: 157, height: 72)
+        // The largest and the smallest space that an iPhone leaves inside the shapes.
+        let size = isDark ? CGSize(width: 158, height: 60) : CGSize(width: 141, height: 56)
         return VStack(spacing: 8) {
             VStack(spacing: 14) {
                 ForEach(TodayWidgetFixture.LockScreenState.allCases, id: \.self) { state in
