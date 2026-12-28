@@ -84,6 +84,7 @@ These rules keep the suites at that length:
 - `attachPage` keeps the picture and checks it. In Chinese it fails on English text, raw format strings and cut text. In dark mode it fails on flat light areas. Text that the test types itself goes to `writesOnPages`, and new Chinese demo titles go into the list in `YishiPageCheckUITests.swift`.
 - Rules about time belong in `YishiCoreTests` or a Gherkin scenario with the manual clock. A UI test waits for a real timer only to prove delivery of a real alert, work in the background or recovery after the app ended. To show a timer state, start the app in it with `--demo-running-once=focus|paused|break|overrun|break-over`.
 - `waitForExistence` and `waitForNonExistence` look at once in this target. The versions in XCTest wait a full second before their first look. `becomesTrue(within:_:)` does the same for other conditions.
+- An element can exist before its entrance animation ends, and a press during the animation is lost. Answer a system question with `answerIfAsked(within:)`, and call `letZoomEnd()` before the first press after the app comes back from the Home Screen, the Lock Screen or a banner.
 - Checks that do not depend on each other share one app start. `YishiStepTestCase` names each step in its failures and gives the next step a fresh start after a failure.
 
 Run the main iPhone UI suite with one test pass. The signed CloudKit suite uses a separate manual procedure. Run the isolated local cases below on fresh lane simulators.
