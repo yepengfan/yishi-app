@@ -41,6 +41,20 @@ enum FocusLiveActivityBDDSteps {
         try registry.register("the timer should show Break over") { world, _ in
             #expect(world.engine.effectivePhase(at: world.clock.now()) == .breakOver)
         }
+        try registry.register("the timer surfaces should show no timer") { world, _ in
+            let engine = world.engine
+            let now = world.clock.now()
+            #expect(engine.effectivePhase(at: now) == .ready)
+            #expect(engine.menuBarCompactTimeText(at: now) == nil)
+            #expect(engine.liveActivitySnapshot(at: now) == nil)
+            #expect(engine.taskWidgetSnapshot().canStart(at: now))
+        }
+        try registry.register("the timer should be gone") { world, _ in
+            #expect(world.engine.phase == .ready)
+            #expect(world.engine.presentedTimerTarget == nil)
+            #expect(world.engine.timerDraft == nil)
+            #expect(world.engine.liveActivitySnapshot() == nil)
+        }
         let effortStep = #"task "([^"]+)" should show ([0-9]+) completed blocks in Tasks and the Live Activity"#
         try registry.register(effortStep) { world, captures in
             let task = try world.task(titled: captures[0])

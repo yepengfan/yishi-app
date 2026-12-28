@@ -124,9 +124,14 @@ public struct YishiMenuBarTimerLabel: View {
                 engine.tick(at: now)
                 readout.status = .init(phase: engine.phase, text: engine.menuBarCompactTimeText(at: now))
                 readout.updatedAt = now
-                guard engine.phase != .ready && engine.phase != .breakOver else { return }
+                guard engine.phase != .ready else { return }
+                let delay = if engine.phase == .breakOver, let closing = engine.nextTransitionDate {
+                    engine.delay(until: closing)
+                } else {
+                    MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)
+                }
                 do {
-                    try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
+                    try await Task.sleep(for: .seconds(delay))
                 } catch {
                     return
                 }

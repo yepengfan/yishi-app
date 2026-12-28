@@ -44,6 +44,9 @@ Feature: macOS menu bar tasks
     Then the menu status item displays "05:00"
     When 5 minutes of focus elapse
     Then the menu status item displays "00:00"
+    When 10 minutes of focus elapse
+    Then the menu status item hides the readout
+    And the next card shows "Morning"
 
   Scenario: An early menu Stop records partial effort and returns to Next
     Given a menu with overdue, timed, all-day and later tasks

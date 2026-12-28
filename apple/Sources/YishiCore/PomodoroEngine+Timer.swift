@@ -101,7 +101,10 @@ extension PomodoroEngine {
     }
 
     func finishBreak(at date: Date) {
-        if let rest = breakContext { mindfulBreakRecorder?.finish(rest, at: date) }
+        if let rest = breakContext {
+            mindfulBreakRecorder?.finish(rest, at: date)
+            breakContext = rest.ended(at: date)
+        }
         phase = .breakOver
         persist()
     }
