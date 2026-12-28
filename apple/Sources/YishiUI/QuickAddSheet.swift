@@ -11,7 +11,8 @@ struct QuickAddSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: QuickAddDraft
     @State private var showsFullForm = false
-    @State private var contentHeight: CGFloat = 200
+    @State private var contentHeight: CGFloat = 150
+    @State private var barHeight: CGFloat = 60
     @FocusState private var titleFocused: Bool
 
     init(engine: PomodoroEngine, calendar: Calendar = .current, onSaved: @escaping (UUID) -> Void) {
@@ -25,15 +26,28 @@ struct QuickAddSheet: View {
             if showsFullForm {
                 NewTaskSheet(engine: engine, startingWith: draft, onSaved: onSaved)
             } else {
-                NavigationStack { content }
+                NavigationStack { page }
                     #if os(macOS)
                     .frame(width: 400)
                     #endif
             }
         }
         #if os(iOS)
-        .presentationDetents(showsFullForm ? [.large] : [.height(contentHeight)])
+        .presentationDetents(showsFullForm ? [.large] : [.height(contentHeight + barHeight)])
         .presentationBackground(YishiPalette.canvasBackground)
+        #endif
+    }
+
+    private var page: some View {
+        #if os(iOS)
+        // Large text can need more room than the keyboard leaves.
+        ScrollView { content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 } }
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
+            .navigationTitle(String(localized: "New Task", bundle: .module))
+            .navigationBarTitleDisplayMode(.inline)
+        #else
+        content
         #endif
     }
 
@@ -70,11 +84,6 @@ struct QuickAddSheet: View {
         #else
         .padding(.top, 8)
         .padding(.bottom, 4)
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { contentHeight = $0 }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .navigationTitle(String(localized: "New Task", bundle: .module))
-        .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
