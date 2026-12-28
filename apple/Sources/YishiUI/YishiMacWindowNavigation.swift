@@ -10,6 +10,8 @@ public final class YishiMacWindowNavigation {
     var requestedTasks = false
     var requestedSettings = false
     var requestedPage: YishiTab?
+    /// The requested page is Tasks, and it opens the New Task sheet.
+    var requestedPageAddsTask = false
     var requestedNewTask = false
 
     public func showSettings() { requestedSettings = true }
@@ -20,13 +22,15 @@ public final class YishiMacWindowNavigation {
     }
 
     func show(_ page: YishiTab) {
-        if !isWaitingForAnswer { requestedPage = page }
+        guard !isWaitingForAnswer else { return }
+        requestedPageAddsTask = false
+        requestedPage = page
     }
 
     func addTask() {
         guard !isWaitingForAnswer else { return }
+        requestedPageAddsTask = true
         requestedPage = .tasks
-        requestedNewTask = true
     }
 
     public init() {}

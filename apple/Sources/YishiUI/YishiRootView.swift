@@ -232,6 +232,7 @@ public struct YishiRootView: View {
                     chooseScheduleAgain()
                 } else {
                     returnFromTimer(to: page)
+                    if macNavigation?.requestedPageAddsTask == true { macNavigation?.requestedNewTask = true }
                 }
             }
             .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
