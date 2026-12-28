@@ -84,6 +84,9 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertFalse(add.isEnabled)
         capture("\(prefix) 06 quick add empty", app)
+        #if os(iOS)
+        if !english { checkReturnDuringChineseInput(title, in: app) }
+        #endif
         let name = english ? "Book the dentist" : "预约牙医"
         app.typeText(name)
         XCTAssertEqual(title.value as? String, name, "The title must have the focus.")
@@ -111,6 +114,22 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(row.isHittable, "The new row must be in view.")
         capture("\(prefix) 09 new row", app)
     }
+
+    #if os(iOS)
+    /// Return first takes the letters of an unfinished Chinese word. It must not add the task.
+    private func checkReturnDuringChineseInput(_ title: XCUIElement, in app: XCUIApplication) {
+        for letter in ["y", "u", "e"] { app.keyboards.keys[letter].firstMatch.tap() }
+        let returnKey = app.keyboards.buttons.matching(NSPredicate(
+            format: "identifier IN {'Return', 'Done'} OR label IN[c] {'确认', '选定', '换行', '完成', 'return', 'done', 'confirm'}"
+        )).firstMatch
+        XCTAssertTrue(returnKey.waitForExistence(timeout: 3), app.keyboards.debugDescription)
+        capture("zh dark 06b Chinese input", app)
+        returnKey.tap()
+        XCTAssertFalse(title.waitForNonExistence(timeout: 1), "Return that ends Chinese input must not add.")
+        XCTAssertEqual(title.value as? String, "yue")
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+    }
+    #endif
 
     private func checkSwitch(in app: XCUIApplication, prefix: String, language: String) {
         let play = app.buttons["focus-control-play.fill"].firstMatch

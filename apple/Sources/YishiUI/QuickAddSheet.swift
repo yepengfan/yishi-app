@@ -33,6 +33,7 @@ struct QuickAddSheet: View {
         }
         #if os(iOS)
         .presentationDetents(showsFullForm ? [.large] : [.height(contentHeight)])
+        .presentationBackground(YishiPalette.canvasBackground)
         #endif
     }
 
@@ -68,7 +69,7 @@ struct QuickAddSheet: View {
         .padding(.vertical, 20)
         #else
         .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.bottom, 4)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top } action: { contentHeight = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -173,6 +174,7 @@ struct QuickAddSheet: View {
                 #endif
             }
         }
+        .menuOrder(.fixed)
         .quickAddChip(isChanged: selection.wrappedValue != options[0])
         .fixedSize()
         .accessibilityLabel(label)

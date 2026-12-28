@@ -134,7 +134,7 @@ public struct PlanningScreenView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { refreshGroupingDate() } }
         .onReceive(CalendarChange.publisher) { _ in refreshGroupingDate() }
         .clearing($laterHighlight, after: 3)
-        .clearing($addedTaskID, after: 1.6)
+        .clearing($addedTaskID, after: 2.5)
         .task {
             if let calendarController {
                 await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
