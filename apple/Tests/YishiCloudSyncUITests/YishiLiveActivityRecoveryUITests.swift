@@ -101,8 +101,7 @@ final class YishiLiveActivityRecoveryUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
         XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5), app.debugDescription)
-        // A tap during the zoom back from the Home Screen is lost.
-        Thread.sleep(forTimeInterval: 1)
+        app.letZoomEnd()
     }
 
     private func tap(_ element: XCUIElement) {
@@ -136,10 +135,7 @@ final class YishiLiveActivityRecoveryUITests: XCTestCase {
     private func allowOnLockScreen() {
         showLockScreen()
         let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "Always Allow"])).firstMatch
-        if allow.waitForExistence(timeout: 3) {
-            allow.tap()
-            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
-        }
+        allow.answerIfAsked(within: 3)
     }
 
     private func clearFromLockScreen() {

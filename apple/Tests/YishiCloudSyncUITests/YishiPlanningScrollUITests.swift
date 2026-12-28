@@ -4,8 +4,6 @@ import XCTest
 extension YishiTaskFirstUITests {
     func testShortPriorityListEnglishLight() { checkShortPriorityList(language: "en", dark: false) }
     #if os(iOS)
-    func testShortPriorityListEnglishDark() { checkShortPriorityList(language: "en", dark: true) }
-    func testShortPriorityListChineseLight() { checkShortPriorityList(language: "zh-Hans", dark: false) }
     func testShortPriorityListChineseDark() { checkShortPriorityList(language: "zh-Hans", dark: true) }
     #endif
 
@@ -42,6 +40,7 @@ extension YishiTaskFirstUITests {
         #if os(iOS)
         XCUIDevice.shared.press(.home)
         app.activate()
+        app.letZoomEnd()
         capture("Running short priority list after foregrounding", app)
         tap(app.buttons["mini-timer-open"].firstMatch)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
@@ -76,8 +75,6 @@ extension YishiTaskFirstUITests {
     }
 
     func testTodayHeaderCoversScrolledRowsEnglishLight() throws { try checkTodayHeader(language: "en", dark: false) }
-    func testTodayHeaderCoversScrolledRowsEnglishDark() throws { try checkTodayHeader(language: "en", dark: true) }
-    func testTodayHeaderCoversScrolledRowsChineseLight() throws { try checkTodayHeader(language: "zh-Hans", dark: false) }
     func testTodayHeaderCoversScrolledRowsChineseDark() throws { try checkTodayHeader(language: "zh-Hans", dark: true) }
 
     /// Rows that scroll under the "Today" header must not show through it.
@@ -133,15 +130,11 @@ extension YishiTaskFirstUITests {
         return Double(differing) / Double(luminance.count)
     }
 
-    func testHeldRadarDotChangesOnlyItsTaskEnglish() { checkHeldRadarDot(language: "en", dark: false) }
-    func testHeldRadarDotChangesOnlyItsTaskChinese() { checkHeldRadarDot(language: "zh-Hans", dark: true) }
-
     /// The radar is one list row at accessibility text sizes, so each dot must still open the menu of its own task.
-    private func checkHeldRadarDot(language: String, dark: Bool) {
-        let app = launchRadar(language: language, dark: dark, arguments: [
+    func testHeldRadarDotChangesOnlyItsTask() {
+        let app = launchRadar(language: "en", dark: false, arguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
-        let (important, normal) = language == "en" ? ("Important", "Normal priority") : ("重要", "常规")
         let held = "radar-task-66666666-6666-6666-6666-666666666666"
         let dot = app.buttons[held].firstMatch
         XCTAssertTrue(dot.waitForExistence(timeout: 5))
@@ -150,10 +143,10 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(expected[held]?.hasPrefix("Q3"), true)
 
         dot.press(forDuration: 0.65)
-        XCTAssertTrue(app.buttons[normal].firstMatch.waitForExistence(timeout: 5))
-        capture("Held radar dot menu \(language)", app)
-        XCTAssertTrue(app.buttons[normal].firstMatch.isSelected, "The menu must show the held task's importance.")
-        tap(app.buttons[important].firstMatch)
+        XCTAssertTrue(app.buttons["Normal priority"].firstMatch.waitForExistence(timeout: 5))
+        capture("Held radar dot menu", app)
+        XCTAssertTrue(app.buttons["Normal priority"].firstMatch.isSelected, "The menu must show the held task's importance.")
+        tap(app.buttons["Important"].firstMatch)
 
         let callout = app.buttons[held.replacingOccurrences(of: "task", with: "callout")].firstMatch
         XCTAssertTrue(callout.waitForExistence(timeout: 5))

@@ -45,8 +45,13 @@ private func assertLaterReminderStaysHighlighted(in app: XCUIApplication, row: X
 final class YishiMergedReminderUITests: XCTestCase {
 
     func testEnglishLight() {
-        let app = verifyMerged(language: "en", dark: false)
+        let app = verifyMerged(language: "en", dark: false, browsing: true)
+        // The rest does not depend on each other, so one failure must not hide another.
+        continueAfterFailure = true
+        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
+        for _ in 0..<3 { app.taskPlanningList.swipeDown() }
         let first = reminderRow(titled: reminderTitles[0], in: app)
+        XCTAssertTrue(first.isSelected, "Browsing Tasks cleared the highlight of the first reminder")
         first.tap()
         let cancel = app.buttons["task-detail-cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
@@ -54,20 +59,15 @@ final class YishiMergedReminderUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         for title in reminderTitles {
             let row = reminderRow(titled: title, in: app)
+            // The last one is in Later, below the first screen.
+            for _ in 0..<4 where !row.exists { app.taskPlanningList.swipeUp() }
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             XCTAssertFalse(row.isSelected, "Reminder highlight remained after editing a task")
         }
     }
 
-    func testEnglishDark() { verifyMerged(language: "en", dark: true) }
-    func testChineseLight() { verifyMerged(language: "zh-Hans", dark: false) }
-    func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true) }
-    func testCompletingOneUpdatesDelivery() { verifyMerged(language: "en", dark: false, completing: 1) }
-
-    func testBrowsingKeepsTheLaterReminderHighlighted() {
-        let app = verifyMerged(language: "en", dark: false, browsing: true)
-        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
-    }
+    /// One task is completed before the reminder is due, so the delivered reminder names the two that are left.
+    func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true, completing: 1) }
 
     func testCompletingTwoRestoresSingleReminderActions() {
         continueAfterFailure = false
@@ -132,7 +132,7 @@ final class YishiMergedReminderUITests: XCTestCase {
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
             XCTAssertEqual(result, .completed, "Missing highlighted task \(task)")
         }
-        capture("merged-tasks")
+        attachPage("merged-tasks", app)
         return app
     }
 
@@ -152,14 +152,16 @@ final class YishiMergedReminderUITests: XCTestCase {
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 12) { allow.tap() }
+        allow.answerIfAsked(within: 12)
         XCTAssertTrue(app.buttons["task-new"].waitForExistence(timeout: 5))
         return app
     }
 
     private func complete(_ tasks: ArraySlice<String>, in app: XCUIApplication) {
         for task in tasks {
-            let button = app.buttons["Mark \(task) complete"].firstMatch
+            let button = app.buttons.matching(NSPredicate(
+                format: "label IN %@", ["Mark \(task) complete", "标记完成 \(task)"]
+            )).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             button.tap()
         }
@@ -189,21 +191,9 @@ final class YishiMergedReminderUITests: XCTestCase {
 #if DEBUG && os(macOS)
 @MainActor
 final class YishiMacMergedReminderUITests: XCTestCase {
-    func testBrowsingKeepsTheLaterReminderHighlighted() throws {
-        continueAfterFailure = false
-        let app = try launchReminders(["--demo-merged-reminders", "--demo-reminder-browsing", "--demo-tab=queue"])
-        let open = app.buttons["open-delivered-reminder"]
-        XCTAssertTrue(open.waitForExistence(timeout: 65))
-        open.click()
-        let first = reminderRow(titled: reminderTitles[0], in: app)
-        let selected = NSPredicate { _, _ in first.exists && first.isSelected }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8), .completed)
-        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
-    }
-
     func testDeliveredReminderOpensTasksAndHighlightsItsMembers() throws {
         continueAfterFailure = false
-        let app = try launchReminders(["--demo-merged-reminders", "--demo-tab=queue"])
+        let app = try launchReminders(["--demo-merged-reminders", "--demo-reminder-browsing", "--demo-tab=queue"])
         let open = app.buttons["open-delivered-reminder"]
         XCTAssertTrue(open.waitForExistence(timeout: 65))
         let system = XCUIApplication(bundleIdentifier: "com.apple.notificationcenterui")
@@ -223,12 +213,15 @@ final class YishiMacMergedReminderUITests: XCTestCase {
 
         open.click()
         let rows = reminderTitles.map { reminderRow(titled: $0, in: app) }
+        // The checks from here on do not depend on each other.
+        continueAfterFailure = true
         for (title, row) in zip(reminderTitles, rows) {
             let selected = NSPredicate { _, _ in row.exists && row.isSelected }
             let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
             XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
         }
         capture("mac-merged-tasks", screenshot: app.mainTestWindow.screenshot())
+        assertLaterReminderStaysHighlighted(in: app, row: rows[2])
 
         let settings = app.descendants(matching: .any)["sidebar-settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
