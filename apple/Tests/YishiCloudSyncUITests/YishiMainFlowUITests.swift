@@ -92,6 +92,10 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertEqual(title.value as? String, name, "The title must have the focus.")
         XCTAssertEqual(place.text, english ? "Goes to On track, about 50m" : "会放在从容，约 50分钟")
 
+        #if os(macOS)
+        // The system shows its input source at the caret for a moment, and XCTest takes that for a dialog.
+        XCTAssertTrue(app.buttons["InputSource"].firstMatch.waitForNonExistence(timeout: 10))
+        #endif
         let day = app.descendants(matching: .any)["task-add-day"].firstMatch
         activate(day)
         let tomorrow = english ? "Tomorrow" : "明天"
