@@ -90,7 +90,8 @@ struct QuickAddSheet: View {
         .padding(.vertical, 20)
         #else
         .padding(.top, 8)
-        .padding(.bottom, 4)
+        // On iPad the sheet floats, so no keyboard keeps the last line away from its edge.
+        .padding(.bottom, UIDevice.current.userInterfaceIdiom == .phone ? 4 : 20)
         #endif
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
