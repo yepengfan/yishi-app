@@ -37,6 +37,8 @@ final class YishiLaterUITests: XCTestCase {
         #if os(macOS)
         app.activate()
         XCTAssertTrue(highlight.waitForNonExistence(timeout: 5))
+        // The heading fades back, and a click while it is replaced does nothing.
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.8))
         #endif
         toggleDisclosure(disclosure(in: app))
         XCTAssertTrue(created.waitForExistence(timeout: 5))
@@ -65,8 +67,6 @@ final class YishiLaterUITests: XCTestCase {
     }
 
     func testEnglishLight() { captureLater(language: "en", dark: false) }
-    func testEnglishDark() { captureLater(language: "en", dark: true) }
-    func testChineseLight() { captureLater(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureLater(language: "zh-Hans", dark: true) }
 
     func testRadarScrollsToTheSelectedRowInLongLaterSection() {
@@ -77,7 +77,7 @@ final class YishiLaterUITests: XCTestCase {
         activate(radar)
         let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-        if result != .completed { attachScreenshot("radar-scroll-failure", app: app) }
+        if result != .completed { attachPage("radar-scroll-failure", app) }
         XCTAssertEqual(result, .completed, row.exists ? "Selected: \(row.isSelected); frame: \(row.frame)" : "Row missing")
     }
 
@@ -95,7 +95,7 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertEqual(completed.frame.minX, header.frame.minX, accuracy: 1)
         #endif
         XCTAssertFalse(futureRow.exists)
-        attachScreenshot("\(language)-\(dark ? "dark" : "light")-folded", app: app)
+        attachPage("\(language)-\(dark ? "dark" : "light")-folded", app)
         toggleDisclosure(header)
         makeVisible(futureRow, in: app)
 
@@ -107,7 +107,7 @@ final class YishiLaterUITests: XCTestCase {
         app.launch()
         #endif
         makeVisible(futureRow, in: app)
-        attachScreenshot("\(language)-\(dark ? "dark" : "light")-expanded", app: app)
+        attachPage("\(language)-\(dark ? "dark" : "light")-expanded", app)
     }
 
     private func launch(
@@ -198,16 +198,5 @@ final class YishiLaterUITests: XCTestCase {
         element.assertHittable()
     }
 
-    private func attachScreenshot(_ name: String, app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }
 #endif

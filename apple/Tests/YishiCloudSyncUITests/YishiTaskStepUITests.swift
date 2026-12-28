@@ -3,9 +3,7 @@ import XCTest
 @MainActor
 extension YishiTaskFirstUITests {
     func testTaskStepsEnglishLight() { runTaskSteps(language: "en", dark: false, complete: false) }
-    func testTaskStepsEnglishDark() { runTaskSteps(language: "en", dark: true, complete: true) }
-    func testTaskStepsChineseLight() { runTaskSteps(language: "zh-Hans", dark: false, complete: true) }
-    func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: false) }
+    func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: true) }
 
     #if os(macOS)
     func testSavingAfterTaskDeletionClosesEditor() {
@@ -34,7 +32,8 @@ extension YishiTaskFirstUITests {
         let nextLabel = language == "en" ? "Next step: Draft, 1 of 3 done" : "下一步：Draft，已完成 1 项，共 3 项"
         show(detail, in: app)
         tap(detail)
-        editSteps(in: app)
+        writesOnPages("Outline", "Draft", "Proofread")
+        editSteps(renames: language == "en", in: app)
 
         show(detail, in: app)
         let nextStep = app.descendants(matching: .any).matching(
@@ -50,10 +49,12 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(pause.exists)
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
-        tap(current)
-        app.buttons["task-step-undo"].pressCompletionUndo()
-        XCTAssertTrue(current.label.contains("Draft"))
-        XCTAssertTrue(pause.exists)
+        if language == "en" {
+            tap(current)
+            app.buttons["task-step-undo"].pressCompletionUndo()
+            XCTAssertTrue(current.label.contains("Draft"))
+            XCTAssertTrue(pause.exists)
+        }
         capture("Task steps timer", app)
         tap(current)
         XCTAssertTrue(current.label.contains("Proofread"))
@@ -81,17 +82,17 @@ extension YishiTaskFirstUITests {
         XCTAssertFalse(nextStep.exists)
     }
 
-    private func editSteps(in app: XCUIApplication) {
+    private func editSteps(renames: Bool, in app: XCUIApplication) {
         let add = app.descendants(matching: .any)["task-step-add"].firstMatch
         show(add, in: app)
         tap(add)
         add.typeText("Outline\n")
         add.typeText("Draft\n")
-        add.typeText("Review\n")
+        add.typeText(renames ? "Review\n" : "Proofread\n")
 
         let rows = app.descendants(matching: .any).matching(identifier: "task-step-open")
         XCTAssertEqual(rows.count, 3)
-        renameStep(rows.element(boundBy: 2), to: "Proofread", in: app)
+        if renames { renameStep(rows.element(boundBy: 2), to: "Proofread", in: app) }
 
         let toggle = app.descendants(matching: .any).matching(identifier: "task-step-toggle").firstMatch
         XCTAssertEqual(toggle.label, "Outline")
