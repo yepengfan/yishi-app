@@ -81,9 +81,12 @@ Lock Screen Live Activity and Dynamic Island, Home Screen and desktop widgets, a
 
 ## Coming next
 
-- **AI time estimates** learned from your own history, to tell you what is really urgent.
-- **MCP integration** so AI agents can read and plan your tasks.
-- **Observability and evals** for the AI features, built in from day one.
+None of this has started, and there are no dates. See the [roadmap](docs/roadmap.md).
+
+- **Optional sign-in** with Apple or Google, and sync through our own backend on AWS. Without signing in, the app keeps working on one device.
+- **MCP**, an open standard, so external tools can read and plan your tasks.
+- **AI time estimates** learned from your own history. They ship only if evals show they beat today's simple estimate.
+- **App Store** release.
 
 ## Availability
 
@@ -92,6 +95,6 @@ English and Simplified Chinese.
 
 ## Under the hood
 
-SwiftUI, Swift Package shared by iPhone and Mac, CloudKit sync, EventKit, HealthKit, WidgetKit and ActivityKit. A planned AWS serverless backend hosts the AI and MCP services. See [Architecture](docs/architecture.md) and [Design System](docs/design-system.md).
+SwiftUI, Swift Package shared by iPhone and Mac, CloudKit sync, EventKit, HealthKit, WidgetKit and ActivityKit. A planned AWS backend will hold the data of signed-in people, replace iCloud sync for them, and run MCP and the AI estimates. None of it exists yet. See [Architecture](docs/architecture.md) and [Design System](docs/design-system.md).
 
 Building, testing and contributing: [docs/development.md](docs/development.md).
