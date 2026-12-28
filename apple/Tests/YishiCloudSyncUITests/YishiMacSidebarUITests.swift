@@ -375,7 +375,8 @@ final class YishiMacSidebarUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-morning", dark ? "--demo-dark" : "--demo-light",
-            "-AppleLanguages", "(\(language))", "--mac-ui-test-window-width=\(width)",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+            "--mac-ui-test-window-width=\(width)",
         ]
         app.launchMacUITest(startWithSidebarHidden: true)
         defer { app.terminate() }

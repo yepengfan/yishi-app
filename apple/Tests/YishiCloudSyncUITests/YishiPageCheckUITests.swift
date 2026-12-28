@@ -254,15 +254,19 @@ enum PageCheck {
         } else {
             return nil
         }
-        // The cut lies in a title when the line ends with the beginning of one, also after words of the app.
+        // The cut lies in a title when the line ends with the beginning of one, also after words of the app. Vision may
+        // misread one letter in four.
         let isInTitle = titles.contains { title in
             guard start.count > 3 else { return title.hasPrefix(start) }
-            return title.contains(start) || (3...20).contains { start.count >= $0 && start.hasSuffix(title.prefix($0)) }
+            let wrong = title.count < start.count ? start.count : zip(start, title).count { $0 != $1 }
+            return wrong * 4 <= start.count || title.contains(start)
+                || (3...20).contains { start.count >= $0 && start.hasSuffix(title.prefix($0)) }
         }
         guard !start.isEmpty, !isInTitle else { return nil }
         let labels = texts.map(\.string)
-        // One character says little, so a label has to begin with it and go on.
-        if start.count == 1 {
+        // One character or a number says little, because Vision reads a row of dots as zeros. A label has to begin with
+        // it and go on.
+        if start.count == 1 || start.allSatisfy(\.isNumber) {
             let (whole, longer) = (labels.contains { letters($0) == start }, labels.contains { letters($0).hasPrefix(start) })
             return longer && !whole ? start : nil
         }
@@ -305,6 +309,8 @@ final class YishiPageCheckUITests: XCTestCase {
         XCTAssertEqual(problems(["专注", "Apple 日历", "精读 DDIA 第七章事务隔离，进行中"], picture: ["专注", "精读 DDIA 第⋯"]), [])
         XCTAssertEqual(problems(["下一步：5.2 复制延迟问题"], picture: ["下一步：5.2 复制…"]), [])
         XCTAssertEqual(problems(["下一步：5.2 复制延迟问题"], picture: ["下一…"]).count, 1)
+        XCTAssertEqual(problems([], picture: ["编写 AI 估时离钱评測…"]), [])
+        XCTAssertEqual(problems(["剩余 6 轮"], picture: ["9000000…"]), [])
         XCTAssertEqual(problems(["时间到之后"], picture: ["时."]).count, 1)
         XCTAssertEqual(problems(["In progress"]), ["English text: In progress"])
         XCTAssertEqual(problems(["精读 DDIA 第七章事务隔离, Paused"]).count, 1)

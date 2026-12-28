@@ -37,6 +37,8 @@ final class YishiLaterUITests: XCTestCase {
         #if os(macOS)
         app.activate()
         XCTAssertTrue(highlight.waitForNonExistence(timeout: 5))
+        // The heading fades back, and a click while it is replaced does nothing.
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.8))
         #endif
         toggleDisclosure(disclosure(in: app))
         XCTAssertTrue(created.waitForExistence(timeout: 5))
