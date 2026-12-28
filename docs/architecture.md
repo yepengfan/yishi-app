@@ -213,6 +213,24 @@ An iCloud encrypted-data reset is recoverable, so it recreates the zone from the
 - **A save fails**: the change stays in memory, the failure stays in the status until a save works, and
   a fetched record cannot replace the unsaved change.
 
+#### Undo of a deletion, and sync
+
+A deleted task or queue item keeps its place in the file for 3.5 seconds under a mark,
+`deletionInUndo`. The app hides it, and sync does not hear of the deletion. Undo only removes the
+mark, so position, steps, notes, reminder and focus records were never touched and no device saw a
+deletion. When the time is over the record leaves the snapshot and becomes a tombstone. The same
+happens at once when another deletion or completion follows, when the iPhone app goes to the
+background, and at the next launch when the app ended in between.
+
+#### What the app tells the person
+
+`DataNotice` picks at most one message for the top of the Tasks list: a failed save, then a file that
+was not read in full, then stopped sync. `CloudFocusSync` reports to `SyncMonitor`, which gives the
+state in Settings. "Up to Date" needs an empty outbox and a last fetch that worked. Sync counts as
+stopped for another iCloud account, a full iCloud storage, or a record that failed three times for a
+reason that does not go away by itself. A missing network and a signed-out account are states without a
+message. A dismissed message stays away until that problem is solved and a new one starts.
+
 Queue item totals are the sum of distinct settled session durations plus a one-time migration
 baseline of `max(0, legacySpentSeconds - matchingSessionSeconds)`. This preserves time when
 some or all old session history is absent and avoids counting sessions twice. The baseline
