@@ -35,10 +35,23 @@ class YishiStepTestCase: XCTestCase {
 }
 
 /// XCTest looks for an element for the first time after a full second, also when it is already there, which was a
-/// quarter of the time of the suites. These two take the place of its methods in this target. They have the same meaning
-/// and the same time limit, but look at once and then ten times a second.
+/// quarter of the time of the suites. These two take the place of its methods in this target. They have the same time
+/// limit, but look at once and then ten times a second. That full second also hid entrance animations: the buttons of a
+/// panel that slides in exist while they move, and a press on them is lost. So the first one also waits until the
+/// element stands still, for at most a second.
 extension XCUIElement {
-    func waitForExistence(timeout: TimeInterval) -> Bool { becomesTrue(within: timeout) { exists } }
+    func waitForExistence(timeout: TimeInterval) -> Bool {
+        guard becomesTrue(within: timeout, { exists }) else { return false }
+        guard elementType != .application else { return true }
+        var last: CGRect?
+        _ = becomesTrue(within: 1) {
+            // Unlike `frame`, a snapshot does not fail the test when the element is gone again.
+            guard let frame = try? snapshot().frame else { return true }
+            defer { last = frame }
+            return frame == last
+        }
+        return true
+    }
     func waitForNonExistence(timeout: TimeInterval) -> Bool { becomesTrue(within: timeout) { !exists } }
 
     #if os(iOS)
