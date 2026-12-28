@@ -77,14 +77,17 @@ extension DataNotice {
             String(localized: "Try again before you close the app.", bundle: .module)
         case .notFullyRead(.fromICloud):
             String(
-                localized: "The original file is kept and wasn't overwritten. What iCloud has comes back by itself.",
+                localized: """
+                The original file is kept and wasn't overwritten. \
+                Anything saved in iCloud is restored automatically.
+                """,
                 bundle: .module
             )
         case .notFullyRead(.onlyInCopy):
             String(localized: "The original file is kept and wasn't overwritten.", bundle: .module)
         case .notFullyRead(.afterUpdate):
             String(
-                localized: "The original file is kept and wasn't overwritten. The app reads it again after an update.",
+                localized: "The original file is kept and wasn't overwritten. The app will try to read it again after an update.",
                 bundle: .module
             )
         case .syncStopped(let problem): problem.explanation
@@ -103,13 +106,13 @@ private extension SyncProblem {
             String(
                 localized: """
                 This device uses another iCloud account. Your tasks are on this device. \
-                Sync goes on when you return to the earlier account.
+                Sync resumes when you return to the earlier account.
                 """,
                 bundle: .module
             )
         case .storageFull:
             String(
-                localized: "Your iCloud storage is full. Your tasks are on this device. Sync goes on when there is room.",
+                localized: "Your iCloud storage is full. Your tasks are on this device. Sync resumes when there is room.",
                 bundle: .module
             )
         case .keepsFailing:

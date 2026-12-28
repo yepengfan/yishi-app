@@ -6946,13 +6946,13 @@
         }
       }
     },
-    "The original file is kept and wasn't overwritten. What iCloud has comes back by itself.": {
+    "The original file is kept and wasn't overwritten. Anything saved in iCloud is restored automatically.": {
       "comment": "Message in the Tasks list after a damaged data file, with iCloud",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The original file is kept and wasn't overwritten. What iCloud has comes back by itself."
+            "value": "The original file is kept and wasn't overwritten. Anything saved in iCloud is restored automatically."
           }
         },
         "zh-Hans": {
@@ -6980,13 +6980,13 @@
         }
       }
     },
-    "The original file is kept and wasn't overwritten. The app reads it again after an update.": {
+    "The original file is kept and wasn't overwritten. The app will try to read it again after an update.": {
       "comment": "Message in the Tasks list when records come from a newer version",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The original file is kept and wasn't overwritten. The app reads it again after an update."
+            "value": "The original file is kept and wasn't overwritten. The app will try to read it again after an update."
           }
         },
         "zh-Hans": {
@@ -7014,13 +7014,13 @@
         }
       }
     },
-    "This device uses another iCloud account. Your tasks are on this device. Sync goes on when you return to the earlier account.": {
+    "This device uses another iCloud account. Your tasks are on this device. Sync resumes when you return to the earlier account.": {
       "comment": "Why sync stopped",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device uses another iCloud account. Your tasks are on this device. Sync goes on when you return to the earlier account."
+            "value": "This device uses another iCloud account. Your tasks are on this device. Sync resumes when you return to the earlier account."
           }
         },
         "zh-Hans": {
@@ -7031,13 +7031,13 @@
         }
       }
     },
-    "Your iCloud storage is full. Your tasks are on this device. Sync goes on when there is room.": {
+    "Your iCloud storage is full. Your tasks are on this device. Sync resumes when there is room.": {
       "comment": "Why sync stopped",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your iCloud storage is full. Your tasks are on this device. Sync goes on when there is room."
+            "value": "Your iCloud storage is full. Your tasks are on this device. Sync resumes when there is room."
           }
         },
         "zh-Hans": {

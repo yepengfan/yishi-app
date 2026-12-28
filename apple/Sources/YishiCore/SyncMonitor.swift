@@ -148,7 +148,7 @@ public final class SyncMonitor {
 /// The one message at the top of the Tasks list. It exists only while something is really wrong.
 public enum DataNotice: Equatable, Sendable {
     public enum Rest: Sendable {
-        /// What iCloud has comes back by itself.
+        /// Anything saved in iCloud is restored automatically.
         case fromICloud
         case onlyInCopy
         /// The records are intact but hold values of a newer version.
