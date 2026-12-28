@@ -42,7 +42,10 @@ extension View {
     ) -> some View {
         alert(Text(verbatim: question?.title() ?? ""), isPresented: isPresented, presenting: question) { question in
             Button(String(localized: "End and Start", bundle: .module)) { onConfirm(question.target) }
+                #if os(macOS)
+                // An iPhone draws the default button with black text on the app's tint, which is hard to read.
                 .keyboardShortcut(.defaultAction)
+                #endif
                 .accessibilityIdentifier("timer-switch-confirm")
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
                 .accessibilityIdentifier("timer-switch-cancel")
