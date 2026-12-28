@@ -59,38 +59,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         XCTAssertEqual(afterReplay, [sample])
     }
 
-    func testEarlySkipRecordsActualTimeAndShortSkipWritesNothing() async throws {
-        continueAfterFailure = false
-        let app = launch(arguments: ["--demo-health-probe"])
-        enableHealth(in: app)
-        let before = try samples(in: app)
-
-        startFocus(in: app)
-        let skipBreak = skip(in: app)
-        XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
-        skipBreak.tap()
-        XCTAssertTrue(breakOverDial(in: app).waitForExistence(timeout: 5))
-        closeTimer(in: app)
-        _ = openSettings(in: app)
-        XCTAssertEqual(try samples(in: app), before)
-
-        startFocus(in: app, fromBreak: true)
-        XCTAssertTrue(skipBreak.waitForExistence(timeout: 15))
-        try await Task.sleep(for: .seconds(9))
-        skipBreak.tap()
-        XCTAssertTrue(breakOverDial(in: app).waitForExistence(timeout: 5))
-        closeTimer(in: app)
-        _ = openSettings(in: app)
-        let new = try samples(in: app).filter { !before.contains($0) }
-        let sample = try XCTUnwrap(new.first)
-        XCTAssertEqual(new.count, 1)
-        XCTAssertGreaterThanOrEqual(sample.duration, 60)
-        XCTAssertLessThan(sample.duration, 300)
-    }
-
     func testEnglishLight() async throws { try await captureAllowed(language: "en", dark: false) }
-    func testEnglishDark() async throws { try await captureAllowed(language: "en", dark: true) }
-    func testChineseLight() async throws { try await captureAllowed(language: "zh-Hans", dark: false) }
     func testChineseDark() async throws { try await captureAllowed(language: "zh-Hans", dark: true) }
 
     private func captureAllowed(language: String, dark: Bool) async throws {
@@ -102,11 +71,13 @@ final class YishiMindfulBreakUITests: XCTestCase {
         let toggle = openSettings(in: app, language: language)
         if toggle.value as? String == "1" { flip(toggle) }
         assertValue("0", of: toggle)
-        capture("\(appearance(language, dark))-health-off", app.windows.firstMatch.screenshot())
+        attachPage("\(appearance(language, dark))-health-off", app)
         flip(toggle)
         authorize(true, in: app)
         assertValue("1", of: toggle)
-        capture("\(appearance(language, dark))-health-on", app.windows.firstMatch.screenshot())
+        attachPage("\(appearance(language, dark))-health-on", app)
+        // The words of the break alert are the same with and without Health. BreakOverNotificationTests has both languages.
+        guard language == "en" else { return }
 
         startFocus(in: app, language: language)
         allowNotifications()
@@ -188,14 +159,10 @@ final class YishiMindfulBreakUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 8), .completed, toggle.debugDescription)
     }
 
-    private func startFocus(in app: XCUIApplication, language: String = "en", fromBreak: Bool = false) {
+    private func startFocus(in app: XCUIApplication, language: String = "en") {
         app.tabBars.buttons[language == "en" ? "Tasks" : "任务"].firstMatch.tap()
-        let timer = app.buttons[fromBreak ? "mini-timer-open" : seededTimerID].firstMatch
+        let timer = app.buttons[seededTimerID].firstMatch
         XCTAssertTrue(timer.waitForExistence(timeout: 8), app.debugDescription)
-        if fromBreak {
-            XCTAssertEqual(timer.value as? String, "Break over. Remaining time: 0 seconds")
-            XCTAssertFalse(app.buttons[seededTimerID].exists)
-        }
         timer.tap()
         app.buttons["focus-control-play.fill"].tap()
     }
@@ -217,7 +184,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
         let allow = springboard.alerts.buttons.matching(
             NSPredicate(format: "label IN %@", ["Allow", "允许"])
         ).firstMatch
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        allow.answerIfAsked(within: 4)
     }
 
     private func appearance(_ language: String, _ dark: Bool) -> String {

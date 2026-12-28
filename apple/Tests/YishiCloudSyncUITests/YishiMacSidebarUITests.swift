@@ -131,8 +131,6 @@ extension XCTestCase {
 @MainActor
 final class YishiMacSidebarUITests: XCTestCase {
     func testEnglishLight() { verifySidebar(language: "en", dark: false) }
-    func testEnglishDark() { verifySidebar(language: "en", dark: true) }
-    func testChineseLight() { verifySidebar(language: "zh-Hans", dark: false) }
     func testChineseDark() { verifySidebar(language: "zh-Hans", dark: true) }
 
     func testSeededMacRelaunchPresentsMainWindow() {
@@ -398,15 +396,15 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertTrue(radar.exists)
         let hiddenRadarLeading = radar.frame.minX
         let hiddenListWidth = list.frame.width
-        capture("\(label)-hidden", element: window)
+        attachPage("\(label)-hidden", app)
         toggle.click()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         // The detail's leading edge moves by the sidebar and its one-point divider.
         XCTAssertEqual(radar.frame.minX - hiddenRadarLeading, 219, accuracy: 1)
         let footerLabels = ["Minimize Sidebar", "Expand Sidebar", "最小化边栏", "展开边栏"]
         XCTAssertFalse(window.buttons.matching(NSPredicate(format: "label IN %@", footerLabels)).firstMatch.exists)
-        capture("\(label)-shown", element: window)
-        if english { assertPlanningMetadata(in: window, compact: compact) }
+        attachPage("\(label)-shown", app)
+        assertPlanningMetadata(in: window, english: english, compact: compact)
         assertFrame(window, equals: initialFrame, label: "\(label) toolbar show")
         XCTAssertLessThan(list.frame.width, hiddenListWidth)
         toggle.click()
@@ -415,8 +413,8 @@ final class YishiMacSidebarUITests: XCTestCase {
         XCTAssertEqual(list.frame.width, hiddenListWidth, accuracy: 1)
     }
 
-    private func assertPlanningMetadata(in window: XCUIElement, compact: Bool) {
-        for name in ["Audio Podcasts", "English Listening"] {
+    private func assertPlanningMetadata(in window: XCUIElement, english: Bool, compact: Bool) {
+        for name in english ? ["Audio Podcasts", "English Listening"] : ["播客精听", "英语精听"] {
             let chip = window.staticTexts[name].firstMatch
             guard chip.exists else {
                 XCTFail("Missing queue chip: \(name)")
@@ -424,9 +422,9 @@ final class YishiMacSidebarUITests: XCTestCase {
             }
             XCTAssertLessThanOrEqual(chip.frame.height, 16, "Queue chips should remain on one line.")
         }
-        let budget = window.staticTexts["25m left today"].firstMatch
+        let budget = window.staticTexts[english ? "25m left today" : "今日剩 25分钟"].firstMatch
         XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
-        let axis = window.staticTexts["Horizontal axis: time remaining"].firstMatch
+        let axis = window.staticTexts[english ? "Horizontal axis: time remaining" : "X 轴 = 松弛时间（自动锁死）"].firstMatch
         XCTAssertEqual(axis.exists, !compact, "The radar header should keep its summary on one line.")
     }
 

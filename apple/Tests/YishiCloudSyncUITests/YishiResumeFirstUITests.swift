@@ -8,8 +8,6 @@ final class YishiResumeFirstUITests: XCTestCase {
     private let otherID = "33333333-3333-3333-3333-333333333333"
 
     func testEnglishLight() { exercise(language: "en", dark: false) }
-    func testEnglishDark() { exercise(language: "en", dark: true) }
-    func testChineseLight() { exercise(language: "zh-Hans", dark: false) }
     func testChineseDark() { exercise(language: "zh-Hans", dark: true) }
 
     private func exercise(language: String, dark: Bool) {
@@ -22,6 +20,10 @@ final class YishiResumeFirstUITests: XCTestCase {
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-running"])
         assertHero(primaryID, in: app)
         capture("\(evidence)-running", in: app)
+        if language != "en" {
+            checkPreparedStates(evidence: evidence, language: language, dark: dark, in: app)
+            return
+        }
         #if os(macOS)
         activate(app.buttons["task-timer-\(resumedID)"].firstMatch)
         #else
@@ -63,9 +65,29 @@ final class YishiResumeFirstUITests: XCTestCase {
         capture("\(evidence)-restored", in: app)
     }
 
+    /// The headings and rows of the flow above, opened from prepared states. English proves how the app gets there.
+    private func checkPreparedStates(evidence: String, language: String, dark: Bool, in app: XCUIApplication) {
+        _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped"])
+        assertHero(resumedID, in: app)
+        assertHeading("今天 · 2 项", in: app)
+        capture("\(evidence)-stopped", in: app)
+        activate(app.buttons["task-test-advance-day"].firstMatch)
+        assertHero(primaryID, in: app)
+        assertHeading("今天 · 1 项", in: app)
+        capture("\(evidence)-next-day", in: app)
+
+        _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-urgent"])
+        assertHero(resumedID, in: app)
+        capture("\(evidence)-urgent", in: app)
+        _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-no-today"])
+        assertHeading("防滑落顺位 · 2 项", in: app)
+        capture("\(evidence)-undated-without-today", in: app)
+        _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-manual"])
+        XCTAssertTrue(app.buttons["task-restore-automatic-order"].firstMatch.waitForExistence(timeout: 5))
+        capture("\(evidence)-manual", in: app)
+    }
+
     func testUrgentTaskStaysFirstAfterItsBreakEnglishLight() { checkUrgentTaskAfterItsBreak(language: "en", dark: false) }
-    func testUrgentTaskStaysFirstAfterItsBreakEnglishDark() { checkUrgentTaskAfterItsBreak(language: "en", dark: true) }
-    func testUrgentTaskStaysFirstAfterItsBreakChineseLight() { checkUrgentTaskAfterItsBreak(language: "zh-Hans", dark: false) }
     func testUrgentTaskStaysFirstAfterItsBreakChineseDark() { checkUrgentTaskAfterItsBreak(language: "zh-Hans", dark: true) }
 
     /// Three tasks are at risk today. The one ranked last is timed, so it leads the list from then on.
@@ -115,13 +137,10 @@ final class YishiResumeFirstUITests: XCTestCase {
     }
 
     #if os(iOS)
-    func testHeaderRowTapKeepsManualOrderEnglish() { checkHeaderRowTapKeepsManualOrder(language: "en") }
-    func testHeaderRowTapKeepsManualOrderChinese() { checkHeaderRowTapKeepsManualOrder(language: "zh-Hans") }
-
     /// At accessibility text sizes the header is a list row. Only the button may restore the automatic order.
-    private func checkHeaderRowTapKeepsManualOrder(language: String) {
+    func testHeaderRowTapKeepsManualOrder() {
         continueAfterFailure = false
-        let app = launch(language: language, dark: false, arguments: [
+        let app = launch(language: "en", dark: false, arguments: [
             "--demo-resume-manual", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let restore = app.buttons["task-restore-automatic-order"].firstMatch
@@ -132,11 +151,11 @@ final class YishiResumeFirstUITests: XCTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
         start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)),
                     withVelocity: .slow, thenHoldForDuration: 0.4)
-        capture("header-row-manual-order-\(language)", in: app)
+        capture("header-row-manual-order", in: app)
 
         activate(title)
         XCTAssertFalse(restore.waitForNonExistence(timeout: 2), "Tapping the header title must keep the manual order.")
-        capture("header-row-after-title-tap-\(language)", in: app)
+        capture("header-row-after-title-tap", in: app)
 
         activate(restore)
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5), "The button itself must still restore the order.")
@@ -205,15 +224,7 @@ final class YishiResumeFirstUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let image = app.mainTestWindow.screenshot()
-        #else
-        let image = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: image)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }
 #endif

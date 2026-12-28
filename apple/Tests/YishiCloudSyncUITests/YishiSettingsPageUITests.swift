@@ -22,6 +22,8 @@ final class YishiSettingsPageUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[words.noSleep].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.staticTexts[words.usedInReplay].exists)
         capture("\(words.language) same time", in: app)
+        // That the choices are saved does not depend on the language.
+        guard words.isEnglish else { return }
 
         openTasks(words, in: app)
         openSettings(words, in: app)
@@ -244,15 +246,7 @@ final class YishiSettingsPageUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let window = app.mainTestWindow
-        #else
-        let window = app.windows.firstMatch
-        #endif
-        let attachment = XCTAttachment(screenshot: window.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 
     private struct Words {

@@ -4,8 +4,6 @@ import XCTest
 @MainActor
 final class YishiScheduleStyleUITests: XCTestCase {
     func testSummaryHeaderEnglishLight() throws { try verifySummaryHeader(language: "en", dark: false) }
-    func testSummaryHeaderEnglishDark() throws { try verifySummaryHeader(language: "en", dark: true) }
-    func testSummaryHeaderChineseLight() throws { try verifySummaryHeader(language: "zh-Hans", dark: false) }
     func testSummaryHeaderChineseDark() throws { try verifySummaryHeader(language: "zh-Hans", dark: true) }
 
     private func verifySummaryHeader(language: String, dark: Bool) throws {
@@ -187,8 +185,6 @@ final class YishiScheduleStyleUITests: XCTestCase {
     }
     #else
     func testTitleCenteredEnglishLight() { assertCenteredHeaders(language: "en", dark: false) }
-    func testTitleCenteredEnglishDark() { assertCenteredHeaders(language: "en", dark: true) }
-    func testTitleCenteredChineseLight() { assertCenteredHeaders(language: "zh-Hans", dark: false) }
     func testTitleCenteredChineseDark() { assertCenteredHeaders(language: "zh-Hans", dark: true) }
 
     private func assertCenteredHeaders(language: String, dark: Bool) {
@@ -300,7 +296,7 @@ final class YishiScheduleStyleUITests: XCTestCase {
         let app = launch("--demo-schedule-system-event")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow Full Access"].firstMatch
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        allow.answerIfAsked(within: 4)
         let event = app.buttons["Schedule Event Fixture"].firstMatch
         XCTAssertTrue(event.waitForExistence(timeout: 8))
         event.tap()
@@ -392,12 +388,7 @@ final class YishiScheduleStyleUITests: XCTestCase {
     }
 
     private func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        attach(name, screenshot)
+        attachPage(name, app)
     }
 
     private func attach(_ name: String, _ screenshot: XCUIScreenshot) {

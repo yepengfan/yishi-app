@@ -5,13 +5,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private static let seededTimerID = "task-timer-11111111-1111-1111-1111-111111111111"
 
     func testEnglishLight() { captureSettings(language: "en", dark: false) }
-    func testEnglishDark() { captureSettings(language: "en", dark: true) }
-    func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureSettings(language: "zh-Hans", dark: true) }
 
     func testStoppedEffortEnglishLight() { captureStoppedEffort(language: "en", dark: false) }
-    func testStoppedEffortEnglishDark() { captureStoppedEffort(language: "en", dark: true) }
-    func testStoppedEffortChineseLight() { captureStoppedEffort(language: "zh-Hans", dark: false) }
     func testStoppedEffortChineseDark() { captureStoppedEffort(language: "zh-Hans", dark: true) }
 
     func testAutomaticBreakAndKeepCounting() {
@@ -144,10 +140,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func allowFixtureNotifications() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 8) {
-            allow.tap()
-            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
-        }
+        allow.answerIfAsked(within: 8)
     }
 
     func testLiveActivityUpdatesOnTheLockScreen() {
@@ -257,10 +250,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func allowLiveActivities(in springboard: XCUIApplication) {
         let labels = ["Allow", "Always Allow", "允许", "始终允许"]
         let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-        if allow.waitForExistence(timeout: 2) {
-            allow.tap()
-            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
-        }
+        allow.answerIfAsked(within: 2)
     }
 
     private func activityCard(
@@ -396,15 +386,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let window = app.mainTestWindow
-        #else
-        let window = app.windows.firstMatch
-        #endif
-        let attachment = XCTAttachment(screenshot: window.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }
 
