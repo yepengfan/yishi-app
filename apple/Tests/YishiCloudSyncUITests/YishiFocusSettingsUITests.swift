@@ -232,7 +232,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
 
     private func finishLiveActivity(in app: XCUIApplication, springboard: XCUIApplication) {
         app.activate()
-        letZoomEnd()
+        app.letZoomEnd()
         activate(app.buttons["focus-control-play.fill"])
         activate(app.buttons["focus-control-stop.fill"])
         XCUIDevice.shared.press(.home)
@@ -270,13 +270,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
 
     private func assertTimerAfterZoom(title: String, in app: XCUIApplication) {
         assertTimer(title: title, in: app)
-        letZoomEnd()
-    }
-
-    /// The app zooms in when it comes back from the system. Its buttons are there at once, but a tap during the zoom is
-    /// lost.
-    private func letZoomEnd() {
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+        app.letZoomEnd()
     }
 
     private func captureScreen(_ name: String) {

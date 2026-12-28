@@ -53,6 +53,16 @@ extension XCUIElement {
     #endif
 }
 
+#if os(iOS)
+extension XCUIApplication {
+    /// The app zooms in when it comes back from the system. Its buttons are there at once, but a tap during the zoom is
+    /// lost.
+    func letZoomEnd() {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+    }
+}
+#endif
+
 /// Looks at once and then ten times a second, until the time is over.
 @MainActor
 func becomesTrue(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {

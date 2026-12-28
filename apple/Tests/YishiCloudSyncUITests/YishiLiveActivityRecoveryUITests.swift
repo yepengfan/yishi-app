@@ -101,8 +101,7 @@ final class YishiLiveActivityRecoveryUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
         XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5), app.debugDescription)
-        // A tap during the zoom back from the Home Screen is lost.
-        Thread.sleep(forTimeInterval: 1)
+        app.letZoomEnd()
     }
 
     private func tap(_ element: XCUIElement) {

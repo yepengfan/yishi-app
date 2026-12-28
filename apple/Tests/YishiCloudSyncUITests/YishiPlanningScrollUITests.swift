@@ -40,6 +40,7 @@ extension YishiTaskFirstUITests {
         #if os(iOS)
         XCUIDevice.shared.press(.home)
         app.activate()
+        app.letZoomEnd()
         capture("Running short priority list after foregrounding", app)
         tap(app.buttons["mini-timer-open"].firstMatch)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
