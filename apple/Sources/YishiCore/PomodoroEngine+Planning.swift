@@ -2,8 +2,18 @@ import Foundation
 
 /// Planning evaluation, radar inspection, and task planning mutations for `PomodoroEngine`.
 extension PomodoroEngine {
+    /// The history is read once after each change of the tasks or sessions.
+    var planningHistory: PlanningHistory {
+        // Read both also when the history is stored, so that every view that uses it observes them.
+        let tasks = tasks, sessions = sessions
+        if let storedPlanningHistory { return storedPlanningHistory }
+        let history = PlanningHistory(tasks: tasks, sessions: sessions)
+        storedPlanningHistory = history
+        return history
+    }
+
     public func estimate(for task: TaskItem) -> DurationEstimate {
-        DurationEstimator.estimate(for: task, allTasks: tasks, sessions: sessions)
+        planningHistory.estimate(for: task)
     }
 
     public func rankedPlan(
@@ -12,7 +22,7 @@ extension PomodoroEngine {
     ) -> [PlannedTaskEvaluation] {
         PlanningEngine.evaluate(
             tasks: tasks,
-            sessions: sessions,
+            history: planningHistory,
             now: now ?? currentDate,
             dailyFocusCapacityHours: dailyFocusCapacityHours
         )
@@ -30,7 +40,7 @@ extension PomodoroEngine {
     public func planningTaskGroups(
         for plan: [PlannedTaskEvaluation], at now: Date, calendar: Calendar
     ) -> PlanningTaskGroups {
-        let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now)
+        let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now, calendar: calendar)
         return PlanningTaskGroups(
             tasks: planningListOrder(for: plan), now: now, calendar: calendar,
             resumeTaskID: stop?.taskID(on: now, calendar: calendar)
@@ -179,6 +189,12 @@ extension PomodoroEngine {
         guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
         tasks[index].userOverrideMinutes = minutes.flatMap { $0 > 0 ? $0 : nil }
         persist()
+    }
+
+    /// Completes a task from its reminder. The app can be suspended since a block ended, so the timer comes first.
+    package func completeReminderTask(_ taskID: UUID) {
+        tick()
+        _ = completeTask(taskID)
     }
 
     @discardableResult
@@ -408,9 +424,9 @@ extension PomodoroEngine {
     /// Completed blocks and interruptions of at least one minute, in the order they happened.
     /// Includes an automatic block that ended before the app could record it.
     func finishedEffort(for taskID: UUID, in projection: FocusTimerProjection) -> [EffortPip.Kind] {
-        var history = sessions.filter { $0.taskID == taskID }
+        var history = planningHistory.sessions(for: taskID)
         if let pending = projection.elapsedAutomaticBlock, let rest = projection.rest, pending.taskID == taskID,
-           !sessions.contains(where: { $0.id == pending.sessionID }) {
+           !history.contains(where: { $0.id == pending.sessionID }) {
             history.append(pending.recorded(endingAt: rest.startedAt, outcome: .completed))
         }
         return EffortPip.inOrder(history.compactMap { session in

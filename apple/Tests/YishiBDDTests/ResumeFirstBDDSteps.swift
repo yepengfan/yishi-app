@@ -17,7 +17,7 @@ enum ResumeFirstBDDSteps {
             let due = captures[0] == "without due dates" ? nil : morning.addingTimeInterval(14 * 3_600)
             world.engine.addTask(title: "Primary", importanceScore: 0.9, deadline: due, userOverrideMinutes: 10)
             world.engine.addTask(title: "Continue", importanceScore: 0.2, userOverrideMinutes: 20)
-            world.engine.settings = FocusSettings(focusMinutes: 1, breakMinutes: 5)
+            world.engine.settings = FocusSettings(focusMinutes: 5, breakMinutes: 5)
         }
         try registry.register("a resume workspace with three urgent tasks due today") { world, _ in
             let morning = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 5, hour: 7)))
@@ -28,7 +28,7 @@ enum ResumeFirstBDDSteps {
             }
             let plan = world.engine.rankedPlan(at: morning)
             #expect(plan.allSatisfy { $0.quadrant == .q1 && $0.slackStatus == .guardRail })
-            world.engine.settings = FocusSettings(focusMinutes: 1, breakMinutes: 5)
+            world.engine.settings = FocusSettings(focusMinutes: 5, breakMinutes: 5)
         }
         try registry.register("the work left on \"([^\"]+)\" drops until it is not urgent") { world, captures in
             world.engine.setUserOverrideMinutes(for: try world.task(titled: captures[0]).id, minutes: 20)
@@ -51,14 +51,20 @@ enum ResumeFirstBDDSteps {
         try registry.register("I start timing \"([^\"]+)\" for resume") { world, captures in
             let task = try world.task(titled: captures[0])
             #expect(world.engine.startMenuBarTimer(for: task.id) == .opened)
-            world.clock.advance(by: 15)
+            world.clock.advance(by: 60)
+        }
+        try registry.register("I work ([0-9]+) seconds? on \"([^\"]+)\" for resume") { world, captures in
+            let task = try world.task(titled: captures[1])
+            #expect(world.engine.startMenuBarTimer(for: task.id) == .opened)
+            world.clock.advance(by: try #require(Double(captures[0])))
+            _ = try #require(world.engine.stopFocusSession())
         }
         try registry.register("I pause the resume timer") { world, _ in world.engine.pauseFocus() }
         try registry.register("I stop the resume timer") { world, _ in
             _ = try #require(world.engine.stopFocusSession())
         }
         try registry.register("the resume focus block finishes") { world, _ in
-            world.clock.advance(by: 45)
+            world.clock.advance(by: 240)
             world.engine.tick()
             #expect(world.engine.phase == .breakTime)
         }

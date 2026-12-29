@@ -36,13 +36,14 @@ struct DailyTaskOrderTests {
 
     @Test func completedAndDeletedTasksDropOutAndRestoreClearsTodaysPositions() throws {
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: start), store: InMemoryFocusStore())
-        let first = try add("First", to: engine, due: start, minutes: 60)
-        let second = try add("Second", to: engine, due: start, minutes: 45)
-        let third = try add("Third", to: engine, due: start, minutes: 30)
+        let soon = start.addingTimeInterval(3_600)
+        let first = try add("First", to: engine, due: soon, minutes: 60)
+        let second = try add("Second", to: engine, due: soon, minutes: 45)
+        let third = try add("Third", to: engine, due: soon, minutes: 30)
         #expect(engine.setTodayTaskOrder([third.id, second.id, first.id], calendar: calendar))
         _ = engine.completeTask(third.id)
         engine.deleteTask(second.id)
-        let new = try add("New", to: engine, due: start, importance: 0.5)
+        let new = try add("New", to: engine, due: soon, importance: 0.5)
         #expect(groups(for: engine).today.map(\.id) == [first.id, new.id])
         engine.restoreAutomaticTodayTaskOrder(calendar: calendar)
         #expect(!groups(for: engine).hasManualTodayOrder)

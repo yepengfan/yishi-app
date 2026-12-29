@@ -39,11 +39,13 @@ public struct PlannedTaskEvaluation: Identifiable, Equatable, Sendable {
     public let slackStatus: SlackStatus
     public let isUrgent: Bool
     public let quadrant: EisenhowerQuadrant
+    /// Does not contain the spread, so only the dot depends on the task's id.
     public let urgencyScore: Double
     public let radarX: Double
     public let radarY: Double
+    let effectiveDeadline: Date?
 
-    public init(
+    init(
         task: TaskItem,
         rank: Int,
         estimate: DurationEstimate,
@@ -55,7 +57,8 @@ public struct PlannedTaskEvaluation: Identifiable, Equatable, Sendable {
         quadrant: EisenhowerQuadrant,
         urgencyScore: Double,
         radarX: Double,
-        radarY: Double
+        radarY: Double,
+        effectiveDeadline: Date?
     ) {
         self.task = task
         self.rank = rank
@@ -69,6 +72,7 @@ public struct PlannedTaskEvaluation: Identifiable, Equatable, Sendable {
         self.urgencyScore = urgencyScore
         self.radarX = radarX
         self.radarY = radarY
+        self.effectiveDeadline = effectiveDeadline
     }
 }
 
@@ -134,12 +138,23 @@ public enum PlanningEngine {
         now: Date,
         dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> [PlannedTaskEvaluation] {
+        evaluate(
+            tasks: tasks, history: PlanningHistory(tasks: tasks, sessions: sessions), now: now,
+            dailyFocusCapacityHours: dailyFocusCapacityHours
+        )
+    }
+
+    static func evaluate(
+        tasks: [TaskItem],
+        history: PlanningHistory,
+        now: Date,
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
+    ) -> [PlannedTaskEvaluation] {
         let activeTasks = tasks.filter(\.isOpenForPlanning)
         let unranked = activeTasks.map { task in
             evaluateSingle(
                 task: task,
-                allTasks: tasks,
-                sessions: sessions,
+                estimate: history.estimate(for: task),
                 now: now,
                 dailyFocusCapacityHours: dailyFocusCapacityHours
             )
@@ -159,7 +174,8 @@ public enum PlanningEngine {
                 quadrant: item.quadrant,
                 urgencyScore: item.urgencyScore,
                 radarX: item.radarX,
-                radarY: item.radarY
+                radarY: item.radarY,
+                effectiveDeadline: item.effectiveDeadline
             )
         }
     }
@@ -184,15 +200,14 @@ public enum PlanningEngine {
         calendar: Calendar = .current
     ) -> PlannedTaskEvaluation {
         let capacity = max(0.5, dailyFocusCapacityHours)
-        let spread = deterministicSpread(for: task.id)
+        let deadline = task.effectiveDeadline(calendar: calendar)
         let radarY = min(1.0, max(0.0, 1.0 - task.importanceScore))
 
         let slackResult = computeSlack(
-            deadline: task.effectiveDeadline(calendar: calendar),
+            deadline: deadline,
             remainingMinutes: estimate.remainingMinutes,
             now: now,
-            dailyFocusCapacityHours: capacity,
-            spread: spread
+            dailyFocusCapacityHours: capacity
         )
 
         let quadrant: EisenhowerQuadrant
@@ -203,7 +218,8 @@ public enum PlanningEngine {
         case (false, false): quadrant = .q4
         }
 
-        let radarX = mapUrgencyToRadarX(slackResult.urgencyPosition)
+        let dotSpread = deterministicSpread(for: task.id) * slackResult.dotSpreadWidth
+        let radarX = mapUrgencyToRadarX(slackResult.urgencyPosition + dotSpread)
 
         return PlannedTaskEvaluation(
             task: task,
@@ -217,7 +233,8 @@ public enum PlanningEngine {
             quadrant: quadrant,
             urgencyScore: slackResult.urgencyPosition,
             radarX: radarX,
-            radarY: radarY
+            radarY: radarY,
+            effectiveDeadline: deadline
         )
     }
 
@@ -230,14 +247,15 @@ public enum PlanningEngine {
         let status: SlackStatus
         let isUrgent: Bool
         let urgencyPosition: Double
+        /// How far the id may move the dot, so that dots of equal tasks do not lie on top of each other.
+        let dotSpreadWidth: Double
     }
 
     private static func computeSlack(
         deadline: Date?,
         remainingMinutes: Double,
         now: Date,
-        dailyFocusCapacityHours: Double,
-        spread: Double
+        dailyFocusCapacityHours: Double
     ) -> SlackComputation {
         guard let deadline else {
             return SlackComputation(
@@ -246,7 +264,8 @@ public enum PlanningEngine {
                 runwayRatio: nil,
                 status: .noDeadline,
                 isUrgent: false,
-                urgencyPosition: 0.12 + spread * 0.12
+                urgencyPosition: 0.12,
+                dotSpreadWidth: 0.12
             )
         }
 
@@ -269,7 +288,8 @@ public enum PlanningEngine {
                 runwayRatio: runwayRatio,
                 status: .overdue,
                 isUrgent: true,
-                urgencyPosition: 0.94 + spread * 0.02
+                urgencyPosition: 0.94,
+                dotSpreadWidth: 0.02
             )
         }
 
@@ -277,14 +297,15 @@ public enum PlanningEngine {
             let runwayPressure = clamp((2.0 - runwayRatio) / 2.0, min: 0.0, max: 1.0)
             let slackPressure = clamp((2.0 - slackHours) / 4.0, min: 0.0, max: 1.0)
             let pressure = max(runwayPressure, slackPressure)
-            let urgencyPosition = 0.65 + pressure * 0.26 + spread * 0.02
+            let urgencyPosition = 0.65 + pressure * 0.26
             return SlackComputation(
                 availableFocusHours: availableHours,
                 slackHours: slackHours,
                 runwayRatio: runwayRatio,
                 status: .guardRail,
                 isUrgent: true,
-                urgencyPosition: urgencyPosition
+                urgencyPosition: urgencyPosition,
+                dotSpreadWidth: 0.02
             )
         }
 
@@ -299,7 +320,7 @@ public enum PlanningEngine {
             max: 1.0
         )
         let tightness = max(slackTightness, runwayTightness)
-        let urgencyPosition = 0.16 + tightness * 0.40 + spread * 0.02
+        let urgencyPosition = 0.16 + tightness * 0.40
 
         return SlackComputation(
             availableFocusHours: availableHours,
@@ -307,7 +328,8 @@ public enum PlanningEngine {
             runwayRatio: runwayRatio,
             status: .calm,
             isUrgent: false,
-            urgencyPosition: urgencyPosition
+            urgencyPosition: urgencyPosition,
+            dotSpreadWidth: 0.02
         )
     }
 
@@ -340,6 +362,7 @@ public enum PlanningEngine {
         return lhs.task.id.uuidString < rhs.task.id.uuidString
     }
 
+    /// Overdue tasks first: by importance, then the longest delay. Then the smallest slack, importance and due date.
     private static func compareUrgent(
         _ lhs: PlannedTaskEvaluation,
         _ rhs: PlannedTaskEvaluation
@@ -347,17 +370,20 @@ public enum PlanningEngine {
         if lhs.slackStatus != rhs.slackStatus {
             return lhs.slackStatus == .overdue
         }
-        if let lhsSlack = lhs.slackHours, let rhsSlack = rhs.slackHours,
-           abs(lhsSlack - rhsSlack) > 0.0001 {
-            return lhsSlack < rhsSlack
-        }
-        if abs(lhs.urgencyScore - rhs.urgencyScore) > 0.0001 {
-            return lhs.urgencyScore > rhs.urgencyScore
-        }
-        if abs(lhs.task.importanceScore - rhs.task.importanceScore) > 0.0001 {
-            return lhs.task.importanceScore > rhs.task.importanceScore
+        for (left, right) in zip(urgentOrder(lhs), urgentOrder(rhs)) where left != right {
+            return left < right
         }
         return nil
+    }
+
+    /// Smaller comes first. Rounding hides the noise of the slack math, and unlike a tolerance it cannot contradict itself.
+    private static func urgentOrder(_ item: PlannedTaskEvaluation) -> [Double] {
+        let slackHours = item.slackStatus == .overdue ? 0 : item.slackHours ?? 0
+        let deadline = item.effectiveDeadline ?? .distantFuture
+        return [
+            (slackHours * 10_000).rounded(), -(item.task.importanceScore * 10_000).rounded(),
+            deadline.timeIntervalSinceReferenceDate
+        ]
     }
 
     private static func compareQ2(

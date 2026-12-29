@@ -60,7 +60,7 @@ struct PlanningEngineTests {
         #expect(plainPrior.source == .defaultPrior)
         #expect(plainPrior.activeEstimateMinutes == DurationEstimator.defaultPriorMinutes)
 
-        // With 3 completed historical tasks (30m, 60m, 90m) -> historicalBaseline P50=60, P80=78
+        // With 3 completed historical tasks (30m, 60m, 90m) and three times the 50m prior -> historicalBaseline P50=50, P80=60
         var allTasks: [TaskItem] = [activeTask]
         var sessions: [FocusSession] = []
         for (idx, minutes) in [30, 60, 90].enumerated() {
@@ -94,9 +94,9 @@ struct PlanningEngineTests {
         )
         #expect(baseline.source == .historicalBaseline)
         #expect(baseline.sampleCount == 3)
-        #expect(baseline.p50Minutes == 60)
-        #expect(baseline.p80Minutes == 78)
-        #expect(baseline.activeEstimateMinutes == 78)
+        #expect(baseline.p50Minutes == 50)
+        #expect(baseline.p80Minutes == 60)
+        #expect(baseline.activeEstimateMinutes == 60)
 
         // Manual override wins over historicalBaseline
         var overriddenTask = activeTask

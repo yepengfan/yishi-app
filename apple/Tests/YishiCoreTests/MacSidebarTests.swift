@@ -86,7 +86,9 @@ struct MacSidebarTests {
 
     @Test
     func budgetBadgesUsePeriodAndWeeklyTotalsWithExactProgress() throws {
-        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
+        // The budget goes by local weeks. Start in the middle of one, so that both blocks count for the same week.
+        let week = try #require(Calendar.current.dateInterval(of: .weekOfYear, for: Date(timeIntervalSince1970: 1_765_171_200)))
+        let clock = ManualFocusClock(initialDate: week.start.addingTimeInterval(3.5 * 86_400))
         let engine = PomodoroEngine(
             clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(endBehavior: .keepCounting)
         )

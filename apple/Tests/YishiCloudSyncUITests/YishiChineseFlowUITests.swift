@@ -33,7 +33,7 @@ extension YishiTaskFirstUITests {
         tap(confirm)
         tap(app.buttons["focus-control-stop.fill"])
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
-        capture("08 Stopped and highlighted", app)
+        capture("08 Stopped early", app)
         setReminder(in: app)
     }
 
