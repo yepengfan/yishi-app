@@ -14,11 +14,11 @@ Feature: Quick add
     When I add the task from the small New Task sheet
     Then no task is added
 
-  Scenario: A task for today is urgent
+  Scenario: A long task for today is urgent
     Given an empty planning workspace at reference time
     When I type "Send report" in the small New Task sheet
-    And I choose today and an estimate of 60 minutes
-    Then the sheet says "Goes to Today, Urgent, about 1h" in English and "会放在今天，紧急，约 1小时" in Chinese
+    And I choose today and an estimate of 480 minutes
+    Then the sheet says "Goes to Today, Urgent, about 8h" in English and "会放在今天，紧急，约 8小时" in Chinese
     When I add the task from the small New Task sheet
     Then the new task is where the sheet said
 
