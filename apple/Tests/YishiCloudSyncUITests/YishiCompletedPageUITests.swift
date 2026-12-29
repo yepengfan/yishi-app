@@ -184,15 +184,17 @@ final class YishiCompletedPageUITests: XCTestCase {
         element.assertHittable()
     }
 
-    private func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
+    private func launch(language: String, dark: Bool) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
             "--seed-demo", "--demo-later", "--demo-later-reset", "--demo-later-long-list", "--demo-completed=40",
             dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
-        ] + arguments
+        ]
         #if os(macOS)
+        // The Chinese check also covers the narrowest window.
+        if dark { app.launchArguments.append("--mac-ui-test-window-width=780") }
         app.launchMacUITest()
         #else
         app.launch()
