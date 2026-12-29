@@ -57,11 +57,14 @@ final class YishiCompletedPageUITests: XCTestCase {
         XCTAssertEqual(row.frame.minY, top.minY, accuracy: 1)
 
         #if os(macOS)
-        editBesidePage(row, in: app)
-        #endif
+        // Without changes the detail beside the page does not hold Back up.
+        activate(row)
+        let form = app.descendants(matching: .any)["task-detail-form"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
         app.goBackFromCompletedTasks()
-        #if os(macOS)
-        answer("Discard Changes", in: app)
+        XCTAssertTrue(form.waitForNonExistence(timeout: 5))
+        #else
+        app.goBackFromCompletedTasks()
         #endif
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
@@ -120,6 +123,59 @@ final class YishiCompletedPageUITests: XCTestCase {
     }
     #endif
 
+    #if os(macOS)
+    /// No way back may lose what was typed in the detail beside the page.
+    func testLeavingChangesBesideThePageOnMac() {
+        let app = launch(language: "en", dark: false, windowWidth: 1250)
+        let link = app.buttons["tasks-completed"].firstMatch
+        let row = app.buttons["completed-details-\(newest)"].firstMatch
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        activate(link)
+        addToTitle(" draft", of: row, in: app)
+
+        app.goBackFromCompletedTasks()
+        attachPage("en-light leaving changes", app)
+        keepEditing(title, beside: row, in: app)
+        app.taskSidebarRow.click()
+        keepEditing(title, beside: row, in: app)
+
+        app.goBackFromCompletedTasks()
+        answer("Discard Changes", in: app)
+        activate(link)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.label.contains("draft"), row.label)
+        addToTitle(" draft", of: row, in: app)
+        app.goBackFromCompletedTasks()
+        answer("Save", in: app)
+        activate(link)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("draft"), row.label)
+    }
+
+    private func addToTitle(_ text: String, of row: XCUIElement, in app: XCUIApplication) {
+        activate(row)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        activate(title)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.typeText(text)
+        XCTAssertTrue((title.value as? String)?.contains(text) == true)
+    }
+
+    private func keepEditing(_ title: XCUIElement, beside row: XCUIElement, in app: XCUIApplication) {
+        answer("Keep Editing", in: app)
+        XCTAssertTrue(row.exists)
+        XCTAssertTrue((title.value as? String)?.contains("draft") == true)
+    }
+
+    /// A Mac alert has no identifiers on its buttons.
+    private func answer(_ label: String, in app: XCUIApplication) {
+        let question = app.staticTexts["Save your changes?"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        activate(app.sheets.buttons[label].firstMatch)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+    }
+    #endif
+
     /// Both actions can be undone, and the row comes back to its place.
     private func restoreAndDelete(_ row: XCUIElement, in app: XCUIApplication) {
         let place = row.frame
@@ -155,26 +211,6 @@ final class YishiCompletedPageUITests: XCTestCase {
         closeDetail(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
-
-    #if os(macOS)
-    /// The back button asks before it leaves changes in the editor beside the page.
-    private func editBesidePage(_ row: XCUIElement, in app: XCUIApplication) {
-        activate(row)
-        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
-        activate(title)
-        app.typeText("Changed ")
-        app.goBackFromCompletedTasks()
-        attachPage("en-light leaving changes", app)
-        answer("Keep Editing", in: app)
-        XCTAssertTrue(row.exists)
-        XCTAssertTrue((title.value as? String)?.contains("Changed ") == true)
-    }
-
-    /// A Mac alert has no identifiers on its buttons.
-    private func answer(_ label: String, in app: XCUIApplication) {
-        activate(app.buttons[label].firstMatch)
-    }
-    #endif
 
     /// A completed task from Schedule shows only its detail, over Tasks.
     private func openFromSchedule(in app: XCUIApplication, link: XCUIElement) {
@@ -250,7 +286,7 @@ final class YishiCompletedPageUITests: XCTestCase {
         element.assertHittable()
     }
 
-    private func launch(language: String, dark: Bool) -> XCUIApplication {
+    private func launch(language: String, dark: Bool, windowWidth: Int? = nil) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
@@ -260,7 +296,7 @@ final class YishiCompletedPageUITests: XCTestCase {
         ]
         #if os(macOS)
         // The Chinese check also covers the narrowest window.
-        if dark { app.launchArguments.append("--mac-ui-test-window-width=780") }
+        if let width = windowWidth ?? (dark ? 780 : nil) { app.launchArguments.append("--mac-ui-test-window-width=\(width)") }
         app.launchMacUITest()
         #else
         app.launch()
