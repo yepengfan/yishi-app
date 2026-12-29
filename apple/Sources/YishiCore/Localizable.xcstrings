@@ -1732,6 +1732,176 @@
           }
         }
       }
+    },
+    "Sort the notes on wrong answers": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort the notes on wrong answers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理算法错题本"
+          }
+        }
+      }
+    },
+    "Reply to the landlord about the lease": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply to the landlord about the lease"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复房东关于续租的邮件"
+          }
+        }
+      }
+    },
+    "Morning planning": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning planning"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晨间计划"
+          }
+        }
+      }
+    },
+    "Review shortest paths in graphs": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review shortest paths in graphs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复习图的最短路径"
+          }
+        }
+      }
+    },
+    "Pick up the parcel": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick up the parcel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取快递"
+          }
+        }
+      }
+    },
+    "Write the weekly report for the team": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the weekly report for the team"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给团队写周报"
+          }
+        }
+      }
+    },
+    "Reserve a table at Café Rossi": {
+      "comment": "Title of a completed demo task. Search has to find it without the accent.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reserve a table at Café Rossi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预订 Café Rossi 的位子"
+          }
+        }
+      }
+    },
+    "Practice designing a link shortener": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practice designing a link shortener"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习系统设计：短链接服务"
+          }
+        }
+      }
+    },
+    "Book the dentist": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book the dentist"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预约牙医"
+          }
+        }
+      }
+    },
+    "Back up the photos to an external drive": {
+      "comment": "Title of a completed demo task.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up the photos to an external drive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份照片到移动硬盘"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

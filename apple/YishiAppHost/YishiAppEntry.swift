@@ -178,7 +178,9 @@ struct YishiAppEntry: App {
             let tasks = args.contains("--demo-today-order")
                 ? todayOrderDemoTasks(seeded, now: now, calendar: calendar)
                 : laterDemoTasks(seeded, now: now, calendar: calendar, args: args)
-            let store = InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id))
+            var snapshot = FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id)
+            FocusSeedData.seedCompletedHistory(in: &snapshot, now: now, calendar: calendar, arguments: args)
+            let store = InMemoryFocusStore(initialSnapshot: snapshot)
             engine = PomodoroEngine(clock: clock, store: store)
         }
         return LaunchState(
