@@ -20,9 +20,9 @@ extension XCUIApplication {
 @MainActor
 final class YishiCompletedPageUITests: XCTestCase {
     /// The demo clock stands at noon on December 16, 2026.
-    private let newest = "c0000000-0000-4000-8000-000000000000"
-    private let second = "c0000000-0000-4000-8000-000000000001"
-    private let café = "c0000000-0000-4000-8000-000000000006"
+    private let newest = "C0000000-0000-4000-8000-000000000000"
+    private let second = "C0000000-0000-4000-8000-000000000001"
+    private let café = "C0000000-0000-4000-8000-000000000006"
     private let future = "22222222-2222-2222-2222-222222222222"
 
     func testFlowEnglishLight() {
