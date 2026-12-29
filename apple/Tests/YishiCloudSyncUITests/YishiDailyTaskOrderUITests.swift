@@ -33,9 +33,11 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
             XCTAssertTrue(didReorder, "Attempt \(attempt): releasing in the slot above the first task should reorder Today.")
             assertHero(dueToday)
             assertRows([dueToday, overdue])
+            assertOnlyFirstRowStandsAlone(in: app)
             activate(restore)
             XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
             assertHero(overdue)
+            assertOnlyFirstRowStandsAlone(in: app)
         }
 
         // Taps keep their own actions on a reorderable row.
@@ -104,6 +106,19 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         undated.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Edit Task"].firstMatch.waitForExistence(timeout: 5))
         capture("undated-context-menu", in: app)
+    }
+
+    /// The first task has a card of its own. The rows after it touch each other, also right after a reorder.
+    private func assertOnlyFirstRowStandsAlone(in app: XCUIApplication) {
+        let rows = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-row-"))
+        let gaps = {
+            let frames = rows.allElementsBoundByIndex.map(\.frame).sorted { $0.minY < $1.minY }
+            return zip(frames, frames.dropFirst()).map { ($1.minY - $0.maxY).rounded() }
+        }
+        let settled = NSPredicate { _, _ in gaps() == [8, 0] }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 5)
+        XCTAssertEqual(result, .completed, "Gaps between the rows: \(gaps())")
     }
 
     #elseif os(macOS)

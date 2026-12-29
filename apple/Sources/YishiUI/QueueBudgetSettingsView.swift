@@ -29,6 +29,9 @@ struct QueueBudgetSettingsView: View {
             }
             .formStyle(.grouped)
             .navigationTitle(String(localized: "Queue Settings", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: donePlacement) {
                     Button(String(localized: "Done", bundle: .module)) { dismiss() }

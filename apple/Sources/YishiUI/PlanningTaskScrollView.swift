@@ -229,12 +229,12 @@ extension View {
 
     /// Places a view as one plain row of the task list, with the space below it.
     func planningListRow(horizontal: CGFloat = 16, spacing: CGFloat = 8) -> some View {
+        // The space is part of the row, because a list keeps the insets a row had before a reorder.
+        padding(.bottom, spacing)
         #if os(iOS)
-        listRowInsets(EdgeInsets(top: 0, leading: horizontal, bottom: spacing, trailing: horizontal))
+            .listRowInsets(EdgeInsets(top: 0, leading: horizontal, bottom: 0, trailing: horizontal))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-        #else
-        padding(.bottom, spacing)
         #endif
     }
 

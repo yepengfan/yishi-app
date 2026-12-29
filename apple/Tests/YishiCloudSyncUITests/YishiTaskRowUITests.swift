@@ -200,7 +200,7 @@ extension YishiTaskFirstUITests {
     }
 
     func testRecurringSubtitleFitsLargestTextSize() throws {
-        let app = try assertRecurringEstimateVisible(
+        let app = try assertRecurringSubtitleFits(
             size: "UICTContentSizeCategoryAccessibilityXXXL", screenshotName: "Recurring accessible subtitle"
         )
         let completion = app.buttons["task-complete-\(report)"]
@@ -209,13 +209,13 @@ extension YishiTaskFirstUITests {
     }
 
     func testRecurringSubtitleFitsLargestStandardTextSize() throws {
-        try assertRecurringEstimateVisible(
+        try assertRecurringSubtitleFits(
             size: "UICTContentSizeCategoryXXXL", screenshotName: "Recurring large-text subtitle"
         )
     }
 
     @discardableResult
-    private func assertRecurringEstimateVisible(size: String, screenshotName: String) throws -> XCUIApplication {
+    private func assertRecurringSubtitleFits(size: String, screenshotName: String) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: [
             "--demo-recurring",
@@ -240,7 +240,12 @@ extension YishiTaskFirstUITests {
         let image = try XCTUnwrap(UIImage(data: screenshot.pngRepresentation)?.cgImage)
         try VNImageRequestHandler(cgImage: image).perform([request])
         let visible = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
-        XCTAssertTrue(visible.contains("2h 45m"), "The estimate should fit in the recurring row. Visible text: \(visible)")
+        XCTAssertNotNil(
+            visible.range(of: #"Today \d+:\d+ ?[ap]m"#, options: .regularExpression),
+            "The due time should fit in the recurring row. Visible text: \(visible)"
+        )
+        XCTAssertFalse(visible.contains("2h 45m"), "A started task shows its dots in place of the estimate.")
+        XCTAssertTrue((recurring.value as? String)?.contains("completed") == true, recurring.debugDescription)
         return app
     }
     #endif
