@@ -120,6 +120,16 @@ Feature: Task-first timers and reminders
     Then the dots for "Report" are "5 completed, 1 partial, 1 completed, 1 running, 1 remaining"
     And the Live Activity dots for "Report" are "5 completed, 1 partial" followed by an ellipsis
 
+  # The timer page redraws every second. An effort popover that had to be redrawn with it cancelled a swipe
+  # right after Start. testTimerCollapseRightAfterStart makes that swipe on the iPhone.
+  Scenario: The effort popover follows the running timer without the page's clock
+    Given a task named "Report" with 75 estimated minutes and 25 minutes already recorded
+    When I open the timer from the "Report" row
+    And the timer page sets up the effort popover for "Report"
+    Then the same effort popover shows 25 minutes and 1 session
+    When I start the timer and collapse it after 300 seconds
+    Then the same effort popover shows 30 minutes and 1 session
+
   Scenario: Completing a task removes its reminder and undo restores the same identifier
     Given an open task with an all-day reminder for tomorrow
     When I complete the task with the reminder

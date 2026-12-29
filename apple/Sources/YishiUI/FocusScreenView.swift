@@ -334,13 +334,9 @@ public struct FocusScreenView: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
         .tint(nil as Color?)
-        .popover(isPresented: $showingEffortPopover, arrowEdge: .bottom) {
-            EffortSummaryPopover(
-                task: task,
-                completedCount: completedCount,
-                actualMinutes: engine.actualMinutes(for: task.id, includingActiveAt: now)
-            )
-        }
+        .modifier(EffortPopover(
+            engine: engine, task: task, overrideNow: overrideNow, isPresented: $showingEffortPopover
+        ))
         .accessibilityLabel(String(localized: "Task effort", bundle: .module))
         .accessibilityValue(TaskEffortDots.includingInProgress(
             Text("\(completedCount) completed", bundle: .module),

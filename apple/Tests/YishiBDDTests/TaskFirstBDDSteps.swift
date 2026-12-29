@@ -12,6 +12,7 @@ enum TaskFirstBDDSteps {
         try registerSwitchSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
         try registerDotOrderSteps(on: registry)
+        try registerEffortPopoverSteps(on: registry)
         try registerCompactRingSteps(on: registry)
         try registerRunningRowSteps(on: registry)
         try registerReminderSteps(on: registry)
@@ -162,6 +163,21 @@ enum TaskFirstBDDSteps {
             #expect(snapshot.target == .task(task.id))
             #expect(names(snapshot.effortPips) == captures[1])
             #expect(snapshot.hasMoreEffortDots)
+        }
+    }
+
+    private static func registerEffortPopoverSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the timer page sets up the effort popover for "([^"]+)""#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            world.effortPopover = EffortPopover(
+                engine: world.engine, task: task, overrideNow: nil, isPresented: .constant(false)
+            )
+        }
+        let summaryStep = "the same effort popover shows ([0-9]+) minutes and ([0-9]+) sessions?"
+        try registry.register(summaryStep) { world, captures in
+            let summary = try #require(world.effortPopover).summary
+            #expect(summary.actualMinutes == Double(captures[0]))
+            #expect(summary.completedCount == Int(captures[1]))
         }
     }
 

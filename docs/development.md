@@ -72,7 +72,7 @@ The full UI suites on the Mac mini and about how long they take:
 
 | Suite | Tests | Time |
 | --- | --- | --- |
-| `iphone-full` | 139 | 63 min |
+| `iphone-full` | 140 | 63 min |
 | `iphone-live-activity` | 4 | 9 min |
 | `iphone-live-activity-zh` | 1 | 4 min |
 | `iphone-health-denied` | 1 | 2 min |
