@@ -1,5 +1,6 @@
 Feature: Today widget
-  The widget shows the day's focus sessions on a time strip and the Today tasks.
+  The widget shows the day's focus sessions on a time strip and the Today tasks. On the Lock Screen it
+  shows the count, the total time and the same strip, straight or as a ring.
 
   Scenario: The time strip matches the Schedule page
     Given a day with a completed session, an early stop and an overtime session
@@ -40,3 +41,18 @@ Feature: Today widget
 
   Scenario: A day without sessions or tasks
     Then the Today widget has no sessions and no tasks
+
+  Scenario: Every session of a full day stays visible on the Lock Screen ring
+    Given twelve focus sessions today with five-minute breaks
+    Then the Lock Screen ring shows 12 separate bright segments
+    And a thin mark on the Lock Screen ring shows the current time
+
+  Scenario: The Lock Screen ring outlines the running block up to now
+    Given a task due today in the widget
+    When I start that task from the widget
+    Then the Lock Screen ring shows an open outline that ends at the current time
+
+  Scenario: The count is right when a session ends while the app sleeps
+    Given a 25-minute timer with an automatic break started from the widget
+    Then the Today widget is scheduled to refresh when that session ends
+    And at that refresh it counts 1 focus session with nothing in progress

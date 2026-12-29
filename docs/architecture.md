@@ -178,6 +178,7 @@ Schedule page, so its blocks and totals match the page for the same day. `Schedu
 midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+`FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
 Stopping a paused timer records the block up to the pause, so the Schedule page, Replay Day and the queue
 budget count it when the work happened. A pause that was resumed stays inside the recorded interval.

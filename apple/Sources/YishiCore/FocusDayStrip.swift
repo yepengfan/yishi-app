@@ -59,3 +59,58 @@ public struct FocusDayStrip: Equatable, Sendable {
         } + [Tick(hour: 24, position: 1)]
     }
 }
+
+extension FocusDayStrip {
+    /// The strip at its real size, in points along its length. The Lock Screen circle bends the same line into a ring.
+    public struct Drawing: Equatable, Sendable {
+        public struct Segment: Identifiable, Equatable, Sendable {
+            public let id: UUID
+            public let start: Double
+            public let length: Double
+            /// The part before overtime. Equal to `length` without overtime.
+            public let regularLength: Double
+            public let isRunning: Bool
+            public var end: Double { start + length }
+        }
+
+        public struct Now: Equatable, Sendable {
+            public let start: Double
+            /// The running block's outline already ends here. A paused block stays behind while now moves on.
+            public let endsRunningBlock: Bool
+        }
+
+        public static let nowLength = 1.5
+        // A 25-minute block is about 3 points long on the short sides, so an outline needs a floor to stay open.
+        private static let runningMinimum = 4.5
+        private static let minimum = 1.0
+        private static let gap = 0.5
+
+        public let segments: [Segment]
+        public let now: Now?
+
+        fileprivate init(strip: FocusDayStrip, length: Double) {
+            segments = strip.blocks.map { block in
+                let segment = max(
+                    block.isRunning ? Self.runningMinimum : Self.minimum, (block.end - block.start) * length - Self.gap
+                )
+                let regular = block.overrunStart.map { ($0 - block.start) / (block.end - block.start) } ?? 1
+                return Segment(
+                    id: block.id, start: max(0, min(block.start * length, length - segment)), length: segment,
+                    regularLength: segment * regular, isRunning: block.isRunning
+                )
+            }
+            let runningEnd = segments.last(where: \.isRunning)?.end ?? 0
+            now = strip.now.map { position in
+                let center = max(0, position * length - Self.nowLength / 2)
+                return Now(
+                    start: max(0, min(length - Self.nowLength, max(center, runningEnd))),
+                    endsRunningBlock: runningEnd > 0 && runningEnd >= center
+                )
+            }
+        }
+    }
+
+    public func drawing(length: Double) -> Drawing {
+        Drawing(strip: self, length: length)
+    }
+}
