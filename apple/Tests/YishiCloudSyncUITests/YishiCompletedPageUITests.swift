@@ -40,7 +40,8 @@ final class YishiCompletedPageUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let top = row.frame
         XCTAssertLessThan(top.minY, app.buttons["completed-details-\(second)"].firstMatch.frame.minY)
-        XCTAssertTrue(app.staticTexts["Today"].firstMatch.exists && app.staticTexts["Yesterday"].firstMatch.exists)
+        assertDay("Today", in: app)
+        assertDay("Yesterday", in: app)
         attachPage("en-light completed", app)
 
         search("CAFE", in: app)
@@ -71,7 +72,7 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(link)
         let row = app.buttons["completed-details-\(newest)"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["12月14日 周一"].firstMatch.exists)
+        assertDay("12月14日 周一", in: app)
         attachPage("zh-dark completed", app)
         activate(app.buttons["task-restore-\(second)"].firstMatch)
         XCTAssertTrue(app.buttons["task-restore-undo"].firstMatch.waitForExistence(timeout: 2))
@@ -132,6 +133,13 @@ final class YishiCompletedPageUITests: XCTestCase {
         closeDetail(in: app)
         XCTAssertTrue(app.buttons["task-new"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["completed-details-\(newest)"].firstMatch.exists)
+    }
+
+    /// A Mac has the text of a heading as its value.
+    private func assertDay(_ title: String, in app: XCUIApplication) {
+        let named = NSPredicate(format: "label == %@ OR value == %@", title, title)
+        let heading = app.descendants(matching: .any)["completed-tasks-scroll"].firstMatch.descendants(matching: .any).matching(named)
+        XCTAssertTrue(heading.firstMatch.exists, title)
     }
 
     private func closeDetail(in app: XCUIApplication) {
