@@ -7,14 +7,19 @@ import Testing
 struct LearnedEstimateTests {
     private let now = Date(timeIntervalSince1970: 1_767_603_600)
 
-    @Test(arguments: [
-        ([25, 600], 50, 0), ([25, 30, 600], 50, 3), ([25, 27, 29, 600], 50, 4), ([25, 27, 29, 31, 600], 50, 5),
-        ([25, 27, 29, 31, 33, 600], 50, 6), ([25, 27, 29, 31, 33, 35, 37, 600], 50, 8)
-    ] as [([Double], Int, Int)])
-    func oneVeryLongTaskDoesNotMoveTheEstimate(minutes: [Double], expected: Int, samples: Int) {
-        let estimate = estimate(after: minutes.map { ($0, nil) })
+    @Test(arguments: [(3, 50), (4, 50), (5, 50), (6, 33), (7, 35), (8, 36)])
+    func oneVeryLongTaskDoesNotMoveTheEstimate(samples: Int, expected: Int) {
+        let usual = (0..<(samples - 1)).map { (25 + Double($0) * 2, UUID?.none) }
+        let estimate = estimate(after: usual + [(600, nil)])
         #expect(estimate.activeEstimateMinutes == expected)
-        #expect(estimate.source == (samples == 0 ? .defaultPrior : .historicalBaseline))
+        #expect(estimate.source == .historicalBaseline)
+        #expect(estimate.sampleCount == samples)
+    }
+
+    @Test func fewerThanThreeSamplesKeepTheDefault() {
+        let estimate = estimate(after: [(25, nil), (600, nil)])
+        #expect(estimate.activeEstimateMinutes == 50)
+        #expect(estimate.source == .defaultPrior)
     }
 
     @Test func totalsUnderFiveMinutesDoNotCount() {
@@ -31,13 +36,17 @@ struct LearnedEstimateTests {
         #expect(estimate.sampleCount == 6)
         #expect(estimate.activeEstimateMinutes == 120)
         let (tasks, sessions) = history([(10, habit), (0.2, habit), (20, habit), (300, habit)])
-        #expect(DurationEstimator.completedTaskDurationsMinutes(allTasks: tasks, sessions: sessions) == [20])
+        #expect(DurationEstimator.samples(from: tasks, sessionsByTask: Dictionary(grouping: sessions, by: \.taskID)) == [20])
     }
 
-    @Test func manyShortTasksReachTheirOwnValue() {
-        let short = Array(repeating: (10.0, UUID?.none), count: 13)
-        #expect(estimate(after: Array(short.prefix(3))).activeEstimateMinutes == 50)
-        #expect(estimate(after: short).activeEstimateMinutes == 10)
+    @Test(arguments: [(3, 50), (4, 50), (5, 10), (6, 10), (10, 10)])
+    func shortTasksReachTheirOwnValueFromTheFifth(samples: Int, expected: Int) {
+        #expect(estimate(after: Array(repeating: (10, nil), count: samples)).activeEstimateMinutes == expected)
+    }
+
+    @Test func theOwnHistoryCountsFullyFromTheSixthTask() {
+        #expect(estimate(after: Array(repeating: (30, nil), count: 10)).activeEstimateMinutes == 30)
+        #expect(estimate(after: [25, 30, 35, 40, 45, 50].map { ($0, nil) }).activeEstimateMinutes == 45)
     }
 
     private func estimate(after done: [(Double, UUID?)]) -> DurationEstimate {

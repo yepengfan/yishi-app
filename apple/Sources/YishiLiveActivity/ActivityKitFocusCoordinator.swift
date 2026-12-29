@@ -91,7 +91,10 @@ public final class ActivityKitFocusCoordinator: FocusLiveActivityCoordinating {
         // An ended activity is still listed, and only the system ends one without removing it.
         if sameSession.contains(where: { $0.activityState == .ended }) { store.record = nil }
         noteRemoval()
-        if store.record?.keepsHidden(snapshot) == true { return }
+        if store.record?.keepsHidden(snapshot) == true {
+            Self.logger.notice("Live Activity not shown: its removal counts as the person's own")
+            return
+        }
 
         await endActivities()
         do {

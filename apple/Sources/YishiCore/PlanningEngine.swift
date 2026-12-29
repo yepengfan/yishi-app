@@ -138,12 +138,23 @@ public enum PlanningEngine {
         now: Date,
         dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
     ) -> [PlannedTaskEvaluation] {
+        evaluate(
+            tasks: tasks, history: PlanningHistory(tasks: tasks, sessions: sessions), now: now,
+            dailyFocusCapacityHours: dailyFocusCapacityHours
+        )
+    }
+
+    static func evaluate(
+        tasks: [TaskItem],
+        history: PlanningHistory,
+        now: Date,
+        dailyFocusCapacityHours: Double = defaultDailyFocusCapacityHours
+    ) -> [PlannedTaskEvaluation] {
         let activeTasks = tasks.filter(\.isOpenForPlanning)
         let unranked = activeTasks.map { task in
             evaluateSingle(
                 task: task,
-                allTasks: tasks,
-                sessions: sessions,
+                estimate: history.estimate(for: task),
                 now: now,
                 dailyFocusCapacityHours: dailyFocusCapacityHours
             )
@@ -359,17 +370,20 @@ public enum PlanningEngine {
         if lhs.slackStatus != rhs.slackStatus {
             return lhs.slackStatus == .overdue
         }
-        let lhsKey = urgentOrder(lhs), rhsKey = urgentOrder(rhs)
-        return lhsKey == rhsKey ? nil : lhsKey < rhsKey
+        for (left, right) in zip(urgentOrder(lhs), urgentOrder(rhs)) where left != right {
+            return left < right
+        }
+        return nil
     }
 
     /// Smaller comes first. Rounding hides the noise of the slack math, and unlike a tolerance it cannot contradict itself.
-    private static func urgentOrder(_ item: PlannedTaskEvaluation) -> (slack: Double, importance: Double, deadline: Date) {
+    private static func urgentOrder(_ item: PlannedTaskEvaluation) -> [Double] {
         let slackHours = item.slackStatus == .overdue ? 0 : item.slackHours ?? 0
-        return (
+        let deadline = item.effectiveDeadline ?? .distantFuture
+        return [
             (slackHours * 10_000).rounded(), -(item.task.importanceScore * 10_000).rounded(),
-            item.effectiveDeadline ?? .distantFuture
-        )
+            deadline.timeIntervalSinceReferenceDate
+        ]
     }
 
     private static func compareQ2(

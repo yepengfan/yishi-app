@@ -54,7 +54,8 @@ struct TaskRankingTests {
 
     @Test func overdueTasksOfTheSameImportanceGoByTheLongestDelay() {
         expectOrder(["Five days", "One day", "One hour"], of: [
-            urgent("One hour", importance: 0.72, dueIn: -1, minutes: 600), urgent("Five days", importance: 0.72, dueIn: -120, minutes: 5),
+            urgent("One hour", importance: 0.72, dueIn: -1, minutes: 600),
+            urgent("Five days", importance: 0.72, dueIn: -120, minutes: 5),
             urgent("One day", importance: 0.72, dueIn: -24)
         ])
     }
@@ -107,7 +108,8 @@ struct TaskRankingTests {
     }
 
     private func urgent(
-        _ title: String, importance: Double, dueIn hours: Double = 3, minutes: Int = 60, id: UUID = UUID(), created: TimeInterval = 0
+        _ title: String, importance: Double, dueIn hours: Double = 3, minutes: Int = 60,
+        id: UUID = UUID(), created: TimeInterval = 0
     ) -> TaskItem {
         TaskItem(
             id: id, title: title, importanceScore: importance, deadline: now.addingTimeInterval(hours * 3_600),

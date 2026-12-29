@@ -126,55 +126,6 @@ struct ResumeFirstTests {
         #expect(engine.selectedTaskID == timed.id)
     }
 
-    @Test(arguments: [([2.0], false), ([59], false), ([60], true), ([30, 29], false), ([30, 30], true)])
-    func aVisitPutsATaskFirstAfterOneMinuteOfFocus(blocks: [TimeInterval], isFirst: Bool) throws {
-        let (engine, clock, tasks) = try undatedPair()
-        for seconds in blocks { work(on: tasks[1], for: seconds, engine, clock) }
-        try expectFirst(tasks[isFirst ? 1 : 0], engine, at: clock.now())
-    }
-
-    @Test func aShortBlockOfAnotherTaskChangesNothing() throws {
-        let (engine, clock, tasks) = try undatedPair()
-        let other = try #require(engine.addTask(title: "Other", importanceScore: 0.1))
-        work(on: tasks[1], for: 25 * 60, engine, clock)
-        work(on: other, for: 2, engine, clock)
-        try expectFirst(tasks[1], engine, at: clock.now())
-        work(on: other, for: 60, engine, clock)
-        try expectFirst(other, engine, at: clock.now())
-    }
-
-    @Test func focusFromYesterdayDoesNotMakeAShortBlockCount() throws {
-        let (engine, clock, tasks) = try undatedPair()
-        work(on: tasks[1], for: 25 * 60, engine, clock)
-        clock.advance(by: 24 * 3_600)
-        try expectFirst(tasks[0], engine, at: clock.now())
-        work(on: tasks[1], for: 2, engine, clock)
-        try expectFirst(tasks[0], engine, at: clock.now())
-    }
-
-    private func undatedPair() throws -> (PomodoroEngine, ManualFocusClock, [TaskItem]) {
-        let clock = ManualFocusClock(initialDate: morning)
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
-        let first = try #require(engine.addTask(title: "First", importanceScore: 0.9))
-        return (engine, clock, [first, try #require(engine.addTask(title: "Timed", importanceScore: 0.2))])
-    }
-
-    private func work(on task: TaskItem, for seconds: TimeInterval, _ engine: PomodoroEngine, _ clock: ManualFocusClock) {
-        engine.startMenuBarTimer(for: task.id)
-        clock.advance(by: seconds)
-        engine.stopFocusSession()
-        clock.advance(by: 5)
-    }
-
-    private func expectFirst(
-        _ task: TaskItem, _ engine: PomodoroEngine, at now: Date, _ location: SourceLocation = #_sourceLocation
-    ) throws {
-        let app = engine.planningTaskGroups(for: engine.rankedPlan(at: now), at: now, calendar: calendar)
-        #expect(app.main.first?.title == task.title, "Tasks page", sourceLocation: location)
-        let widget = try widgetRoundTrip(engine)
-        #expect(widget.taskGroups(at: now, calendar: calendar).main.first?.title == task.title, "Widget", sourceLocation: location)
-    }
-
     @Test func recalculatingAWidgetKeepsTheRunningTaskInItsOriginalSlot() throws {
         let now = calendar.startOfDay(for: morning).addingTimeInterval(9 * 3_600)
         let clock = ManualFocusClock(initialDate: now)

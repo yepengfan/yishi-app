@@ -5,13 +5,15 @@ import Testing
 @MainActor
 enum TaskRankingBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
-        let task = "I add a ranking task \"([^\"]+)\" with importance ([0-9.]+) due (in|)\\s?([0-9]+) hours?( ago|) that needs ([0-9]+) minutes"
+        let task = "I add a ranking task \"([^\"]+)\" with importance ([0-9.]+) due (in|)\\s?([0-9]+) hours?( ago|)"
+            + " that needs ([0-9]+) minutes"
         try registry.register(task) { world, captures in
             let hours = try #require(Double(captures[3])) * (captures[4].isEmpty ? 1 : -1)
             let importance = try #require(Double(captures[1]))
             _ = try #require(world.engine.addTask(
                 title: captures[0], importanceScore: importance,
-                deadline: world.clock.now().addingTimeInterval(hours * 3_600), userOverrideMinutes: Int(captures[5]), select: false
+                deadline: world.clock.now().addingTimeInterval(hours * 3_600),
+                userOverrideMinutes: Int(captures[5]), select: false
             ))
         }
         try registry.register("with any ids the order is \"([^\"]+)\"") { world, captures in

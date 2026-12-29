@@ -55,9 +55,13 @@ public final class PomodoroEngine {
     public nonisolated static let minFocusDurationMinutes: Int = 1
     public nonisolated static let maxFocusDurationMinutes: Int = 60
 
-    public internal(set) var tasks: [TaskItem]
+    public internal(set) var tasks: [TaskItem] {
+        didSet { storedPlanningHistory = nil }
+    }
     public internal(set) var queues: [BudgetedQueue]
-    public internal(set) var sessions: [FocusSession]
+    public internal(set) var sessions: [FocusSession] {
+        didSet { storedPlanningHistory = nil }
+    }
     public internal(set) var selectedTaskID: UUID?
     public internal(set) var selectedQueueID: UUID?
     public internal(set) var selectedQueueItemID: UUID?
@@ -67,6 +71,7 @@ public final class PomodoroEngine {
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
     var heldDeletion: HeldDeletion?
     public internal(set) var hiddenCalendarIDs: Set<String>
+    @ObservationIgnored var storedPlanningHistory: PlanningHistory?
     var storedDurationMinutes: Int
     public var selectedDurationMinutes: Int { timerDraft?.durationMinutes ?? storedDurationMinutes }
     public internal(set) var timerDraft: TimerDraft?
