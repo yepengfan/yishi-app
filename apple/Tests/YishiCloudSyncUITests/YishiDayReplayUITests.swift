@@ -57,7 +57,8 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertTrue(wait(forScene: chinese ? "22:" : "10:", in: app), sceneText(in: app))
         activate(play)
         XCTAssertTrue(wait(for: play, label: chinese ? "重新播放" : "Play Again", timeout: 6))
-        XCTAssertTrue(sceneText(in: app).contains(chinese ? "10 次专注" : "10 focus sessions"), sceneText(in: app))
+        // The summary follows the button a moment later.
+        XCTAssertTrue(wait(forScene: chinese ? "10 次专注" : "10 focus sessions", in: app), sceneText(in: app))
         settle(1)
         capture("20 Summary", app)
 
@@ -228,7 +229,7 @@ final class YishiDayReplayUITests: XCTestCase {
         scrub(timeline, toHour: 23.3)
         activate(play)
         XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 5))
-        XCTAssertTrue(sceneText(in: app).contains("10 focus sessions"))
+        XCTAssertTrue(wait(forScene: "10 focus sessions", in: app), sceneText(in: app))
         XCTAssertFalse(sceneText(in: app).contains("Meetings"))
     }
 
@@ -247,7 +248,7 @@ final class YishiDayReplayUITests: XCTestCase {
         activate(back)
         XCTAssertEqual(play.label, "Pause", "The hour back has to land while the day is still playing.")
         XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 12), play.label)
-        XCTAssertTrue(sceneText(in: app).contains("10 focus sessions"), sceneText(in: app))
+        XCTAssertTrue(wait(forScene: "10 focus sessions", in: app), sceneText(in: app))
         assertStoppedOnTheSummary(play: play, back: back, in: app)
 
         activate(element("replay-forward", in: app))
