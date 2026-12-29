@@ -18,30 +18,6 @@ enum RecurringTaskBDDSteps {
             )
             world.originalRecurringTaskID = try #require(task?.id)
         }
-        let move = "a daily all-day task made in \"([^\"]+)\" by a person who is now in \"([^\"]+)\""
-        try registry.register(move) { world, captures in
-            var home = calendar, away = calendar
-            home.timeZone = try #require(TimeZone(identifier: captures[0]))
-            away.timeZone = try #require(TimeZone(identifier: captures[1]))
-            world.engine.deviceCalendar = { [away] in away }
-            world.clock.set(try #require(away.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9))))
-            _ = try #require(world.engine.addTask(
-                title: "Vitamins", deadline: TaskItem.encodedAllDayDeadline(for: world.clock.now(), calendar: away),
-                isDueAllDay: true, repeatRule: TaskRepeatRule(.daily), calendar: home
-            ))
-        }
-        try registry.register("completing it at ([0-9]+):00 on ten days in a row leaves no day without it") { world, captures in
-            let away = world.engine.deviceCalendar()
-            for offset in 0..<10 {
-                let day = try #require(away.date(from: DateComponents(
-                    year: 2026, month: 12, day: 20 + offset, hour: Int(captures[0])
-                )))
-                world.clock.set(day)
-                let task = try #require(world.engine.incompleteTasks.first)
-                #expect(task.deadline == TaskItem.encodedAllDayDeadline(for: day, calendar: away))
-                world.engine.completeTask(task.id)
-            }
-        }
         try registry.register("I complete the original recurring task") { world, _ in
             _ = world.engine.completeTask(try #require(world.originalRecurringTaskID))
         }
@@ -93,6 +69,34 @@ enum RecurringTaskBDDSteps {
         try registry.register("the original remains in Completed and no successor is open") { world, _ in
             #expect(world.engine.incompleteTasks.isEmpty)
             #expect(world.engine.completedTasks.map(\.id) == [world.originalRecurringTaskID])
+        }
+        try registerMoveSteps(on: registry)
+    }
+
+    private static func registerMoveSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let move = "a daily all-day task made in \"([^\"]+)\" by a person who is now in \"([^\"]+)\""
+        try registry.register(move) { world, captures in
+            var home = calendar, away = calendar
+            home.timeZone = try #require(TimeZone(identifier: captures[0]))
+            away.timeZone = try #require(TimeZone(identifier: captures[1]))
+            world.engine.deviceCalendar = { [away] in away }
+            world.clock.set(try #require(away.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9))))
+            _ = try #require(world.engine.addTask(
+                title: "Vitamins", deadline: TaskItem.encodedAllDayDeadline(for: world.clock.now(), calendar: away),
+                isDueAllDay: true, repeatRule: TaskRepeatRule(.daily), calendar: home
+            ))
+        }
+        try registry.register("completing it at ([0-9]+):00 on ten days in a row leaves no day without it") { world, captures in
+            let away = world.engine.deviceCalendar()
+            for offset in 0..<10 {
+                let day = try #require(away.date(from: DateComponents(
+                    year: 2026, month: 12, day: 20 + offset, hour: Int(captures[0])
+                )))
+                world.clock.set(day)
+                let task = try #require(world.engine.incompleteTasks.first)
+                #expect(task.deadline == TaskItem.encodedAllDayDeadline(for: day, calendar: away))
+                world.engine.completeTask(task.id)
+            }
         }
     }
 }
