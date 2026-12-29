@@ -29,7 +29,7 @@ extension PomodoroEngine {
         tasks[index].isCompleted = true
         tasks[index].completedAt = completedAt
         let task = tasks[index]
-        let successor = task.successor(completedAt: completedAt)
+        let successor = task.successor(completedAt: completedAt, deviceCalendar: deviceCalendar())
         tasks[index].recurrence = nil
         if let successor, !tasks.contains(where: { $0.id == successor.id }) {
             tasks.insert(successor, at: index + 1)
@@ -41,7 +41,8 @@ extension PomodoroEngine {
         )
     }
 
-    /// Older builds keep the rule on completion. Use the recorded completion instant on every device.
+    /// Older builds keep the rule on completion. Use the recorded completion instant and the zone of the rule, so that
+    /// every device gets the same date.
     func reconcileLegacyRecurringCompletions() -> Bool {
         let candidates = completedTasksSortedByRecency.filter { $0.recurrence != nil }
         var openSeries = Set(incompleteTasks.compactMap(\.recurrenceSeriesID))
@@ -52,7 +53,7 @@ extension PomodoroEngine {
             let seriesID = completed.recurrenceSeriesID ?? completed.id
             guard !openSeries.contains(seriesID),
                   let completedAt = completed.completedAt,
-                  let successor = completed.successor(completedAt: completedAt),
+                  let successor = completed.successor(completedAt: completedAt, deviceCalendar: nil),
                   ids.insert(successor.id).inserted else { continue }
             tasks.append(successor)
             openSeries.insert(seriesID)
@@ -89,9 +90,11 @@ extension PomodoroEngine {
 }
 
 extension TaskItem {
-    fileprivate func successor(completedAt: Date) -> TaskItem? {
+    fileprivate func successor(completedAt: Date, deviceCalendar: Calendar?) -> TaskItem? {
         guard let recurrence, let deadline,
-              let next = recurrence.next(afterDeadline: deadline, completedAt: completedAt) else { return nil }
+              let next = recurrence.next(
+                  afterDeadline: deadline, completedAt: completedAt, deviceCalendar: deviceCalendar
+              ) else { return nil }
         let nextID = successorID
         return TaskItem(
             id: nextID, title: title, estimatedPomodoros: estimatedPomodoros, importanceScore: importanceScore,

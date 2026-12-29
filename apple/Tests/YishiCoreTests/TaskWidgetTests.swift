@@ -148,12 +148,14 @@ struct TaskWidgetTests {
         calendar.timeZone = .gmt
         let now = clock.now()
         let engine = PomodoroEngine(clock: clock, store: store)
-        let first = try #require(engine.addTask(title: "First", deadline: now, userOverrideMinutes: 90))
-        let second = try #require(engine.addTask(title: "Second", deadline: now, userOverrideMinutes: 30))
+        let first = try #require(engine.addTask(title: "First", deadline: now.addingTimeInterval(7_200), userOverrideMinutes: 90))
+        let second = try #require(engine.addTask(
+            title: "Second", deadline: now.addingTimeInterval(10_800), userOverrideMinutes: 30
+        ))
         let undated = try #require(engine.addTask(title: "Undated"))
         let future = try #require(engine.addTask(title: "Later", deadline: now.addingTimeInterval(86_400)))
         #expect(engine.setTodayTaskOrder([second.id, first.id], calendar: calendar))
-        let added = try #require(engine.addTask(title: "New", deadline: now, userOverrideMinutes: 120))
+        let added = try #require(engine.addTask(title: "New", deadline: now.addingTimeInterval(3_600), userOverrideMinutes: 120))
         let bytes = try JSONEncoder().encode(engine.taskWidgetSnapshot())
         let stored = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: bytes)
         let refreshed = stored.recalculated(at: now, calendar: calendar).taskGroups(at: now, calendar: calendar)

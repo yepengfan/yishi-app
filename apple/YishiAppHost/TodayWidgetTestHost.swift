@@ -4,7 +4,7 @@ import WidgetKit
 import YishiCore
 import YishiWidgets
 
-/// Shows the Today widget inside the app for UI tests, either live or as one page per fixture state.
+/// Shows the Today widget inside the app for UI tests: live, as one page per fixture state, or as its Lock Screen shapes.
 struct TodayWidgetTestHost: View {
     private enum Appearance: String, CaseIterable {
         case light, dark, tinted, largeText, padMini
@@ -32,10 +32,52 @@ struct TodayWidgetTestHost: View {
                 Text(verbatim: engine.activeSession.map { "\($0.taskTitle) \(Int($0.plannedSeconds))" } ?? "Ready")
                     .accessibilityIdentifier("today-widget-timer")
             }
+        } else if Self.mode == "lock-screen" {
+            #if os(iOS)
+            lockScreenPage
+            #endif
         } else {
             fixturePage
         }
     }
+
+    #if os(iOS)
+    /// All four days of the approved prototype on one page, on a dark or a light background.
+    private var lockScreenPage: some View {
+        let isDark = page.isMultiple(of: 2)
+        // The largest and the smallest space that an iPhone leaves inside the shapes.
+        let size = isDark ? CGSize(width: 158, height: 60) : CGSize(width: 141, height: 56)
+        return VStack(spacing: 8) {
+            VStack(spacing: 14) {
+                ForEach(TodayWidgetFixture.LockScreenState.allCases, id: \.self) { state in
+                    if let fixture = try? TodayWidgetFixture(state, calendar: .current) {
+                        VStack(spacing: 6) {
+                            lockScreenShape(.inline, fixture)
+                                .font(.system(size: 17, weight: .semibold))
+                                .frame(width: size.width + 90, height: 26)
+                            HStack(spacing: 12) {
+                                lockScreenShape(.rectangular, fixture).frame(width: size.width, height: size.height)
+                                lockScreenShape(.circular, fixture).frame(width: size.height, height: size.height)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(14)
+            .background(isDark ? .black : .white)
+            .environment(\.colorScheme, isDark ? .dark : .light)
+            .environment(\.widgetRenderingMode, .vibrant)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("today-lock-screen-\(isDark ? "dark" : "light")")
+            Button("Next image") { page += 1 }
+                .accessibilityIdentifier("today-widget-next-page")
+        }
+    }
+
+    private func lockScreenShape(_ layout: TodayLockScreenLayout, _ fixture: TodayWidgetFixture) -> some View {
+        TodayLockScreenView(layout: layout, snapshot: fixture.snapshot, date: fixture.date)
+    }
+    #endif
 
     private var fixturePage: some View {
         let states = TodayWidgetFixture.State.allCases

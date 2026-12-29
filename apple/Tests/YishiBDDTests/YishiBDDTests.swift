@@ -38,6 +38,7 @@ final class YishiBDDWorld {
     var openedTask: TaskItem?
     var openedQueueItem: QueueItem?
     let touchFeedback = TouchFeedback()
+    var effortPopover: EffortPopover?
     let sync = CloudSyncBDDWorld()
     let dataSafety = DataSafetyBDDWorld()
     let replay = DayReplayBDDWorld()
@@ -178,6 +179,7 @@ struct YishiBDDTests {
         try PlanningLaterBDDSteps.register(on: registry)
         try PlanningRadarBDDSteps.register(on: registry)
         try TouchFeedbackBDDSteps.register(on: registry)
+        try TaskRankingBDDSteps.register(on: registry)
         try QuickAddBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)
         try ResumeFirstBDDSteps.register(on: registry)

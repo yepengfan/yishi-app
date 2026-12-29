@@ -81,7 +81,7 @@ extension PomodoroEngine {
             deadline: draft.deadline(now: now, calendar: calendar), isDueAllDay: draft.isDueAllDay,
             userOverrideMinutes: draft.minutes, createdAt: now
         )
-        let estimate = DurationEstimator.estimate(for: task, allTasks: tasks, sessions: sessions)
+        let estimate = estimate(for: task)
         let evaluation = PlanningEngine.evaluateSingle(task: task, estimate: estimate, now: now, calendar: calendar)
         let groups = PlanningTaskGroups(tasks: [task], now: now, calendar: calendar, timeZone: calendar.timeZone)
         return QuickAddDraft.Place(

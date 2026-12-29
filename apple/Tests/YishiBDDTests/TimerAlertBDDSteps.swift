@@ -6,6 +6,14 @@ import YishiCore
 @MainActor
 enum TimerAlertBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I mark \"([^\"]+)\" complete from its reminder") { world, captures in
+            world.engine.completeReminderTask(try world.task(titled: captures[0]).id)
+        }
+        try registry.register("\"([^\"]+)\" was completed ([0-9]+) minutes after the start") { world, captures in
+            let start = try #require(world.engine.sessions.first?.startedAt)
+            let completedAt = try #require(try world.task(titled: captures[0]).completedAt)
+            #expect(completedAt.timeIntervalSince(start) == Double(captures[1]).map { $0 * 60 })
+        }
         try registry.register("Time's Up Alerts are enabled") { world, _ in
             #expect(world.engine.settings.timerAlertsEnabled)
         }
