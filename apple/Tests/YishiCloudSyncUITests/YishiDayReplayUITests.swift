@@ -292,6 +292,10 @@ final class YishiDayReplayUITests: XCTestCase {
             "--demo-tab=schedule", "--demo-light",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ], language: "en")
+        let calendar = element("schedule-calendar-summary", in: app)
+        XCTAssertTrue(calendar.waitForExistence(timeout: 8))
+        XCTAssertEqual(calendar.frame.height, element("schedule-timed-summary", in: app).frame.height, accuracy: 0.5,
+                       "Both column headings use the same text size.")
         openReplay(in: app)
         settle(2)
         capture("60 Largest text", app)
