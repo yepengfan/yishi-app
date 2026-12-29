@@ -4,8 +4,6 @@ import XCTest
 @MainActor
 final class YishiQueueBudgetUITests: XCTestCase {
     func testEnglishLight() { verifyQueueBudget(language: "en", dark: false) }
-    func testEnglishDark() { verifyQueueBudget(language: "en", dark: true) }
-    func testChineseLight() { verifyQueueBudget(language: "zh-Hans", dark: false) }
     func testChineseDark() { verifyQueueBudget(language: "zh-Hans", dark: true) }
 
     private struct Labels {
@@ -30,6 +28,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         continueAfterFailure = false
         let labels = Labels(english: language == "en")
         let variant = "\(language)-\(dark ? "dark" : "light")"
+        writesOnPages(labels.newName)
         let app = launch(language: language, dark: dark)
         defer { app.terminate() }
 
@@ -79,6 +78,9 @@ final class YishiQueueBudgetUITests: XCTestCase {
         assertSuggestions(in: app, labels: labels, hasUnbudgetedSuggestion: true)
         let showedNoBudgetCaption = noBudgetCaption(in: app, labels: labels).waitForExistence(timeout: 3)
         capture("\(variant)-suggestions-with-no-budget", in: app)
+        XCTAssertTrue(showedNoBudgetCaption)
+        // The way back to a budget shows the first pages again, so only the English flow takes it.
+        guard labels.english else { return }
 
         showQueueOverview(in: app, labels: labels)
         reveal(reading, in: app)
@@ -99,7 +101,6 @@ final class YishiQueueBudgetUITests: XCTestCase {
         XCTAssertEqual(reading.value as? String, savedBudgetProgress)
         XCTAssertTrue(restoredBudgetProgress)
         XCTAssertTrue(removedWeeklyFocus)
-        XCTAssertTrue(showedNoBudgetCaption)
     }
 
     private func createUnbudgetedQueue(in app: XCUIApplication, labels: Labels, variant: String) {
@@ -217,14 +218,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let attachment = XCTAttachment(screenshot: app.mainTestWindow.screenshot())
-        #else
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        #endif
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 
     private func launch(language: String, dark: Bool) -> XCUIApplication {

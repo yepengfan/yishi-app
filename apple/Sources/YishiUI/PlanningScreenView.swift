@@ -13,6 +13,7 @@ public struct PlanningScreenView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.planningReminderPresentation) private var reminderPresentation
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -140,23 +141,6 @@ public struct PlanningScreenView: View {
                 await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
             }
         }
-        .task(id: engine.pendingUndoCompletion?.id) {
-            guard let notice = engine.pendingUndoCompletion else { return }
-            let remaining = notice.remainingDisplaySeconds(at: overrideNow ?? engine.currentDate)
-            if remaining <= 0 {
-                engine.dismissPendingUndoCompletion(id: notice.id)
-                return
-            }
-            do {
-                try await Task.sleep(for: .seconds(remaining))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    engine.dismissPendingUndoCompletion(id: notice.id)
-                }
-            } catch {
-                return
-            }
-        }
     }
 
     @ViewBuilder
@@ -200,7 +184,6 @@ public struct PlanningScreenView: View {
 
                 list.safeAreaBar(edge: .top, spacing: 10) {
                     listHeader(groups: groups)
-                        .padding(.horizontal, 20)
                         // Rows scroll under the header. The screen's own background keeps them from showing through.
                         .background(YishiPalette.canvasBackground)
                 }
@@ -251,11 +234,22 @@ public struct PlanningScreenView: View {
     }
 
     private func listHeader(groups: PlanningVisibleTaskGroups) -> some View {
-        PlanningPriorityHeader(
-            groups: groups,
-            engine: engine,
-            onBackToNext: { dismissRadarInspection(scrollTo: .top) }
-        )
+        VStack(spacing: 10) {
+            DataNoticeRow(engine: engine)
+                #if os(iOS)
+                .padding(.horizontal, 16)
+                #else
+                .padding(.trailing, 4)
+                #endif
+            PlanningPriorityHeader(
+                groups: groups,
+                engine: engine,
+                onBackToNext: { dismissRadarInspection(scrollTo: .top) }
+            )
+            #if os(iOS)
+            .padding(.horizontal, 20)
+            #endif
+        }
     }
 
     private func taskScrollList(
@@ -271,7 +265,6 @@ public struct PlanningScreenView: View {
                 VStack(spacing: 10) {
                     compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
                     listHeader(groups: groups)
-                        .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 10)
             }
@@ -301,7 +294,7 @@ public struct PlanningScreenView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PlanningUndoCompletion(engine: engine, referenceNow: overrideNow ?? engine.currentDate)
+            UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: undoInsets)
         }
         .onAppear {
             if initialDemoScrollToCandidates {
@@ -376,6 +369,14 @@ public struct PlanningScreenView: View {
 }
 
 private extension PlanningScreenView {
+    var undoInsets: EdgeInsets {
+        #if os(iOS)
+        EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+        #else
+        EdgeInsets(top: 0, leading: 4, bottom: 10, trailing: 4)
+        #endif
+    }
+
     var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
 
     func showReminderTasks(_ reveal: TaskReminderReveal, main: [PlannedTaskEvaluation], later: [PlannedTaskEvaluation]) {
@@ -388,8 +389,10 @@ private extension PlanningScreenView {
     }
 
     func startNewTask() {
-        dismissRadarInspection()
-        showingNewTaskSheet = true
+        unsavedChanges.leave {
+            dismissRadarInspection()
+            showingNewTaskSheet = true
+        }
     }
 
     func refreshGroupingDate() {
@@ -491,13 +494,17 @@ private extension PlanningScreenView {
 
     func removeTask(_ id: UUID) {
         dismissReminderHighlights()
-        engine.deleteTask(id)
+        withAnimation(.easeInOut(duration: 0.2)) { engine.deleteTask(id) }
+        if taskToEdit.wrappedValue?.id == id { taskToEdit.wrappedValue = nil }
     }
 
     func openTaskDetails(_ task: TaskItem) {
-        dismissReminderHighlights()
-        dismissRadarInspection()
-        taskToEdit.wrappedValue = task
+        guard task.id != taskToEdit.wrappedValue?.id else { return }
+        unsavedChanges.leave {
+            dismissReminderHighlights()
+            dismissRadarInspection()
+            taskToEdit.wrappedValue = task
+        }
     }
 
     func completeTask(_ id: UUID) {
@@ -508,13 +515,15 @@ private extension PlanningScreenView {
     }
 
     var editingTaskPresented: Binding<Bool> {
-        Binding(get: { taskToEdit.wrappedValue != nil }, set: { if !$0 { taskToEdit.wrappedValue = nil } })
+        Binding(get: { taskToEdit.wrappedValue != nil }, set: { isPresented in
+            if !isPresented { unsavedChanges.leave { taskToEdit.wrappedValue = nil } }
+        })
     }
 
     func taskEditor(_ task: TaskItem, embedded: Bool) -> some View {
         NewTaskSheet(
-            engine: engine, editingTask: task, embedded: embedded, onClose: { taskToEdit.wrappedValue = nil },
-            onSaved: taskSaved
+            engine: engine, editingTask: task, embedded: embedded,
+            onClose: { if taskToEdit.wrappedValue?.id == task.id { taskToEdit.wrappedValue = nil } }, onSaved: taskSaved
         )
     }
 

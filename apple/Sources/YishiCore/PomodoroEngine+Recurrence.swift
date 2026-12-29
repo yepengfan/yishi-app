@@ -34,6 +34,7 @@ extension PomodoroEngine {
         if let successor, !tasks.contains(where: { $0.id == successor.id }) {
             tasks.insert(successor, at: index + 1)
         }
+        heldDeletion = nil
         pendingUndoCompletion = CompletedTaskUndoNotice(
             taskID: task.id, taskTitle: task.title, completedAt: completedAt,
             recurrence: task.recurrence, successor: successor

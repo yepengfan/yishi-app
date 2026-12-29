@@ -4,8 +4,6 @@ import XCTest
 @MainActor
 final class YishiDailyTaskOrderUITests: XCTestCase {
     func testEnglishLight() { exerciseOrder(language: "en", dark: false) }
-    func testEnglishDark() { exerciseOrder(language: "en", dark: true) }
-    func testChineseLight() { exerciseOrder(language: "zh-Hans", dark: false) }
     func testChineseDark() { exerciseOrder(language: "zh-Hans", dark: true) }
 
     #if os(iOS)
@@ -176,6 +174,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
             format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", newTaskTitle
         )).firstMatch
         let evidence = "today-order-\(language)-\(dark ? "dark" : "light")"
+        let isFullFlow = language == "en"
+        writesOnPages(newTaskTitle)
 
         assertHero(overdue)
         XCTAssertFalse(restore.exists)
@@ -201,9 +201,11 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertHero(overdue)
         capture("\(evidence)-restored", in: app)
 
-        drag(dueToday, onto: overdue)
-        XCTAssertTrue(restore.waitForExistence(timeout: 5))
-        assertHero(dueToday)
+        if isFullFlow {
+            drag(dueToday, onto: overdue)
+            XCTAssertTrue(restore.waitForExistence(timeout: 5))
+            assertHero(dueToday)
+        }
         #if os(iOS)
         // Return the scrolled task list to the top before capturing the next day.
         app.swipeDown()
@@ -316,15 +318,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let image = app.mainTestWindow.screenshot()
-        #else
-        let image = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: image)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 
     private let unicodeRestoreTitle = "恢复自动排序"

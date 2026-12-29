@@ -1,0 +1,131 @@
+import SwiftUI
+import YishiCore
+
+/// The last completion or deletion on a page that can still be undone.
+struct UndoableAction {
+    enum Page { case tasks, queues }
+
+    let id: UUID
+    let message: String
+    let accessibilityLabel: String
+    let identifier: String
+    /// The name in the Mac's Edit menu, after "Undo".
+    let menuName: String
+    let expiresAt: Date
+    let undo: () -> Void
+
+    @MainActor
+    init?(on page: Page, engine: PomodoroEngine, at now: Date, calendar: Calendar, locale: Locale) {
+        let action = switch page {
+        case .tasks:
+            engine.activeUndoCompletion(at: now).map { notice in
+                Self(
+                    id: notice.id,
+                    message: PlanningFormatting.completedMessage(notice, now: now, calendar: calendar, locale: locale),
+                    accessibilityLabel: String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module),
+                    identifier: "task-completion-undo", menuName: String(localized: "Complete Task", bundle: .module),
+                    expiresAt: notice.completedAt.addingTimeInterval(CompletedTaskUndoNotice.defaultDisplayDuration),
+                    undo: { engine.undoTaskCompletion() }
+                )
+            }
+        case .queues:
+            engine.activeQueueItemUndo(at: now).map { notice in
+                Self(
+                    id: notice.id, message: String(localized: "Completed “\(notice.itemTitle)”", bundle: .module),
+                    accessibilityLabel: String(localized: "Undo completion of \(notice.itemTitle)", bundle: .module),
+                    identifier: "queue-item-undo", menuName: String(localized: "Complete Item", bundle: .module),
+                    expiresAt: notice.completedAt.addingTimeInterval(CompletedQueueItemUndoNotice.defaultDisplayDuration),
+                    undo: { engine.undoPendingQueueItemCompletion() }
+                )
+            }
+        }
+        if let action = action ?? Self(deletionOn: page, engine: engine, at: now) { self = action } else { return nil }
+    }
+
+    @MainActor
+    private init?(deletionOn page: Page, engine: PomodoroEngine, at now: Date) {
+        guard let notice = engine.pendingDeletion, now < notice.expiresAt else { return nil }
+        switch (notice.target, page) {
+        case (.task, .tasks):
+            identifier = "task-deletion-undo"
+            menuName = String(localized: "Delete Task", bundle: .module)
+        case (.queueItem, .queues):
+            identifier = "queue-item-deletion-undo"
+            menuName = String(localized: "Delete Item", bundle: .module)
+        default: return nil
+        }
+        id = notice.id
+        message = String(localized: "Deleted “\(notice.title)”", bundle: .module)
+        accessibilityLabel = String(localized: "Undo deletion of \(notice.title)", bundle: .module)
+        expiresAt = notice.expiresAt
+        undo = engine.undoDeletion
+    }
+
+    private init(
+        id: UUID, message: String, accessibilityLabel: String, identifier: String, menuName: String,
+        expiresAt: Date, undo: @escaping () -> Void
+    ) {
+        self.id = id
+        self.message = message
+        self.accessibilityLabel = accessibilityLabel
+        self.identifier = identifier
+        self.menuName = menuName
+        self.expiresAt = expiresAt
+        self.undo = undo
+    }
+}
+
+/// Shows the undo pill of a page for 3.5 seconds. On the Mac, Edit > Undo does the same while it shows.
+struct UndoPill: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    #if os(macOS)
+    @Environment(\.undoManager) private var undoManager
+    #endif
+    let engine: PomodoroEngine
+    let page: UndoableAction.Page
+    var overrideNow: Date?
+    var insets = EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+
+    private var now: Date { overrideNow ?? engine.currentDate }
+
+    var body: some View {
+        let action = UndoableAction(on: page, engine: engine, at: now, calendar: calendar, locale: locale)
+        VStack(spacing: 0) {
+            if let action {
+                TaskUndoToastPill(
+                    message: action.message, undoLabel: action.accessibilityLabel, undoID: action.identifier,
+                    onUndo: { run(action) }
+                )
+                .padding(insets)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .task(id: action?.id) {
+            guard let action else { return }
+            try? await Task.sleep(for: .seconds(max(0, action.expiresAt.timeIntervalSince(now))))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { engine.finishUndo(id: action.id) }
+        }
+        #if os(macOS)
+        .onChange(of: action?.id, initial: true) { _, _ in offerInEditMenu(action) }
+        .onDisappear { undoManager?.removeAllActions(withTarget: engine) }
+        #endif
+    }
+
+    private func run(_ action: UndoableAction) {
+        withAnimation(.easeInOut(duration: 0.2)) { action.undo() }
+    }
+
+    #if os(macOS)
+    /// The window's own undo manager also holds typing, so inside a text field Command-Z undoes the typing first.
+    private func offerInEditMenu(_ action: UndoableAction?) {
+        undoManager?.removeAllActions(withTarget: engine)
+        guard let action else { return }
+        undoManager?.registerUndo(withTarget: engine) { _ in
+            MainActor.assumeIsolated { run(action) }
+        }
+        undoManager?.setActionName(action.menuName)
+    }
+    #endif
+}

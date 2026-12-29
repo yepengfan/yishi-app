@@ -146,7 +146,7 @@ public struct QueueDetailSheet: View {
             isPresented: $showingDeleteConfirm,
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
+            discardingButton(String(localized: "Delete Queue", bundle: .module)) {
                 engine.deleteQueue(queueID)
                 dismiss()
             }
@@ -194,10 +194,13 @@ public struct QueueDetailSheet: View {
         }
         #endif
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if embedded {
-                quickAddField(queue: queue)
-                    .padding(12)
-                    .background(.bar)
+            VStack(spacing: 0) {
+                UndoPill(engine: engine, page: .queues, overrideNow: overrideNow)
+                if embedded {
+                    quickAddField(queue: queue)
+                        .padding(12)
+                        .background(.bar)
+                }
             }
         }
     }

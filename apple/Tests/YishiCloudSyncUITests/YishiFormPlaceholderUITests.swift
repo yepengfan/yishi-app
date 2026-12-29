@@ -3,16 +3,11 @@ import XCTest
 @MainActor
 final class YishiFormPlaceholderUITests: XCTestCase {
     func testNewQueueEnglishLight() { verifyNewQueue() }
-    func testNewQueueChineseLight() { verifyNewQueue(chinese: true) }
     func testQueueItemEnglishLight() { verifyQueueItem() }
-    func testQueueItemChineseLight() { verifyQueueItem(chinese: true) }
-
-    #if os(macOS)
-    func testNewQueueEnglishDark() { verifyNewQueue(dark: true) }
     func testNewQueueChineseDark() { verifyNewQueue(chinese: true, dark: true) }
-    func testQueueItemEnglishDark() { verifyQueueItem(dark: true) }
     func testQueueItemChineseDark() { verifyQueueItem(chinese: true, dark: true) }
-    #else
+
+    #if os(iOS)
     func testNewTaskEnglish() { verifyNewTask(chinese: false) }
     func testNewTaskChinese() { verifyNewTask(chinese: true) }
     #endif
@@ -116,16 +111,13 @@ final class YishiFormPlaceholderUITests: XCTestCase {
     }
 
     private func capture(_ title: String, app: XCUIApplication, chinese: Bool, dark: Bool) {
+        let name = "\(title) - \(chinese ? "zh-Hans" : "en") - \(dark ? "dark" : "light")"
         #if os(macOS)
         let sheet = app.sheets.firstMatch
-        let screenshot = (sheet.exists ? sheet : app.mainTestWindow).screenshot()
+        attachPage(name, app, of: sheet.exists ? sheet : nil)
         #else
-        let screenshot = app.screenshot()
+        attachPage(name, app)
         #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = "\(title) - \(chinese ? "zh-Hans" : "en") - \(dark ? "dark" : "light")"
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 

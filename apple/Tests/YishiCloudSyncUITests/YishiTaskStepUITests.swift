@@ -3,12 +3,10 @@ import XCTest
 @MainActor
 extension YishiTaskFirstUITests {
     func testTaskStepsEnglishLight() { runTaskSteps(language: "en", dark: false, complete: false) }
-    func testTaskStepsEnglishDark() { runTaskSteps(language: "en", dark: true, complete: true) }
-    func testTaskStepsChineseLight() { runTaskSteps(language: "zh-Hans", dark: false, complete: true) }
-    func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: false) }
+    func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: true) }
 
     #if os(macOS)
-    func testSavingAfterTaskDeletionClosesEditor() {
+    func testDeletingATaskClosesItsEditor() {
         let app = launch(language: "en", dark: false)
         let id = "22222222-2222-2222-2222-222222222222"
         let detail = app.buttons["task-details-\(id)"]
@@ -21,8 +19,9 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(delete.waitForExistence(timeout: 5), app.debugDescription)
         delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
-        tap(save)
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "The editor of a deleted task must not stay open")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "Undo must bring the task back")
     }
     #endif
 
@@ -34,7 +33,8 @@ extension YishiTaskFirstUITests {
         let nextLabel = language == "en" ? "Next step: Draft, 1 of 3 done" : "下一步：Draft，已完成 1 项，共 3 项"
         show(detail, in: app)
         tap(detail)
-        editSteps(in: app)
+        writesOnPages("Outline", "Draft", "Proofread")
+        editSteps(renames: language == "en", in: app)
 
         show(detail, in: app)
         let nextStep = app.descendants(matching: .any).matching(
@@ -50,10 +50,12 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(pause.exists)
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
-        tap(current)
-        app.buttons["task-step-undo"].pressCompletionUndo()
-        XCTAssertTrue(current.label.contains("Draft"))
-        XCTAssertTrue(pause.exists)
+        if language == "en" {
+            tap(current)
+            app.buttons["task-step-undo"].pressCompletionUndo()
+            XCTAssertTrue(current.label.contains("Draft"))
+            XCTAssertTrue(pause.exists)
+        }
         capture("Task steps timer", app)
         tap(current)
         XCTAssertTrue(current.label.contains("Proofread"))
@@ -81,17 +83,17 @@ extension YishiTaskFirstUITests {
         XCTAssertFalse(nextStep.exists)
     }
 
-    private func editSteps(in app: XCUIApplication) {
+    private func editSteps(renames: Bool, in app: XCUIApplication) {
         let add = app.descendants(matching: .any)["task-step-add"].firstMatch
         show(add, in: app)
         tap(add)
         add.typeText("Outline\n")
         add.typeText("Draft\n")
-        add.typeText("Review\n")
+        add.typeText(renames ? "Review\n" : "Proofread\n")
 
         let rows = app.descendants(matching: .any).matching(identifier: "task-step-open")
         XCTAssertEqual(rows.count, 3)
-        renameStep(rows.element(boundBy: 2), to: "Proofread", in: app)
+        if renames { renameStep(rows.element(boundBy: 2), to: "Proofread", in: app) }
 
         let toggle = app.descendants(matching: .any).matching(identifier: "task-step-toggle").firstMatch
         XCTAssertEqual(toggle.label, "Outline")
@@ -99,7 +101,10 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(isChecked(toggle), toggle.debugDescription)
         #if os(iOS)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
-        app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
+        // At the top the same swipe pulls the sheet, and a form with changes then asks before it closes.
+        if !app.descendants(matching: .any)["task-detail-title"].firstMatch.isHittable {
+            app.descendants(matching: .any)["task-detail-form"].firstMatch.swipeDown()
+        }
         #endif
         capture("Task steps detail", app)
         tap(app.buttons["task-detail-save"].firstMatch)

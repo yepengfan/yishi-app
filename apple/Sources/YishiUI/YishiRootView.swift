@@ -69,6 +69,7 @@ public struct YishiRootView: View {
     @State private var scheduleTaskToReveal: UUID?
     @State private var scheduleState: ScheduleScreenState
     @State private var reminderPresentation = PlanningReminderPresentation()
+    @State private var unsavedChanges = UnsavedChanges()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
     #if DEBUG
@@ -109,7 +110,6 @@ public struct YishiRootView: View {
     public var body: some View {
         timerSwitchAlert(on: navigator)
             .tint(YishiPalette.focus)
-            .onOpenURL(perform: handleDeepLink)
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { engine.tick() }
             }
@@ -122,25 +122,37 @@ public struct YishiRootView: View {
             .onChange(of: reminders?.requestToOpen, initial: true) { _, id in
                 guard let id else { return }
                 reminders?.clearOpenRequest()
-                requestTimer(.task(id))
+                unsavedChanges.leave { requestTimer(.task(id)) }
             }
             .onChange(of: reminders?.requestToOpenBreak, initial: true) { _, id in
                 guard id != nil else { return }
                 reminders?.clearBreakOpenRequest()
-                reopenTimer()
+                unsavedChanges.leave { reopenTimer() }
             }
             .onChange(of: reminders?.requestToReveal, initial: true) { _, _ in
                 guard let reveal = reminders?.takeRevealRequest() else { return }
-                returnFromTimer(to: .tasks)
-                editingTask = nil
-                engine.clearPlanningInspection()
-                reminderPresentation.pendingReveal = reveal
+                unsavedChanges.leave {
+                    returnFromTimer(to: .tasks)
+                    editingTask = nil
+                    engine.clearPlanningInspection()
+                    reminderPresentation.pendingReveal = reveal
+                }
             }
             .onChange(of: engine.presentedTimerTarget) { old, new in
                 if old != nil, new == nil, isTimerPresented, engine.timerDraft == nil {
                     collapseTimer()
                 }
             }
+            #if os(macOS)
+            // Closing the window and quitting ask before the changes in the inspector are lost.
+            .dismissalConfirmationDialog(windowQuestion.title, shouldPresent: unsavedChanges.hasChanges) {
+                windowQuestion.buttons { unsavedChanges.answer($0) }
+            } message: {
+                windowQuestion.message
+            }
+            #endif
+            .environment(unsavedChanges)
+            .storageGate(engine: engine) { link in unsavedChanges.leave { handleDeepLink(link) } }
     }
 
     private func timerSwitchAlert<Content: View>(on content: Content, inCover: Bool = false) -> some View {
@@ -223,31 +235,41 @@ public struct YishiRootView: View {
             .onChange(of: macNavigation?.requestedSettings, initial: true) { _, requested in
                 guard requested == true else { return }
                 macNavigation?.requestedSettings = false
-                returnFromTimer(to: .settings)
+                unsavedChanges.leave { returnFromTimer(to: .settings) }
             }
             .onChange(of: macNavigation?.requestedPage, initial: true) { _, page in
                 guard let page else { return }
                 macNavigation?.requestedPage = nil
-                if page == .schedule, destination == .schedule, !isTimerPresented {
-                    chooseScheduleAgain()
-                } else {
-                    returnFromTimer(to: page)
-                    if macNavigation?.requestedPageAddsTask == true { macNavigation?.requestedNewTask = true }
+                unsavedChanges.leave {
+                    if page == .schedule, destination == .schedule, !isTimerPresented {
+                        chooseScheduleAgain()
+                    } else {
+                        returnFromTimer(to: page)
+                        if macNavigation?.requestedPageAddsTask == true { macNavigation?.requestedNewTask = true }
+                    }
                 }
             }
             .onChange(of: macNavigation?.requestedTasks, initial: true) { _, requested in
                 guard requested == true else { return }
                 macNavigation?.requestedTasks = false
-                returnFromTimer(to: .tasks)
-                editingTask = nil
-                engine.clearPlanningInspection()
+                unsavedChanges.leave {
+                    returnFromTimer(to: .tasks)
+                    editingTask = nil
+                    engine.clearPlanningInspection()
+                }
             }
+    }
+
+    private var windowQuestion: LeaveEditorQuestion { LeaveEditorQuestion(canSave: unsavedChanges.canSave) }
+
+    private var chosenDestination: Binding<MacSidebarDestination> {
+        Binding { destination } set: { chosen in unsavedChanges.leave { destination = chosen } }
     }
 
     private var macNavigationContent: some View {
         MacSidebarNavigation(
             engine: engine,
-            destination: $destination,
+            destination: chosenDestination,
             isTimerPresented: isTimerPresented,
             isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented,
             onChooseScheduleAgain: chooseScheduleAgain
@@ -340,7 +362,7 @@ public struct YishiRootView: View {
 
     private var openQueue: ((UUID) -> Void)? {
         #if os(macOS)
-        { destination = .queue($0) }
+        { queueID in unsavedChanges.leave { destination = .queue(queueID) } }
         #else
         nil
         #endif
@@ -369,7 +391,7 @@ public struct YishiRootView: View {
     }
 
     private func requestTimer(_ target: TimerTarget) {
-        openTimer(target)
+        unsavedChanges.leave { openTimer(target) }
     }
 
     private func openTimer(_ target: TimerTarget, fromMiniTimer: Bool = false) {

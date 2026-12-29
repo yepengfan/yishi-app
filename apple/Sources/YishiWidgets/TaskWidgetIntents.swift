@@ -1,11 +1,13 @@
 import AppIntents
 import Foundation
+import os
 import YishiCore
 
 public struct TaskWidgetIntentsPackage: AppIntentsPackage {}
 
 @MainActor
 public final class TaskWidgetActions {
+    private static let logger = Logger(subsystem: "com.yepengfan.yishi", category: "Storage")
     private let engine: PomodoroEngine
     private let didRun: @MainActor () async -> Void
 
@@ -15,13 +17,22 @@ public final class TaskWidgetActions {
     }
 
     func start(_ id: UUID) async {
+        guard isStorageOpen() else { return }
         engine.startWidgetTask(id)
         await didRun()
     }
 
     func complete(_ id: UUID, displayedStepID: UUID?) async {
+        guard isStorageOpen() else { return }
         engine.completeWidgetTask(id, displayedStepID: displayedStepID)
         await didRun()
+    }
+
+    /// While the device is locked the data file can be closed. The action then has no effect.
+    private func isStorageOpen() -> Bool {
+        guard !engine.openStorage() else { return true }
+        Self.logger.notice("A widget action had no effect because the data file cannot be opened yet")
+        return false
     }
 }
 

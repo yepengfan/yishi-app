@@ -265,39 +265,3 @@ struct QueueProgressBar: View {
         .frame(height: height)
     }
 }
-
-/// Lightweight 3.5-second frosted undo toast shown after completing a queue head item.
-struct QueueUndoToastPill: View {
-    let notice: CompletedQueueItemUndoNotice
-    let onUndo: () -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Text("Completed “\(notice.itemTitle)”", bundle: .module)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button(String(localized: "Undo", bundle: .module), action: onUndo)
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
-                .tint(YishiPalette.focus)
-                .accessibilityLabel(String(localized: "Undo completion of \(notice.itemTitle)", bundle: .module))
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.regularMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(YishiPalette.hairline, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
-    }
-}

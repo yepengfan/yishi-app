@@ -68,6 +68,25 @@ Waiting runs and `cleanup` get the lane in the order they joined. Add `--urgent`
 
 Mac UI tests move the real pointer, so a `mac` run is on hold while a remote user is active on this Mac and for 10 minutes after that. It keeps its place, lets the runs behind it pass, and goes next once the hold ends. It also stays on hold when `pmset -g assertions` cannot be read. `--menu-bar-smoke` runs are not held. They fail while a remote user is active.
 
+The full UI suites on the Mac mini and about how long they take:
+
+| Suite | Tests | Time |
+| --- | --- | --- |
+| `iphone-full` | 136 | 63 min |
+| `iphone-live-activity` | 4 | 9 min |
+| `iphone-live-activity-zh` | 1 | 4 min |
+| `iphone-health-denied` | 1 | 2 min |
+| `mac-full` | 123 | 37 min |
+
+These rules keep the suites at that length:
+
+- A flow runs in full once, in English and light. Its Chinese and dark pass opens every page and state that the flow reaches and calls `attachPage` there. It does not repeat what the controls do. Other combinations of language and appearance need a reason of their own, such as a color rule for light only.
+- `attachPage` keeps the picture and checks it. In Chinese it fails on English text, raw format strings and cut text. In dark mode it fails on flat light areas. Text that the test types itself goes to `writesOnPages`, and new Chinese demo titles go into the list in `YishiPageCheckUITests.swift`.
+- Rules about time belong in `YishiCoreTests` or a Gherkin scenario with the manual clock. A UI test waits for a real timer only to prove delivery of a real alert, work in the background or recovery after the app ended. To show a timer state, start the app in it with `--demo-running-once=focus|paused|break|overrun|break-over`.
+- `waitForExistence` and `waitForNonExistence` look at once in this target. The versions in XCTest wait a full second before their first look. `waitForExistence` also waits until the element stands still, because a press on a panel that is still sliding in is lost. `becomesTrue(within:_:)` does the same for other conditions.
+- System questions and the zoom back into the app also lose a press during their animation, and the position of the element does not show it. Answer a system question with `answerIfAsked(within:)`, and call `letZoomEnd()` before the first press after the app comes back from the Home Screen, the Lock Screen or a banner.
+- Checks that do not depend on each other share one app start. `YishiStepTestCase` names each step in its failures and gives the next step a fresh start after a failure.
+
 Run the main iPhone UI suite with one test pass. The signed CloudKit suite uses a separate manual procedure. Run the isolated local cases below on fresh lane simulators.
 
 ```sh

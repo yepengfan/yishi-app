@@ -29,9 +29,7 @@ public struct QuickAddDraft: Equatable, Sendable {
         otherDate = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
     }
 
-    public var trimmedTitle: String {
-        title.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-    }
+    public var trimmedTitle: String { TaskDraft.singleLine(title) }
 
     public var isDueAllDay: Bool { day != .none && day != .other }
 

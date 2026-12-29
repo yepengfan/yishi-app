@@ -5,13 +5,9 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private static let seededTimerID = "task-timer-11111111-1111-1111-1111-111111111111"
 
     func testEnglishLight() { captureSettings(language: "en", dark: false) }
-    func testEnglishDark() { captureSettings(language: "en", dark: true) }
-    func testChineseLight() { captureSettings(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureSettings(language: "zh-Hans", dark: true) }
 
     func testStoppedEffortEnglishLight() { captureStoppedEffort(language: "en", dark: false) }
-    func testStoppedEffortEnglishDark() { captureStoppedEffort(language: "en", dark: true) }
-    func testStoppedEffortChineseLight() { captureStoppedEffort(language: "zh-Hans", dark: false) }
     func testStoppedEffortChineseDark() { captureStoppedEffort(language: "zh-Hans", dark: true) }
 
     func testAutomaticBreakAndKeepCounting() {
@@ -144,10 +140,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func allowFixtureNotifications() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 8) {
-            allow.tap()
-            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
-        }
+        allow.answerIfAsked(within: 8)
     }
 
     func testLiveActivityUpdatesOnTheLockScreen() {
@@ -210,7 +203,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             allowLiveActivities(in: springboard)
             captureScreen("\(language) Lock Screen \(phase)")
             lockCard.tap()
-            assertTimer(title: title, in: app)
+            assertTimerAfterZoom(title: title, in: app)
 
             activate(app.buttons["collapse-timer"])
             XCUIDevice.shared.press(.home)
@@ -222,7 +215,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
             captureScreen("\(language) Compact Island \(phase)")
             if index == 0 {
                 island.tap()
-                assertTimer(title: title, in: app)
+                assertTimerAfterZoom(title: title, in: app)
                 activate(app.buttons["collapse-timer"])
                 XCUIDevice.shared.press(.home)
                 XCTAssertTrue(island.waitForExistence(timeout: 6), springboard.debugDescription)
@@ -232,13 +225,14 @@ final class YishiFocusSettingsUITests: XCTestCase {
             XCTAssertTrue(expanded.waitForExistence(timeout: 6), springboard.debugDescription)
             captureScreen("\(language) Expanded Island \(phase)")
             expanded.tap()
-            assertTimer(title: title, in: app)
+            assertTimerAfterZoom(title: title, in: app)
         }
         finishLiveActivity(in: app, springboard: springboard)
     }
 
     private func finishLiveActivity(in app: XCUIApplication, springboard: XCUIApplication) {
         app.activate()
+        app.letZoomEnd()
         activate(app.buttons["focus-control-play.fill"])
         activate(app.buttons["focus-control-stop.fill"])
         XCUIDevice.shared.press(.home)
@@ -257,10 +251,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func allowLiveActivities(in springboard: XCUIApplication) {
         let labels = ["Allow", "Always Allow", "允许", "始终允许"]
         let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-        if allow.waitForExistence(timeout: 2) {
-            allow.tap()
-            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
-        }
+        allow.answerIfAsked(within: 2)
     }
 
     private func activityCard(
@@ -275,6 +266,11 @@ final class YishiFocusSettingsUITests: XCTestCase {
     private func assertTimer(title: String, in app: XCUIApplication) {
         XCTAssertTrue(app.buttons["collapse-timer"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts[title].exists)
+    }
+
+    private func assertTimerAfterZoom(title: String, in app: XCUIApplication) {
+        assertTimer(title: title, in: app)
+        app.letZoomEnd()
     }
 
     private func captureScreen(_ name: String) {
@@ -396,15 +392,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let window = app.mainTestWindow
-        #else
-        let window = app.windows.firstMatch
-        #endif
-        let attachment = XCTAttachment(screenshot: window.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }
 

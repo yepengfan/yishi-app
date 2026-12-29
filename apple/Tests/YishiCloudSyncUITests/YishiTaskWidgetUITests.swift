@@ -182,8 +182,7 @@ final class YishiTaskWidgetUITests: XCTestCase {
             ["inline", "rectangular"].map { "manualToday-\(appearance)-\($0)" }
         }
         for (index, name) in names.enumerated() {
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: preview)
-            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
+            preview.assertShowsPicture(name)
             let screenshot = preview.screenshot()
             let attachment = XCTAttachment(screenshot: screenshot)
             attachment.name = "Widget dates \(language) \(name)"

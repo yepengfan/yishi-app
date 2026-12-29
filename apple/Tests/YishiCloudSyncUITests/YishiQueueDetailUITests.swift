@@ -12,8 +12,6 @@ final class YishiQueueDetailUITests: XCTestCase {
 
     #if os(iOS)
     func testEnglishLight() throws { try verifyPhone(language: "en", dark: false) }
-    func testEnglishDark() throws { try verifyPhone(language: "en", dark: true) }
-    func testChineseLight() throws { try verifyPhone(language: "zh-Hans", dark: false) }
     func testChineseDark() throws { try verifyPhone(language: "zh-Hans", dark: true) }
 
     func testActiveItemDoesNotExposeSwipeDelete() {
@@ -51,6 +49,19 @@ final class YishiQueueDetailUITests: XCTestCase {
         XCTAssertTrue(head.waitForExistence(timeout: 5))
         XCTAssertTrue(promoted.isHittable)
         capture("\(variant)-queue-list", in: app)
+        if !english {
+            promoted.tap()
+            XCTAssertTrue(editor(in: app).waitForExistence(timeout: 5))
+            capture("\(variant)-queue-editor", in: app)
+            app.buttons["queue-item-cancel"].tap()
+            XCTAssertTrue(editor(in: app).waitForNonExistence(timeout: 5))
+            XCTAssertTrue(head.label.contains(upNext), head.label)
+            // The first row has its play button where the swipe starts.
+            swipe(promoted, in: app, to: 0.49)
+            XCTAssertTrue(delete.waitForExistence(timeout: 3))
+            attachPage("\(variant)-queue-swipe-delete", app, allowing: .cutText)
+            return
+        }
 
         promoted.press(forDuration: 0.7)
         XCTAssertFalse(app.buttons[english ? "Move Up" : "上移"].exists)
@@ -229,14 +240,7 @@ final class YishiQueueDetailUITests: XCTestCase {
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
-        #if os(macOS)
-        let attachment = XCTAttachment(screenshot: app.mainTestWindow.screenshot())
-        #else
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        #endif
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }
 #endif

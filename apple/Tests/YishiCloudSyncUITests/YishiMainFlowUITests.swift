@@ -3,7 +3,7 @@ import XCTest
 #if DEBUG
 /// The way from the list to a running timer, and from there to another item.
 @MainActor
-final class YishiMainFlowUITests: XCTestCase {
+final class YishiMainFlowUITests: YishiStepTestCase {
     private let report = "11111111-1111-1111-1111-111111111111"
     private let other = "22222222-2222-2222-2222-222222222222"
     private let longTitle = "Prepare the quarterly planning review with the notes from every team, the open questions and a "
@@ -12,42 +12,55 @@ final class YishiMainFlowUITests: XCTestCase {
         + "并把结论发给所有参加的人"
 
     #if os(iOS)
-    func testRadarLineAndSwitchEnglishLight() {
-        let app = launch(language: "en", dark: false)
+    func testTheWayToARunningTimerEnglishLight() {
+        var app: XCUIApplication?
+        let start = { self.launch(language: "en", dark: false) }
+        step("Radar", in: &app, start: start) { checkRadarLine(in: $0) }
+        step("Switch", in: &app, start: start) { checkSwitch(in: $0, prefix: "en light", language: "en") }
+        step("Quick add", in: &app, start: start) { checkQuickAdd(in: $0, prefix: "en light", language: "en") }
+    }
+
+    private func checkRadarLine(in app: XCUIApplication) {
         let line = app.buttons["planning-radar-line"].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertNotNil(line.label.wholeMatch(of: /Radar: Urgent: [0-9]+, On track: [0-9]+/), line.label)
-        capture("en light 01 radar line", app)
+        attachPage("en light 01 radar line", app)
         line.tap()
         let collapse = app.buttons["planning-radar-collapse"].firstMatch
         XCTAssertTrue(collapse.waitForExistence(timeout: 3))
-        capture("en light 02 radar open", app)
+        attachPage("en light 02 radar open", app)
         app.terminate()
         app.launch()
         XCTAssertTrue(collapse.waitForExistence(timeout: 8), "The device must remember the open radar.")
         collapse.tap()
         XCTAssertTrue(line.waitForExistence(timeout: 3))
-        checkSwitch(in: app, prefix: "en light", language: "en")
-        checkQuickAdd(in: app, prefix: "en light", language: "en")
     }
 
     func testPagesChineseDark() {
+        writesOnPages(longChineseTitle, "预约牙医", "yue")
         let app = launch(language: "zh-Hans", dark: true)
         let line = app.buttons["planning-radar-line"].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertNotNil(line.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), line.label)
-        capture("zh dark 01 radar line", app)
+        attachPage("zh dark 01 radar line", app)
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
         checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }
     #else
     func testKeyboardEnglishLight() {
-        let app = launch(language: "en", dark: false)
-        let list = app.mainTestWindow.scrollViews["task-planning-scroll"].firstMatch
+        var app: XCUIApplication?
+        let start = { self.launch(language: "en", dark: false) }
+        step("Page keys", in: &app, start: start) { checkPageKeys(in: $0) }
+        step("Switch", in: &app, start: start) { checkSwitch(in: $0, prefix: "en light", language: "en") }
+        step("Quick add", in: &app, start: start) { checkQuickAdd(in: $0, prefix: "en light", language: "en") }
+    }
+
+    private func checkPageKeys(in app: XCUIApplication) {
+        let list = app.taskPlanningList
         XCTAssertTrue(list.waitForExistence(timeout: 8))
         app.typeKey("3", modifierFlags: .command)
         XCTAssertTrue(list.waitForNonExistence(timeout: 3))
-        capture("en light 01 command 3", app)
+        attachPage("en light 01 command 3", app)
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(app.buttons["schedule-breakdown-open"].firstMatch.waitForExistence(timeout: 3))
         app.typeKey("n", modifierFlags: .command)
@@ -57,8 +70,6 @@ final class YishiMainFlowUITests: XCTestCase {
         XCTAssertTrue(title.exists, "A page shortcut must not close the sheet.")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
-        checkSwitch(in: app, prefix: "en light", language: "en")
-        checkQuickAdd(in: app, prefix: "en light", language: "en")
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(list.waitForNonExistence(timeout: 3))
         app.typeKey("2", modifierFlags: .command)
@@ -66,8 +77,9 @@ final class YishiMainFlowUITests: XCTestCase {
     }
 
     func testPagesChineseDark() {
+        writesOnPages(longChineseTitle, "预约牙医", "yue")
         let app = launch(language: "zh-Hans", dark: true)
-        capture("zh dark 01 tasks", app)
+        attachPage("zh dark 01 tasks", app)
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
         checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }
@@ -78,12 +90,14 @@ final class YishiMainFlowUITests: XCTestCase {
         let english = language == "en"
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
         let add = app.buttons["task-detail-save"].firstMatch
-        activate(app.buttons["collapse-timer"].firstMatch)
+        let collapse = app.buttons["collapse-timer"].firstMatch
+        if collapse.exists { activate(collapse) }
+        if english { checkFullForm(title, in: app) }
         let place = app.staticTexts["task-add-place"].firstMatch
         activate(app.buttons["task-new"].firstMatch)
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertFalse(add.isEnabled)
-        capture("\(prefix) 06 quick add empty", app)
+        attachPage("\(prefix) 06 quick add empty", app)
         #if os(iOS)
         if !english { checkReturnDuringChineseInput(title, in: app) }
         #endif
@@ -105,19 +119,46 @@ final class YishiMainFlowUITests: XCTestCase {
         let item = app.buttons[tomorrow].firstMatch
         #endif
         XCTAssertTrue(item.waitForExistence(timeout: 3))
-        capture("\(prefix) 07 date menu", app)
+        attachPage("\(prefix) 07 date menu", app)
         activate(item)
         XCTAssertTrue(place.text.contains(english ? "Later" : "稍后"), place.text)
-        capture("\(prefix) 08 quick add", app)
+        attachPage("\(prefix) 08 quick add", app)
+        activate(app.buttons["task-detail-cancel"].firstMatch)
+        let question = app.staticTexts[english ? "Add this task?" : "要添加这个任务吗？"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        attachPage("\(prefix) 08b unsaved question", app)
+        activate(app.buttons.matching(NSPredicate(
+            format: "identifier == 'leave-editor-keep' OR label IN {'Keep Editing', '继续编辑'}"
+        )).firstMatch)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 3))
         title.typeText("\n")
-        capture("\(prefix) 08c added", app)
+        attachPage("\(prefix) 08c added", app)
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         let row = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'task-details-' AND label CONTAINS %@", name
         )).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.isHittable, "The new row must be in view.")
-        capture("\(prefix) 09 new row", app)
+        attachPage("\(prefix) 09 new row", app)
+    }
+
+    /// More keeps what the small sheet holds, and only a form with something in it asks before it closes.
+    private func checkFullForm(_ title: XCUIElement, in app: XCUIApplication) {
+        let cancel = app.buttons["task-detail-cancel"].firstMatch
+        app.openFullNewTaskForm()
+        activate(cancel)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "An untouched form must close at once.")
+        activate(app.buttons["task-new"].firstMatch)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.typeText("Call the bank")
+        activate(app.buttons["task-add-more"].firstMatch)
+        XCTAssertTrue(app.descendants(matching: .any)["task-detail-form"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Call the bank")
+        activate(cancel)
+        activate(app.buttons.matching(NSPredicate(
+            format: "identifier == 'leave-editor-discard' OR label == 'Discard'"
+        )).firstMatch)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
     }
 
     #if os(iOS)
@@ -131,7 +172,7 @@ final class YishiMainFlowUITests: XCTestCase {
             format: "identifier IN {'Return', 'Done'} OR label IN[c] {'确认', '选定', '换行', '完成', 'return', 'done', 'confirm'}"
         )).firstMatch
         XCTAssertTrue(returnKey.waitForExistence(timeout: 3), app.keyboards.debugDescription)
-        capture("zh dark 06b Chinese input", app)
+        attachPage("zh dark 06b Chinese input", app)
         returnKey.tap()
         XCTAssertFalse(title.waitForNonExistence(timeout: 1), "Return that ends Chinese input must not add.")
         XCTAssertEqual(title.value as? String, "yue")
@@ -144,7 +185,7 @@ final class YishiMainFlowUITests: XCTestCase {
         let pause = app.buttons["focus-control-pause.fill"].firstMatch
         activate(app.buttons["task-timer-\(report)"].firstMatch)
         XCTAssertTrue(play.waitForExistence(timeout: 5))
-        capture("\(prefix) 03 long title", app)
+        attachPage("\(prefix) 03 long title", app)
         #if os(macOS)
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(pause.waitForExistence(timeout: 3), "Space must start the timer.")
@@ -169,10 +210,10 @@ final class YishiMainFlowUITests: XCTestCase {
             ? "This session is under a minute. It will be recorded too." : "现在这次不到 1 分钟，也会记下来。"
         let text = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", message, message)).firstMatch
         XCTAssertTrue(text.exists, app.debugDescription)
-        capture("\(prefix) 04 switch question", app)
+        attachPage("\(prefix) 04 switch question", app)
         activate(confirm)
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "The other timer must run at once.")
-        capture("\(prefix) 05 switched", app)
+        attachPage("\(prefix) 05 switched", app)
     }
 
     private func launch(language: String, dark: Bool) -> XCUIApplication {
@@ -199,18 +240,6 @@ final class YishiMainFlowUITests: XCTestCase {
         #else
         element.tap()
         #endif
-    }
-
-    private func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 

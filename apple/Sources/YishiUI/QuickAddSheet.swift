@@ -9,8 +9,11 @@ struct QuickAddSheet: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft: QuickAddDraft
+    @State private var openedDraft: QuickAddDraft
+    @State private var editorID = UUID()
     @State private var showsFullForm = false
     @State private var contentHeight: CGFloat = 200
     @FocusState private var titleFocused: Bool
@@ -18,7 +21,9 @@ struct QuickAddSheet: View {
     init(engine: PomodoroEngine, calendar: Calendar = .current, onSaved: @escaping (UUID) -> Void) {
         self.engine = engine
         self.onSaved = onSaved
-        _draft = State(initialValue: QuickAddDraft(now: engine.currentDate, calendar: calendar))
+        let draft = QuickAddDraft(now: engine.currentDate, calendar: calendar)
+        _draft = State(initialValue: draft)
+        _openedDraft = State(initialValue: draft)
     }
 
     var body: some View {
@@ -30,6 +35,11 @@ struct QuickAddSheet: View {
                     #if os(macOS)
                     .frame(width: 400)
                     #endif
+                    .modifier(ProtectsUnsavedChanges(
+                        id: editorID, isSheet: true, hasChanges: draft != openedDraft,
+                        question: LeaveEditorQuestion(canSave: !draft.trimmedTitle.isEmpty, isNewTask: true),
+                        save: add, close: { dismiss() }
+                    ))
             }
         }
         #if os(iOS)
@@ -95,7 +105,9 @@ struct QuickAddSheet: View {
         #endif
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(String(localized: "Cancel", bundle: .module)) { dismiss() }
+                Button(String(localized: "Cancel", bundle: .module)) {
+                    if let unsavedChanges { unsavedChanges.cancel(editorID) } else { dismiss() }
+                }
                     .accessibilityIdentifier("task-detail-cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
