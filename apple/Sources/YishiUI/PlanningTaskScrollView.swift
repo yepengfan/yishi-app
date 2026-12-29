@@ -93,6 +93,51 @@ private struct PlanningLaterRowPosition: PreferenceKey {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether another page of the same stack lies over this one.
+    @Entry var isCoveredByPage = false
+}
+
+/// Returns a scroll view to its place after another page covered it. A covered page grows into the room of the toolbar,
+/// so a list at its end would otherwise move by that much.
+private struct KeepsPlaceUnderPage: ViewModifier {
+    private struct Geometry: Equatable {
+        let offset: CGFloat
+        let height: CGFloat
+    }
+
+    @MainActor private final class Place {
+        var current: CGFloat = 0
+        var covered: CGFloat?
+    }
+
+    @Environment(\.isCoveredByPage) private var isCovered
+    @State private var place = Place()
+    @Binding var position: ScrollPosition
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isCovered) { _, isCovered in
+                if isCovered { place.covered = place.current }
+            }
+            .onScrollGeometryChange(
+                for: Geometry.self,
+                // A scroll position counts from below the inset at the top.
+                of: { Geometry(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height) },
+                action: { old, new in
+                    guard !isCovered else { return }
+                    // The list gets its own height back just after the page has gone.
+                    if let covered = place.covered, old.height != new.height {
+                        position.scrollTo(y: covered)
+                    } else {
+                        place.current = new.offset
+                    }
+                    place.covered = nil
+                }
+            )
+    }
+}
+
 struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
     private struct ScrollExtent: Equatable {
         var viewportHeight: CGFloat = 0
@@ -140,6 +185,7 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollPosition($position)
+            .modifier(KeepsPlaceUnderPage(position: $position))
             .onScrollGeometryChange(
                 for: ScrollExtent.self,
                 of: { ScrollExtent(viewportHeight: $0.containerSize.height, contentHeight: $0.contentSize.height) },

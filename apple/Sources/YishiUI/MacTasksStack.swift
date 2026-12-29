@@ -18,6 +18,7 @@ struct MacTasksStack<Tasks: View, Completed: View, Editor: View>: View {
     var body: some View {
         NavigationStack {
             tasks
+                .environment(\.isCoveredByPage, showsCompleted)
                 .inspector(isPresented: presentsEditor(onCompleted: false)) { inspector }
                 .navigationDestination(isPresented: $showsCompleted) {
                     completed
