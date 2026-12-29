@@ -11,9 +11,6 @@ public struct PlanningScreenView: View {
     @Environment(\.planningReminderPresentation) private var reminderPresentation
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
-    #if os(macOS)
-    @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
-    #endif
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
@@ -61,17 +58,6 @@ public struct PlanningScreenView: View {
         }
         #if os(macOS)
         .onNewTaskCommand(perform: startNewTask)
-        .inspector(isPresented: editingTaskPresented) {
-            if let task = taskToEdit.wrappedValue {
-                taskEditor(task, embedded: true)
-                    .id(task.id)
-                    .inspectorColumnWidth(
-                        min: MacWindowLayout.inspectorMinimumWidth,
-                        ideal: MacWindowLayout.inspectorMinimumWidth,
-                        max: taskInspectorMaxWidth
-                    )
-            }
-        }
         #else
         .sheet(item: taskToEdit) { task in
             taskEditor(task, embedded: false)
@@ -87,15 +73,22 @@ public struct PlanningScreenView: View {
         }
     }
 
-    /// The sheets and the inspector stay outside, so they open over the Completed page too.
+    /// The sheets stay outside, so they open over the Completed page too.
     @ViewBuilder private var stack: some View {
-        let pages = tasksPage.navigationDestination(isPresented: showsCompleted) { completedPage }
         #if os(macOS)
-        NavigationStack { pages }
+        NavigationStack {
+            withInspector(tasksPage).navigationDestination(isPresented: completedPresented) { withInspector(completedPage) }
+        }
         #else
-        pages
+        tasksPage.navigationDestination(isPresented: completedPresented) { completedPage }
         #endif
     }
+
+    #if os(macOS)
+    private func withInspector(_ page: some View) -> some View {
+        page.taskInspector(for: taskToEdit.wrappedValue, isPresented: editingTaskPresented) { taskEditor($0, embedded: true) }
+    }
+    #endif
 
     private var tasksPage: some View {
         TimelineView(.periodic(from: groupingCalendar.startOfDay(for: groupingDate), by: 60)) { _ in
@@ -305,7 +298,7 @@ public struct PlanningScreenView: View {
             if engine.hasCompletedTasks {
                 CompletedTasksLink {
                     dismissRadarInspection()
-                    showsCompleted.wrappedValue = true
+                    completedPresented.wrappedValue = true
                 }
                 .planningListRow()
             }
@@ -337,6 +330,16 @@ public struct PlanningScreenView: View {
         .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
             guard let reveal = reminderPresentation.wrappedValue.takeReveal() else { return }
             showReminderTasks(reveal, main: groups.main, later: groups.later)
+        }
+    }
+
+    /// Going to the Completed page or back leaves the editor that a Mac shows beside the page.
+    private var completedPresented: Binding<Bool> {
+        Binding { showsCompleted.wrappedValue } set: { isPresented in
+            unsavedChanges.leave {
+                taskToEdit.wrappedValue = nil
+                showsCompleted.wrappedValue = isPresented
+            }
         }
     }
 
@@ -469,6 +472,7 @@ private extension PlanningScreenView {
 
     /// The new row shows itself for a moment and leaves nothing selected.
     func taskAdded(_ id: UUID) {
+        showsCompleted.wrappedValue = false
         addedTaskID = id
         revealTask(id)
     }

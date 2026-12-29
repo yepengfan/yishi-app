@@ -56,7 +56,13 @@ final class YishiCompletedPageUITests: XCTestCase {
         openDetail(of: row, in: app)
         XCTAssertEqual(row.frame.minY, top.minY, accuracy: 1)
 
+        #if os(macOS)
+        editBesidePage(row, in: app)
+        #endif
         app.goBackFromCompletedTasks()
+        #if os(macOS)
+        activate(app.buttons["leave-editor-discard"].firstMatch)
+        #endif
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
         XCTAssertTrue(app.buttons["task-details-\(future)"].firstMatch.exists, "Later must stay open.")
@@ -118,6 +124,20 @@ final class YishiCompletedPageUITests: XCTestCase {
         closeDetail(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
+
+    #if os(macOS)
+    /// The back button asks before it leaves changes in the editor beside the page.
+    private func editBesidePage(_ row: XCUIElement, in app: XCUIApplication) {
+        activate(row)
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        activate(title)
+        app.typeText("Changed ")
+        app.goBackFromCompletedTasks()
+        activate(app.buttons["leave-editor-keep"].firstMatch)
+        XCTAssertTrue(row.exists)
+        XCTAssertTrue((title.value as? String)?.contains("Changed ") == true)
+    }
+    #endif
 
     /// A completed task from Schedule shows only its detail, over Tasks.
     private func openFromSchedule(in app: XCUIApplication, link: XCUIElement) {

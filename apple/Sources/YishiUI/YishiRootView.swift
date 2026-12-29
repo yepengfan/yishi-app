@@ -309,7 +309,8 @@ public struct YishiRootView: View {
 
     /// A second click on the selected row returns Schedule to today, and Tasks from its Completed page.
     private func chooseAgain(_ tab: YishiTab) {
-        if tab == .schedule { scheduleState.chooseSchedule(whileShowing: true) } else { showsCompletedTasks = false }
+        guard tab == .tasks else { return scheduleState.chooseSchedule(whileShowing: true) }
+        if showsCompletedTasks { unsavedChanges.leave { (editingTask, showsCompletedTasks) = (nil, false) } }
     }
 
     private var scheduleInspector: some View {
