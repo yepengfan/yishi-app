@@ -89,6 +89,37 @@ final class YishiCompletedPageUITests: XCTestCase {
         attachPage("zh-dark nothing found", app)
     }
 
+    #if os(macOS)
+    /// Opening the page closes the detail beside Tasks. The Tasks row in the sidebar and Command-N both lead back.
+    func testWaysToAndFromThePageOnMac() {
+        let app = launch(language: "en", dark: false)
+        let link = app.buttons["tasks-completed"].firstMatch
+        let row = app.buttons["completed-details-\(newest)"].firstMatch
+        let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
+        activate(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-details-'")).firstMatch)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        activate(link)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "The detail belongs to Tasks.")
+
+        app.taskSidebarRow.click()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(title.exists)
+        activate(link)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.typeText("Call the bank\r")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        let added = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'task-details-' AND label CONTAINS 'Call the bank'"
+        )).firstMatch
+        XCTAssertTrue(added.waitForExistence(timeout: 5))
+        added.assertHittable()
+    }
+    #endif
+
     /// Both actions can be undone, and the row comes back to its place.
     private func restoreAndDelete(_ row: XCUIElement, in app: XCUIApplication) {
         let place = row.frame
