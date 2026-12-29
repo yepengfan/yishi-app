@@ -6,7 +6,7 @@ extension XCUIApplication {
     /// Presses the system back button of the Completed page.
     func goBackFromCompletedTasks() {
         #if os(macOS)
-        let back = mainTestWindow.toolbars.buttons["Back"].firstMatch
+        let back = mainTestWindow.toolbars.buttons["completed-back"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), debugDescription)
         back.click()
         #else

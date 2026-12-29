@@ -76,19 +76,14 @@ public struct PlanningScreenView: View {
     /// The sheets stay outside, so they open over the Completed page too.
     @ViewBuilder private var stack: some View {
         #if os(macOS)
-        NavigationStack {
-            withInspector(tasksPage).navigationDestination(isPresented: completedPresented) { withInspector(completedPage) }
-        }
+        MacTasksStack(
+            showsCompleted: completedPresented, task: taskToEdit.wrappedValue, showsEditor: editingTaskPresented,
+            tasks: tasksPage, completed: completedPage, editor: { taskEditor($0, embedded: true) }
+        )
         #else
         tasksPage.navigationDestination(isPresented: completedPresented) { completedPage }
         #endif
     }
-
-    #if os(macOS)
-    private func withInspector(_ page: some View) -> some View {
-        page.taskInspector(for: taskToEdit.wrappedValue, isPresented: editingTaskPresented) { taskEditor($0, embedded: true) }
-    }
-    #endif
 
     private var tasksPage: some View {
         TimelineView(.periodic(from: groupingCalendar.startOfDay(for: groupingDate), by: 60)) { _ in
