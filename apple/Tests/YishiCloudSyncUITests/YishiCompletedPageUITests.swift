@@ -96,7 +96,8 @@ final class YishiCompletedPageUITests: XCTestCase {
 
         #if os(macOS)
         row.rightClick()
-        let delete = app.menuItems["Delete"].firstMatch
+        // The Edit menu has a Delete of its own, so this goes by the picture.
+        let delete = app.menuItems["trash"].firstMatch
         XCTAssertTrue(app.menuItems["Restore to active"].firstMatch.waitForExistence(timeout: 5))
         #else
         row.press(forDuration: 1)
