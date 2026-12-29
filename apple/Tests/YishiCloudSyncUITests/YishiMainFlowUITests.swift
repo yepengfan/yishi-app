@@ -132,14 +132,14 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         )).firstMatch)
         XCTAssertTrue(question.waitForNonExistence(timeout: 3))
         title.typeText("\n")
-        attachPage("\(prefix) 08c added", app)
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         let row = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'task-details-' AND label CONTAINS %@", name
         )).firstMatch
+        // This waits until the list stands still. The highlight is still there then.
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.isHittable, "The new row must be in view.")
         attachPage("\(prefix) 09 new row", app)
+        XCTAssertTrue(row.isHittable, "The new row must be in view.")
     }
 
     /// More keeps what the small sheet holds, and only a form with something in it asks before it closes.
