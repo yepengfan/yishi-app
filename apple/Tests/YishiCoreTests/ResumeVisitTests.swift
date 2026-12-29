@@ -59,7 +59,7 @@ struct ResumeVisitTests {
         let now = clock.now()
         let app = engine.planningTaskGroups(for: engine.rankedPlan(at: now), at: now, calendar: calendar)
         #expect(app.main.first?.title == task.title, "Tasks page", sourceLocation: location)
-        let widget = engine.taskWidgetSnapshot()
+        let widget = engine.taskWidgetSnapshot(calendar: calendar)
         let first = widget.taskGroups(at: now, calendar: calendar).main.first
         #expect(first?.title == task.title, "Widget", sourceLocation: location)
     }
