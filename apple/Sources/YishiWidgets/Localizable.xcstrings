@@ -628,7 +628,7 @@
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "今天 %1$lld 次专注，共 %2$@，有一次正在进行"
+                  "value": "今天 %1$lld 次专注，共 %2$@，有一次进行中"
                 }
               }
             }

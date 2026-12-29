@@ -78,20 +78,40 @@ struct TodayWidgetTests {
         #expect(widget.completedPomodoros == 1)
     }
 
-    @Test func automaticBreakEndsTheBlockWithoutAnAppWrite() throws {
+    /// During the break, during Break over, and after the timer went away by itself.
+    @Test(arguments: [27.0, 35, 41])
+    func automaticBreakEndsTheBlockWithoutAnAppWrite(minutes: Double) throws {
         let engine = engine(.automaticBreak)
         let task = try #require(engine.addTask(title: "Draft"))
         clock.set(hour(9))
         engine.startWidgetTask(task.id)
-        let snapshot = try stored(engine.taskWidgetSnapshot())
-        clock.advance(by: 40 * 60)
+        let early = try stored(engine.taskWidgetSnapshot())
+        clock.advance(by: minutes * 60)
+        let late = try stored(engine.taskWidgetSnapshot())
 
-        let widget = snapshot.scheduleDay(at: clock.now(), calendar: calendar)
+        let widgets = [early, late].map { $0.scheduleDay(at: clock.now(), calendar: calendar) }
         engine.tick()
+        for widget in widgets {
+            expectSame(widget, page(engine, at: clock.now()))
+            #expect(widget.focus.map(\.status) == [.completed])
+            #expect(widget.spentSeconds == 1_500)
+            #expect(widget.completedPomodoros == 1)
+        }
+    }
+
+    @Test func aBlockStoppedFromAPauseEndsWhereItWasPaused() throws {
+        let engine = engine()
+        let task = try #require(engine.addTask(title: "Draft"))
+        clock.set(hour(9))
+        engine.startWidgetTask(task.id)
+        clock.advance(by: 10 * 60)
+        engine.pauseFocus()
+        clock.advance(by: 60 * 60)
+        engine.stopFocusSession()
+
+        let widget = try stored(engine.taskWidgetSnapshot()).scheduleDay(at: clock.now(), calendar: calendar)
         expectSame(widget, page(engine, at: clock.now()))
-        #expect(widget.focus.map(\.status) == [.completed])
-        #expect(widget.spentSeconds == 1_500)
-        #expect(widget.completedPomodoros == 1)
+        #expect(widget.focus.map(\.interval.end) == [hour(9).addingTimeInterval(600)])
     }
 
     @Test func snapshotCarriesOnlyRecentSessionsAndReadsAnOlderFile() throws {

@@ -42,10 +42,9 @@ struct TodayWidgetTestHost: View {
     }
 
     #if os(iOS)
-    /// All four days of the approved prototype on one page, in both languages, on a dark and a light background.
+    /// All four days of the approved prototype on one page, on a dark or a light background.
     private var lockScreenPage: some View {
         let isDark = page.isMultiple(of: 2)
-        let language = page / 2 % 2 == 0 ? "en_US" : "zh_CN"
         // The largest and the smallest space that an iPhone leaves inside the shapes.
         let size = isDark ? CGSize(width: 158, height: 60) : CGSize(width: 141, height: 56)
         return VStack(spacing: 8) {
@@ -68,10 +67,8 @@ struct TodayWidgetTestHost: View {
             .background(isDark ? .black : .white)
             .environment(\.colorScheme, isDark ? .dark : .light)
             .environment(\.widgetRenderingMode, .vibrant)
-            .environment(\.locale, Locale(identifier: language))
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(verbatim: "\(language)-\(isDark ? "dark" : "light")"))
-            .accessibilityIdentifier("today-widget-page")
+            .accessibilityIdentifier("today-lock-screen-\(isDark ? "dark" : "light")")
             Button("Next image") { page += 1 }
                 .accessibilityIdentifier("today-widget-next-page")
         }

@@ -60,7 +60,7 @@ struct TodayLockScreenTests {
         let one = TodayWidgetText(day: day([(9, 25)]), locale: Locale(identifier: "en_US"))
         #expect(one.spoken(isInProgress: false) == "Today: 1 focus session, 25 minutes in total")
         let chinese = TodayWidgetText(day: threeSessions, locale: Locale(identifier: "zh_CN"))
-        #expect(chinese.spoken(isInProgress: true) == "今天 3 次专注，共 1小时45分钟，有一次正在进行")
+        #expect(chinese.spoken(isInProgress: true) == "今天 3 次专注，共 1小时45分钟，有一次进行中")
     }
 
     // MARK: Headline
