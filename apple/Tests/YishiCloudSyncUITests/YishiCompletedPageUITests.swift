@@ -138,8 +138,8 @@ final class YishiCompletedPageUITests: XCTestCase {
     /// A Mac has the text of a heading as its value.
     private func assertDay(_ title: String, in app: XCUIApplication) {
         let named = NSPredicate(format: "label == %@ OR value == %@", title, title)
-        let heading = app.descendants(matching: .any)["completed-tasks-scroll"].firstMatch.descendants(matching: .any).matching(named)
-        XCTAssertTrue(heading.firstMatch.exists, title)
+        let page = app.descendants(matching: .any)["completed-tasks-scroll"].firstMatch
+        XCTAssertTrue(page.descendants(matching: .any).matching(named).firstMatch.exists, title)
     }
 
     private func closeDetail(in app: XCUIApplication) {
