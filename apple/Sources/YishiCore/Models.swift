@@ -317,6 +317,8 @@ public struct BreakContext: Codable, Equatable, Sendable {
     public let sessionID: UUID
     public let taskTitle: String
     public var endsAt: Date { startedAt.addingTimeInterval(durationSeconds) }
+    /// When Break over goes away and leaves no timer.
+    var closesAt: Date { endsAt.addingTimeInterval(PomodoroEngine.breakOverSeconds) }
 
     init(startedAt: Date, durationSeconds: TimeInterval, target: TimerTarget?, sessionID: UUID, taskTitle: String) {
         self.startedAt = startedAt
@@ -324,6 +326,20 @@ public struct BreakContext: Codable, Equatable, Sendable {
         self.target = target
         self.sessionID = sessionID
         self.taskTitle = taskTitle
+    }
+
+    func phase(at now: Date) -> PomodoroPhase {
+        if now >= closesAt { return .ready }
+        return now >= startedAt && now < endsAt ? .breakTime : .breakOver
+    }
+
+    func ended(at date: Date) -> Self {
+        guard date < endsAt else { return self }
+        let start = min(startedAt, date)
+        return Self(
+            startedAt: start, durationSeconds: date.timeIntervalSince(start),
+            target: target, sessionID: sessionID, taskTitle: taskTitle
+        )
     }
 
     public func remainingSeconds(at now: Date) -> TimeInterval {

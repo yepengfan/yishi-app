@@ -81,9 +81,29 @@ Feature: Task-first timers and reminders
     And I start and pause the timer after 15 seconds
     And I request the timer for "Inbox"
     Then switching requires confirmation and "Report" stays paused
+    And the switch question for "Inbox" says "This session is under a minute. It will be recorded too."
     When I confirm the switch to "Inbox"
-    Then the dial shows 25 minutes and has not started
+    Then the active focus session should be bound to "Inbox"
+    And the displayed timer text should be "25:00"
     And the last session has 15 recorded seconds
+
+  Scenario: The switch question names the item and the minutes that will be recorded
+    Given a task named "Report" with 80 estimated minutes and 28 minutes already recorded
+    And a task named "Inbox" with no estimate
+    When I open the timer from the "Report" row
+    And I start and pause the timer after 725 seconds
+    And I request the timer for "Inbox"
+    Then the switch question for "Inbox" says "The 12 minutes of this session will be recorded."
+
+  Scenario: Starting another task during a break opens its dial
+    Given an empty planning workspace at reference time
+    When I add an important task "Report" with no deadline
+    And I add an important task "Inbox" with no deadline
+    And I open the timer from the "Report" row
+    And I start the next focus block
+    And 26 minutes of focus elapse
+    And I open the timer from the "Inbox" row
+    Then the dial shows 25 minutes and has not started
 
   Scenario: Stopping a timer credits part of the block on the task row
     Given a task named "Report" with 75 estimated minutes and 25 minutes already recorded

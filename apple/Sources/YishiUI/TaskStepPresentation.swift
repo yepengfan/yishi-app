@@ -130,6 +130,35 @@ struct TaskTimerStepButton<Owner: StepContainer>: View {
     }
 }
 
+/// The name of the timed item, in full up to three lines. The circle beside it stays at the first line.
+struct TimerPageTitle: View {
+    let title: String
+    /// What the second and third lines add to the height of the page.
+    @Binding var wrappedHeight: CGFloat
+    @State private var height: CGFloat = 0
+    @State private var lineHeight: CGFloat = 0
+
+    var body: some View {
+        Text(title)
+            .foregroundStyle(.primary)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .alignmentGuide(VerticalAlignment.center) { text in
+                (text.height - (text[.lastTextBaseline] - text[.firstTextBaseline])) / 2
+            }
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
+            .background {
+                Text(verbatim: "0")
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { lineHeight = $0 })
+                    .hidden()
+            }
+            .font(.title3.weight(.medium))
+            .onChange(of: lineHeight > 0 ? max(0, height - lineHeight) : 0, initial: true) { _, added in
+                wrappedHeight = added
+            }
+    }
+}
+
 /// Sizes the timer page's dial so a short window still shows every control.
 struct TimerPageLayout {
     let diameter: CGFloat
@@ -137,8 +166,10 @@ struct TimerPageLayout {
     let bottomSpace: CGFloat
     /// Checking a step shows its undo message at the bottom, so a page with a step keeps its buttons above it.
     let undoSpace: CGFloat
+    /// Only a title of several lines on a short page needs this. The dial and the buttons keep their size.
+    let scrolls: Bool
 
-    init(space: CGSize, target: FocusTarget?, maxDiameter: CGFloat) {
+    init(space: CGSize, target: FocusTarget?, maxDiameter: CGFloat, wrappedTitleHeight: CGFloat = 0) {
         // The step line's height, plus the ancestor path when nested and a queue item's extra readout line.
         let stepSpace: CGFloat = switch target {
         case .task(let task) where task.nextStep != nil: task.hasNestedSteps ? 61 : 45
@@ -148,8 +179,13 @@ struct TimerPageLayout {
         let showsStep = stepSpace > 0
         topSpace = showsStep ? 4 : 0
         undoSpace = showsStep ? 52 : 0
-        bottomSpace = min(30, space.height * 0.06)
-        diameter = max(1, min(maxDiameter, space.width - 32, space.height - 138 - stepSpace - undoSpace - topSpace))
+        let reserved = 138 + stepSpace + undoSpace + topSpace
+        diameter = max(1, min(maxDiameter, space.width - 32, space.height - reserved))
+        // The lines take the free space first, and then the margin below the buttons.
+        let missing = wrappedTitleHeight - max(0, space.height - reserved - diameter)
+        let margin = min(30, space.height * 0.06)
+        bottomSpace = missing > 0 ? max(4, margin - missing) : margin
+        scrolls = missing > margin - 4
     }
 }
 

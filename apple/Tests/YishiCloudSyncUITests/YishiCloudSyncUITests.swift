@@ -99,7 +99,7 @@ final class YishiCloudSyncUITests: XCTestCase {
         let title = app.textFields.firstMatch
         tap(title)
         title.typeText(name)
-        tap(app.buttons["加入雷达"])
+        tap(app.buttons["添加"])
         XCTAssertTrue(app.buttons["标记完成 \(name)"].waitForExistence(timeout: 10))
     }
 

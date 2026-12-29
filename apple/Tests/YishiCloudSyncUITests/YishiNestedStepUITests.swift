@@ -72,7 +72,8 @@ extension YishiTaskFirstUITests {
         list.scroll(byDeltaX: 0, deltaY: 400)
         #else
         // Drag inside the list because the radar above it is pinned.
-        for _ in 0..<6 where !(detail.exists && detail.isHittable) {
+        let list = app.taskPlanningList
+        for _ in 0..<6 where !(detail.exists && detail.isHittable && detail.frame.minY >= list.frame.minY) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 280)))
         }

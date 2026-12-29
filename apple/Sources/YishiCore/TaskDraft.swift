@@ -41,6 +41,12 @@ public struct TaskDraft: Equatable, Sendable {
         )
     }
 
+    /// A new task before anything is typed or chosen.
+    public static let empty = TaskDraft(
+        title: "", importanceScore: TaskImportancePreset.important.score, deadline: nil, isDueAllDay: false, reminder: nil,
+        userOverrideMinutes: nil, notes: "", repeatRule: TaskRepeatRule(.never), steps: []
+    )
+
     /// The time picker has whole minutes.
     public static func dueDate(day: Date, time: Date, calendar: Calendar) -> Date? {
         let time = calendar.dateComponents([.hour, .minute], from: time)

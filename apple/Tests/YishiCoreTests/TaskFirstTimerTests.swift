@@ -50,6 +50,31 @@ struct TaskFirstTimerTests {
         #expect(engine.activeSession?.plannedSeconds == TimeInterval(25 * 60))
     }
 
+    @Test func confirmedSwitchStartsAtOnceWithTheLengthOfTheDial() throws {
+        let clock = ManualFocusClock(initialDate: now)
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let first = try #require(engine.addTask(title: "First"))
+        let queue = try #require(engine.addQueue(name: "Reading", cadence: .daily(targetMinutes: 30), firstItemTitle: "Book"))
+        let item = TimerTarget.queueItem(queueID: queue.id, itemID: try #require(queue.headItem).id)
+        engine.openTimer(for: .task(first.id))
+        engine.selectDuration(minutes: 40)
+        engine.startFocus()
+        clock.advance(by: 12 * 60)
+        engine.settings = FocusSettings(focusMinutes: 30)
+
+        #expect(engine.startTimer(for: item) == .requiresConfirmation)
+        #expect(engine.activeTimerTarget == .task(first.id))
+        #expect(engine.startTimer(for: item, replacingActive: true) == .opened)
+        #expect(engine.activeTimerTarget == item)
+        #expect(engine.activeSession?.plannedSeconds == TimeInterval(30 * 60))
+        #expect(engine.sessions.map(\.actualSeconds) == [12 * 60])
+        #expect(engine.inspectedTaskID == nil)
+
+        #expect(engine.startTimer(for: .task(first.id), replacingActive: true) == .opened)
+        #expect(engine.activeTimerTarget == .task(first.id))
+        #expect(engine.sessions.count == 2)
+    }
+
     @Test func capturingAnotherTaskAndCompletingTheTimedTaskKeepTheSessionBound() throws {
         let clock = ManualFocusClock(initialDate: now)
         let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())

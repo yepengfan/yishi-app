@@ -102,6 +102,10 @@ flowchart LR
 - **Evaluations (`evals/`)**: Offline replay harness, baseline statistical estimators, prompt/model evaluation configs, and scoring reports driven by immutable S3 snapshots.
 - **Documentation (`docs/`)**: Architecture, roadmap, and design records.
 
+### End of a timer while the app is suspended
+
+`PomodoroEngine.timerProjection` ends Break over ten minutes after the break. The app, menu bar, and widgets read that rule for any moment. A Live Activity changes only while the app runs or after a push, because [`end(_:dismissalPolicy:)`](https://developer.apple.com/documentation/activitykit/activity/end(_:dismissalpolicy:)) takes no future end. When the app goes to the background, `TimerCloseRefresh` therefore asks for a background app refresh no earlier than the end of Break over. iOS chooses the moment. Until then the Live Activity keeps showing Break over, and opening the app ends it at once.
+
 ### Apple client sync
 
 ```mermaid

@@ -54,7 +54,7 @@ final class YishiResumeFirstUITests: XCTestCase {
 
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-no-today"])
         assertHero(resumedID, in: app)
-        assertHeading(language == "en" ? "Priority order · 2" : "防滑落顺位 · 2 项", in: app)
+        assertHeading(language == "en" ? "Priority order · 2" : "优先顺序 · 2 项", in: app)
         capture("\(evidence)-undated-without-today", in: app)
 
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-manual"])
@@ -80,7 +80,7 @@ final class YishiResumeFirstUITests: XCTestCase {
         assertHero(resumedID, in: app)
         capture("\(evidence)-urgent", in: app)
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-no-today"])
-        assertHeading("防滑落顺位 · 2 项", in: app)
+        assertHeading("优先顺序 · 2 项", in: app)
         capture("\(evidence)-undated-without-today", in: app)
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-manual"])
         XCTAssertTrue(app.buttons["task-restore-automatic-order"].firstMatch.waitForExistence(timeout: 5))

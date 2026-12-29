@@ -14,7 +14,7 @@ struct PlanningEmptyTasks: View {
         ContentUnavailableView {
             Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
         } description: {
-            Text("Add a task to see it on the radar based on its importance and time remaining.", bundle: .module)
+            Text("Add a task to see it on the radar based on its importance and deadline.", bundle: .module)
         } actions: {
             Button(String(localized: "New Task", bundle: .module), action: onAdd)
                 .buttonStyle(.borderedProminent)
@@ -215,6 +215,16 @@ struct PlanningLaterDisclosure<Rows: View>: View {
 }
 
 extension View {
+    /// Ends a highlight by itself.
+    func clearing(_ highlight: Binding<UUID?>, after seconds: Double) -> some View {
+        task(id: highlight.wrappedValue) {
+            guard highlight.wrappedValue != nil else { return }
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { highlight.wrappedValue = nil }
+        }
+    }
+
     /// Places a view as one plain row of the iOS task list. The macOS list is a scroll view and needs no row traits.
     func planningListRow(horizontal: CGFloat = 16, spacing: CGFloat = 8) -> some View {
         #if os(iOS)

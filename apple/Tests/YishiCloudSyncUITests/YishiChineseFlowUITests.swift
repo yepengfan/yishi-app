@@ -27,11 +27,10 @@ extension YishiTaskFirstUITests {
 
         show(second, in: app)
         activate(second)
-        let confirm = matchingButton(app, "timer-switch-confirm", ["结束当前计时并切换"])
+        let confirm = matchingButton(app, "timer-switch-confirm", ["结束并开始"])
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(confirm)
-        tap(app.buttons["focus-control-play.fill"])
         tap(app.buttons["focus-control-stop.fill"])
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         capture("08 Stopped and highlighted", app)

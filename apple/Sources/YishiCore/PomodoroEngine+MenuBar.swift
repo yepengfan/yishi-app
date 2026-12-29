@@ -45,8 +45,6 @@ extension PomodoroEngine {
 
     @discardableResult
     public func startMenuBarTimer(for taskID: UUID, replacingActive: Bool = false) -> TimerOpenResult {
-        let result = openTimer(for: .task(taskID), replacingActive: replacingActive)
-        if result == .opened { startFocus() }
-        return result
+        startTimer(for: .task(taskID), replacingActive: replacingActive)
     }
 }

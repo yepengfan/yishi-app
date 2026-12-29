@@ -17,14 +17,27 @@ func discardingButton(_ title: String, action: @escaping () -> Void) -> some Vie
 /// The question before unsaved changes are lost. iPhone and Mac, a task and a queue item share it.
 struct LeaveEditorQuestion {
     let canSave: Bool
-    var saveTitle = String(localized: "Save", bundle: .module)
+    var isNewTask = false
 
-    var title: Text { Text("Save your changes?", bundle: .module) }
+    var title: Text {
+        isNewTask ? Text("Add this task?", bundle: .module) : Text("Save your changes?", bundle: .module)
+    }
 
     var message: Text {
-        canSave
-            ? Text("If you don't save, your changes will be lost.", bundle: .module)
-            : Text("The title is empty, so this can't be saved.", bundle: .module)
+        switch (canSave, isNewTask) {
+        case (true, false): Text("If you don't save, your changes will be lost.", bundle: .module)
+        case (true, true): Text("If you don't add it, what you wrote will be lost.", bundle: .module)
+        case (false, false): Text("The title is empty, so this can't be saved.", bundle: .module)
+        case (false, true): Text("The title is empty, so this can't be added.", bundle: .module)
+        }
+    }
+
+    private var saveTitle: String {
+        isNewTask ? String(localized: "Add", bundle: .module) : String(localized: "Save", bundle: .module)
+    }
+
+    private var discardTitle: String {
+        isNewTask ? String(localized: "Discard", bundle: .module) : String(localized: "Discard Changes", bundle: .module)
     }
 
     @MainActor @ViewBuilder
@@ -37,7 +50,7 @@ struct LeaveEditorQuestion {
                 #endif
                 .accessibilityIdentifier("leave-editor-save")
         }
-        discardingButton(String(localized: "Discard Changes", bundle: .module)) { answer(.discard) }
+        discardingButton(discardTitle) { answer(.discard) }
             .accessibilityIdentifier("leave-editor-discard")
         Button(String(localized: "Keep Editing", bundle: .module), role: .cancel) { answer(.keepEditing) }
             .accessibilityIdentifier("leave-editor-keep")

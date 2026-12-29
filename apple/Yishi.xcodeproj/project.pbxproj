@@ -64,11 +64,13 @@
 		A10000040000000000000031 /* macOS/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000031 /* macOS/InfoPlist.xcstrings */; platformFilters = (macos, ); };
 		A10000040000000000000032 /* macOS/Dev/InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */; platformFilters = (macos, ); };
 		A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000120 /* YishiMergedReminderUITests.swift */; };
+		A10000040000000000000D32 /* YishiMainFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000D32 /* YishiMainFlowUITests.swift */; };
 		A10000040000000000000130 /* YishiWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000008 /* YishiWidgets */; };
 		A10000040000000000000131 /* YishiWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = A10000080000000000000009 /* YishiWidgets */; };
 		A10000040000000000000134 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
 		A10000040000000000000139 /* WidgetIntents.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000134 /* WidgetIntents.xcstrings */; };
 		A10000040000000000000136 /* YishiWidgetIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000136 /* YishiWidgetIntegration.swift */; };
+		A10000040000000000000D31 /* TimerCloseRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000D31 /* TimerCloseRefresh.swift */; };
 		A10000040000000000000137 /* TaskWidgetTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000137 /* TaskWidgetTestHost.swift */; };
 		A10000040000000000000900 /* TodayWidgetTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000900 /* TodayWidgetTestHost.swift */; };
 		A10000040000000000000901 /* TodayWidgetFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000901 /* TodayWidgetFixtures.swift */; };
@@ -164,8 +166,10 @@
 		A10000030000000000000032 /* macOS/Dev/InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = macOS/Dev/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000033 /* iOS/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = iOS/Info.plist; sourceTree = "<group>"; };
 		A10000030000000000000120 /* YishiMergedReminderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMergedReminderUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000D32 /* YishiMainFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiMainFlowUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000134 /* WidgetIntents.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = WidgetIntents.xcstrings; sourceTree = "<group>"; };
 		A10000030000000000000136 /* YishiWidgetIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YishiWidgetIntegration.swift; sourceTree = "<group>"; };
+		A10000030000000000000D31 /* TimerCloseRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerCloseRefresh.swift; sourceTree = "<group>"; };
 		A10000030000000000000137 /* TaskWidgetTestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWidgetTestHost.swift; sourceTree = "<group>"; };
 		A10000030000000000000900 /* TodayWidgetTestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidgetTestHost.swift; sourceTree = "<group>"; };
 		A10000030000000000000901 /* TodayWidgetFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidgetFixtures.swift; sourceTree = "<group>"; };
@@ -237,6 +241,7 @@
 				A100000300000000000001C1 /* YishiDayReplayUITests.swift */,
 				A10000030000000000000108 /* YishiRadarUITests.swift */,
 				A10000030000000000000120 /* YishiMergedReminderUITests.swift */,
+				A10000030000000000000D32 /* YishiMainFlowUITests.swift */,
 				A10000030000000000000138 /* YishiTaskWidgetUITests.swift */,
 				A10000030000000000000902 /* YishiTodayWidgetUITests.swift */,
 				A10000030000000000000903 /* YishiScheduleMidnightUITests.swift */,
@@ -257,6 +262,7 @@
 				A10000030000000000000031 /* macOS/InfoPlist.xcstrings */,
 				A10000030000000000000002 /* YishiAppEntry.swift */,
 				A10000030000000000000136 /* YishiWidgetIntegration.swift */,
+				A10000030000000000000D31 /* TimerCloseRefresh.swift */,
 				A10000030000000000000137 /* TaskWidgetTestHost.swift */,
 				A10000030000000000000900 /* TodayWidgetTestHost.swift */,
 				A10000030000000000000901 /* TodayWidgetFixtures.swift */,
@@ -475,6 +481,7 @@
 				A100000400000000000001C1 /* YishiDayReplayUITests.swift in Sources */,
 				A10000040000000000000108 /* YishiRadarUITests.swift in Sources */,
 				A10000040000000000000120 /* YishiMergedReminderUITests.swift in Sources */,
+				A10000040000000000000D32 /* YishiMainFlowUITests.swift in Sources */,
 				A10000040000000000000138 /* YishiTaskWidgetUITests.swift in Sources */,
 				A10000040000000000000902 /* YishiTodayWidgetUITests.swift in Sources */,
 				A10000040000000000000903 /* YishiScheduleMidnightUITests.swift in Sources */,
@@ -491,6 +498,7 @@
 			files = (
 				A10000040000000000000001 /* YishiAppEntry.swift in Sources */,
 				A10000040000000000000136 /* YishiWidgetIntegration.swift in Sources */,
+				A10000040000000000000D31 /* TimerCloseRefresh.swift in Sources */,
 				A10000040000000000000137 /* TaskWidgetTestHost.swift in Sources */,
 				A10000040000000000000900 /* TodayWidgetTestHost.swift in Sources */,
 				A10000040000000000000901 /* TodayWidgetFixtures.swift in Sources */,

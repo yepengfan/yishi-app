@@ -22,6 +22,9 @@ struct FocusTimerProjection {
 }
 
 extension PomodoroEngine {
+    /// How long Break over stays before the timer goes away by itself.
+    public nonisolated static let breakOverSeconds: TimeInterval = 10 * 60
+
     /// Known ahead of time so system surfaces can transition while the app is suspended.
     public var scheduledBreak: BreakContext? {
         guard phase == .focusing, runningSettings.endBehavior == .automaticBreak,
@@ -36,8 +39,14 @@ extension PomodoroEngine {
         switch phase {
         case .focusing: activeSession?.countdownEnd
         case .breakTime: breakContext?.endsAt
-        case .ready, .paused, .overrun, .breakOver: nil
+        case .breakOver: breakContext?.closesAt
+        case .ready, .paused, .overrun: nil
         }
+    }
+
+    /// When the timer goes away with no further action. Nil without a timer that ends by itself.
+    public var timerClosesAt: Date? {
+        (breakContext ?? scheduledBreak).map { systemDate(for: $0.closesAt) }
     }
 
     /// The stable interval for a system-driven countdown on clocks that follow wall time.
@@ -77,13 +86,14 @@ extension PomodoroEngine {
             }
             guard let scheduledBreak else { return FocusTimerProjection(phase: .overrun) }
             return FocusTimerProjection(
-                phase: now < scheduledBreak.endsAt ? .breakTime : .breakOver,
-                rest: scheduledBreak, elapsedAutomaticBlock: activeSession
+                phase: scheduledBreak.phase(at: now), rest: scheduledBreak, elapsedAutomaticBlock: activeSession
             )
         case .breakTime:
-            let isRunning = breakContext.map { now >= $0.startedAt && now < $0.endsAt } ?? false
-            return FocusTimerProjection(phase: isRunning ? .breakTime : .breakOver, rest: breakContext)
-        case .ready, .paused, .overrun, .breakOver:
+            return FocusTimerProjection(phase: breakContext?.phase(at: now) ?? .ready, rest: breakContext)
+        case .breakOver:
+            let isClosed = breakContext.map { now >= $0.closesAt } ?? true
+            return FocusTimerProjection(phase: isClosed ? .ready : .breakOver, rest: breakContext)
+        case .ready, .paused, .overrun:
             return FocusTimerProjection(phase: phase, rest: breakContext)
         }
     }
@@ -99,6 +109,9 @@ extension PomodoroEngine {
         }
         if projection.phase == .breakOver {
             finishBreak(at: reference)
+        } else if projection.phase == .ready {
+            discardBreak()
+            persist()
         } else if phase != projection.phase {
             phase = projection.phase
             persist()

@@ -162,7 +162,7 @@ final class YishiRadarUITests: YishiStepTestCase {
         // A held dot has a menu only at the accessibility text sizes. The Chinese pass opens it for its words.
         selectedDot.press(forDuration: 0.65)
         XCTAssertTrue(app.buttons["重要"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["常规"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["普通"].firstMatch.exists)
         attachPage("accessibility-\(language)-importance-menu", app)
     }
     #endif
@@ -205,7 +205,8 @@ final class YishiRadarUITests: YishiStepTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ]
         if longList { app.launchArguments.append("--demo-later-long-list") }

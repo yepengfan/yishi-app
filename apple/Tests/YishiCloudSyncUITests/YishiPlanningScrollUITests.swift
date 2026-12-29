@@ -143,9 +143,9 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(expected[held]?.hasPrefix("Q3"), true)
 
         dot.press(forDuration: 0.65)
-        XCTAssertTrue(app.buttons["Normal priority"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Normal"].firstMatch.waitForExistence(timeout: 5))
         capture("Held radar dot menu", app)
-        XCTAssertTrue(app.buttons["Normal priority"].firstMatch.isSelected, "The menu must show the held task's importance.")
+        XCTAssertTrue(app.buttons["Normal"].firstMatch.isSelected, "The menu must show the held task's importance.")
         tap(app.buttons["Important"].firstMatch)
 
         let callout = app.buttons[held.replacingOccurrences(of: "task", with: "callout")].firstMatch
@@ -168,12 +168,12 @@ extension YishiTaskFirstUITests {
     /// Seed deadlines count from launch, so the radar tests start at 10:00 to keep every task they hold in Today.
     /// Later in the evening the receipts task is due tomorrow, and choosing a tier for a Later dot reveals its row.
     func launchRadar(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
-        launch(language: language, dark: dark, arguments: ["--demo-morning"] + arguments)
+        launch(language: language, dark: dark, arguments: ["--demo-morning", "-planning.radarExpanded", "YES"] + arguments)
     }
 
     private func launchShortPriorityList(language: String, dark: Bool) -> XCUIApplication {
         let app = launch(language: language, dark: dark, arguments: [
-            "--demo-settings", "--demo-short-priority-list", "--demo-morning",
+            "--demo-settings", "--demo-short-priority-list", "--demo-morning", "-planning.radarExpanded", "YES",
         ])
         let laterTask = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
         if laterTask.exists {

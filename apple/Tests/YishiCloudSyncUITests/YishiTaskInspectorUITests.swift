@@ -266,7 +266,7 @@ extension YishiTaskFirstUITests {
         writesOnPages(title, notes)
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch
-        tap(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         #if os(iOS)
         selectDailyRecurrence(chinese: chinese, in: app)
         #endif

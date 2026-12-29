@@ -83,7 +83,7 @@ struct ScheduleDetailView: View {
         case .completed: String(localized: "Completed", bundle: .module)
         case .stoppedEarly: String(localized: "Stopped Early", bundle: .module)
         case .overrun: String(localized: "Overrun", bundle: .module)
-        case .running: String(localized: "Running", bundle: .module)
+        case .running: String(localized: "In progress", bundle: .module)
         case .paused: String(localized: "Paused", bundle: .module)
         }
     }

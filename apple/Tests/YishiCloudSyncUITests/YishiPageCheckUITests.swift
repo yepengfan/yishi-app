@@ -91,7 +91,7 @@ extension XCTestCase {
     /// Keeps a picture of the page. When the app runs in Chinese it also reads the page and fails the test on text that
     /// is English, raw or cut. When the app is dark it fails on a light area. The findings of all pages are reported
     /// together when the test ends, so one bad page does not hide the next one. A page that breaks a rule by
-    /// design says so in `allowing`.
+    /// design says so in `allowing`. The check leaves out the keyboard, whose letters are no words.
     @MainActor
     func attachPage(_ name: String, _ app: XCUIApplication, of element: XCUIElement? = nil, allowing: PageCheck.Rule? = nil) {
         #if os(macOS)
@@ -112,13 +112,22 @@ extension XCTestCase {
         #else
         let image = screenshot.image.cgImage
         #endif
-        guard let image, let snapshot = try? page.snapshot() else {
+        guard var image, let snapshot = try? page.snapshot() else {
             return XCTFail("Could not read the page \(name).")
         }
         let texts = isChinese ? PageCheck.texts(in: snapshot, window: snapshot.frame) : []
         if isChinese { XCTAssertFalse(texts.isEmpty, "The page \(name) has no text.") }
-        let size = snapshot.frame.size
-        PageReport.shared.add(for: self, name: name) { reader, titles in
+        var size = snapshot.frame.size
+        #if os(iOS)
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, keyboard.frame.minY > snapshot.frame.minY {
+            let height = min(size.height, keyboard.frame.minY - snapshot.frame.minY)
+            let area = CGRect(x: 0, y: 0, width: Double(image.width), height: Double(image.height) * height / size.height)
+            image = image.cropping(to: area) ?? image
+            size.height = height
+        }
+        #endif
+        PageReport.shared.add(for: self, name: name) { [image, size] reader, titles in
             var problems = isDark ? PageCheck.lightAreas(in: image, points: size) : []
             if isChinese {
                 let found = PageCheck.problems(texts: texts, lines: try await reader.lines(in: image), ownTitles: titles)

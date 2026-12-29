@@ -147,7 +147,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         verifyLiveActivity(
             language: "en", dark: false,
             title: "Finalize DynamoDB single-table design and document the rollout and verification plan",
-            phases: ["Focusing", "Flow overrun", "Break", "Break over"]
+            phases: ["Focusing", "Overrun", "Break", "Break over"]
         )
     }
 
@@ -159,7 +159,7 @@ final class YishiFocusSettingsUITests: XCTestCase {
         verifyLiveActivity(
             language: "zh-Hans", dark: true,
             title: "完成 DynamoDB 单表建模设计并验证所有查询与索引的迁移方案",
-            phases: ["专注", "心流超时", "休息", "休息结束"]
+            phases: ["专注", "超时", "休息", "休息结束"]
         )
     }
 

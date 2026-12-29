@@ -5,7 +5,7 @@ extension EnvironmentValues {
     @Entry var scheduleTaskToReveal: Binding<UUID?>?
 }
 
-/// Planning screen combining the label-free 2D quadrant slack radar with the bidirectional anti-slip Next list.
+/// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -35,6 +35,7 @@ public struct PlanningScreenView: View {
     @State private var scrollTarget: PlanningScrollTarget?
     @State private var taskSelectedInRadar: UUID?
     @State private var laterHighlight: UUID?
+    @State private var addedTaskID: UUID?
     @State private var isCompletedExpanded: Bool = false
 
     public init(
@@ -90,12 +91,7 @@ public struct PlanningScreenView: View {
             PlanningTestClockToolbar()
             #endif
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    unsavedChanges.leave {
-                        dismissRadarInspection()
-                        showingNewTaskSheet = true
-                    }
-                } label: {
+                Button(action: startNewTask) {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(String(localized: "New Task", bundle: .module))
@@ -103,9 +99,10 @@ public struct PlanningScreenView: View {
             }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            NewTaskSheet(engine: engine, onSaved: taskSaved)
+            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
         }
         #if os(macOS)
+        .onNewTaskCommand(perform: startNewTask)
         .inspector(isPresented: editingTaskPresented) {
             if let task = taskToEdit.wrappedValue {
                 taskEditor(task, embedded: true)
@@ -135,18 +132,10 @@ public struct PlanningScreenView: View {
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
         }
         .onDisappear(perform: dismissReminderHighlights)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshGroupingDate() }
-        }
-        .onReceive(CalendarChange.publisher) { _ in
-            refreshGroupingDate()
-        }
-        .task(id: laterHighlight) {
-            guard laterHighlight != nil else { return }
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) { laterHighlight = nil }
-        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { refreshGroupingDate() } }
+        .onReceive(CalendarChange.publisher) { _ in refreshGroupingDate() }
+        .clearing($laterHighlight, after: 3)
+        .clearing($addedTaskID, after: 2.5)
         .task {
             if let calendarController {
                 await calendarController.refreshIfNeeded(for: overrideNow ?? engine.currentDate)
@@ -205,9 +194,13 @@ public struct PlanningScreenView: View {
 
     #if os(iOS)
     private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
-        radarSection(plan: plan, nextID: nextID, now: now, isCompact: true)
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
+        PlanningPhoneRadar(
+            evaluations: plan, nextTaskID: nextID, onCollapse: { dismissRadarInspection() }, full: { collapse in
+                radarSection(plan: plan, nextID: nextID, now: now, isCompact: true, onCollapse: collapse)
+            }
+        )
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
     }
     #endif
 
@@ -215,7 +208,8 @@ public struct PlanningScreenView: View {
         plan: [PlannedTaskEvaluation],
         nextID: UUID?,
         now: Date,
-        isCompact: Bool
+        isCompact: Bool,
+        onCollapse: (() -> Void)? = nil
     ) -> some View {
         PlanningRadarView(
             evaluations: plan,
@@ -234,7 +228,8 @@ public struct PlanningScreenView: View {
                     engine.inspectPlanningTask(taskID)
                 }
                 revealRadarSelection(taskID)
-            }
+            },
+            onCollapse: onCollapse
         )
     }
 
@@ -358,7 +353,8 @@ public struct PlanningScreenView: View {
         PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
             reorder: reorder,
-            isReminderHighlighted: reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
+            isHighlighted: evaluation.id == addedTaskID
+                || reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
             onLaunchFocus: {
@@ -392,6 +388,13 @@ private extension PlanningScreenView {
         if let first = reveal.taskIDs.first(where: visible.contains) { revealTask(first) }
     }
 
+    func startNewTask() {
+        unsavedChanges.leave {
+            dismissRadarInspection()
+            showingNewTaskSheet = true
+        }
+    }
+
     func refreshGroupingDate() {
         groupingDate = engine.currentDate
     }
@@ -402,13 +405,10 @@ private extension PlanningScreenView {
         return groupingCalendar
     }
 
-    func taskGroups(for tasks: [TaskItem]) -> PlanningTaskGroups {
-        PlanningTaskGroups(tasks: tasks, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone)
-    }
-
     func isTaskInLater(_ id: UUID) -> Bool {
-        let tasks = engine.tasks.filter { $0.id == id }
-        return !taskGroups(for: tasks).later.isEmpty
+        !PlanningTaskGroups(
+            tasks: engine.tasks.filter { $0.id == id }, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone
+        ).later.isEmpty
     }
 
     func selectRadarTask(_ id: UUID) {
@@ -464,6 +464,12 @@ private extension PlanningScreenView {
             engine.inspectPlanningTask(id)
             revealTask(id)
         }
+    }
+
+    /// The new row shows itself for a moment and leaves nothing selected.
+    func taskAdded(_ id: UUID) {
+        addedTaskID = id
+        revealTask(id)
     }
 
     func taskSaved(_ id: UUID) {

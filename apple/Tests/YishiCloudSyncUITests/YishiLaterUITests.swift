@@ -30,18 +30,8 @@ final class YishiLaterUITests: XCTestCase {
         let title = "Tomorrow's report"
         createTaskDueTomorrow(title, in: app)
         let created = details(titled: title, in: app)
-        let highlight = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "recently updated")).firstMatch
-        XCTAssertTrue(highlight.exists || highlight.waitForExistence(timeout: 2))
-        XCTAssertFalse(created.exists)
-        #if os(macOS)
-        app.activate()
-        XCTAssertTrue(highlight.waitForNonExistence(timeout: 5))
-        // The heading fades back, and a click while it is replaced does nothing.
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.8))
-        #endif
-        toggleDisclosure(disclosure(in: app))
-        XCTAssertTrue(created.waitForExistence(timeout: 5))
+        XCTAssertTrue(created.waitForExistence(timeout: 5), "A new task opens Later and shows its row.")
+        created.assertHittable()
         XCTAssertTrue(futureRow.exists)
 
         let recurringTitle = "Finalize DynamoDB single-table design"
@@ -116,7 +106,8 @@ final class YishiLaterUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         if clockControl { app.launchArguments.append("--demo-later-clock-control") }
@@ -129,7 +120,7 @@ final class YishiLaterUITests: XCTestCase {
     }
 
     private func createTaskDueTomorrow(_ title: String, in app: XCUIApplication) {
-        activate(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
         activate(field)
         field.typeText(title)

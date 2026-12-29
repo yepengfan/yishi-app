@@ -19,7 +19,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
         let title = "Saved task \(UUID().uuidString.prefix(8))"
         let point = app.buttons["Radar point: \(title)"]
-        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-planning.radarExpanded", "YES"]
         app.launch()
         tap(app.buttons["New Task"].firstMatch)
         let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
@@ -248,19 +248,21 @@ extension YishiTaskFirstUITests {
 
         show(second, in: app)
         activate(second)
-        let confirm = matchingButton(app, "timer-switch-confirm", ["End Session and Switch", "结束当前计时并切换"])
+        let confirm = matchingButton(app, "timer-switch-confirm", ["End and Start", "结束并开始"])
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
         XCTAssertTrue(returnControl.exists)
         activate(second)
         tap(confirm)
-        tap(play)
+        // The switch starts the timer. A block of at least a second counts, so its task moves first.
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.1))
         tap(app.buttons["focus-control-stop.fill"])
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertFalse(mini.exists)
         capture("08 Stopped and highlighted", app)
-        try assertTimerAccent(second, within: 0.01...0.2)
+        try assertTimerAccent(second, within: 0.4...1)
 
         show(second, in: app)
         activate(second)

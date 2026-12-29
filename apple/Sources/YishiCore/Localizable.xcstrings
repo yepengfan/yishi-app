@@ -1167,7 +1167,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已超出"
+            "value": "超时"
           }
         }
       }
