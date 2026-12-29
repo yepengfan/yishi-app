@@ -71,6 +71,8 @@ public final class PomodoroEngine {
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
     var heldDeletion: HeldDeletion?
     public internal(set) var hiddenCalendarIDs: Set<String>
+    /// The calendar and time zone the device has now.
+    @ObservationIgnored var deviceCalendar: () -> Calendar = { .current }
     @ObservationIgnored var storedPlanningHistory: PlanningHistory?
     var storedDurationMinutes: Int
     public var selectedDurationMinutes: Int { timerDraft?.durationMinutes ?? storedDurationMinutes }

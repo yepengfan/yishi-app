@@ -105,9 +105,10 @@ public struct TaskRecurrenceSchedule: Codable, Hashable, Sendable {
         )
     }
 
-    func next(afterDeadline deadline: Date, completedAt: Date) -> Date? {
+    /// An all-day task follows the day of the device that completes it. A timed task keeps the zone of its rule.
+    func next(afterDeadline deadline: Date, completedAt: Date, deviceCalendar: Calendar?) -> Date? {
         let cutoff = allDay
-            ? TaskItem.encodedAllDayDeadline(for: completedAt, calendar: calendar)
+            ? TaskItem.encodedAllDayDeadline(for: completedAt, calendar: deviceCalendar ?? calendar)
             : completedAt
         return next(after: max(deadline, cutoff))
     }

@@ -45,6 +45,7 @@ struct ReminderCompletionTests {
     }
 
     private func focusingTask(repeats calendar: Calendar? = nil) throws -> TaskItem {
+        if let calendar { engine.deviceCalendar = { calendar } }
         let deadline = calendar.map { TaskItem.encodedAllDayDeadline(for: evening, calendar: $0) }
         let task = try #require(engine.addTask(
             title: "Report", deadline: deadline, isDueAllDay: calendar != nil,

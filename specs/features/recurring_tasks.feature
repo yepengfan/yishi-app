@@ -31,3 +31,7 @@ Feature: Recurring tasks and notes
     When I complete the original recurring task
     And I delete the open successor
     Then the original remains in Completed and no successor is open
+
+  Scenario: A daily task is due every day after a move west
+    Given a daily all-day task made in "Australia/Brisbane" by a person who is now in "Asia/Shanghai"
+    Then completing it at 22:00 on ten days in a row leaves no day without it
