@@ -222,10 +222,12 @@ final class YishiQueueDetailUITests: XCTestCase {
     private func move(_ item: XCUIElement, above head: XCUIElement) {
         // Aim inside the upper half of the current head so the native drop lands before it.
         let source = item.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.5))
-        let destination = head.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.12))
         #if os(iOS)
+        let destination = head.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.12))
         source.press(forDuration: 0.65, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 2.5)
         #else
+        // The Mac list inserts above a row only near its top edge.
+        let destination = head.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0))
         // Give the native insertion indicator time to follow the pointer before releasing the row.
         source.click(forDuration: 0.15, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 1)
         #endif
