@@ -161,7 +161,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.importanceScore = Self.clampedImportance(rawImportance)
         self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
         self.isDueAllDay = deadline != nil && (try? container.decode(Bool.self, forKey: .isDueAllDay)) == true
-        self.reminder = deadline == nil ? nil : try? container.decode(TaskReminder.self, forKey: .reminder)
+        if deadline != nil, container.contains(.reminder) {
+            self.reminder = try? container.decode(TaskReminder.self, forKey: .reminder)
+            if reminder == nil, (try? container.decodeNil(forKey: .reminder)) != true { decoder.reportDroppedValue() }
+        }
         let decodedOverride = try container.decodeIfPresent(Int.self, forKey: .userOverrideMinutes)
         self.userOverrideMinutes = decodedOverride.flatMap { $0 > 0 ? $0 : nil }
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
@@ -290,11 +293,16 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         return accumulatedActiveSeconds + max(0, now.timeIntervalSince(lastResumedAt))
     }
 
+    /// When the block's interval ends if it is read or stopped at `now`. A paused block ended at its pause.
+    func intervalEnd(at now: Date) -> Date {
+        lastResumedAt == nil ? lastPausedAt ?? startedAt.addingTimeInterval(accumulatedActiveSeconds) : now
+    }
+
     /// The history record for a block that stops at `date`.
     func recorded(endingAt date: Date, outcome: SessionOutcome) -> FocusSession {
         FocusSession(
             id: sessionID, taskID: taskID, taskTitle: taskTitle, startedAt: startedAt,
-            endedAt: max(date, startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
+            endedAt: max(intervalEnd(at: date), startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
             actualSeconds: elapsedActiveSeconds(at: date), outcome: outcome, queueID: queueID, queueItemID: queueItemID
         )
     }
@@ -309,6 +317,8 @@ public struct BreakContext: Codable, Equatable, Sendable {
     public let sessionID: UUID
     public let taskTitle: String
     public var endsAt: Date { startedAt.addingTimeInterval(durationSeconds) }
+    /// When Break over goes away and leaves no timer.
+    var closesAt: Date { endsAt.addingTimeInterval(PomodoroEngine.breakOverSeconds) }
 
     init(startedAt: Date, durationSeconds: TimeInterval, target: TimerTarget?, sessionID: UUID, taskTitle: String) {
         self.startedAt = startedAt
@@ -316,6 +326,20 @@ public struct BreakContext: Codable, Equatable, Sendable {
         self.target = target
         self.sessionID = sessionID
         self.taskTitle = taskTitle
+    }
+
+    func phase(at now: Date) -> PomodoroPhase {
+        if now >= closesAt { return .ready }
+        return now >= startedAt && now < endsAt ? .breakTime : .breakOver
+    }
+
+    func ended(at date: Date) -> Self {
+        guard date < endsAt else { return self }
+        let start = min(startedAt, date)
+        return Self(
+            startedAt: start, durationSeconds: date.timeIntervalSince(start),
+            target: target, sessionID: sessionID, taskTitle: taskTitle
+        )
     }
 
     public func remainingSeconds(at now: Date) -> TimeInterval {

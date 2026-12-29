@@ -50,14 +50,15 @@ final class YishiDayReplayUITests: XCTestCase {
         scrub(timeline, toHour: 16.2)
         XCTAssertTrue(wait(forScene: chinese ? "超过计划时间" : "after the planned time", in: app), sceneText(in: app))
         settle(1)
-        capture("19 Overtime", app)
+        attachPage("19 Overtime", app, allowing: .lightAreas)
 
         // Dragging the timeline moves the clock, and playing from near the end stops on the summary.
         scrub(timeline, toHour: 22.3)
         XCTAssertTrue(wait(forScene: chinese ? "22:" : "10:", in: app), sceneText(in: app))
         activate(play)
         XCTAssertTrue(wait(for: play, label: chinese ? "重新播放" : "Play Again", timeout: 6))
-        XCTAssertTrue(sceneText(in: app).contains(chinese ? "10 次专注" : "10 focus sessions"), sceneText(in: app))
+        // The summary follows the button a moment later.
+        XCTAssertTrue(wait(forScene: chinese ? "10 次专注" : "10 focus sessions", in: app), sceneText(in: app))
         settle(1)
         capture("20 Summary", app)
 
@@ -67,6 +68,7 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertTrue(wait(for: play, label: chinese ? "播放" : "Play", timeout: 3))
         #if os(macOS)
         exerciseKeyboard(in: app, play: play, chinese: chinese)
+        settle(1) // In one run an Escape a fifth of a second after Space did nothing.
         app.typeKey(.escape, modifierFlags: [])
         #else
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -132,11 +134,16 @@ final class YishiDayReplayUITests: XCTestCase {
             20: chinese ? "在书桌前专注" : "focusing at the desk", 23: chinese ? "在床上睡觉" : "asleep in bed"
         ]
         for hour in 1...23 {
-            activate(forward)
+            if chinese {
+                guard scenes[hour] != nil else { continue }
+                scrub(element("replay-timeline", in: app), toHour: Double(hour) + 0.1)
+            } else {
+                activate(forward)
+            }
             guard let expected = scenes[hour] else { continue }
             XCTAssertTrue(wait(forScene: expected, in: app), "\(hour): \(sceneText(in: app))")
             settle(0.6)
-            capture(String(format: "%02d o'clock", hour), app)
+            attachPage(String(format: "%02d o'clock", hour), app, allowing: .lightAreas)
         }
     }
 
@@ -222,7 +229,7 @@ final class YishiDayReplayUITests: XCTestCase {
         scrub(timeline, toHour: 23.3)
         activate(play)
         XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 5))
-        XCTAssertTrue(sceneText(in: app).contains("10 focus sessions"))
+        XCTAssertTrue(wait(forScene: "10 focus sessions", in: app), sceneText(in: app))
         XCTAssertFalse(sceneText(in: app).contains("Meetings"))
     }
 
@@ -241,7 +248,7 @@ final class YishiDayReplayUITests: XCTestCase {
         activate(back)
         XCTAssertEqual(play.label, "Pause", "The hour back has to land while the day is still playing.")
         XCTAssertTrue(wait(for: play, label: "Play Again", timeout: 12), play.label)
-        XCTAssertTrue(sceneText(in: app).contains("10 focus sessions"), sceneText(in: app))
+        XCTAssertTrue(wait(forScene: "10 focus sessions", in: app), sceneText(in: app))
         assertStoppedOnTheSummary(play: play, back: back, in: app)
 
         activate(element("replay-forward", in: app))
@@ -401,9 +408,8 @@ final class YishiDayReplayUITests: XCTestCase {
         wait(timeout: timeout) { button.label == label }
     }
 
-    private func wait(timeout: TimeInterval = 4, until condition: @escaping () -> Bool) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    private func wait(timeout: TimeInterval = 4, until condition: () -> Bool) -> Bool {
+        becomesTrue(within: timeout, condition)
     }
 
     /// Lets the picture catch up before a screenshot. The room has nothing for XCTest to wait on.
@@ -425,15 +431,7 @@ final class YishiDayReplayUITests: XCTestCase {
     }
 
     private func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }
 

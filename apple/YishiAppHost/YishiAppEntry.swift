@@ -27,11 +27,15 @@ struct YishiAppEntry: App {
     #endif
     #if os(iOS) && canImport(ActivityKit)
     private let liveActivityCoordinator: any FocusLiveActivityCoordinating
+    private var timerCloseRefresh: TimerCloseRefresh {
+        TimerCloseRefresh(engine: launchState.engine, liveActivity: liveActivityCoordinator)
+    }
     #endif
 
     init() {
         #if DEBUG && os(iOS) && targetEnvironment(simulator)
         if Self.disablesDemoAnimations { UIView.setAnimationsEnabled(false) }
+        YishiStorageSupport.installTestStore()
         #endif
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
@@ -144,6 +148,7 @@ struct YishiAppEntry: App {
         let settingsSync = FocusSettingsSync()
         settingsSync.attach(to: engine)
         YishiWidgetIntegration.publishChanges(from: engine)
+        YishiStorageSupport.watch(engine, sync: sync)
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
@@ -197,7 +202,7 @@ struct YishiAppEntry: App {
         let scrollToCandidates = args.contains("--demo-scroll-candidates")
         let (now, clock) = makeDemoClock(fixedTime: scrollToCandidates, args: args)
         let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
-        let demoStore = TaskWidgetTestHost.store(seededWith: snapshot)
+        let demoStore = YishiStorageSupport.demoStore(snapshot) ?? TaskWidgetTestHost.store(seededWith: snapshot)
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, clock: clock, now: now, args: args)
         #else
@@ -287,6 +292,7 @@ struct YishiAppEntry: App {
             initialDemoScrollToCandidates: launchState.demoScrollToCandidates
         )
         .environment(launchState.reminders)
+        .environment(YishiStorageSupport.monitor(of: launchState.cloudSync))
         .dayReplayRoom()
         .preferredColorScheme(demoAppearance)
         #if DEBUG && os(iOS) && targetEnvironment(simulator)
@@ -350,6 +356,7 @@ struct YishiAppEntry: App {
             SidebarCommands()
             InspectorCommands()
             ScheduleCommands()
+            YishiNavigationCommands(navigation: macNavigation)
             YishiSettingsCommands(navigation: macNavigation)
             #if DEBUG
             MenuBarFixtureCommands()
@@ -364,6 +371,10 @@ struct YishiAppEntry: App {
             mainView
                 #if canImport(ActivityKit)
                 .syncFocusLiveActivity(engine: launchState.engine, coordinator: liveActivityCoordinator)
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .background else { return }
+                    Task { await timerCloseRefresh.schedule() }
+                }
                 #endif
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
@@ -378,6 +389,11 @@ struct YishiAppEntry: App {
                     await launchState.engine.refreshMindfulBreaks()
                 }
         }
+        #if canImport(ActivityKit)
+        .backgroundTask(.appRefresh(TimerCloseRefresh.identifier)) { [timerCloseRefresh] in
+            await timerCloseRefresh.run()
+        }
+        #endif
         #endif
     }
 }

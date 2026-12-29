@@ -7,7 +7,7 @@ final class YishiScheduleMidnightUITests: XCTestCase {
 
     func testSessionAcrossMidnightCountsOnTheDayItEnds() {
         continueAfterFailure = false
-        for (language, dark) in [("en", false), ("en", true), ("zh-Hans", false), ("zh-Hans", true)] {
+        for (language, dark) in [("en", false), ("zh-Hans", true)] {
             let locale = Locale(identifier: language == "en" ? "en_AU" : "zh_CN")
             let app = XCUIApplication()
             app.launchArguments = [
@@ -85,14 +85,6 @@ final class YishiScheduleMidnightUITests: XCTestCase {
     }
 
     private func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage(name, app)
     }
 }

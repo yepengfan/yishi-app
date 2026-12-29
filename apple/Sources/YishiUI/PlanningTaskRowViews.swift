@@ -8,7 +8,7 @@ struct PlanningTaskRow: View {
     let isNext: Bool
     let showsCalendarDate: Bool
     var reorder = PlanningRowReorder.none
-    var isReminderHighlighted = false
+    var isHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
@@ -73,7 +73,7 @@ struct PlanningTaskRow: View {
 
     @ViewBuilder
     private func row(at date: Date, accent: Color?) -> some View {
-        let isSelected = engine.inspectedTaskID == evaluation.id || isReminderHighlighted
+        let isSelected = engine.inspectedTaskID == evaluation.id || isHighlighted
         let pips = engine.effortPips(for: evaluation.task, at: date)
         if isNext {
             PlanningNextHeroRow(
@@ -374,57 +374,6 @@ struct PlanningCompletedTaskRow: View {
                 .stroke(YishiPalette.hairline, lineWidth: 1)
         )
         .opacity(0.84)
-    }
-}
-
-/// Lightweight 3.5-second frosted undo toast shown after completing a task.
-struct PlanningUndoCompletion: View {
-    let engine: PomodoroEngine
-    let referenceNow: Date
-
-    var body: some View {
-        if let notice = engine.activeUndoCompletion(at: referenceNow) {
-            PlanningUndoToastPill(notice: notice, now: referenceNow) {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.undoTaskCompletion()
-                }
-            }
-            #if os(iOS)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
-            #else
-            .padding(.horizontal, 4)
-            .padding(.bottom, 10)
-            #endif
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-}
-
-struct PlanningUndoToastPill: View {
-    @Environment(\.calendar) private var calendar
-    @Environment(\.locale) private var locale
-    let notice: CompletedTaskUndoNotice
-    let now: Date
-    let onUndo: () -> Void
-
-    var body: some View {
-        TaskUndoToastPill(
-            message: message,
-            undoLabel: String(localized: "Undo completion of \(notice.taskTitle)", bundle: .module),
-            undoID: "task-completion-undo",
-            onUndo: onUndo
-        )
-    }
-
-    private var message: String {
-        guard let deadline = notice.nextDueDate else {
-            return String(localized: "Completed “\(notice.taskTitle)”", bundle: .module)
-        }
-        let date = notice.nextDueAllDay ? TaskItem.localDate(forEncodedAllDay: deadline, calendar: calendar) : deadline
-        let day = PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
-        let next = notice.nextDueAllDay ? day : "\(day) \(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))"
-        return String(localized: "Completed · Next \(next)", bundle: .module)
     }
 }
 

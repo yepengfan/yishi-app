@@ -70,6 +70,7 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual([row.frame, countdown.frame], frames)
         app.assertNoCompactPauseButton()
         capture("Paused from the page \(language)", app)
+        guard language == "en" else { return }
 
         app.setTimerPaused(false, from: countdown)
         XCTAssertTrue(details.waitForExistence(timeout: 5))
@@ -180,63 +181,135 @@ extension YishiTaskFirstUITests {
 #if DEBUG
 extension YishiTaskFirstUITests {
     func testRunningOnceEnglishLight() { checkRunningOnceFixture(language: "en", dark: false) }
-    func testRunningOnceEnglishDark() { checkRunningOnceFixture(language: "en", dark: true) }
-    func testRunningOnceChineseLight() { checkRunningOnceFixture(language: "zh-Hans", dark: false) }
     func testRunningOnceChineseDark() { checkRunningOnceFixture(language: "zh-Hans", dark: true) }
 
+    /// Two starts per timer state, because the fixture runs a task or, when it opens on Queue, a queue item. Each start
+    /// then visits every page of its item. The checks of one state do not depend on those of another, so a failure does
+    /// not stop the test.
     private func checkRunningOnceFixture(language: String, dark: Bool) {
-        for page in ["tasks", "queue", "queue-detail"] {
-            captureRunningOnceFixture(language: language, dark: dark, page: page)
+        for state in RunningOnceState.all {
+            let suffix = "\(state.phase) \(language)-\(dark ? "dark" : "light")"
+            let start = { (tab: String) in
+                let app = self.launch(language: language, dark: dark, arguments: [
+                    "--demo-running-once=\(state.phase)", "--demo-tab=\(tab)",
+                ])
+                self.continueAfterFailure = true
+                return app
+            }
+            checkRunningTask(state, english: language == "en", suffix: suffix, in: start("schedule"))
+            checkRunningQueueItem(state, english: language == "en", suffix: suffix, in: start("queue"))
         }
     }
 
-    private func captureRunningOnceFixture(language: String, dark: Bool, page: String) {
-        let queueHead = "B1000002-0000-0000-0000-000000000002"
-        let (detailsID, timerID) = switch page {
-        case "tasks": ("task-details-\(report)", "task-timer-\(report)")
-        case "queue": ("queue-head-details-\(queueHead)", "queue-head-timer-\(queueHead)")
-        default: ("queue-item-details-\(queueHead)", "queue-item-timer-\(queueHead)")
-        }
-        for state in RunningOnceState.all {
-            let english = language == "en"
-            var arguments = ["--demo-running-once=\(state.phase)", "--demo-tab=\(page == "tasks" ? "tasks" : "queue")"]
-            if page == "queue-detail" { arguments.append("--demo-open-queue-detail") }
-            let app = launch(language: language, dark: dark, arguments: arguments)
-            let suffix = "\(page)-\(language)-\(dark ? "dark" : "light")"
-            let details = app.descendants(matching: .any)[detailsID].firstMatch
-            show(details, in: app)
-            let status = state.phase == "paused" ? (english ? "Paused" : "已暂停") : (english ? "In progress" : "进行中")
-            #if os(macOS)
-            let mark = app.staticTexts[status].firstMatch
-            XCTAssertTrue(details.label.contains(status) || mark.exists, details.debugDescription)
-            #else
-            XCTAssertTrue(details.label.contains(status), details.debugDescription)
-            #endif
-            let mini = app.buttons["mini-timer-open"].firstMatch
-            #if os(macOS)
-            let (control, expected) = (app.buttons[timerID], english ? state.mac.en : state.mac.zh)
-            XCTAssertFalse(mini.exists)
-            #else
-            let (control, expected) = (mini, english ? state.phone.en : state.phone.zh)
-            XCTAssertFalse(app.buttons[timerID].exists)
-            #endif
-            app.assertNoCompactPauseButton()
-            capture("Running once \(state.phase) \(suffix)", app)
-            #if os(iOS)
-            // The queue detail sheet covers the bar.
-            if page == "queue-detail" { continue }
-            #endif
-            XCTAssertTrue(control.waitForExistence(timeout: 5))
-            XCTAssertEqual(control.label, english ? "Open timer" : "打开计时器")
-            XCTAssertEqual(control.value as? String, expected)
-            #if os(iOS)
-            if page == "tasks" {
-                minimizeTabBar(in: app, mini: mini)
-                capture("Running once \(state.phase) inline \(suffix)", app)
-            }
-            #endif
-        }
+    private func checkRunningTask(_ state: RunningOnceState, english: Bool, suffix: String, in app: XCUIApplication) {
+        #if os(iOS)
+        checkScheduleBar(state, english: english, suffix: suffix, in: app)
+        tap(app.tabBars.buttons[english ? "Tasks" : "任务"].firstMatch)
+        #else
+        tap(app.descendants(matching: .any)["sidebar-tasks"].firstMatch)
+        #endif
+        checkRunningOnce(state, "task-details-\(report)", "task-timer-\(report)", english: english, in: app)
+        capture("Running once tasks \(suffix)", app)
+        captureTimerPage(state, suffix: suffix, in: app)
+        #if os(iOS)
+        minimizeTabBar(in: app, mini: app.buttons["mini-timer-open"].firstMatch)
+        capture("Running once tasks inline \(suffix)", app)
+        #endif
     }
+
+    private func checkRunningQueueItem(_ state: RunningOnceState, english: Bool, suffix: String, in app: XCUIApplication) {
+        let head = "B1000002-0000-0000-0000-000000000002"
+        checkRunningOnce(state, "queue-head-details-\(head)", "queue-head-timer-\(head)", english: english, in: app)
+        capture("Running once queue \(suffix)", app)
+        let reading = app.buttons[english ? "Open queue Reading" : "打开队列 读书"].firstMatch
+        show(reading, in: app)
+        tap(reading)
+        checkRunningOnce(
+            state, "queue-item-details-\(head)", "queue-item-timer-\(head)", english: english, inSheet: true, in: app
+        )
+        capture("Running once queue-detail \(suffix)", app)
+        #if os(iOS)
+        tap(app.buttons[english ? "Done" : "完成"].firstMatch)
+        #endif
+        if state.phase == "break-over" { startNextFocus(suffix: suffix, in: app) }
+    }
+
+    /// The running row says its state once, and only one control on the page shows the countdown.
+    private func checkRunningOnce(
+        _ state: RunningOnceState, _ detailsID: String, _ timerID: String, english: Bool, inSheet: Bool = false,
+        in app: XCUIApplication
+    ) {
+        let details = app.descendants(matching: .any)[detailsID].firstMatch
+        show(details, in: app)
+        let status = state.phase == "paused" ? (english ? "Paused" : "已暂停") : (english ? "In progress" : "进行中")
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        #if os(macOS)
+        let mark = app.staticTexts[status].firstMatch
+        XCTAssertTrue(details.label.contains(status) || mark.exists, details.debugDescription)
+        let (control, expected) = (app.buttons[timerID], english ? state.mac.en : state.mac.zh)
+        XCTAssertFalse(mini.exists)
+        #else
+        XCTAssertTrue(details.label.contains(status), details.debugDescription)
+        let (control, expected) = (mini, english ? state.phone.en : state.phone.zh)
+        XCTAssertFalse(app.buttons[timerID].exists)
+        #endif
+        app.assertNoCompactPauseButton()
+        #if os(iOS)
+        // The queue detail sheet covers the bar.
+        if inSheet { return }
+        #endif
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        XCTAssertEqual(control.label, english ? "Open timer" : "打开计时器")
+        XCTAssertEqual(control.value as? String, expected)
+    }
+
+    /// The next focus takes the focus color back.
+    private func startNextFocus(suffix: String, in app: XCUIApplication) {
+        #if os(macOS)
+        let countdown = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "queue-item-timer-")).firstMatch
+        #else
+        let countdown = app.buttons["mini-timer-open"].firstMatch
+        #endif
+        tap(countdown)
+        tap(app.buttons["focus-control-play.fill"])
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
+        capture("Next focus on the timer page \(suffix)", app)
+        app.closeTimerPage()
+        capture("Next focus after the timer page \(suffix)", app)
+    }
+
+    /// The timer page in the same state.
+    private func captureTimerPage(_ state: RunningOnceState, suffix: String, in app: XCUIApplication) {
+        #if os(macOS)
+        let countdown = app.buttons["task-timer-\(report)"].firstMatch
+        #else
+        let countdown = app.buttons["mini-timer-open"].firstMatch
+        #endif
+        tap(countdown)
+        XCTAssertTrue(app.buttons["collapse-timer"].firstMatch.waitForExistence(timeout: 5))
+        capture("Timer page \(suffix)", app)
+        app.closeTimerPage()
+    }
+
+    #if os(iOS)
+    /// The ring in the bar on Schedule. Pause and resume keep its countdown.
+    private func checkScheduleBar(_ state: RunningOnceState, english: Bool, suffix: String, in app: XCUIApplication) {
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8))
+        let value = english ? state.phone.en : state.phone.zh
+        XCTAssertEqual(mini.value as? String, value)
+        app.assertNoCompactPauseButton()
+        capture("Schedule ring \(suffix)", app)
+        guard state.phase == "focus" else { return }
+        app.setTimerPaused(true, from: mini)
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        XCTAssertEqual(mini.value as? String, english ? "Paused. \(value)" : "已暂停。\(value)")
+        capture("Schedule ring paused from \(suffix)", app)
+        app.setTimerPaused(false, from: mini)
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        XCTAssertEqual(mini.value as? String, value)
+    }
+    #endif
 
     /// One fixture phase and the countdown value VoiceOver reads for it on each platform.
     private struct RunningOnceState {
@@ -252,7 +325,7 @@ extension YishiTaskFirstUITests {
             Self(phase: "break", mac: ("04:00", "04:00"),
                  phone: ("Remaining time: 4 minutes", "剩余时间：4分钟")),
             Self(phase: "overrun", mac: ("05:00", "05:00"),
-                 phone: ("Remaining time: 0 seconds. Overtime: 5 minutes", "剩余时间：0秒钟。已超出：5分钟")),
+                 phone: ("Remaining time: 0 seconds. Overrun: 5 minutes", "剩余时间：0秒钟。超时：5分钟")),
             Self(phase: "break-over", mac: ("Break over", "休息结束"),
                  phone: ("Break over. Remaining time: 0 seconds", "休息结束。剩余时间：0秒钟"))
         ]

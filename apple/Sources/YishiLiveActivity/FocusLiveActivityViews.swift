@@ -86,12 +86,12 @@ public struct FocusLiveActivityCard: View {
         case .breakTime:
             Text("back at \(endTime)", bundle: .module)
         case .overrun:
-            Text("past the preset, still counting", bundle: .module)
+            Text("still counting", bundle: .module)
         case .breakOver:
             Text("tap to start the next block", bundle: .module)
         case .paused:
             if snapshot.isPausedInOverrun {
-                Text("past the preset", bundle: .module)
+                Text("overrun", bundle: .module)
             }
         }
     }
@@ -199,7 +199,7 @@ public extension FocusLiveActivitySnapshot.Mode {
         switch self {
         case .focusing: "Focusing"
         case .paused: "Paused"
-        case .overrun: "Flow overrun"
+        case .overrun: "Overrun"
         case .breakTime: "Break"
         case .breakOver: "Break over"
         }

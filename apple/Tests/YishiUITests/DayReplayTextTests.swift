@@ -37,7 +37,7 @@ struct DayReplayTextTests {
         let text = try text([(600...640, 25)], meeting: 840...900)
         #expect(text.title(at: 610) == "Draft")
         #expect(text.detail(at: 610).hasPrefix("Focus · "))
-        #expect(text.detail(at: 630).hasPrefix("Focus overtime · "))
+        #expect(text.detail(at: 630).hasPrefix("Overrun · "))
         #expect(text.title(at: 850) == "Review")
         #expect(text.detail(at: 850).hasPrefix("Meeting · "))
         #expect(text.title(at: 60) == "Asleep")

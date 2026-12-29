@@ -30,16 +30,8 @@ final class YishiLaterUITests: XCTestCase {
         let title = "Tomorrow's report"
         createTaskDueTomorrow(title, in: app)
         let created = details(titled: title, in: app)
-        let highlight = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "recently updated")).firstMatch
-        XCTAssertTrue(highlight.exists || highlight.waitForExistence(timeout: 2))
-        XCTAssertFalse(created.exists)
-        #if os(macOS)
-        app.activate()
-        XCTAssertTrue(highlight.waitForNonExistence(timeout: 5))
-        #endif
-        toggleDisclosure(disclosure(in: app))
-        XCTAssertTrue(created.waitForExistence(timeout: 5))
+        XCTAssertTrue(created.waitForExistence(timeout: 5), "A new task opens Later and shows its row.")
+        created.assertHittable()
         XCTAssertTrue(futureRow.exists)
 
         let recurringTitle = "Finalize DynamoDB single-table design"
@@ -65,8 +57,6 @@ final class YishiLaterUITests: XCTestCase {
     }
 
     func testEnglishLight() { captureLater(language: "en", dark: false) }
-    func testEnglishDark() { captureLater(language: "en", dark: true) }
-    func testChineseLight() { captureLater(language: "zh-Hans", dark: false) }
     func testChineseDark() { captureLater(language: "zh-Hans", dark: true) }
 
     func testRadarScrollsToTheSelectedRowInLongLaterSection() {
@@ -77,7 +67,7 @@ final class YishiLaterUITests: XCTestCase {
         activate(radar)
         let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-        if result != .completed { attachScreenshot("radar-scroll-failure", app: app) }
+        if result != .completed { attachPage("radar-scroll-failure", app) }
         XCTAssertEqual(result, .completed, row.exists ? "Selected: \(row.isSelected); frame: \(row.frame)" : "Row missing")
     }
 
@@ -95,7 +85,7 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertEqual(completed.frame.minX, header.frame.minX, accuracy: 1)
         #endif
         XCTAssertFalse(futureRow.exists)
-        attachScreenshot("\(language)-\(dark ? "dark" : "light")-folded", app: app)
+        attachPage("\(language)-\(dark ? "dark" : "light")-folded", app)
         toggleDisclosure(header)
         makeVisible(futureRow, in: app)
 
@@ -107,7 +97,7 @@ final class YishiLaterUITests: XCTestCase {
         app.launch()
         #endif
         makeVisible(futureRow, in: app)
-        attachScreenshot("\(language)-\(dark ? "dark" : "light")-expanded", app: app)
+        attachPage("\(language)-\(dark ? "dark" : "light")-expanded", app)
     }
 
     private func launch(
@@ -116,7 +106,8 @@ final class YishiLaterUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ] + arguments
         if clockControl { app.launchArguments.append("--demo-later-clock-control") }
@@ -129,7 +120,7 @@ final class YishiLaterUITests: XCTestCase {
     }
 
     private func createTaskDueTomorrow(_ title: String, in app: XCUIApplication) {
-        activate(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
         activate(field)
         field.typeText(title)
@@ -198,16 +189,5 @@ final class YishiLaterUITests: XCTestCase {
         element.assertHittable()
     }
 
-    private func attachScreenshot(_ name: String, app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }
 #endif

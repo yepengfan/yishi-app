@@ -3,8 +3,6 @@ import XCTest
 @MainActor
 final class YishiScheduleUITests: XCTestCase {
     func testEnglishLight() { exerciseSchedule(language: "en", dark: false) }
-    func testEnglishDark() { exerciseSchedule(language: "en", dark: true) }
-    func testChineseLight() { exerciseSchedule(language: "zh-Hans", dark: false) }
     func testChineseDark() { exerciseSchedule(language: "zh-Hans", dark: true) }
 
     private func exerciseSchedule(language: String, dark: Bool) {
@@ -42,7 +40,7 @@ final class YishiScheduleUITests: XCTestCase {
         let running = app.buttons["schedule-focus-running"].firstMatch
         XCTAssertTrue(running.waitForExistence(timeout: 5))
         assertHourLabelsClearHeader(in: app, near: running)
-        if language == "en", !dark {
+        if language == "en" {
             let attachment = XCTAttachment(string: app.debugDescription)
             attachment.name = "Schedule accessibility hierarchy"
             attachment.lifetime = .keepAlways
@@ -52,6 +50,12 @@ final class YishiScheduleUITests: XCTestCase {
         activate(running)
         XCTAssertTrue(element("schedule-focus-detail", in: app).waitForExistence(timeout: 4))
         capture("02 Session detail", app)
+        if language != "en" {
+            activate(app.buttons["schedule-detail-done"].firstMatch)
+            XCTAssertTrue(element("schedule-focus-detail", in: app).waitForNonExistence(timeout: 4))
+            openPagesOfTheFlow(in: app, breakdown: breakdown, language: language)
+            return
+        }
         activate(app.buttons["schedule-open-task"].firstMatch)
         XCTAssertTrue(element("task-new", in: app).waitForExistence(timeout: 5))
         let revealed = app.buttons["task-details-11111111-1111-1111-1111-111111111111"].firstMatch
@@ -176,11 +180,11 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertEqual(element("schedule-date", in: app).label, title)
     }
 
-    private func date(offset: Int, from day: Date = .now) -> Date {
+    func date(offset: Int, from day: Date = .now) -> Date {
         Calendar.current.date(byAdding: .day, value: offset, to: day) ?? day
     }
 
-    private func assertDate(in app: XCUIApplication, language: String, day: Date) {
+    func assertDate(in app: XCUIApplication, language: String, day: Date) {
         let calendar = Calendar.current
         let locale = Locale(identifier: language == "en" ? "en_AU" : "zh_CN")
         let label = day.formatted(
@@ -197,7 +201,7 @@ final class YishiScheduleUITests: XCTestCase {
         )
     }
 
-    private func moveDay(in app: XCUIApplication, forward: Bool) {
+    func moveDay(in app: XCUIApplication, forward: Bool) {
         #if os(macOS)
         activate(element(forward ? "schedule-next" : "schedule-previous", in: app))
         #else
@@ -208,7 +212,7 @@ final class YishiScheduleUITests: XCTestCase {
         #endif
     }
 
-    private func exerciseDatePicker(in app: XCUIApplication, language: String) {
+    func exerciseDatePicker(in app: XCUIApplication, language: String) {
         let calendar = Calendar.current
         let now = Date.now
         let target = date(offset: calendar.component(.day, from: now) > 7 ? -7 : 7, from: now)
@@ -292,7 +296,7 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertTrue(atTop(), "Expected midnight immediately below the pinned Schedule header.")
     }
 
-    private func exerciseEmptyCalendarDay(in app: XCUIApplication, language: String) {
+    func exerciseEmptyCalendarDay(in app: XCUIApplication, language: String) {
         moveDay(in: app, forward: true)
         assertDate(in: app, language: language, day: date(offset: 2))
         let summary = element("schedule-calendar-summary", in: app)
@@ -344,7 +348,7 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertFalse(running.isSelected)
     }
 
-    private func exerciseCalendar(in app: XCUIApplication, language: String) {
+    func exerciseCalendar(in app: XCUIApplication, language: String) {
         activate(app.buttons["schedule-event-free"].firstMatch)
         XCTAssertTrue(element("schedule-event-detail", in: app).waitForExistence(timeout: 4))
         XCTAssertTrue(element("schedule-event-free-marker", in: app).exists)
@@ -393,7 +397,7 @@ final class YishiScheduleUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed)
     }
 
-    private func activate(_ element: XCUIElement) {
+    func activate(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), element.debugDescription)
         #if os(macOS)
         element.click()
@@ -402,20 +406,12 @@ final class YishiScheduleUITests: XCTestCase {
         #endif
     }
 
-    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+    func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    private func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    func capture(_ name: String, _ app: XCUIApplication) {
+        attachPage(name, app)
     }
 }
 

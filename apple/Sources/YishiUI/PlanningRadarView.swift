@@ -22,6 +22,7 @@ public struct PlanningRadarView: View {
     private let onDismissCallout: () -> Void
     private let onClearSelection: () -> Void
     private let onCommitImportance: (UUID, Double) -> Void
+    private let onCollapse: (() -> Void)?
 
     @State private var draggingTaskID: UUID?
     @State private var draggingImportance: Double?
@@ -38,7 +39,8 @@ public struct PlanningRadarView: View {
         onActivateCallout: @escaping (UUID) -> Void,
         onDismissCallout: @escaping () -> Void,
         onClearSelection: @escaping () -> Void,
-        onCommitImportance: @escaping (UUID, Double) -> Void
+        onCommitImportance: @escaping (UUID, Double) -> Void,
+        onCollapse: (() -> Void)? = nil
     ) {
         self.evaluations = evaluations
         self.nextTaskID = nextTaskID
@@ -50,6 +52,7 @@ public struct PlanningRadarView: View {
         self.onDismissCallout = onDismissCallout
         self.onClearSelection = onClearSelection
         self.onCommitImportance = onCommitImportance
+        self.onCollapse = onCollapse
     }
 
     private var usesImportanceMenu: Bool {
@@ -107,16 +110,10 @@ public struct PlanningRadarView: View {
     }
 
     private var desktopSummaryHeader: some View {
-        let q1Count = evaluations.filter { $0.quadrant == .q1 }.count
-        let q2Count = evaluations.filter { $0.quadrant == .q2 }.count
-        let summaryText = q1Count > 0
-            ? String(localized: "Q2 on track: \(q2Count) · At risk: \(q1Count)", bundle: .module)
-            : String(localized: "On track in Q2: \(q2Count)", bundle: .module)
-
-        let summary = Text(summaryText)
+        let summary = Text(PlanningFormatting.radarSummary(evaluations))
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
-        let axis = Text("Horizontal axis: time remaining", bundle: .module)
+        let axis = Text("Further right means more time to spare", bundle: .module)
             .font(.caption2)
             .foregroundStyle(.tertiary)
 
@@ -288,7 +285,7 @@ public struct PlanningRadarView: View {
         .accessibilityLabel(String(localized: "Radar point: \(evaluation.task.title)", bundle: .module))
         .accessibilityValue(
             Text(
-                "\(evaluation.quadrant.rawValue), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))",
+                "\(PlanningFormatting.quadrantPreviewLabel(for: evaluation.quadrant)), \(PlanningFormatting.durationLabel(minutes: evaluation.estimate.activeEstimateMinutes))",
                 bundle: .module
             )
         )
@@ -395,25 +392,19 @@ private extension PlanningRadarView {
     }
 
     var radarFooter: some View {
-        let leftCue = isCompact
-            ? String(localized: "Q1 At Risk", bundle: .module)
-            : String(localized: "At risk (Q1)", bundle: .module)
-        let rightCue = isCompact
-            ? String(localized: "Q2 On Track", bundle: .module)
-            : String(localized: "On track (Q2)", bundle: .module)
-
-        let left = Text(leftCue)
+        let left = Text(PlanningFormatting.urgencyLabel(isUrgent: true))
             .fontWeight(.semibold)
             .foregroundStyle(YishiPalette.quadrantQ1Accent)
-        let right = Text(rightCue)
+        let right = Text(PlanningFormatting.urgencyLabel(isUrgent: false))
             .fontWeight(.semibold)
             .foregroundStyle(YishiPalette.quadrantQ2Accent)
         let hint = Text(footerCenterHint)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
 
+        let fitsOneRow = isCompact && !dynamicTypeSize.isAccessibilitySize
         return Group {
-            if isCompact && !dynamicTypeSize.isAccessibilitySize {
+            if fitsOneRow && onCollapse == nil {
                 HStack(spacing: 6) {
                     left
                     Spacer(minLength: 4)
@@ -422,18 +413,36 @@ private extension PlanningRadarView {
                     right
                 }
             } else {
-                VStack(spacing: 5) {
+                // On iPhone the two rows are no taller than a hint of two lines, so a short list needs no scrolling.
+                VStack(spacing: fitsOneRow ? 0 : 5) {
                     HStack {
                         left
                         Spacer()
                         right
                     }
+                    .overlay { collapseButton }
                     hint
                 }
             }
         }
         .font(.caption2)
         .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    var collapseButton: some View {
+        if let onCollapse {
+            Button(action: onCollapse) {
+                Image(systemName: "chevron.up")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 60, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Collapse Radar", bundle: .module))
+            .accessibilityIdentifier("planning-radar-collapse")
+        }
     }
 
     var footerCenterHint: String {
@@ -450,7 +459,7 @@ private extension PlanningRadarView {
             isImportant: score >= TaskItem.importanceThreshold,
             isUrgent: eval.isUrgent
         )
-        return String(localized: "Release to set \(tier) (\(targetQ.rawValue) · Horizontal axis fixed)", bundle: .module)
+        return String(localized: "Release to set \(tier) (\(targetQ.rawValue))", bundle: .module)
     }
 
     func quadrantFor(isImportant: Bool, isUrgent: Bool) -> EisenhowerQuadrant {
@@ -496,7 +505,7 @@ private extension PlanningRadarView {
                 Text(PlanningFormatting.importanceTierLabel(for: tier.score)).tag(tier)
             }
         } label: {
-            Text("Importance (vertical axis)", bundle: .module)
+            Text("Importance", bundle: .module)
         }
         .pickerStyle(.inline)
     }

@@ -17,6 +17,8 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
     public var selectedPresetMinutes: Int
     public var hiddenCalendarIDs: Set<String>
     var timer: StoredFocusTimer?
+    /// A record in this snapshot that the person deleted a moment ago and can still put back.
+    var deletionInUndo: TimerTarget?
 
     public init(
         tasks: [TaskItem] = [],
@@ -48,6 +50,7 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         case selectedPresetMinutes
         case hiddenCalendarIDs
         case timer
+        case deletionInUndo
     }
 
     public init(from decoder: any Decoder) throws {
@@ -62,8 +65,12 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
             ?? FocusPreset.classic.minutes
         let decodedHidden = try container.decodeIfPresent([String].self, forKey: .hiddenCalendarIDs) ?? []
         self.hiddenCalendarIDs = Set(decodedHidden)
-        if let data = try? container.decodeIfPresent(Data.self, forKey: .timer) {
-            self.timer = try? JSONDecoder().decode(StoredFocusTimer.self, from: data)
+        self.deletionInUndo = try container.decodeIfPresent(TimerTarget.self, forKey: .deletionInUndo)
+        if container.contains(.timer) {
+            self.timer = (try? container.decode(Data.self, forKey: .timer)).flatMap {
+                try? JSONDecoder().decode(StoredFocusTimer.self, from: $0)
+            }
+            if timer == nil { decoder.reportDroppedValue() }
         }
     }
 
@@ -79,21 +86,41 @@ public struct FocusStoreSnapshot: Codable, Sendable, Equatable {
         try container.encode(hiddenCalendarIDs.sorted(), forKey: .hiddenCalendarIDs)
         // Timer deadlines retain subsecond precision independently of the history date format.
         if let timer { try container.encode(JSONEncoder().encode(timer), forKey: .timer) }
+        try container.encodeIfPresent(deletionInUndo, forKey: .deletionInUndo)
     }
 }
 
-/// Persistence contract for local-first Pomodoro storage.
+/// Persistence contract for local-first timer storage.
 public protocol FocusStoreProtocol: Sendable {
+    var status: FocusStorageStatus { get }
+    /// Tries again to open a file that could not be opened.
+    func reopen()
+    /// Moves a file that stays closed to a dated name, unread, and starts without it.
+    func setAsideClosedFile()
+    func acknowledgeRecovery()
+    /// A snapshot whose save failed stays in the store and comes back here.
     func load() throws -> FocusStoreSnapshot?
     func save(_ snapshot: FocusStoreSnapshot) throws
     func reset() throws
 }
 
-/// Atomic JSON store persisted under Application Support (or an explicit URL for tests).
-public final class LocalFocusStore: FocusStoreProtocol, Sendable {
-    public let fileURL: URL
+public extension FocusStoreProtocol {
+    var status: FocusStorageStatus { FocusStorageStatus() }
+    func reopen() {}
+    func setAsideClosedFile() {}
+    func acknowledgeRecovery() {}
+}
 
-    public init(fileURL: URL? = nil) {
+/// Atomic JSON store persisted under Application Support (or an explicit URL for tests).
+public final class LocalFocusStore: FocusStoreProtocol, @unchecked Sendable {
+    public let fileURL: URL
+    private let lock = NSLock()
+    private let clock: any FocusClock
+    /// Opened on first use, so a store that is only asked for its URL never touches the file.
+    private var opened: FocusStoreFile<LocalDocument>?
+
+    public init(fileURL: URL? = nil, clock: any FocusClock = SystemFocusClock()) {
+        self.clock = clock
         if let fileURL {
             self.fileURL = fileURL
         } else {
@@ -107,42 +134,91 @@ public final class LocalFocusStore: FocusStoreProtocol, Sendable {
         }
     }
 
-    public func load() throws -> FocusStoreSnapshot? {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return nil
+    private func withFile<Result>(_ body: (inout FocusStoreFile<LocalDocument>) throws -> Result) rethrows -> Result {
+        try lock.withLock {
+            var file = opened ?? FocusStoreFile(url: fileURL, clock: clock)
+            defer { opened = file }
+            return try body(&file)
         }
-        let data = try Data(contentsOf: fileURL)
-        return try Self.makeDecoder().decode(FocusStoreSnapshot.self, from: data)
     }
 
+    public var status: FocusStorageStatus { withFile { $0.status } }
+
+    public func reopen() {
+        withFile { file in
+            if !file.status.isReady { file.open() }
+        }
+    }
+
+    public func setAsideClosedFile() { withFile { $0.setAsideClosedFile() } }
+
+    public func acknowledgeRecovery() { withFile { $0.acknowledgeRecovery() } }
+
+    public func load() throws -> FocusStoreSnapshot? { withFile { $0.document.isEmpty ? nil : $0.document.snapshot } }
+
     public func save(_ snapshot: FocusStoreSnapshot) throws {
-        let directory = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true
-        )
-        let data = try Self.makeEncoder().encode(snapshot)
-        try data.write(to: fileURL, options: .atomic)
+        try withFile { file in
+            var next = file.document
+            next.snapshot = snapshot
+            next.isEmpty = false
+            try file.commit(next)
+        }
     }
 
     public func reset() throws {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return
+        try withFile { file in
+            try file.delete()
         }
-        try FileManager.default.removeItem(at: fileURL)
+    }
+}
+
+private struct LocalDocument: FocusStoreDocument, Codable {
+    private enum CodingKeys: String, CodingKey { case recovery }
+
+    var snapshot: FocusStoreSnapshot
+    var recovery: FocusStorageRecovery?
+    /// True until there is something to load.
+    var isEmpty = true
+
+    init(snapshot: FocusStoreSnapshot) { self.snapshot = snapshot }
+
+    init(from decoder: any Decoder) throws {
+        snapshot = try FocusStoreSnapshot(from: decoder)
+        recovery = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(FocusStorageRecovery.self, forKey: .recovery)
+        isEmpty = false
     }
 
-    private static func makeEncoder() -> JSONEncoder {
+    func encode(to encoder: any Encoder) throws {
+        try snapshot.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(recovery, forKey: .recovery)
+    }
+
+    init(decoding data: Data) throws {
+        let read = try JSONDecoder.read(Self.self, from: data, dates: .iso8601)
+        guard read.isComplete else { throw CocoaError(.coderReadCorrupt) }
+        self = read.value
+    }
+
+    init(salvaging data: Data, at date: Date) {
+        let salvage = FocusStoreSnapshot.salvage(DamagedJSON(data, keys: FocusStoreSnapshot.fileKeys))
+        snapshot = salvage.content
+        recovery = FocusStorageRecovery(date: date, damagedPlaces: salvage.damaged, unread: salvage.unread)
+        isEmpty = false
+    }
+
+    mutating func restoreUnreadRecords() -> Int {
+        guard let unread = recovery?.unread, !unread.isEmpty else { return 0 }
+        let result = snapshot.restore(unread)
+        recovery?.unread = result.unread
+        return result.restored
+    }
+
+    func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
-        return encoder
-    }
-
-    private static func makeDecoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
+        return try encoder.encode(self)
     }
 }
 

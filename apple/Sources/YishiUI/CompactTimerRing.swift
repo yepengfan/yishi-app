@@ -31,7 +31,7 @@ struct CompactTimerRingState {
         let remaining = durationText(remainingSeconds.rounded(.up), locale: locale)
         guard let overtimeSeconds else { return remaining }
         let overtime = durationText(overtimeSeconds.rounded(.down), locale: locale)
-        return String(localized: "\(remaining). Overtime: \(overtime)", bundle: .module, locale: locale)
+        return String(localized: "\(remaining). Overrun: \(overtime)", bundle: .module, locale: locale)
     }
 
     func accessibilitySummary(locale: Locale) -> String {

@@ -35,19 +35,19 @@
         }
       }
     },
-    "Flow overrun": {
+    "Overrun": {
       "comment": "Lock Screen Live Activity and Dynamic Island accessibility",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flow overrun"
+            "value": "Overrun"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "心流超时"
+            "value": "超时"
           }
         }
       }
@@ -120,36 +120,36 @@
         }
       }
     },
-    "past the preset": {
-      "comment": "A focus block paused after its preset duration.",
+    "overrun": {
+      "comment": "Second line of a focus block that was paused after its planned length.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "past the preset"
+            "value": "overrun"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已超出预设"
+            "value": "超时"
           }
         }
       }
     },
-    "past the preset, still counting": {
-      "comment": "Flow overrun is counting elapsed time.",
+    "still counting": {
+      "comment": "Second line of a focus block that goes on after its planned length.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "past the preset, still counting"
+            "value": "still counting"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已超出预设 · 继续计时"
+            "value": "继续计时"
           }
         }
       }

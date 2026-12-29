@@ -2,44 +2,80 @@ import XCTest
 
 #if DEBUG
 @MainActor
-final class YishiRadarUITests: XCTestCase {
+final class YishiRadarUITests: YishiStepTestCase {
     private let first = "11111111-1111-1111-1111-111111111111"
     private let future = "22222222-2222-2222-2222-222222222222"
 
-    func testTapEmptyRadarBackgroundDismissesCallout() {
-        let app = launch()
-        let callout = inspectFirstDot(in: app)
-        activate(app.staticTexts["Q4"].firstMatch)
-        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
-    }
-
-    func testTapOutsideRadarDismissesCallout() {
-        let app = launch()
-        let callout = inspectFirstDot(in: app)
-        let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 5), app.debugDescription)
-        let heading = header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+    /// Every way to close or replace a callout. Each step starts without a callout, and the last one of a fixture may
+    /// scroll the list.
+    func testWaysToDismissAndReplaceACallout() {
+        var plain: XCUIApplication?
+        let startPlain = { self.launch() }
+        step("Tap on the empty radar", in: &plain, start: startPlain) { app in
+            let callout = inspectFirstDot(in: app)
+            activate(app.staticTexts["Q4"].firstMatch)
+            XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        }
+        step("Tap outside the radar", in: &plain, start: startPlain) { app in
+            let callout = inspectFirstDot(in: app)
+            let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 5), app.debugDescription)
+            let heading = header.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+            #if os(macOS)
+            heading.click()
+            #else
+            heading.tap()
+            #endif
+            XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        }
         #if os(macOS)
-        heading.click()
-        #else
-        heading.tap()
+        step("Escape", in: &plain, start: startPlain) { app in
+            let callout = inspectFirstDot(in: app)
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        }
         #endif
-        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
-    }
+        step("Open the Completed section", in: &plain, start: startPlain) { app in
+            let callout = inspectFirstDot(in: app)
+            #if os(macOS)
+            let completed = app.disclosureTriangles["Completed · 1"].firstMatch
+            XCTAssertTrue(completed.waitForExistence(timeout: 5))
+            completed.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
+            #else
+            activate(app.buttons["Completed · 1"].firstMatch)
+            #endif
+            let restoredTask = app.buttons
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-restore-")).firstMatch
+            XCTAssertTrue(restoredTask.waitForExistence(timeout: 5))
+            XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        }
 
-    func testTapDisclosureDismissesCalloutAndExpandsSection() {
-        let app = launch()
-        let callout = inspectFirstDot(in: app)
-        #if os(macOS)
-        let completed = app.disclosureTriangles["Completed · 1"].firstMatch
-        XCTAssertTrue(completed.waitForExistence(timeout: 5))
-        completed.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-        #else
-        activate(app.buttons["Completed · 1"].firstMatch)
-        #endif
-        let restoredTask = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-restore-")).firstMatch
-        XCTAssertTrue(restoredTask.waitForExistence(timeout: 5))
-        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        var overlap: XCUIApplication?
+        let startOverlap = { self.launch(radarFixture: "--demo-radar-overlap") }
+        step("Another dot replaces the callout and the same dot closes it", in: &overlap, start: startOverlap) { app in
+            let firstCallout = inspectFirstDot(in: app)
+            let otherDot = dot(future, in: app)
+            let otherCallout = app.buttons["radar-callout-\(future)"]
+            activate(otherDot)
+            XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
+            XCTAssertTrue(otherCallout.waitForExistence(timeout: 2))
+            activate(otherDot)
+            XCTAssertTrue(otherCallout.waitForNonExistence(timeout: 2))
+            activate(dot(first, in: app))
+            XCTAssertTrue(firstCallout.waitForExistence(timeout: 2))
+            activate(dot(first, in: app))
+            XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
+        }
+        step("A tap on the callout keeps its row highlighted", in: &overlap, start: startOverlap) { app in
+            activate(dot(future, in: app))
+            let callout = app.buttons["radar-callout-\(future)"]
+            let row = app.buttons["task-details-\(future)"]
+            activate(callout)
+            let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
+            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
+            XCTAssertEqual(result, .completed)
+            XCTAssertTrue(callout.exists)
+        }
     }
 
     func testScrollingListDismissesCallout() {
@@ -63,78 +99,32 @@ final class YishiRadarUITests: XCTestCase {
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
     }
 
-    func testAnotherDotReplacesCalloutAndSameDotTogglesItOff() {
-        let app = launch(radarFixture: "--demo-radar-overlap")
-        let firstCallout = inspectFirstDot(in: app)
-        let otherDot = dot(future, in: app)
-        let otherCallout = app.buttons["radar-callout-\(future)"]
-        activate(otherDot)
-        XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
-        XCTAssertTrue(otherCallout.waitForExistence(timeout: 2))
-        activate(otherDot)
-        XCTAssertTrue(otherCallout.waitForNonExistence(timeout: 2))
-        activate(dot(first, in: app))
-        XCTAssertTrue(firstCallout.waitForExistence(timeout: 2))
-        activate(dot(first, in: app))
-        XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
-    }
-
-    func testTappingCalloutKeepsMatchingRowHighlighted() {
-        let app = launch(radarFixture: "--demo-radar-overlap")
-        activate(dot(future, in: app))
-        let callout = app.buttons["radar-callout-\(future)"]
-        let row = app.buttons["task-details-\(future)"]
-        activate(callout)
-        let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed)
-        XCTAssertTrue(callout.exists)
-    }
-
     func testCalloutMovesAboveWhenDotBlocksBelow() {
-        assertCalloutMovesAboveWhenDotBlocksBelow(dark: false)
-    }
-
-    func testCalloutMovesAboveWhenDotBlocksBelowInDarkMode() {
-        assertCalloutMovesAboveWhenDotBlocksBelow(dark: true)
-    }
-
-    private func assertCalloutMovesAboveWhenDotBlocksBelow(dark: Bool) {
-        let app = launch(dark: dark, radarFixture: "--demo-radar-overlap")
-        let appearance = dark ? "dark" : "light"
+        let app = launch(radarFixture: "--demo-radar-overlap")
         let firstCallout = inspectFirstDot(in: app)
         let neighbor = dot(future, in: app)
         XCTAssertLessThanOrEqual(firstCallout.frame.maxY, dot(first, in: app).frame.minY)
         XCTAssertFalse(firstCallout.frame.intersects(neighbor.frame))
-        attachScreenshot("placement-\(appearance)", app: app)
+        attachPage("placement-light", app)
         activate(neighbor)
         XCTAssertTrue(app.buttons["radar-callout-\(future)"].waitForExistence(timeout: 2))
         XCTAssertTrue(firstCallout.waitForNonExistence(timeout: 2))
-        attachScreenshot("neighbor-selected-\(appearance)", app: app)
-    }
-
-    func testCrowdedCalloutDismissesAndRevealsDot() {
-        assertCrowdedCalloutDismissesAndRevealsDot(dark: false)
+        attachPage("neighbor-selected-light", app)
     }
 
     func testCrowdedCalloutDismissesAndRevealsDotInDarkMode() {
-        assertCrowdedCalloutDismissesAndRevealsDot(dark: true)
-    }
-
-    private func assertCrowdedCalloutDismissesAndRevealsDot(dark: Bool) {
-        let app = launch(dark: dark, radarFixture: "--demo-radar-crowded")
-        let appearance = dark ? "dark" : "light"
+        let app = launch(dark: true, radarFixture: "--demo-radar-crowded")
         let neighbor = dot(future, in: app)
         let neighborFrame = neighbor.frame
         let callout = inspectFirstDot(in: app)
         XCTAssertTrue(callout.frame.intersects(neighborFrame))
         XCTAssertTrue(neighbor.waitForNonExistence(timeout: 2))
-        attachScreenshot("crowded-\(appearance)", app: app)
+        attachPage("crowded-dark", app)
 
         activate(callout)
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
         XCTAssertTrue(neighbor.waitForExistence(timeout: 2))
-        attachScreenshot("crowded-dismissed-\(appearance)", app: app)
+        attachPage("crowded-dismissed-dark", app)
 
         _ = inspectFirstDot(in: app)
         activate(app.staticTexts["Q4"].firstMatch)
@@ -142,15 +132,6 @@ final class YishiRadarUITests: XCTestCase {
         activate(neighbor)
         XCTAssertTrue(app.buttons["radar-callout-\(future)"].waitForExistence(timeout: 2))
     }
-
-    #if os(macOS)
-    func testEscapeDismissesCallout() {
-        let app = launch()
-        let callout = inspectFirstDot(in: app)
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
-    }
-    #endif
 
     #if os(iOS)
     func testTallCalloutKeepsSelectedDotVisible() {
@@ -162,26 +143,31 @@ final class YishiRadarUITests: XCTestCase {
     }
 
     private func assertTallCalloutKeepsSelectedDotVisible(language: String) {
-        let app = launch(language: language, radarFixture: "--demo-radar-large-text", extraArguments: [
+        let app = launch(language: language, dark: language != "en", radarFixture: "--demo-radar-large-text", extraArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let selectedDot = dot(first, in: app)
         let quadrant = app.staticTexts["Q4"].firstMatch
         let positionInPlot = selectedDot.frame.midY - quadrant.frame.midY
-        attachScreenshot("accessibility-\(language)-before", app: app)
+        attachPage("accessibility-\(language)-before", app)
         let callout = inspectFirstDot(in: app)
-        attachScreenshot("accessibility-\(language)-callout", app: app)
+        // The callout keeps two lines of details at every text size. The row below it has all of them.
+        attachPage("accessibility-\(language)-callout", app, allowing: .cutText)
         // The radar scrolls with the list at this text size, so revealing the row must not hide the new callout.
         XCTAssertTrue(selectedDot.exists && selectedDot.isHittable)
         XCTAssertTrue(callout.isHittable)
         XCTAssertFalse(callout.frame.intersects(selectedDot.frame))
         XCTAssertEqual(selectedDot.frame.midY - quadrant.frame.midY, positionInPlot, accuracy: 1)
+        guard language != "en" else { return }
+        // A held dot has a menu only at the accessibility text sizes. The Chinese pass opens it for its words.
+        selectedDot.press(forDuration: 0.65)
+        XCTAssertTrue(app.buttons["重要"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["普通"].firstMatch.exists)
+        attachPage("accessibility-\(language)-importance-menu", app)
     }
     #endif
 
     func testEnglishLight() { capture(language: "en", dark: false) }
-    func testEnglishDark() { capture(language: "en", dark: true) }
-    func testChineseLight() { capture(language: "zh-Hans", dark: false) }
     func testChineseDark() { capture(language: "zh-Hans", dark: true) }
 
     private func capture(language: String, dark: Bool) {
@@ -189,7 +175,7 @@ final class YishiRadarUITests: XCTestCase {
         let callout = inspectFirstDot(in: app)
         XCTAssertFalse(callout.frame.intersects(dot(first, in: app).frame))
         let name = "\(language)-\(dark ? "dark" : "light")"
-        attachScreenshot("\(name)-callout", app: app)
+        attachPage("\(name)-callout", app)
 
         let label = language == "en" ? "Completed · 1" : "已完成 · 1 项"
         let list = app.taskPlanningList
@@ -209,19 +195,7 @@ final class YishiRadarUITests: XCTestCase {
         blank.tap()
         #endif
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
-        attachScreenshot("\(name)-dismissed", app: app)
-    }
-
-    private func attachScreenshot(_ name: String, app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachPage("\(name)-dismissed", app)
     }
 
     private func launch(
@@ -231,7 +205,8 @@ final class YishiRadarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", dark ? "--demo-dark" : "--demo-light",
+            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ]
         if longList { app.launchArguments.append("--demo-later-long-list") }

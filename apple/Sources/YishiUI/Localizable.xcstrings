@@ -900,19 +900,19 @@
         }
       }
     },
-    "%@. Overtime: %@": {
-      "comment": "VoiceOver ring value. The first duration is time remaining and the second is elapsed overtime.",
+    "%@. Overrun: %@": {
+      "comment": "VoiceOver ring value. The first duration is time remaining and the second is the time past the planned length.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Overtime: %@"
+            "value": "%@. Overrun: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@。已超出：%2$@"
+            "value": "%1$@。超时：%2$@"
           }
         }
       }
@@ -1226,19 +1226,19 @@
         }
       }
     },
-    "Add a task to see it on the radar based on its importance and time remaining.": {
-      "comment": "Planning task list",
+    "Add a task to see it on the radar based on its importance and deadline.": {
+      "comment": "Empty task list",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a task to see it on the radar based on its importance and time remaining."
+            "value": "Add a task to see it on the radar based on its importance and deadline."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "录入第一项任务后，系统会自动计算松弛度并落位到四象限雷达。"
+            "value": "添加第一个任务后，它会按重要度和截止时间出现在雷达上。"
           }
         }
       }
@@ -1260,19 +1260,19 @@
         }
       }
     },
-    "Add to Radar": {
-      "comment": "Task editor form",
+    "Add": {
+      "comment": "Adds the new task. Task form",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add to Radar"
+            "value": "Add"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入雷达"
+            "value": "添加"
           }
         }
       }
@@ -1392,23 +1392,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "截止时"
-          }
-        }
-      }
-    },
-    "At risk (Q1)": {
-      "comment": "Planning radar",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At risk (Q1)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "← 逼近红线（Q1）"
           }
         }
       }
@@ -1977,8 +1960,18 @@
     "Custom repeat": {
       "comment": "Read-only summary of a Calendar recurrence with a custom pattern.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Custom repeat" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义重复" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom repeat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义重复"
+          }
+        }
       }
     },
     "Daily": {
@@ -2441,19 +2434,19 @@
         }
       }
     },
-    "End Session and Switch": {
-      "comment": "Confirmation action that records the current session and opens the new timer.",
+    "End and Start": {
+      "comment": "Alert action that records the current session and starts the timer of the other item at once.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "End Session and Switch"
+            "value": "End and Start"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结束当前计时并切换"
+            "value": "结束并开始"
           }
         }
       }
@@ -3126,36 +3119,36 @@
         }
       }
     },
-    "Horizontal axis: time remaining": {
-      "comment": "Planning radar",
+    "Further right means more time to spare": {
+      "comment": "Explains the horizontal direction of the radar on the Mac.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Horizontal axis: time remaining"
+            "value": "Further right means more time to spare"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "X 轴 = 松弛时间（自动锁死）"
+            "value": "越靠右越从容"
           }
         }
       }
     },
-    "Importance (vertical axis)": {
-      "comment": "Task editor form",
+    "Importance": {
+      "comment": "Heading in the task form and in the radar menu",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importance (vertical axis)"
+            "value": "Importance"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重要度（纵轴）"
+            "value": "重要度"
           }
         }
       }
@@ -3386,8 +3379,18 @@
     "Location": {
       "comment": "Accessibility label for a read-only Calendar event location.",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Location" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "地点" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点"
+          }
+        }
       }
     },
     "Log & Complete Task": {
@@ -3594,87 +3597,19 @@
         }
       }
     },
-    "Next #1 · At risk": {
-      "comment": "Planning task metadata",
+    "Next #1": {
+      "comment": "Marks the first task in the list. A state such as Urgent or Overdue can follow after a dot.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next #1 · At risk"
+            "value": "Next #1"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "NEXT #1 · 防滑落优先"
-          }
-        }
-      }
-    },
-    "Next #1 · Due soon": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Due soon"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 临期可清"
-          }
-        }
-      }
-    },
-    "Next #1 · Overdue": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Overdue"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 已逾期优先"
-          }
-        }
-      }
-    },
-    "Next #1 · Q2 on track": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Q2 on track"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · Q2 从容推进"
-          }
-        }
-      }
-    },
-    "Next #1 · Top choice": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1 · Top choice"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1 · 顺位首选"
+            "value": "NEXT #1"
           }
         }
       }
@@ -3776,7 +3711,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无 DDL"
+            "value": "无截止时间"
           }
         }
       }
@@ -3896,23 +3831,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "普通"
-          }
-        }
-      }
-    },
-    "Normal priority": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal priority"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "常规"
           }
         }
       }
@@ -4053,36 +3971,19 @@
         }
       }
     },
-    "On track (Q2)": {
-      "comment": "Planning radar",
+    "On track: %lld": {
+      "comment": "Line above the radar on the Mac when no task is urgent.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On track (Q2)"
+            "value": "On track: %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "余量充裕（Q2）→"
-          }
-        }
-      }
-    },
-    "On track in Q2: %lld": {
-      "comment": "Planning radar. Placeholders in English order: q2count",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On track in Q2: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全局稳态 · %lld 项稳在 Q2 从容区"
+            "value": "从容 %lld 项"
           }
         }
       }
@@ -4456,126 +4357,109 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "防滑落顺位 · %lld 项"
+            "value": "优先顺序 · %lld 项"
           }
         }
       }
     },
-    "Q1 At Risk": {
-      "comment": "Planning radar",
+    "Urgent": {
+      "comment": "State of a task with little time to spare. Used on the radar, in the task list and in the task form.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 At Risk"
+            "value": "Urgent"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "红线 Q1"
+            "value": "紧急"
           }
         }
       }
     },
-    "Q1 · At risk": {
-      "comment": "Planning task metadata",
+    "On track": {
+      "comment": "State of a task with time to spare. Used on the radar and in the task form.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 · At risk"
+            "value": "On track"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q1 · 逼近红线"
+            "value": "从容"
           }
         }
       }
     },
-    "Q2 On Track": {
-      "comment": "Planning radar",
+    "Urgent: %lld · On track: %lld": {
+      "comment": "Line above the radar on the Mac. The number of urgent tasks and of tasks with time to spare.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 On Track"
+            "value": "Urgent: %lld · On track: %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从容 Q2"
+            "value": "紧急 %lld 项 · 从容 %lld 项"
           }
         }
       }
     },
-    "Q2 on track: %lld · At risk: %lld": {
-      "comment": "Planning radar. Placeholders in English order: q2count, q1count",
+    "Collapse Radar": {
+      "comment": "Button that turns the full radar on iPhone back into one line.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 on track: %lld · At risk: %lld"
+            "value": "Collapse Radar"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 从容 %lld 项 · %lld 项逼近红线"
+            "value": "收起雷达"
           }
         }
       }
     },
-    "Q2 · On track": {
-      "comment": "Planning task metadata",
+    "Show Radar": {
+      "comment": "VoiceOver hint of the one-line radar on iPhone. A tap opens the full radar.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 · On track"
+            "value": "Show Radar"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q2 · 从容推进"
+            "value": "展开雷达"
           }
         }
       }
     },
-    "Q3 · Due soon": {
-      "comment": "Planning task metadata",
+    "Radar: Urgent: %lld, On track: %lld": {
+      "comment": "VoiceOver label of the one-line radar. The number of urgent tasks and of tasks with time to spare.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q3 · Due soon"
+            "value": "Radar: Urgent: %lld, On track: %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Q3 · 临期琐事"
-          }
-        }
-      }
-    },
-    "Q4 · Later": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q4 · Later"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Q4 · 以后再说"
+            "value": "雷达：紧急 %lld 项，从容 %lld 项"
           }
         }
       }
@@ -4784,19 +4668,19 @@
         }
       }
     },
-    "Release to set %@ (%@ · Horizontal axis fixed)": {
-      "comment": "Planning radar. Placeholders in English order: tier, raw value",
+    "Release to set %@ (%@)": {
+      "comment": "Shown while a radar dot is dragged. Placeholders in English order: importance, quadrant such as Q1",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Release to set %@ (%@ · Horizontal axis fixed)"
+            "value": "Release to set %@ (%@)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "松手设为：%@（%@ · X 轴锁死）"
+            "value": "松手设为：%@（%@）"
           }
         }
       }
@@ -4967,23 +4851,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回到现在"
-          }
-        }
-      }
-    },
-    "Running": {
-      "comment": "Status of the running Schedule focus session.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Running"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进行中"
           }
         }
       }
@@ -5328,19 +5195,19 @@
         }
       }
     },
-    "Switch timers?": {
-      "comment": "Confirmation title when opening a different timer during an active or paused session.",
+    "Switch to “%@”?": {
+      "comment": "Alert title when starting another item during an active or paused session. The value is the item's title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch timers?"
+            "value": "Switch to “%@”?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换计时？"
+            "value": "换到「%@」？"
           }
         }
       }
@@ -6008,23 +5875,6 @@
         }
       }
     },
-    "What do you want to work on?": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What do you want to work on?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接下来想推进什么？（仅标题必填）"
-          }
-        }
-      }
-    },
     "When Time Is Up": {
       "comment": "Settings label for what happens when the focus countdown ends.",
       "localizations": {
@@ -6076,19 +5926,54 @@
         }
       }
     },
-    "Your time on the current item will be recorded.": {
-      "comment": "Explains what happens to the active session when switching timers.",
+    "The %lld minutes of this session will be recorded.": {
+      "comment": "Alert message. The value is the length of the current session in whole minutes.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The %lld minute of this session will be recorded."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The %lld minutes of this session will be recorded."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "现在这次的 %lld 分钟会记下来。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This session is under a minute. It will be recorded too.": {
+      "comment": "Alert message when the current session is shorter than one minute.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your time on the current item will be recorded."
+            "value": "This session is under a minute. It will be recorded too."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前事项的计时将被记录。"
+            "value": "现在这次不到 1 分钟，也会记下来。"
           }
         }
       }
@@ -6276,23 +6161,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息"
-          }
-        }
-      }
-    },
-    "Focus overtime": {
-      "comment": "Day replay label for focus time past the planned length.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus overtime"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注超时"
           }
         }
       }
@@ -6569,6 +6437,40 @@
         }
       }
     },
+    "Auto estimate": {
+      "comment": "Estimate menu of the small New Task sheet while the app estimates",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto estimate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动预估"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "comment": "Estimate menu item: the app estimates the duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
     "Start Break": {
       "comment": "Settings option to start a break when the focus countdown ends.",
       "localizations": {
@@ -6637,6 +6539,176 @@
         }
       }
     },
+    "Date and Time": {
+      "comment": "Label of the date and time picker in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date and Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期和时间"
+          }
+        }
+      }
+    },
+    "Estimated duration": {
+      "comment": "VoiceOver label of the estimate menu in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated duration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预估"
+          }
+        }
+      }
+    },
+    "Goes to %@, about %@": {
+      "comment": "Small New Task sheet: state of the new task, then its duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "Goes to Later, %@, about %@": {
+      "comment": "Small New Task sheet: the task goes to the Later part of the list. State, then duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Later, %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在稍后，%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "Goes to Today, %@, about %@": {
+      "comment": "Small New Task sheet: the task goes to the Today part of the list. State, then duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Today, %1$@, about %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会放在今天，%1$@，约 %2$@"
+          }
+        }
+      }
+    },
+    "More": {
+      "comment": "Opens the full form from the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
+    "Next Monday": {
+      "comment": "Date menu of the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Monday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下周一"
+          }
+        }
+      }
+    },
+    "No date": {
+      "comment": "Date menu of the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设日期"
+          }
+        }
+      }
+    },
+    "Opens the full form": {
+      "comment": "VoiceOver hint of the More button in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the full form"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开完整表单"
+          }
+        }
+      }
+    },
+    "Other Date and Time…": {
+      "comment": "Date menu of the small New Task sheet: shows a date and time picker",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Date and Time…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期和时间…"
+          }
+        }
+      }
+    },
     "Wake Up": {
       "comment": "Settings label for the time the user usually wakes up.",
       "localizations": {
@@ -6684,6 +6756,567 @@
           "stringUnit": {
             "state": "translated",
             "value": "「回放这一天」不画睡眠。"
+          }
+        }
+      }
+    },
+    "What do you want to do?": {
+      "comment": "Placeholder of the title in the small New Task sheet",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you want to do?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想做什么？"
+          }
+        }
+      }
+    },
+    "Save your changes?": {
+      "comment": "Question before leaving the task or queue item editor with changes",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your changes?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要保存修改吗？"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "comment": "Question before leaving a new task",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃"
+          }
+        }
+      }
+    },
+    "The title is empty, so this can't be added.": {
+      "comment": "Question before leaving a new task",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The title is empty, so this can't be added."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题是空的，不能添加。"
+          }
+        }
+      }
+    },
+    "If you don't add it, what you wrote will be lost.": {
+      "comment": "Question before leaving a new task",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don't add it, what you wrote will be lost."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不添加的话，刚才写的内容会丢失。"
+          }
+        }
+      }
+    },
+    "Add this task?": {
+      "comment": "Question before leaving a new task",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add this task?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要添加这个任务吗？"
+          }
+        }
+      }
+    },
+    "If you don't save, your changes will be lost.": {
+      "comment": "Question before leaving an editor with changes",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don't save, your changes will be lost."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存的话，刚才改的内容会丢失。"
+          }
+        }
+      }
+    },
+    "The title is empty, so this can't be saved.": {
+      "comment": "Question before leaving an editor with an empty title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The title is empty, so this can't be saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题是空的，不能保存。"
+          }
+        }
+      }
+    },
+    "Discard Changes": {
+      "comment": "Button that leaves an editor without saving",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃修改"
+          }
+        }
+      }
+    },
+    "Keep Editing": {
+      "comment": "Button that stays in the editor",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Editing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续编辑"
+          }
+        }
+      }
+    },
+    "Deleted “%@”": {
+      "comment": "Undo message. Placeholders in English order: title of the task or queue item",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除「%@」"
+          }
+        }
+      }
+    },
+    "Undo deletion of %@": {
+      "comment": "Undo button accessibility description. Placeholders in English order: title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo deletion of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销删除 %@"
+          }
+        }
+      }
+    },
+    "Delete Item": {
+      "comment": "Name of the action in the Mac's Edit menu, after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除条目"
+          }
+        }
+      }
+    },
+    "Your last changes weren't saved": {
+      "comment": "Message in the Tasks list after a failed save",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your last changes weren't saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚才的改动没能保存"
+          }
+        }
+      }
+    },
+    "Your storage may be full. Try again before you close the app.": {
+      "comment": "Message in the Tasks list after a failed save",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your storage may be full. Try again before you close the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间可能满了。关掉 App 前请先重试。"
+          }
+        }
+      }
+    },
+    "Try again before you close the app.": {
+      "comment": "Message in the Tasks list after a failed save",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again before you close the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关掉 App 前请先重试。"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "comment": "Button that saves again",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "OK": {
+      "comment": "Button that hides a message in the Tasks list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知道了"
+          }
+        }
+      }
+    },
+    "Some data couldn't be read": {
+      "comment": "Message in the Tasks list after a damaged data file",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some data couldn't be read"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些数据没能读出来"
+          }
+        }
+      }
+    },
+    "The original file is kept and wasn't overwritten. Anything saved in iCloud is restored automatically.": {
+      "comment": "Message in the Tasks list after a damaged data file, with iCloud",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original file is kept and wasn't overwritten. Anything saved in iCloud is restored automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文件已经留好，没有被覆盖。iCloud 里有的会自动补回来。"
+          }
+        }
+      }
+    },
+    "The original file is kept and wasn't overwritten.": {
+      "comment": "Message in the Tasks list after a damaged data file, without iCloud",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original file is kept and wasn't overwritten."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文件已经留好，没有被覆盖。"
+          }
+        }
+      }
+    },
+    "The original file is kept and wasn't overwritten. The app will try to read it again after an update.": {
+      "comment": "Message in the Tasks list when records come from a newer version",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original file is kept and wasn't overwritten. The app will try to read it again after an update."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文件已经留好，没有被覆盖。更新 App 后会再读一次。"
+          }
+        }
+      }
+    },
+    "iCloud sync stopped": {
+      "comment": "Message in the Tasks list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud sync stopped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 同步停了"
+          }
+        }
+      }
+    },
+    "This device uses another iCloud account. Your tasks are on this device. Sync resumes when you return to the earlier account.": {
+      "comment": "Why sync stopped",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device uses another iCloud account. Your tasks are on this device. Sync resumes when you return to the earlier account."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备换了 iCloud 账号。任务都在本机，换回原来的账号就会继续。"
+          }
+        }
+      }
+    },
+    "Your iCloud storage is full. Your tasks are on this device. Sync resumes when there is room.": {
+      "comment": "Why sync stopped",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iCloud storage is full. Your tasks are on this device. Sync resumes when there is room."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 储存空间满了。任务都在本机，腾出空间后会自己继续。"
+          }
+        }
+      }
+    },
+    "Some changes keep failing to sync. Your tasks are on this device. Update the app or open it again later.": {
+      "comment": "Why sync stopped",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some changes keep failing to sync. Your tasks are on this device. Update the app or open it again later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些改动一直同步不了。任务都在本机。请更新 App，或稍后再打开试试。"
+          }
+        }
+      }
+    },
+    "iCloud Sync": {
+      "comment": "Settings row",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 同步"
+          }
+        }
+      }
+    },
+    "Up to Date": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to Date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新"
+          }
+        }
+      }
+    },
+    "Syncing": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在同步"
+          }
+        }
+      }
+    },
+    "Waiting for Network": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Network"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待网络"
+          }
+        }
+      }
+    },
+    "Restoring Data": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在补回数据"
+          }
+        }
+      }
+    },
+    "Not Signed In to iCloud": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Signed In to iCloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未登录 iCloud"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "comment": "State of iCloud sync",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止"
           }
         }
       }

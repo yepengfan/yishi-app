@@ -54,8 +54,7 @@ final class YishiTodayWidgetUITests: XCTestCase {
             for state in Self.states {
                 for appearance in ["light", "dark", "tinted", "largeText", "padMini"] {
                     let name = "\(state)-\(appearance)"
-                    let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: page)
-                    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
+                    page.assertShowsPicture(name)
                     attach(page.screenshot(), name: "Today widget \(language) \(name)")
                     activate(next)
                 }
@@ -161,5 +160,15 @@ final class YishiTodayWidgetUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCUIElement {
+    /// A predicate expectation looks only once per second, so it is asked only when the picture is not there yet.
+    @MainActor
+    func assertShowsPicture(_ name: String) {
+        if exists, label == name { return }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: self)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
     }
 }

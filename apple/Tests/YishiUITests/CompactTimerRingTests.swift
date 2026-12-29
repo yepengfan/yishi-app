@@ -57,7 +57,7 @@ struct CompactTimerRingTests {
         clock.advance(by: 60)
         #expect(state(engine).fraction == 0)
         #expect(state(engine).accessibilitySummary(locale: .init(identifier: "en"))
-            == "Remaining time: 0 seconds. Overtime: 0 seconds")
+            == "Remaining time: 0 seconds. Overrun: 0 seconds")
 
         clock.advance(by: 30)
         let overtime = state(engine)
@@ -65,7 +65,7 @@ struct CompactTimerRingTests {
         #expect(overtime.accent == .slate)
         #expect(overtime.remainingSeconds == 0)
         #expect(overtime.accessibilitySummary(locale: .init(identifier: "en"))
-            == "Remaining time: 0 seconds. Overtime: 30 seconds")
+            == "Remaining time: 0 seconds. Overrun: 30 seconds")
 
         engine.pauseFocus()
         clock.advance(by: 60)
@@ -74,7 +74,7 @@ struct CompactTimerRingTests {
         #expect(state(engine).opacity < 1)
         #expect(state(engine).overtimeSeconds == 30)
         #expect(state(engine).accessibilitySummary(locale: .init(identifier: "en"))
-            == "Paused. Remaining time: 0 seconds. Overtime: 30 seconds")
+            == "Paused. Remaining time: 0 seconds. Overrun: 30 seconds")
 
         engine.resumeFocus()
         clock.advance(by: 60)

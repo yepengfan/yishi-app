@@ -68,6 +68,7 @@ extension PomodoroEngine {
         if activeSession != nil {
             guard replacingActive else { return .requiresConfirmation }
             stopFocusSession()
+            clearPlanningInspection()
         }
         if breakContext != nil {
             discardBreak()
@@ -76,6 +77,16 @@ extension PomodoroEngine {
         timerDraft = TimerDraft(target: target, durationMinutes: settings.focusMinutes)
         return .opened
     }
+
+    /// Starts with the length its dial would show. Another running or paused timer needs a confirmation first.
+    @discardableResult
+    public func startTimer(for target: TimerTarget, replacingActive: Bool = false) -> TimerOpenResult {
+        let result = openTimer(for: target, replacingActive: replacingActive)
+        if result == .opened { startFocus() }
+        return result
+    }
+
+    public func title(for target: TimerTarget) -> String? { resolveTimerTarget(target)?.title }
 
     public func discardUnstartedTimer() {
         timerDraft = nil
@@ -101,7 +112,10 @@ extension PomodoroEngine {
     }
 
     func finishBreak(at date: Date) {
-        if let rest = breakContext { mindfulBreakRecorder?.finish(rest, at: date) }
+        if let rest = breakContext {
+            mindfulBreakRecorder?.finish(rest, at: date)
+            breakContext = rest.ended(at: date)
+        }
         phase = .breakOver
         persist()
     }

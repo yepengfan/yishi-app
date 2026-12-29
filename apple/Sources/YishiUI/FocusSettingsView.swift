@@ -10,6 +10,7 @@ struct SettingsRootView: View {
                 FocusRoundSection(engine: engine)
                 AlertSettingsSection(engine: engine)
                 SleepSettingsSection(engine: engine)
+                SyncSettingsSection()
             }
             .formStyle(.grouped)
             .navigationTitle(YishiTab.settings.title)

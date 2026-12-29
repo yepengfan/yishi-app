@@ -33,7 +33,11 @@ final class YishiBDDWorld {
     var mindfulBreakRecorder: MindfulBreakRecorder?
     var lastDialSnap: DialSnapResult?
     var lastStepCheckAskedToComplete = false
+    var quickAddDraft: QuickAddDraft?
+    var openedTask: TaskItem?
+    var openedQueueItem: QueueItem?
     let sync = CloudSyncBDDWorld()
+    let dataSafety = DataSafetyBDDWorld()
     let replay = DayReplayBDDWorld()
 
     init() {
@@ -159,15 +163,19 @@ struct YishiBDDTests {
         try BudgetedQueueBDDSteps.register(on: registry)
         try MacSidebarBDDSteps.register(on: registry)
         try CloudSyncBDDSteps.register(on: registry)
+        try DataSafetyBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
         try TaskReminderBDDSteps.register(on: registry)
         try TimerAlertBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
         try TaskStepBDDSteps.register(on: registry)
+        try TaskEditorBDDSteps.register(on: registry)
         try NestedStepBDDSteps.register(on: registry)
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
+        try PlanningRadarBDDSteps.register(on: registry)
+        try QuickAddBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)
         try ResumeFirstBDDSteps.register(on: registry)
         try FocusLiveActivityBDDSteps.register(on: registry)

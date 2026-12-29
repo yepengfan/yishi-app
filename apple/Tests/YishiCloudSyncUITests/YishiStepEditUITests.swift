@@ -54,7 +54,7 @@ extension YishiTaskFirstUITests {
     func testCheckingEveryStepOfAnUntitledTaskNeverAsksLater() {
         let text = NestedStepText("en")
         let app = launch(language: "en", dark: false, arguments: ["--demo-nested-steps"])
-        tap(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         addStep("Book the venue", in: app)
         let toggle = stepToggle("Book the venue", in: app)
         tap(toggle)

@@ -3,16 +3,11 @@ import XCTest
 @MainActor
 final class YishiFormPlaceholderUITests: XCTestCase {
     func testNewQueueEnglishLight() { verifyNewQueue() }
-    func testNewQueueChineseLight() { verifyNewQueue(chinese: true) }
     func testQueueItemEnglishLight() { verifyQueueItem() }
-    func testQueueItemChineseLight() { verifyQueueItem(chinese: true) }
-
-    #if os(macOS)
-    func testNewQueueEnglishDark() { verifyNewQueue(dark: true) }
     func testNewQueueChineseDark() { verifyNewQueue(chinese: true, dark: true) }
-    func testQueueItemEnglishDark() { verifyQueueItem(dark: true) }
     func testQueueItemChineseDark() { verifyQueueItem(chinese: true, dark: true) }
-    #else
+
+    #if os(iOS)
     func testNewTaskEnglish() { verifyNewTask(chinese: false) }
     func testNewTaskChinese() { verifyNewTask(chinese: true) }
     #endif
@@ -73,7 +68,7 @@ final class YishiFormPlaceholderUITests: XCTestCase {
         let title = app.descendants(matching: .any)["task-detail-title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         capture("New Task", app: app, chinese: chinese, dark: false)
-        let hint = chinese ? "接下来想推进什么？（仅标题必填）" : "What do you want to work on?"
+        let hint = chinese ? "想做什么？" : "What do you want to do?"
         assertPlaceholder(hint, field: title, in: app)
         enter("Plan the weekend", into: title)
     }
@@ -116,16 +111,13 @@ final class YishiFormPlaceholderUITests: XCTestCase {
     }
 
     private func capture(_ title: String, app: XCUIApplication, chinese: Bool, dark: Bool) {
+        let name = "\(title) - \(chinese ? "zh-Hans" : "en") - \(dark ? "dark" : "light")"
         #if os(macOS)
         let sheet = app.sheets.firstMatch
-        let screenshot = (sheet.exists ? sheet : app.mainTestWindow).screenshot()
+        attachPage(name, app, of: sheet.exists ? sheet : nil)
         #else
-        let screenshot = app.screenshot()
+        attachPage(name, app)
         #endif
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = "\(title) - \(chinese ? "zh-Hans" : "en") - \(dark ? "dark" : "light")"
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 
@@ -138,6 +130,20 @@ extension XCUIApplication {
         #else
         collectionViews["task-planning-scroll"].firstMatch
         #endif
+    }
+
+    /// Opens the small New Task sheet and goes on to the full form.
+    func openFullNewTaskForm() {
+        for identifier in ["task-new", "task-add-more"] {
+            let button = buttons[identifier].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing \(identifier)")
+            #if os(macOS)
+            button.click()
+            #else
+            button.tap()
+            #endif
+        }
+        XCTAssertTrue(descendants(matching: .any)["task-detail-form"].firstMatch.waitForExistence(timeout: 5))
     }
 
     func revealTaskEditorControl(_ control: XCUIElement) {

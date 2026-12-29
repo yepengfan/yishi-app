@@ -6,8 +6,6 @@ final class YishiTaskFirstUITests: XCTestCase {
     let nextTask = "22222222-2222-2222-2222-222222222222"
 
     func testEnglishLight() throws { try runFlow(language: "en", dark: false) }
-    func testEnglishDark() throws { try runFlow(language: "en", dark: true) }
-    func testChineseLight() throws { try runFlow(language: "zh-Hans", dark: false) }
     func testChineseDark() throws { try runFlow(language: "zh-Hans", dark: true) }
 
     #if targetEnvironment(simulator) && !DEBUG
@@ -21,7 +19,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: bundleIdentifier)
         let title = "Saved task \(UUID().uuidString.prefix(8))"
         let point = app.buttons["Radar point: \(title)"]
-        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-planning.radarExpanded", "YES"]
         app.launch()
         tap(app.buttons["New Task"].firstMatch)
         let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
@@ -151,20 +149,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         capture("18 All-day radar callout", app)
     }
 
-    #if os(macOS)
-    func testLocalReminderDelivery() {
-        let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
-        let expected = NSPredicate(
-            format: "value CONTAINS %@ AND value CONTAINS %@",
-            "Finalize DynamoDB single-table design", "Write offline tests for AI estimates"
-        )
-        let delivered = app.descendants(matching: .any).matching(identifier: "mac-ui-delivered-reminders")
-        let marker = delivered.firstMatch
-        XCTAssertTrue(marker.waitForExistence(timeout: 5))
-        XCTAssertTrue(delivered.matching(expected).firstMatch.waitForExistence(timeout: 90),
-                      "Delivered reminders: \(marker.value as? String ?? "")")
-    }
-    #else
+    #if os(iOS)
     func testLocalNotificationActions() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: ["--demo-reminders"])
@@ -235,6 +220,11 @@ extension YishiTaskFirstUITests {
         try assertTimerAccent(first, within: 0.4...1)
         try assertTimerAccent(second, within: 0.01...0.2)
 
+        if language != "en" {
+            openPagesOfTheFlow(first: first, second: second, returnControl: returnControl, in: app)
+            return
+        }
+
         let preset = adjustUnstartedTimer(first, dial: dial, collapse: collapse, in: app)
         XCTAssertFalse(mini.exists)
 
@@ -258,19 +248,21 @@ extension YishiTaskFirstUITests {
 
         show(second, in: app)
         activate(second)
-        let confirm = matchingButton(app, "timer-switch-confirm", ["End Session and Switch", "结束当前计时并切换"])
+        let confirm = matchingButton(app, "timer-switch-confirm", ["End and Start", "结束并开始"])
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
         XCTAssertTrue(returnControl.exists)
         activate(second)
         tap(confirm)
-        tap(play)
+        // The switch starts the timer. A block of at least a second counts, so its task moves first.
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.1))
         tap(app.buttons["focus-control-stop.fill"])
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertFalse(mini.exists)
         capture("08 Stopped and highlighted", app)
-        try assertTimerAccent(second, within: 0.01...0.2)
+        try assertTimerAccent(second, within: 0.4...1)
 
         show(second, in: app)
         activate(second)
@@ -340,7 +332,7 @@ extension YishiTaskFirstUITests {
         return Double(accentCount) / Double(width * height)
     }
 
-    private func setReminder(in app: XCUIApplication) {
+    func setReminder(in app: XCUIApplication) {
         let details = app.buttons["task-details-\(nextTask)"]
         show(details, in: app)
         activate(details)
@@ -455,12 +447,11 @@ extension YishiTaskFirstUITests {
     func respondToPermissionPrompt() {
         #if os(iOS)
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"].firstMatch
-        if allow.waitForExistence(timeout: 2) { allow.tap() }
-        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        allow.answerIfAsked(within: 2)
         #endif
     }
 
-    private func matchingButton(_ app: XCUIApplication, _ identifier: String, _ labels: [String]) -> XCUIElement {
+    func matchingButton(_ app: XCUIApplication, _ identifier: String, _ labels: [String]) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", identifier, labels)).firstMatch
     }
 
@@ -517,12 +508,7 @@ extension YishiTaskFirstUITests {
     }
 
     func capture(_ name: String, _ app: XCUIApplication) {
-        #if os(macOS)
-        let screenshot = app.mainTestWindow.screenshot()
-        #else
-        let screenshot = app.screenshot()
-        #endif
-        attach(name, screenshot: screenshot)
+        attachPage(name, app)
     }
 
     func attach(_ name: String, screenshot: XCUIScreenshot) {

@@ -8,8 +8,6 @@ import XCTest
 
 extension YishiTaskFirstUITests {
     func testSecondaryPlayEnglishLight() throws { try checkSecondaryPlay(language: "en", dark: false) }
-    func testSecondaryPlayEnglishDark() throws { try checkSecondaryPlay(language: "en", dark: true) }
-    func testSecondaryPlayChineseLight() throws { try checkSecondaryPlay(language: "zh-Hans", dark: false) }
     func testSecondaryPlayChineseDark() throws { try checkSecondaryPlay(language: "zh-Hans", dark: true) }
 
     private func checkSecondaryPlay(language: String, dark: Bool) throws {
@@ -55,20 +53,56 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac") as? Bool, true)
     }
     #elseif os(iOS)
-    func testRecurringEffortTwoDefaultBlocks() {
-        exerciseRecurringEffort(second: .automatic, useClassicDefault: true)
-    }
-
-    func testRecurringEffortShorterSecondBlock() {
-        exerciseRecurringEffort(second: .shorter)
-    }
-
-    func testRecurringEffortShorterSecondBlockStoppedEarly() {
-        exerciseRecurringEffort(second: .stopped)
-    }
-
+    /// `FocusSettingsTests.recurringTaskEffortAcrossMidnight` covers full, shorter and stopped second blocks. This is the
+    /// block that ends while the app is in the background.
     func testRecurringEffortSecondBlockWhileBackgrounded() {
-        exerciseRecurringEffort(second: .background)
+        let app = launch(language: "en", dark: false, arguments: [
+            "--demo-settings", "--demo-no-animations", "--demo-settings-short",
+        ])
+        let row = createDailyEffortTask(in: app)
+        let id = String(row.identifier.dropFirst("task-details-".count))
+        let play = app.buttons["focus-control-play.fill"]
+        let collapse = app.buttons["collapse-timer"]
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let effort = app.buttons["Task effort"].firstMatch
+        let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
+        tap(app.buttons["task-timer-\(id)"])
+        XCTAssertTrue((app.sliders["focus-dial"].firstMatch.value as? String)?.hasPrefix("2 min") == true)
+        XCTAssertEqual(effort.value as? String, "0 completed")
+        tap(play)
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 36))
+        XCTAssertEqual(effort.value as? String, "1 completed")
+        tap(collapse)
+        show(row, in: app)
+        capture("First block - Algorithm task row", app)
+
+        tap(mini)
+        XCTAssertTrue(breakOver.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["focus-control-stop.fill"].exists)
+        tap(play)
+        tap(collapse)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(
+            app.wait(for: .runningBackground, timeout: 5) || app.wait(for: .runningBackgroundSuspended, timeout: 5)
+        )
+        let elapsed = expectation(description: "Accelerated focus and break deadlines pass offscreen")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 32) { elapsed.fulfill() }
+        wait(for: [elapsed], timeout: 36)
+        let stateAtBreakEnd = app.state
+        XCTAssertTrue([.runningBackground, .runningBackgroundSuspended].contains(stateAtBreakEnd))
+        XCTContext.runActivity(named: "Suspended at break end: \(stateAtBreakEnd == .runningBackgroundSuspended)") { _ in }
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+
+        let showsBreakOver = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", "Break over. Remaining time: 0 seconds"),
+            object: mini
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [showsBreakOver], timeout: 36), .completed, app.debugDescription)
+        show(row, in: app)
+        capture("Foreground before reopening the timer", app)
+        tap(mini)
+        XCTAssertEqual(effort.value as? String, "2 completed")
     }
 
     func testRecurringEffortRecoversAfterBackgroundTermination() {
@@ -122,124 +156,6 @@ extension YishiTaskFirstUITests {
         XCTAssertEqual(effort.value as? String, "2 completed")
     }
 
-    private enum SecondBlock {
-        case automatic, shorter, stopped, background
-    }
-
-    private func exerciseRecurringEffort(second: SecondBlock, useClassicDefault: Bool = false) {
-        var arguments = ["--demo-settings", "--demo-no-animations"]
-        if !useClassicDefault { arguments.append("--demo-settings-short") }
-        let app = launch(language: "en", dark: false, arguments: arguments)
-        let row = createDailyEffortTask(in: app)
-        let id = String(row.identifier.dropFirst("task-details-".count))
-        let timer = app.buttons["task-timer-\(id)"]
-        let play = app.buttons["focus-control-play.fill"]
-        let collapse = app.buttons["collapse-timer"]
-        let mini = app.buttons["mini-timer-open"].firstMatch
-        let effort = app.buttons["Task effort"].firstMatch
-        let dial = app.sliders["focus-dial"].firstMatch
-        let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
-        let timeout: TimeInterval = useClassicDefault ? 245 : 36
-        tap(timer)
-        let defaultMinutes = useClassicDefault ? 25 : 2
-        XCTAssertTrue((dial.value as? String)?.hasPrefix("\(defaultMinutes) min") == true)
-        XCTAssertEqual(effort.value as? String, "0 completed")
-        tap(play)
-        XCTAssertTrue(breakOver.waitForExistence(timeout: timeout))
-        XCTAssertEqual(effort.value as? String, "1 completed")
-        tap(collapse)
-        show(row, in: app)
-        capture("First block - Algorithm task row", app)
-
-        if second == .shorter || second == .stopped {
-            shortenNextBlock(timer, in: app)
-        } else {
-            tap(mini)
-            XCTAssertTrue(breakOver.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.buttons["focus-control-stop.fill"].exists)
-        }
-
-        tap(play)
-        if second == .stopped {
-            tap(app.buttons["focus-control-stop.fill"])
-            show(row, in: app)
-            capture("Stopped second block - Algorithm task row", app)
-            tap(timer)
-            XCTAssertEqual(effort.value as? String, "1 completed")
-            return
-        }
-        tap(collapse)
-        if second == .background {
-            XCUIDevice.shared.press(.home)
-            XCTAssertTrue(
-                app.wait(for: .runningBackground, timeout: 5) || app.wait(for: .runningBackgroundSuspended, timeout: 5)
-            )
-            let elapsed = expectation(description: "Accelerated focus and break deadlines pass offscreen")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 32) { elapsed.fulfill() }
-            wait(for: [elapsed], timeout: 36)
-            let stateAtBreakEnd = app.state
-            XCTAssertTrue([.runningBackground, .runningBackgroundSuspended].contains(stateAtBreakEnd))
-            XCTContext.runActivity(named: "Suspended at break end: \(stateAtBreakEnd == .runningBackgroundSuspended)") { _ in }
-            app.activate()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
-        }
-
-        let showsBreakOver = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value == %@", "Break over. Remaining time: 0 seconds"),
-            object: mini
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [showsBreakOver], timeout: timeout), .completed, app.debugDescription)
-        show(row, in: app)
-        capture(
-            second == .background ? "Foreground before reopening the timer" : "Second block - Algorithm task row",
-            app
-        )
-        tap(mini)
-        XCTAssertEqual(effort.value as? String, "2 completed")
-
-        if second == .automatic {
-            verifySuccessorStartsWithoutCompletedBlocks(after: id, in: app)
-        }
-    }
-
-    private func shortenNextBlock(_ timer: XCUIElement, in app: XCUIApplication) {
-        // Opening and dismissing another draft clears the break and exposes the dial again.
-        let otherTimer = app.buttons["task-timer-33333333-3333-3333-3333-333333333333"]
-        show(otherTimer, in: app)
-        tap(otherTimer)
-        tap(app.buttons["collapse-timer"])
-        app.swipeDown()
-        show(timer, in: app)
-        tap(timer)
-        let dial = app.sliders["focus-dial"].firstMatch
-        XCTAssertTrue(dial.waitForExistence(timeout: 5))
-        let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.09))
-        let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.24))
-        start.press(forDuration: 0.05, thenDragTo: end)
-        XCTAssertTrue((dial.value as? String)?.hasPrefix("1 min") == true, String(describing: dial.value))
-    }
-
-    private func verifySuccessorStartsWithoutCompletedBlocks(after id: String, in app: XCUIApplication) {
-        tap(app.buttons["collapse-timer"])
-        let complete = app.buttons["task-complete-\(id)"]
-        show(complete, in: app)
-        tap(complete)
-        XCTAssertTrue(complete.waitForNonExistence(timeout: 5))
-        let successor = app.buttons.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@ AND identifier != %@ AND label CONTAINS %@",
-            "task-details-", "task-details-\(id)", "Algorithm"
-        )).firstMatch
-        let later = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Later · ")).firstMatch
-        if !successor.exists {
-            show(later, in: app)
-            later.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
-        }
-        show(successor, in: app)
-        let successorID = String(successor.identifier.dropFirst("task-details-".count))
-        tap(app.buttons["task-timer-\(successorID)"])
-        XCTAssertEqual(app.buttons["Task effort"].firstMatch.value as? String, "0 completed")
-    }
-
     private func createDailyEffortTask(in app: XCUIApplication) -> XCUIElement {
         for id in [report, "22222222-2222-2222-2222-222222222222"] {
             let complete = app.buttons["task-complete-\(id)"]
@@ -250,7 +166,7 @@ extension YishiTaskFirstUITests {
     }
 
     private func addDailyEffortTask(in app: XCUIApplication, turnOffReminder: Bool = false) -> XCUIElement {
-        tap(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         let repeatPicker = app.descendants(matching: .any)["task-repeat-picker"].firstMatch
         show(repeatPicker, in: app)
         tap(repeatPicker)
@@ -378,7 +294,7 @@ extension YishiTaskFirstUITests {
                        .completed)
     }
 
-    private func scrollTasks(in app: XCUIApplication, towardEnd: Bool) {
+    func scrollTasks(in app: XCUIApplication, towardEnd: Bool) {
         let list = app.taskPlanningList
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         let lower = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))

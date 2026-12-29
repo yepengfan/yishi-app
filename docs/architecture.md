@@ -102,6 +102,10 @@ flowchart LR
 - **Evaluations (`evals/`)**: Offline replay harness, baseline statistical estimators, prompt/model evaluation configs, and scoring reports driven by immutable S3 snapshots.
 - **Documentation (`docs/`)**: Architecture, roadmap, and design records.
 
+### End of a timer while the app is suspended
+
+`PomodoroEngine.timerProjection` ends Break over ten minutes after the break. The app, menu bar, and widgets read that rule for any moment. A Live Activity changes only while the app runs or after a push, because [`end(_:dismissalPolicy:)`](https://developer.apple.com/documentation/activitykit/activity/end(_:dismissalpolicy:)) takes no future end. When the app goes to the background, `TimerCloseRefresh` therefore asks for a background app refresh no earlier than the end of Break over. iOS chooses the moment. Until then the Live Activity keeps showing Break over, and opening the app ends it at once.
+
 ### Apple client sync
 
 ```mermaid
@@ -176,6 +180,9 @@ belongs to the day before, and an earlier day shows its own minutes as partial e
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
 `FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
+Stopping a paused timer records the block up to the pause, so the Schedule page, Replay Day and the queue
+budget count it when the work happened. A pause that was resumed stays inside the recorded interval.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds
@@ -184,11 +191,50 @@ First sync merges the union of UUIDs. For conflicting edits of the same UUID, th
 modification timestamp wins, with a revision UUID breaking ties. A tombstone wins against any
 edit and stays in the zone to protect against devices that have been offline. Outbound saves
 read and patch the current server record using its change tag. The mapping retains newer
-fields and keeps the higher schema version. A disk-write failure pauses the engine so it can
+fields and keeps the higher schema version. A disk-write failure pauses the sync engine so it can
 retry from the last durable cursor. Sync resumes when the same iCloud account returns. The
 local store stays available if iCloud is signed out or the active account changes.
-Removing the iCloud zone clears synced entities and their pending changes on the device.
+Removing the iCloud zone clears synced entities, their pending changes, and every dated copy of a
+damaged data file on the device.
 An iCloud encrypted-data reset is recoverable, so it recreates the zone from the local replica.
+
+#### Data file safety
+
+`FocusStoreFile` is the only owner of a data file, for `LocalFocusStore` and for the sync store.
+`FocusStorageStatus` reports what it found, and the host logs it with codes and counts only.
+
+- **The file is there but cannot be opened**, for example before the first unlock: the engine takes no
+  change, sync does not start, and widgets, reminders and the Live Activity stay as they are. The app
+  tries again when protected data becomes available, when it is active, and on the next widget or
+  reminder action. Only on an unlocked device with the app open, after three seconds, the closed file
+  moves to a dated name and the app starts without it.
+- **The content cannot be read in full**, because of damage or a value from a newer version: before
+  the first write the original bytes are copied to `<name>.damaged-<UTC date>.json`. At most three
+  copies stay. Every readable record is kept. Intact records with an unknown value stay in the file
+  under `recovery` and are tried again at each launch, so an app update brings them back.
+- **Sync after such a recovery** starts without a cursor and compares every record with the server. The
+  snapshot and the replica fill each other's gaps, and a missing record is never a deletion. A record
+  that only the snapshot still had loses against any version or tombstone on the server.
+- **A save fails**: the change stays in memory, the failure stays in the status until a save works, and
+  a fetched record cannot replace the unsaved change.
+
+#### Undo of a deletion, and sync
+
+A deleted task or queue item keeps its place in the file for 3.5 seconds under a mark,
+`deletionInUndo`. The app hides it, and sync does not hear of the deletion. Undo only removes the
+mark, so position, steps, notes, reminder and focus records were never touched and no device saw a
+deletion. When the time is over the record leaves the snapshot and becomes a tombstone. The same
+happens at once when another deletion or completion follows, when the iPhone app goes to the
+background, and at the next launch when the app ended in between.
+
+#### What the app tells the person
+
+`DataNotice` picks at most one message for the top of the Tasks list: a failed save, then a file that
+was not read in full, then stopped sync. `CloudFocusSync` reports to `SyncMonitor`, which gives the
+state in Settings. "Up to Date" needs an empty outbox and a last fetch that worked. Sync counts as
+stopped for another iCloud account, a full iCloud storage, or a record that failed three times for a
+reason that does not go away by itself. A missing network and a signed-out account are states without a
+message. A dismissed message stays away until that problem is solved and a new one starts.
 
 Queue item totals are the sum of distinct settled session durations plus a one-time migration
 baseline of `max(0, legacySpentSeconds - matchingSessionSeconds)`. This preserves time when

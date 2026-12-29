@@ -96,7 +96,7 @@ private struct MenuBarSmokeTest {
             if state == .overrun {
                 let value = attribute(ring, kAXValueDescriptionAttribute) as? String
                     ?? attribute(ring, kAXValueAttribute) as? String ?? ""
-                try require(value.contains(chinese ? "已超出" : "Overtime"), "Missing overtime ring value: \(value)")
+                try require(value.contains(chinese ? "超时" : "Overrun"), "Missing overtime ring value: \(value)")
             }
         } else if state == .empty {
             let expected = chinese ? "今天没有到期的任务" : "No tasks due today"
@@ -312,7 +312,7 @@ private struct MenuBarSmokeTest {
         }
         try press(start)
         let confirm = try await wait("switch-timer confirmation") {
-            windows(app).compactMap { find("End Session and Switch", in: $0) }.first
+            windows(app).compactMap { find("End and Start", in: $0) }.first
         }
         try click(confirm)
         let switched = try await wait("timer starts for the confirmed task") {

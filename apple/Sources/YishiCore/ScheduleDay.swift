@@ -93,14 +93,9 @@ public struct ScheduleDay: Sendable {
         }
         if let active, !sessions.contains(where: { $0.id == active.sessionID }) {
             let actual = active.elapsedActiveSeconds(at: now)
-            let end = if active.lastResumedAt == nil {
-                active.lastPausedAt ?? active.startedAt.addingTimeInterval(actual)
-            } else {
-                now
-            }
             let projected = FocusSession(
                 id: active.sessionID, taskID: active.taskID, taskTitle: active.taskTitle,
-                startedAt: active.startedAt, endedAt: end, plannedSeconds: active.plannedSeconds,
+                startedAt: active.startedAt, endedAt: active.intervalEnd(at: now), plannedSeconds: active.plannedSeconds,
                 actualSeconds: actual, outcome: .interrupted
             )
             let status: Focus.Status = active.lastResumedAt == nil ? .paused : .running

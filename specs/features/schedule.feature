@@ -9,6 +9,11 @@ Feature: Review a day on the Schedule page
     Given a completed 25-minute session that started 10 minutes before midnight
     Then the day it started shows 10 minutes and a partial dot
     And the day it ended shows 15 minutes and a completed dot
+  Scenario: Stopping a paused timer the next day leaves the block on its own day
+    Given I focus for 20 minutes late in the evening and pause
+    When I stop the timer the next morning
+    Then the evening shows one 20-minute block with 20 minutes of focus
+    And the next day shows no focus
   Scenario: Review a future day with busy and free calendar events
     Given tomorrow has a 30-minute busy appointment and a free appointment
     Then tomorrow shows both events with 30 scheduled minutes and no focus

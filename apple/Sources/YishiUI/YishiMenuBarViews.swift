@@ -21,6 +21,7 @@ public struct YishiMenuBar: Scene {
     public var body: some Scene {
         MenuBarExtra {
             YishiMenuBarPanel(engine: engine, navigation: navigation, readout: readout)
+                .storageGate(engine: engine)
         } label: {
             MenuBarReminderWindow(reminders: reminders) {
                 YishiMenuBarTimerLabel(engine: engine, readout: readout)
@@ -124,9 +125,14 @@ public struct YishiMenuBarTimerLabel: View {
                 engine.tick(at: now)
                 readout.status = .init(phase: engine.phase, text: engine.menuBarCompactTimeText(at: now))
                 readout.updatedAt = now
-                guard engine.phase != .ready && engine.phase != .breakOver else { return }
+                guard engine.phase != .ready else { return }
+                let delay = if engine.phase == .breakOver, let closing = engine.nextTransitionDate {
+                    engine.delay(until: closing)
+                } else {
+                    MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)
+                }
                 do {
-                    try await Task.sleep(for: .seconds(MenuBarTimerRefresh.delayToNextSecond(after: engine.currentDate)))
+                    try await Task.sleep(for: .seconds(delay))
                 } catch {
                     return
                 }
@@ -155,7 +161,7 @@ private struct YishiMenuBarPanel: View {
 
     @State private var hoveredTask: UUID?
     @State private var completing: [CompletingRow] = []
-    @State private var switchTaskID: UUID?
+    @State private var switchQuestion: TimerSwitchQuestion?
     @State private var confirmingSwitch = false
     @FocusState private var focusedButton: TaskButton?
 
@@ -202,18 +208,8 @@ private struct YishiMenuBarPanel: View {
             footer
         }
         .frame(width: 320)
-        .confirmationDialog(
-            Text("Switch timers?", bundle: .module),
-            isPresented: $confirmingSwitch,
-            titleVisibility: .visible,
-            presenting: switchTaskID
-        ) { taskID in
-            Button(String(localized: "End Session and Switch", bundle: .module)) {
-                engine.startMenuBarTimer(for: taskID, replacingActive: true)
-            }
-            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
-        } message: { _ in
-            Text("Your time on the current item will be recorded.", bundle: .module)
+        .timerSwitchAlert(switchQuestion, isPresented: $confirmingSwitch) { target in
+            engine.startTimer(for: target, replacingActive: true)
         }
     }
 
@@ -455,7 +451,7 @@ private struct YishiMenuBarPanel: View {
 
     private func startTimer(for taskID: UUID) {
         guard engine.startMenuBarTimer(for: taskID) == .requiresConfirmation else { return }
-        switchTaskID = taskID
+        switchQuestion = TimerSwitchQuestion(engine: engine, target: .task(taskID))
         confirmingSwitch = true
     }
 

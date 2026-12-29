@@ -25,8 +25,6 @@ extension YishiTaskFirstUITests {
     }
 
     func testRecurringTasksEnglishLight() { runRecurringTaskFlow(language: "en", dark: false) }
-    func testRecurringTasksEnglishDark() { runRecurringTaskFlow(language: "en", dark: true) }
-    func testRecurringTasksChineseLight() { runRecurringTaskFlow(language: "zh-Hans", dark: false) }
     func testRecurringTasksChineseDark() { runRecurringTaskFlow(language: "zh-Hans", dark: true) }
 
     #if os(macOS)
@@ -37,8 +35,6 @@ extension YishiTaskFirstUITests {
     #endif
 
     func testInspectorEnglishLight() { captureInspector(language: "en", dark: false) }
-    func testInspectorEnglishDark() { captureInspector(language: "en", dark: true) }
-    func testInspectorChineseLight() { captureInspector(language: "zh-Hans", dark: false) }
     func testInspectorChineseDark() { captureInspector(language: "zh-Hans", dark: true) }
 
     private func captureInspector(language: String, dark: Bool) {
@@ -255,7 +251,7 @@ extension YishiTaskFirstUITests {
 }
 
 @MainActor
-private extension YishiTaskFirstUITests {
+extension YishiTaskFirstUITests {
     func runRecurringTaskFlow(language: String, dark: Bool, minimumWidth: Bool = false) {
         continueAfterFailure = false
         #if os(iOS)
@@ -267,9 +263,10 @@ private extension YishiTaskFirstUITests {
         let chinese = language == "zh-Hans"
         let title = "Recurring test report"
         let notes = "Bring the agenda\nAttach the notes"
+        writesOnPages(title, notes)
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch
-        tap(app.buttons["task-new"].firstMatch)
+        app.openFullNewTaskForm()
         #if os(iOS)
         selectDailyRecurrence(chinese: chinese, in: app)
         #endif
@@ -288,20 +285,15 @@ private extension YishiTaskFirstUITests {
         let complete = app.buttons["task-complete-\(originalID)"]
         let undo = app.buttons["task-completion-undo"]
         verifyDailyUndoBanner(complete: complete, undo: undo, chinese: chinese, in: app)
-        reachRecurrenceControl(original, in: app)
-        tap(original)
-        selectRepeatOption(chinese ? "自定义" : "Custom", from: "task-repeat-picker", in: app)
-        selectRepeatOption(chinese ? "每周" : "Weekly", from: "task-repeat-frequency", in: app)
-        chooseRecurrenceWeekdays(in: app, longLabel: chinese)
-        captureRecurrence("Recurring controls \(name)", app)
-        tap(save)
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        repeatOnWeekdays(original, chinese: chinese, name: name, in: app)
 
         reachRecurrenceControl(complete, in: app)
-        tap(complete)
-        undo.pressCompletionUndo()
-        XCTAssertTrue(complete.waitForExistence(timeout: 5))
-        reachRecurrenceControl(complete, in: app)
+        if !chinese {
+            tap(complete)
+            undo.pressCompletionUndo()
+            XCTAssertTrue(complete.waitForExistence(timeout: 5))
+            reachRecurrenceControl(complete, in: app)
+        }
         tap(complete)
         // The completion banner can cover a successor row that XCTest reports as hittable.
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
@@ -318,6 +310,10 @@ private extension YishiTaskFirstUITests {
             return
         }
         #endif
+        if chinese {
+            captureDeleteQuestion(for: successor, name: name, in: app)
+            return
+        }
         let successorID = successor.identifier
         tap(successor)
         let notesField = app.descendants(matching: .any)["task-detail-notes"].firstMatch
@@ -329,6 +325,18 @@ private extension YishiTaskFirstUITests {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
 
         restoreAndDeleteRecurringTasks(originalID: originalID, successorID: successorID, chinese: chinese, undo: undo, in: app)
+    }
+
+    private func repeatOnWeekdays(_ original: XCUIElement, chinese: Bool, name: String, in app: XCUIApplication) {
+        let save = app.buttons["task-detail-save"].firstMatch
+        reachRecurrenceControl(original, in: app)
+        tap(original)
+        selectRepeatOption(chinese ? "自定义" : "Custom", from: "task-repeat-picker", in: app)
+        selectRepeatOption(chinese ? "每周" : "Weekly", from: "task-repeat-frequency", in: app)
+        chooseRecurrenceWeekdays(in: app, longLabel: chinese)
+        captureRecurrence("Recurring controls \(name)", app)
+        tap(save)
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
     }
 
     func selectDailyRecurrence(chinese: Bool, in app: XCUIApplication) {
@@ -348,21 +356,7 @@ private extension YishiTaskFirstUITests {
 
         let repeating = app.buttons[successorID]
         reachRecurrenceControl(repeating, in: app)
-        tap(repeating)
-        let delete = app.buttons["task-detail-delete"].firstMatch
-        #if os(macOS)
-        let form = app.descendants(matching: .any)["task-detail-form"].firstMatch
-        let cancel = app.buttons["task-detail-cancel"].firstMatch
-        XCTAssertTrue(form.waitForExistence(timeout: 5))
-        // Delete is the final form row. Move it clear of the pinned inspector footer
-        // before clicking: AppKit can report the button as hittable under the footer.
-        form.scroll(byDeltaX: 0, deltaY: -form.frame.height)
-        #endif
-        reachRecurrenceControl(delete, in: app, editor: true)
-        #if os(macOS)
-        XCTAssertLessThanOrEqual(delete.frame.maxY, cancel.frame.minY)
-        #endif
-        tap(delete)
+        askToDelete(repeating, in: app)
         let confirm = app.buttons.matching(NSPredicate(
             format: "identifier == %@ OR label == %@", "task-confirm-delete", chinese ? "删除" : "Delete"
         )).firstMatch

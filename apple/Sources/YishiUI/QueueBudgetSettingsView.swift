@@ -37,7 +37,7 @@ struct QueueBudgetSettingsView: View {
                 isPresented: $showingDeleteConfirm,
                 titleVisibility: .visible
             ) {
-                Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
+                discardingButton(String(localized: "Delete Queue", bundle: .module)) {
                     dismiss()
                     engine.deleteQueue(queueID)
                 }

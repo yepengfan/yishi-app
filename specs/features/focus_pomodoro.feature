@@ -99,3 +99,28 @@ Feature: Task-bound Pomodoro focus and flow overrun ground truth
     Then the timer should show Break over
     And task "Algorithm" should show 2 completed blocks in Tasks and the Live Activity
     And task "Algorithm" should have 4 recorded actual minutes
+
+  Scenario: Break over stays for ten minutes and then the timer goes away
+    Given an empty planning workspace at reference time
+    And the focus settings are 2 minutes of focus and 2 minutes of break
+    When I add an important task "Write release notes" with no deadline
+    And I open the timer from the "Write release notes" row
+    And I start the next focus block
+    And 4 minutes of focus elapse
+    And 9 minutes of focus elapse
+    Then the timer should show Break over
+    When 1 minutes of focus elapse
+    Then the timer should be gone
+    And task "Write release notes" should have 2 recorded actual minutes
+
+  Scenario: The timer is gone when the app returns long after the break
+    Given an empty planning workspace at reference time
+    And the focus settings are 2 minutes of focus and 2 minutes of break
+    When I add an important task "Write release notes" with no deadline
+    And I open the timer from the "Write release notes" row
+    And I start the next focus block
+    And 14 minutes pass without timer reconciliation
+    Then the timer surfaces should show no timer
+    When I reload the Pomodoro engine from storage
+    Then the timer should be gone
+    And task "Write release notes" should have 2 recorded actual minutes
