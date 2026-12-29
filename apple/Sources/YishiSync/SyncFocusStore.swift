@@ -11,6 +11,9 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     private let lock = NSLock()
     private var file: FocusStoreFile<SyncDocument>
     private var didWriteChanges: (@Sendable () -> Void)?
+    /// Sync does not know yet that there are records to send. It hears so from the first write that succeeds, which can
+    /// be a later attempt or a write of sync itself.
+    private var owesNotice = false
     private var document: SyncDocument { file.document }
 
     /// `legacy` is the older location of the file, read once when there is no file at `fileURL` yet.
@@ -27,7 +30,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
 
     func setAsideClosedFile() { lock.withLock { file.setAsideClosedFile() } }
 
-    func acknowledgeRecovery() { lock.withLock { file.acknowledgeRecovery() } }
+    func acknowledgeRecovery() { write { file.acknowledgeRecovery() } }
 
     func observeLocalChanges(_ callback: @escaping @Sendable () -> Void) {
         lock.withLock { didWriteChanges = callback }
@@ -38,16 +41,28 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     }
 
     func save(_ snapshot: FocusStoreSnapshot) throws {
-        let callback = try lock.withLock {
+        try write {
             var next = document
             next.replica.capture(old: next.snapshot, new: snapshot, now: clock.now())
             next.snapshot = snapshot
-            let changed = next.replica.pending != document.replica.pending
+            if next.replica.pending != document.replica.pending { owesNotice = true }
             // A change that cannot be written stays in memory, so the next write or fetched record includes it.
             try file.commit(next)
-            return changed ? didWriteChanges : nil
+        }
+    }
+
+    /// Runs `body` under the lock, then tells sync about changes that are now in the file.
+    private func write<Result>(_ body: () throws -> Result) rethrows -> Result {
+        let (result, callback) = try lock.withLock {
+            let result = try body()
+            guard owesNotice, file.status.isReady, file.status.saveFailure == nil else {
+                return (result, nil as (@Sendable () -> Void)?)
+            }
+            owesNotice = false
+            return (result, didWriteChanges)
         }
         callback?()
+        return result
     }
 
     func reset() throws {
@@ -60,7 +75,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     var isBound: Bool { lock.withLock { document.account != nil } }
 
     func bind(to account: String) throws -> Bool {
-        try lock.withLock {
+        try write {
             if let bound = document.account { return bound == account }
             var next = document
             next.account = account
@@ -76,7 +91,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
     var catchUpCursor: CloudCatchUpCursor { lock.withLock { document.catchUpCursor ?? CloudCatchUpCursor() } }
 
     func saveState(_ state: CKSyncEngine.State.Serialization) throws {
-        try lock.withLock {
+        try write {
             var next = document
             next.state = state
             try commit(next)
@@ -88,7 +103,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
         _ entities: [SyncEntity], deletions: [RecordKey] = [], acknowledgementsOnly: Bool = false,
         catchUpCursor: CloudCatchUpCursor? = nil
     ) throws -> Bool {
-        return try lock.withLock {
+        try write {
             if entities.isEmpty && deletions.isEmpty
                 && (catchUpCursor == nil || catchUpCursor == document.catchUpCursor) { return false }
             var next = document
@@ -110,7 +125,7 @@ final class SyncFocusStore: FocusStoreProtocol, @unchecked Sendable {
 
     /// Returns whether CloudKit needs a replacement zone populated from the local data.
     func applyZoneDeletion(_ reason: CKDatabase.DatabaseChange.Deletion.Reason) throws -> Bool {
-        try lock.withLock {
+        try write {
             var next = document
             let recover = reason == .encryptedDataReset
             if recover {

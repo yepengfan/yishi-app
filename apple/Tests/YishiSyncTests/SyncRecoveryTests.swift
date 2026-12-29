@@ -228,4 +228,49 @@ final class SyncRecoveryTests {
         #expect(engine.storageStatus.saveFailure == nil)
         #expect(try titles(open()).isSuperset(of: ["Unsaved", "Remote"]))
     }
+
+    /// Counts how often sync is told that there are records to send.
+    private final class NoticeCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        var count: Int { lock.withLock { value } }
+        func add() { lock.withLock { value += 1 } }
+    }
+
+    /// A store with a change that could not be written, on a disk that takes writes again.
+    private func storeAfterAFailedSave(_ notices: NoticeCounter) throws -> (SyncFocusStore, PomodoroEngine) {
+        let store = try open(fixture)
+        store.observeLocalChanges { notices.add() }
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let before = notices.count
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        _ = engine.addTask(title: "Unsaved")
+        #expect(engine.storageStatus.saveFailure != nil)
+        #expect(notices.count == before, "Nothing may be sent before it is in the file")
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        return (store, engine)
+    }
+
+    @Test func aSaveThatSucceedsOnTheSecondAttemptIsSent() throws {
+        let notices = NoticeCounter()
+        let (store, engine) = try storeAfterAFailedSave(notices)
+        let before = notices.count
+        engine.retryStorage(isAppActive: true, isDeviceUnlocked: true)
+        #expect(engine.storageStatus.saveFailure == nil)
+        #expect(store.pending.contains { $0.key.kind == .task })
+        #expect(notices.count == before + 1)
+        try store.save(#require(store.load()))
+        #expect(notices.count == before + 1, "One change is told once")
+    }
+
+    /// Sync writes its own position to the same file, and that write can be the first one to succeed.
+    @Test func aChangeThatSyncWritesAlongIsSent() throws {
+        let notices = NoticeCounter()
+        let (store, engine) = try storeAfterAFailedSave(notices)
+        let before = notices.count
+        _ = try store.receive([], catchUpCursor: CloudCatchUpCursor(database: Data([9])))
+        #expect(store.status.saveFailure == nil)
+        engine.retryStorage(isAppActive: true, isDeviceUnlocked: true)
+        #expect(notices.count == before + 1)
+    }
 }
