@@ -577,23 +577,6 @@
         }
       }
     },
-    "#%lld": {
-      "comment": "Queue detail. Placeholders in English order: index + 1",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "#%lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %lld 项"
-          }
-        }
-      }
-    },
     "%@ - Now": {
       "comment": "Six-hour focus timeline. Placeholders in English order: start",
       "localizations": {
@@ -765,7 +748,7 @@
       }
     },
     "%@ · %@ · %@": {
-      "comment": "Planning radar. Placeholders in English order: raw value, dur text, ddl text",
+      "comment": "Details below the title in the callout of a radar dot. The importance, the estimate and the deadline.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -884,7 +867,7 @@
       }
     },
     "%@, %@": {
-      "comment": "VoiceOver combines a timer value and a status, or a radar quadrant and estimate",
+      "comment": "VoiceOver combines two values: a timer value and a status, the importance and the urgency of a task, or its priority and estimate",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3051,23 +3034,6 @@
         }
       }
     },
-    "Full Queue": {
-      "comment": "Planning queue suggestions",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full Queue"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完整队列"
-          }
-        }
-      }
-    },
     "Go to Date": {
       "comment": "Schedule toolbar and View menu action that opens the calendar date picker.",
       "localizations": {
@@ -3115,23 +3081,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%1$@」没有写入正念分钟的权限。可在 设置 › 健康 › 数据访问与设备 › %1$@ 里打开。"
-          }
-        }
-      }
-    },
-    "Further right means more time to spare": {
-      "comment": "Explains the horizontal direction of the radar on the Mac.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Further right means more time to spare"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "越靠右越从容"
           }
         }
       }
@@ -3597,23 +3546,6 @@
         }
       }
     },
-    "Next #1": {
-      "comment": "Marks the first task in the list. A state such as Urgent or Overdue can follow after a dot.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next #1"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NEXT #1"
-          }
-        }
-      }
-    },
     "Next Day": {
       "comment": "Schedule command and accessibility action to move to the next day.",
       "localizations": {
@@ -3971,23 +3903,6 @@
         }
       }
     },
-    "On track: %lld": {
-      "comment": "Line above the radar on the Mac when no task is urgent.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On track: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从容 %lld 项"
-          }
-        }
-      }
-    },
     "Open Calendar": {
       "comment": "Open the system Calendar app on macOS.",
       "localizations": {
@@ -4120,23 +4035,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开“%@”的计时器"
-          }
-        }
-      }
-    },
-    "Outside the radar": {
-      "comment": "Planning queue suggestions",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outside the radar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不占四象限"
           }
         }
       }
@@ -4396,23 +4294,6 @@
         }
       }
     },
-    "Urgent: %lld · On track: %lld": {
-      "comment": "Line above the radar on the Mac. The number of urgent tasks and of tasks with time to spare.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urgent: %lld · On track: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "紧急 %lld 项 · 从容 %lld 项"
-          }
-        }
-      }
-    },
     "Collapse Radar": {
       "comment": "Button that turns the full radar on iPhone back into one line.",
       "localizations": {
@@ -4664,23 +4545,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "雷达点：%@"
-          }
-        }
-      }
-    },
-    "Release to set %@ (%@)": {
-      "comment": "Shown while a radar dot is dragged. Placeholders in English order: importance, quadrant such as Q1",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release to set %@ (%@)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "松手设为：%@（%@）"
           }
         }
       }
@@ -5230,7 +5094,7 @@
       }
     },
     "Tap to show in list · Drag vertically to set importance": {
-      "comment": "Planning radar",
+      "comment": "VoiceOver hint of a dot on the radar.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5247,7 +5111,7 @@
       }
     },
     "Tap to show in list · Touch and hold for importance": {
-      "comment": "Planning radar hint when the radar shares a scroll view with the task list at accessibility text sizes. Touch and hold a dot to open the importance menu.",
+      "comment": "VoiceOver hint of a dot on the radar when the radar shares a scroll view with the list.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5569,23 +5433,6 @@
         }
       }
     },
-    "Today’s Budget Progress": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today’s Budget Progress"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日预算进度"
-          }
-        }
-      }
-    },
     "Tomorrow": {
       "comment": "Task editor form",
       "localizations": {
@@ -5667,23 +5514,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销完成 %@"
-          }
-        }
-      }
-    },
-    "Up Next": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up Next"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "队头"
           }
         }
       }
@@ -5786,23 +5616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "按周"
-          }
-        }
-      }
-    },
-    "Weekly Budget Progress": {
-      "comment": "Queue detail",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekly Budget Progress"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周预算进度"
           }
         }
       }
@@ -7317,6 +7130,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "已停止"
+          }
+        }
+      }
+    },
+    "Urgent %lld": {
+      "comment": "Below the left side of the open radar. The number of tasks with little time to spare.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urgent %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紧急 %lld"
+          }
+        }
+      }
+    },
+    "On track %lld": {
+      "comment": "Below the right side of the open radar. The number of tasks with time to spare.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从容 %lld"
+          }
+        }
+      }
+    },
+    "This Week": {
+      "comment": "Queue detail, in front of the focus time of this week and the weekly goal.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周"
           }
         }
       }

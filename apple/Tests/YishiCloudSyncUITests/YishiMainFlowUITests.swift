@@ -28,6 +28,8 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         line.tap()
         let collapse = app.buttons["planning-radar-collapse"].firstMatch
         XCTAssertTrue(collapse.waitForExistence(timeout: 3))
+        let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(Urgent|On track) [0-9]+"))
+        XCTAssertEqual(counts.count, 2, app.debugDescription)
         attachPage("en light 02 radar open", app)
         app.terminate()
         app.launch()
@@ -43,6 +45,11 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertNotNil(line.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), line.label)
         attachPage("zh dark 01 radar line", app)
+        line.tap()
+        let collapse = app.buttons["planning-radar-collapse"].firstMatch
+        XCTAssertTrue(collapse.waitForExistence(timeout: 3))
+        attachPage("zh dark 02 radar open", app)
+        collapse.tap()
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
         checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }

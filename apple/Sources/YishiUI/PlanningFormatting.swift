@@ -122,13 +122,14 @@ public enum PlanningFormatting {
         "\(quadrant.rawValue) · \(urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale))"
     }
 
-    static func nextKicker(for evaluation: PlannedTaskEvaluation, locale: Locale = .autoupdatingCurrent) -> String {
+    /// What VoiceOver says for the place and color of a task on the radar and in the list.
+    static func priorityLabel(for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let next = String(localized: LocalizedStringResource("Next #1", locale: locale, bundle: bundle))
-        if evaluation.slackStatus == .overdue {
-            return "\(next) · \(String(localized: LocalizedStringResource("Overdue", locale: locale, bundle: bundle)))"
-        }
-        return evaluation.isUrgent ? "\(next) · \(urgencyLabel(isUrgent: true, locale: locale))" : next
+        let importance = String(localized: quadrant.isImportant
+            ? LocalizedStringResource("Important", locale: locale, bundle: bundle)
+            : LocalizedStringResource("Normal", locale: locale, bundle: bundle))
+        let urgency = urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale)
+        return String(localized: LocalizedStringResource("\(importance), \(urgency)", locale: locale, bundle: bundle))
     }
 
     /// The line in the small New Task sheet about the place of the new task.
@@ -157,14 +158,15 @@ public enum PlanningFormatting {
         ))
     }
 
-    /// The line above the radar on the Mac.
-    static func radarSummary(_ evaluations: [PlannedTaskEvaluation], locale: Locale = .autoupdatingCurrent) -> String {
+    /// The word and number of one side of the open radar.
+    static func urgencyCount(
+        _ evaluations: [PlannedTaskEvaluation], isUrgent: Bool, locale: Locale = .autoupdatingCurrent
+    ) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let urgent = evaluations.count(where: \.isUrgent)
-        let onTrack = evaluations.count - urgent
-        return String(localized: urgent > 0
-            ? LocalizedStringResource("Urgent: \(urgent) · On track: \(onTrack)", locale: locale, bundle: bundle)
-            : LocalizedStringResource("On track: \(onTrack)", locale: locale, bundle: bundle))
+        let count = evaluations.count { $0.isUrgent == isUrgent }
+        return String(localized: isUrgent
+            ? LocalizedStringResource("Urgent \(count)", locale: locale, bundle: bundle)
+            : LocalizedStringResource("On track \(count)", locale: locale, bundle: bundle))
     }
 
     /// A repeating task names its next date instead of its title.

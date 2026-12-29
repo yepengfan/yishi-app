@@ -6,6 +6,8 @@ struct TaskDueSubtitle: View {
     let now: Date
     let urgent: Bool
     let estimatedMinutes: Int
+    /// The progress of a started task, which takes the place of the estimate.
+    var dots: TaskEffortDots?
     var showsCalendarDate = false
     var showsOverdue = false
 
@@ -28,17 +30,16 @@ struct TaskDueSubtitle: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 4) {
                         dueDate(date)
-                        separator
-                        Text(duration)
+                        effort(showsSeparator: true)
                     }
                     .fixedSize()
                     VStack(alignment: .leading, spacing: 2) {
                         flexibleDueDate(date)
-                        Text(duration)
+                        effort()
                     }
                 }
             } else {
-                Text(duration)
+                effort()
             }
         }
         .foregroundStyle(.secondary)
@@ -48,6 +49,20 @@ struct TaskDueSubtitle: View {
 
     private var separator: some View {
         Text("·").fixedSize().accessibilityHidden(true)
+    }
+
+    /// The dots stand on their own after the date. The time follows a separator.
+    @ViewBuilder
+    private func effort(showsSeparator: Bool = false, compact: Bool = false) -> some View {
+        if let dots {
+            dots
+                .accessibilityHidden(true)
+                .padding(.leading, showsSeparator ? 4 : 0)
+        } else {
+            if showsSeparator { separator }
+            Text(compact ? FocusText.compactMinutes(max(1, estimatedMinutes), locale: locale) : duration)
+                .accessibilityLabel(duration)
+        }
     }
 
     private var duration: String {
@@ -66,9 +81,7 @@ struct TaskDueSubtitle: View {
             dueDate(date)
             if showsSeparators { separator }
             repeatLabel(label, showsLabel: showsLabel)
-            if showsSeparators { separator }
-            Text(compactEstimate ? FocusText.compactMinutes(max(1, estimatedMinutes), locale: locale) : duration)
-                .accessibilityLabel(duration)
+            effort(showsSeparator: showsSeparators, compact: compactEstimate)
         }
         .lineLimit(1)
     }
@@ -83,17 +96,16 @@ struct TaskDueSubtitle: View {
 
     @ViewBuilder
     private func repeatingFallback(_ date: Date, label: String) -> some View {
-        if usesCompactRepeatFallback {
+        if usesCompactRepeatFallback && dots == nil {
             repeatingMetadata(date, label: label, showsLabel: false, compactEstimate: true, showsSeparators: false)
                 .minimumScaleFactor(0.8)
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 flexibleDueDate(date)
                 HStack(spacing: 4) {
-                    separator
+                    if dots == nil { separator }
                     repeatLabel(label, showsLabel: false)
-                    separator
-                    Text(duration)
+                    effort(showsSeparator: true)
                 }
             }
         }

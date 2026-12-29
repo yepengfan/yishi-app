@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
 
 @MainActor
 final class YishiBDDWorld {
@@ -36,6 +37,7 @@ final class YishiBDDWorld {
     var quickAddDraft: QuickAddDraft?
     var openedTask: TaskItem?
     var openedQueueItem: QueueItem?
+    let touchFeedback = TouchFeedback()
     let sync = CloudSyncBDDWorld()
     let dataSafety = DataSafetyBDDWorld()
     let replay = DayReplayBDDWorld()
@@ -175,6 +177,7 @@ struct YishiBDDTests {
         try MenuBarBDDSteps.register(on: registry)
         try PlanningLaterBDDSteps.register(on: registry)
         try PlanningRadarBDDSteps.register(on: registry)
+        try TouchFeedbackBDDSteps.register(on: registry)
         try QuickAddBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)
         try ResumeFirstBDDSteps.register(on: registry)

@@ -51,7 +51,8 @@ struct PlanningRadarCalloutPlacement {
 
 struct PlanningRadarCallout: View {
     let evaluation: PlannedTaskEvaluation
-    let quadrant: EisenhowerQuadrant
+    /// The importance under the finger while the dot is dragged.
+    let importance: Double
     let now: Date
     let width: CGFloat
     let placement: PlanningRadarCalloutPlacement?
@@ -85,7 +86,9 @@ struct PlanningRadarCallout: View {
 
         return Self.lines(
             title: Text(evaluation.task.title),
-            metadata: Text("\(quadrant.rawValue) · \(duration) · \(deadline)", bundle: .module)
+            metadata: Text(
+                "\(PlanningFormatting.importanceTierLabel(for: importance)) · \(duration) · \(deadline)", bundle: .module
+            )
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.regularMaterial, in: shape)

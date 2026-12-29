@@ -132,6 +132,13 @@ extension XCUIApplication {
         #endif
     }
 
+    /// The highest task row on the Tasks page.
+    var firstPlanningRow: XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-details-"))
+            .allElementsBoundByIndex
+            .min { $0.frame.minY < $1.frame.minY } ?? buttons["task-details-"].firstMatch
+    }
+
     /// Opens the small New Task sheet and goes on to the full form.
     func openFullNewTaskForm() {
         for identifier in ["task-new", "task-add-more"] {

@@ -23,14 +23,14 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         XCTAssertFalse(restore.exists)
 
         for attempt in 1...3 {
-            // Release into the open slot above Next #1, not onto another row.
+            // Release into the open slot above the first task, not onto another row.
             let start = dueToday.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
             let slot = overdue.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0))
                 .withOffset(CGVector(dx: 0, dy: -6))
             start.press(forDuration: 0.8, thenDragTo: slot, withVelocity: .slow, thenHoldForDuration: 0.5)
             let didReorder = restore.waitForExistence(timeout: 5)
             capture(didReorder ? "today-reordered-in-place-\(attempt)" : "today-reorder-failed-\(attempt)", in: app)
-            XCTAssertTrue(didReorder, "Attempt \(attempt): releasing in the slot above Next #1 should reorder Today.")
+            XCTAssertTrue(didReorder, "Attempt \(attempt): releasing in the slot above the first task should reorder Today.")
             assertHero(dueToday)
             assertRows([dueToday, overdue])
             activate(restore)
@@ -296,7 +296,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
     }
 
     private func assertHero(_ row: XCUIElement) {
-        let hero = NSPredicate { _, _ in row.exists && row.label.lowercased().contains("next #1") }
+        let app = XCUIApplication()
+        let hero = NSPredicate { _, _ in row.exists && app.firstPlanningRow.identifier == row.identifier }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hero, object: nil)], timeout: 5), .completed)
     }
 

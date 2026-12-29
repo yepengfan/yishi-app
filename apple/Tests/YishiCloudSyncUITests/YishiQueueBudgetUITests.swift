@@ -35,6 +35,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         assertSuggestions(in: app, labels: labels, hasUnbudgetedSuggestion: false)
         XCTAssertFalse(noBudgetCaption(in: app, labels: labels).exists)
         capture("\(variant)-suggestions-budgeted", in: app)
+        if labels.english { openQueueFromItsName(in: app, labels: labels) }
 
         showQueueOverview(in: app, labels: labels)
         createUnbudgetedQueue(in: app, labels: labels, variant: variant)
@@ -103,6 +104,13 @@ final class YishiQueueBudgetUITests: XCTestCase {
         XCTAssertTrue(removedWeeklyFocus)
     }
 
+    private func openQueueFromItsName(in app: XCUIApplication, labels: Labels) {
+        activate(app.buttons[labels.openQueue(labels.podcasts)].firstMatch)
+        XCTAssertTrue(element("queue-detail-list", in: app).waitForExistence(timeout: 5))
+        activate(app.buttons[labels.done].firstMatch)
+        XCTAssertTrue(element("queue-detail-list", in: app).waitForNonExistence(timeout: 5))
+    }
+
     private func createUnbudgetedQueue(in app: XCUIApplication, labels: Labels, variant: String) {
         activate(app.buttons[labels.newQueue].firstMatch)
         capture("\(variant)-create-weekly", in: app)
@@ -143,18 +151,25 @@ final class YishiQueueBudgetUITests: XCTestCase {
     }
 
     private func openSettings(in app: XCUIApplication, labels: Labels) {
-        #if os(macOS)
+        let settings = labels.english ? "Queue Settings" : "队列设置"
         activate(element(labels.english ? "Queue Actions" : "队列操作", in: app))
-        activate(app.menuItems[labels.english ? "Queue Settings" : "队列设置"].firstMatch)
+        #if os(macOS)
+        activate(app.menuItems[settings].firstMatch)
+        #else
+        XCTAssertFalse(element("queue-budget-duration", in: app).exists, "The goal belongs to the settings.")
+        activate(app.buttons[settings].firstMatch)
+        XCTAssertTrue(app.navigationBars[settings].waitForExistence(timeout: 5))
         #endif
     }
 
     private func closeSettings(in app: XCUIApplication, labels: Labels) {
         #if os(macOS)
         let done = app.buttons[labels.done].firstMatch
+        #else
+        let done = app.navigationBars[labels.english ? "Queue Settings" : "队列设置"].buttons[labels.done].firstMatch
+        #endif
         activate(done)
         XCTAssertTrue(done.waitForNonExistence(timeout: 5))
-        #endif
     }
 
     private func returnFromDetail(in app: XCUIApplication, labels: Labels) {

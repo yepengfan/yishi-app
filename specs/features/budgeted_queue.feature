@@ -58,7 +58,7 @@ Feature: Ordered queues with optional daily or weekly budgets and planning sugge
     Then the active ranked plan should contain 1 task
     And queue "读书" head item should still be "精读 DDIA 第 7 章" with 0 spent minutes
 
-  Scenario: Moving a pending item to the top makes it Up Next
+  Scenario: Moving a pending item to the top makes it the first item
     Given an empty planning workspace at reference time
     When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
     And I append item "Second book" to queue "Reading"

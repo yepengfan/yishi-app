@@ -33,6 +33,12 @@ enum MacSidebarBDDSteps {
                 world.macInspectorNeedsSpace = presented
             }
         }
+        try registry.register("the Tasks row in the macOS sidebar shows (?:no number|\"([0-9]+)\")") { world, captures in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let expected = captures.first.flatMap { $0.isEmpty ? nil : $0 }
+            #expect(world.engine.sidebarTasksBadge(calendar: calendar) == expected)
+        }
         try registry.register("I select \"([^\"]+)\" from the macOS Queue page") { world, captures in
             let queue = try world.queue(named: captures[0])
             world.macDestination = .queue(queue.id)
@@ -48,7 +54,9 @@ enum MacSidebarBDDSteps {
             "the Queue card for \"([^\"]+)\" shows \"([^\"]+)\" and is (met|unmet)"
         ) { world, captures in
             let evaluation = try world.queueEvaluation(named: captures[0])
-            #expect(evaluation.sidebarBudgetText == captures[1])
+            #expect(FocusText.budgetProgress(
+                spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes
+            ) == captures[1])
             #expect(evaluation.isBudgetMet == (captures[2] == "met"))
         }
         try registry.register("the Focus ribbon keeps its anchored time when the macOS sidebar changes width") { world, _ in

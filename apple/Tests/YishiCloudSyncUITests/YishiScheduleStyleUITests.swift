@@ -9,7 +9,7 @@ final class YishiScheduleStyleUITests: XCTestCase {
     private func verifySummaryHeader(language: String, dark: Bool) throws {
         let app = launch(language: language, dark: dark)
         let scroll = app.scrollViews["schedule-scroll"].firstMatch
-        let column = scheduleElement("schedule-calendar-column", app)
+        let column = scheduleElement("schedule-calendar-summary", app)
         let running = app.buttons["schedule-focus-running"].firstMatch
         XCTAssertTrue(scroll.waitForExistence(timeout: 5))
         #if os(macOS)
@@ -87,8 +87,7 @@ final class YishiScheduleStyleUITests: XCTestCase {
         // The trailing part of the summary is clear above the duration bars. A timeline grid line spans it.
         let frame = surface.frame
         let viewport = scroll.frame
-        let sample = CGRect(x: viewport.minX + viewport.width * 0.8, y: summary.frame.minY - 8,
-                            width: viewport.width * 0.12, height: 33)
+        let sample = CGRect(x: viewport.maxX - 38, y: summary.frame.minY - 8, width: 20, height: summary.frame.height)
         let scale = CGFloat(image.width) / frame.width
         let crop = try XCTUnwrap(image.cropping(to: CGRect(
             x: (sample.minX - frame.minX) * scale, y: (sample.minY - frame.minY) * scale,
@@ -232,7 +231,7 @@ final class YishiScheduleStyleUITests: XCTestCase {
     func testSwipingAcrossTodayDoesNotReplayThePageSlide() throws {
         let app = launch(dark: false)
         let timeline = app.scrollViews["schedule-scroll"].firstMatch
-        let column = scheduleElement("schedule-calendar-column", app)
+        let column = scheduleElement("schedule-calendar-summary", app)
         XCTAssertTrue(app.buttons["schedule-event-review"].firstMatch.waitForExistence(timeout: 8))
         continueAfterFailure = true
         // Today's focus blocks and now line are the only terracotta on the timeline. Tomorrow has none.

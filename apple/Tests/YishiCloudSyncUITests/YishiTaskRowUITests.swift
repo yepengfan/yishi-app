@@ -185,7 +185,7 @@ extension YishiTaskFirstUITests {
             format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", "Algorithm"
         )).firstMatch
         show(row, in: app)
-        XCTAssertTrue(row.label.contains("Next #1"), row.label)
+        XCTAssertEqual(app.firstPlanningRow.identifier, row.identifier)
         return row
     }
 
@@ -386,7 +386,6 @@ extension YishiTaskFirstUITests {
         let later = app.buttons["task-details-\(nextTask)"]
         show(later, in: app)
         let first = app.buttons["task-details-\(report)"]
-        XCTAssertTrue(first.label.localizedCaseInsensitiveContains("Next #1"), first.debugDescription)
         XCTAssertTrue(later.label.contains("In progress"), later.debugDescription)
         XCTAssertLessThan(first.frame.midY, later.frame.midY)
         #if os(macOS)

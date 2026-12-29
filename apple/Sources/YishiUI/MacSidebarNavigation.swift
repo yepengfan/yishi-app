@@ -22,6 +22,8 @@ extension EnvironmentValues {
 }
 
 struct MacSidebarNavigation<PageContent: View>: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.restoresMacSidebarScene) private var restoresMacSidebarScene
     @AppStorage(MacSidebarState.devicePreferenceKey) private var deviceSidebar = MacSidebarState.full.rawValue
     @SceneStorage("macSidebarWindowState") private var sceneSidebar: String?
@@ -175,16 +177,15 @@ struct MacSidebarNavigation<PageContent: View>: View {
     }
 
     private var sidebarContent: some View {
-        TimelineView(.everyMinute) { context in
-            let queues = engine.queueEvaluations(at: context.date)
-            let summary = BudgetedQueueEngine.weeklySummary(from: queues)
+        // The number of today's tasks changes at midnight too.
+        TimelineView(.everyMinute) { _ in
             GeometryReader { space in
                 let viewport = space.frame(in: .global)
                 let viewportHeight = viewport.height
                 let spacing = max(0, viewportHeight - (settingsBottomWithoutSpacing ?? viewportHeight) - 16)
                 List(selection: selection) {
                     ForEach([YishiTab.schedule, .tasks, .queue]) { tab in
-                        sidebarRow(tab, summary: summary)
+                        sidebarRow(tab)
                             .modifier(ChooseAgainGesture(
                                 isSelected: destination == tab.sidebarDestination,
                                 action: tab == .schedule ? onChooseScheduleAgain : nil
@@ -201,7 +202,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
 
-                    sidebarRow(.settings, summary: nil)
+                    sidebarRow(.settings)
                         .onGeometryChange(for: CGFloat.self) { geometry in
                             geometry.frame(in: .global).maxY
                         } action: { bottom in
@@ -218,12 +219,14 @@ struct MacSidebarNavigation<PageContent: View>: View {
         }
     }
 
-    private func sidebarRow(_ tab: YishiTab, summary: WeeklyQueueBudgetSummary?) -> some View {
-        let badge: String? = switch tab {
-        case .tasks: engine.sidebarPlanningBadge
-        case .queue: summary?.sidebarBudgetText
-        case .schedule, .settings: nil
-        }
+    private var tasksBadge: String? {
+        var calendar = calendar
+        calendar.timeZone = timeZone
+        return engine.sidebarTasksBadge(calendar: calendar)
+    }
+
+    private func sidebarRow(_ tab: YishiTab) -> some View {
+        let badge = tab == .tasks ? tasksBadge : nil
         let symbol = tab == .settings ? "gearshape" : tab.systemImage
         return HStack {
             Label(tab.title, systemImage: symbol)

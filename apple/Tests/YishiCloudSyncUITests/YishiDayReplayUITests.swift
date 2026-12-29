@@ -371,7 +371,7 @@ final class YishiDayReplayUITests: XCTestCase {
         // Swipe across the middle of the visible timeline. The pinned header and the timer bar sit inside the scroll
         // frame and do not page; with the largest text on a small screen they cover most of it.
         let timeline = app.scrollViews["schedule-scroll"].firstMatch, frame = timeline.frame
-        let header = element("schedule-calendar-column", in: app)
+        let header = element("schedule-calendar-summary", in: app)
         let timer = app.buttons["mini-timer-open"].firstMatch
         let top = header.exists ? max(frame.minY, header.frame.maxY) : frame.minY
         let bottom = timer.exists ? min(frame.maxY, timer.frame.minY) : frame.maxY

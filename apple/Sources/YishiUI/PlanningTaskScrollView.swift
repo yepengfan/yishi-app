@@ -4,6 +4,7 @@ import YishiCore
 #endif
 
 extension EnvironmentValues {
+    @Entry var scheduleTaskToReveal: Binding<UUID?>?
     @Entry var planningReminderPresentation: Binding<PlanningReminderPresentation> = .constant(.init())
 }
 
@@ -130,8 +131,8 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
                 VStack(spacing: 0) {
                     header()
                     Color.clear.frame(height: 0).id(PlanningScrollTarget.top).accessibilityHidden(true)
-                    VStack(spacing: 8) {
-                        LazyVStack(spacing: 8, content: rows)
+                    VStack(spacing: 0) {
+                        LazyVStack(spacing: 0, content: rows)
                         footer()
                     }
                     .simultaneousGesture(TapGesture().onEnded(onUserInteraction))
@@ -194,12 +195,13 @@ struct PlanningLaterDisclosure<Rows: View>: View {
         PlanningDisclosureRows(isExpanded: $isExpanded, id: .later, label: label, rows: rows)
         #else
         DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(spacing: 8, content: rows)
+            VStack(spacing: 0, content: rows)
                 .padding(.top, 4)
         } label: {
             label
         }
         .tint(.secondary)
+        .padding(.bottom, 8)
         .id(PlanningScrollTarget.later)
         #endif
     }
@@ -225,21 +227,24 @@ extension View {
         }
     }
 
-    /// Places a view as one plain row of the iOS task list. The macOS list is a scroll view and needs no row traits.
+    /// Places a view as one plain row of the task list, with the space below it.
     func planningListRow(horizontal: CGFloat = 16, spacing: CGFloat = 8) -> some View {
         #if os(iOS)
         listRowInsets(EdgeInsets(top: 0, leading: horizontal, bottom: spacing, trailing: horizontal))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         #else
-        self
+        padding(.bottom, spacing)
         #endif
     }
 
     /// Lifts only the rounded card, not its full-width list row, in the iOS reorder and context menu previews.
-    func planningCardPreviewShape(cornerRadius: CGFloat) -> some View {
+    func planningCardPreviewShape() -> some View {
         #if os(iOS)
-        contentShape([.dragPreview, .contextMenuPreview], RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        contentShape(
+            [.dragPreview, .contextMenuPreview],
+            RoundedRectangle(cornerRadius: PlanningRowPlace.cornerRadius, style: .continuous)
+        )
         #else
         self
         #endif

@@ -4,6 +4,7 @@ import YishiCore
 /// Full queue list & budget settings sheet presented from Queue cards and Planning soft candidates.
 public struct QueueDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
 
     @Bindable private var engine: PomodoroEngine
     private let queueID: UUID
@@ -90,12 +91,10 @@ public struct QueueDetailSheet: View {
             if let queue = currentQueue {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
-                        if embedded {
-                            Button {
-                                showingSettings = true
-                            } label: {
-                                Label(String(localized: "Queue Settings", bundle: .module), systemImage: "gearshape")
-                            }
+                        Button {
+                            showingSettings = true
+                        } label: {
+                            Label(String(localized: "Queue Settings", bundle: .module), systemImage: "gearshape")
                         }
                         if queue.headItem != nil {
                             Button {
@@ -131,7 +130,7 @@ public struct QueueDetailSheet: View {
             }
         }
         .sheet(isPresented: $showingSettings) {
-            QueueBudgetSettingsView(engine: engine, queueID: queueID)
+            QueueBudgetSettingsView(engine: engine, queueID: queueID, offersDeletion: embedded)
         }
         .sheet(item: $editingItem) { selection in
             QueueItemEditor(engine: engine, selection: selection, embedded: false) {
@@ -164,12 +163,10 @@ public struct QueueDetailSheet: View {
         let completedItems = queue.completedItems
 
         return List(selection: itemSelection) {
-            if embedded {
-                Section {
-                    budgetProgress(queue: queue, evaluation: evaluation)
-                }
-            } else {
-                budgetSettingsSection(queue: queue, evaluation: evaluation)
+            Section {
+                budgetProgress(queue: queue, evaluation: evaluation)
+            }
+            if !embedded {
                 quickAddSection(queue: queue)
             }
             openItemsSection(queue: queue, openItems: queue.openItems)
@@ -220,18 +217,6 @@ public struct QueueDetailSheet: View {
     }
     #endif
 
-    private func budgetSettingsSection(
-        queue: BudgetedQueue,
-        evaluation: BudgetedQueueEvaluation
-    ) -> some View {
-        Section {
-            budgetProgress(queue: queue, evaluation: evaluation)
-            QueueBudgetControls(engine: engine, queue: queue)
-        } footer: {
-            QueueBudgetFooter(cadence: queue.cadence, hasBudget: queue.hasBudget)
-        }
-    }
-
     @ViewBuilder
     private func budgetProgress(queue: BudgetedQueue, evaluation: BudgetedQueueEvaluation) -> some View {
         if queue.hasBudget {
@@ -249,8 +234,8 @@ public struct QueueDetailSheet: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(queue.cadence.isDaily
-                    ? String(localized: "Today’s Budget Progress", bundle: .module)
-                    : String(localized: "Weekly Budget Progress", bundle: .module))
+                    ? String(localized: "Today", bundle: .module)
+                    : String(localized: "This Week", bundle: .module))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -315,8 +300,8 @@ public struct QueueDetailSheet: View {
             if openItems.isEmpty {
                 emptyQueueHint
             } else {
-                ForEach(Array(openItems.enumerated()), id: \.element.id) { index, item in
-                    openItemRow(queue: queue, item: item, index: index)
+                ForEach(openItems) { item in
+                    openItemRow(queue: queue, item: item, isHead: item.id == openItems.first?.id)
                         .tag(item.id)
                 }
                 .onMove { source, destination in
@@ -334,15 +319,14 @@ private extension QueueDetailSheet {
     private func openItemRow(
         queue: BudgetedQueue,
         item: QueueItem,
-        index: Int
+        isHead: Bool
     ) -> some View {
-        let isHead = index == 0
         let target = TimerTarget.queueItem(queueID: queue.id, itemID: item.id)
 
         return HStack(spacing: 10) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.completeQueueItem(item.id, in: queue.id)
+                    touchFeedback.press(engine) { engine.completeQueueItem(item.id, in: queue.id) }
                 }
             } label: {
                 Image(systemName: "circle")
@@ -353,7 +337,7 @@ private extension QueueDetailSheet {
             .buttonBorderShape(.circle)
             .accessibilityLabel(String(localized: "Complete \(item.title)", bundle: .module))
 
-            openItemDetails(item, index: index)
+            openItemDetails(item, isHead: isHead)
 
             if engine.presentedTimerTarget == target {
                 TimerRowButton(
@@ -379,12 +363,12 @@ private extension QueueDetailSheet {
     }
 
     @ViewBuilder
-    private func openItemDetails(_ item: QueueItem, index: Int) -> some View {
+    private func openItemDetails(_ item: QueueItem, isHead: Bool) -> some View {
         #if os(iOS)
         let target = TimerTarget.queueItem(queueID: queueID, itemID: item.id)
         if engine.presentedTimerTarget == target {
             // The active row has no swipe action. Require a tap to open its editor.
-            openItemLabel(item, index: index)
+            openItemLabel(item, isHead: isHead)
                 .onTapGesture { openEditor(for: item) }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
@@ -394,13 +378,13 @@ private extension QueueDetailSheet {
             Button {
                 openEditor(for: item)
             } label: {
-                openItemLabel(item, index: index)
+                openItemLabel(item, isHead: isHead)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("queue-item-details-\(item.id)")
         }
         #else
-        openItemLabel(item, index: index)
+        openItemLabel(item, isHead: isHead)
             .simultaneousGesture(TapGesture(count: 2).onEnded { openEditor(for: item) })
             .accessibilityElement(children: .combine)
             .accessibilityAction { openEditor(for: item) }
@@ -408,32 +392,13 @@ private extension QueueDetailSheet {
         #endif
     }
 
-    private func openItemLabel(_ item: QueueItem, index: Int) -> some View {
-        let isHead = index == 0
-        let isSelected = itemSelection?.wrappedValue == item.id
-        let badgeColor: Color = if isSelected {
-            .primary
-        } else {
-            isHead ? YishiPalette.focus : .secondary
-        }
-
+    private func openItemLabel(_ item: QueueItem, isHead: Bool) -> some View {
+        let isRunning = engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id)
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    if isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
+                    if isHead && isRunning {
                         InProgressMark(engine: engine, now: engine.currentDate)
-                    } else {
-                        Text(isHead
-                            ? String(localized: "Up Next", bundle: .module)
-                            : String(localized: "#\(index + 1)", bundle: .module))
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(badgeColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(
-                                isHead && !isSelected ? YishiPalette.focusTrack : YishiPalette.subtleFill,
-                                in: Capsule()
-                            )
                     }
 
                     Text(item.title)
@@ -442,13 +407,11 @@ private extension QueueDetailSheet {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if !isHead && engine.presentedTimerTarget == .queueItem(queueID: queueID, itemID: item.id) {
+                if !isHead && isRunning {
                     InProgressMark(engine: engine, now: engine.currentDate)
                 }
 
-                Text(QueueFormatting.itemSpentLabel(for: item))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                spentTime(of: item)
 
                 TaskNextStepLine(item: item)
             }
@@ -461,6 +424,16 @@ private extension QueueDetailSheet {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    /// An item without recorded time says nothing about it.
+    @ViewBuilder
+    private func spentTime(of item: QueueItem) -> some View {
+        if item.roundedSpentMinutes > 0 {
+            Text(QueueFormatting.itemSpentLabel(for: item))
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func openEditor(for item: QueueItem) {
@@ -503,9 +476,7 @@ private extension QueueDetailSheet {
                                 .strikethrough(true, color: .secondary)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
-                            Text(QueueFormatting.itemSpentLabel(for: item))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                            spentTime(of: item)
                         }
                         Spacer()
                     }

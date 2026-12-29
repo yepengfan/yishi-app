@@ -13,7 +13,7 @@ final class YishiRadarUITests: YishiStepTestCase {
         let startPlain = { self.launch() }
         step("Tap on the empty radar", in: &plain, start: startPlain) { app in
             let callout = inspectFirstDot(in: app)
-            activate(app.staticTexts["Q4"].firstMatch)
+            activate(app.staticTexts["Normal"].firstMatch)
             XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
         }
         step("Tap outside the radar", in: &plain, start: startPlain) { app in
@@ -127,7 +127,7 @@ final class YishiRadarUITests: YishiStepTestCase {
         attachPage("crowded-dismissed-dark", app)
 
         _ = inspectFirstDot(in: app)
-        activate(app.staticTexts["Q4"].firstMatch)
+        activate(app.staticTexts["Normal"].firstMatch)
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
         activate(neighbor)
         XCTAssertTrue(app.buttons["radar-callout-\(future)"].waitForExistence(timeout: 2))
@@ -147,7 +147,7 @@ final class YishiRadarUITests: YishiStepTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let selectedDot = dot(first, in: app)
-        let quadrant = app.staticTexts["Q4"].firstMatch
+        let quadrant = app.staticTexts[language == "en" ? "Normal" : "普通"].firstMatch
         let positionInPlot = selectedDot.frame.midY - quadrant.frame.midY
         attachPage("accessibility-\(language)-before", app)
         let callout = inspectFirstDot(in: app)

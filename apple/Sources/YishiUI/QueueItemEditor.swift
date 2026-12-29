@@ -9,6 +9,7 @@ struct QueueItemSelection: Identifiable {
 
 struct QueueItemEditor: View {
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     let engine: PomodoroEngine
     let selection: QueueItemSelection
     let embedded: Bool
@@ -132,6 +133,9 @@ struct QueueItemEditor: View {
 
     private func store(completing: Bool = false) {
         engine.updateQueueItem(in: selection.queueID, from: openedItem, to: draft)
-        if completing { engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id)) }
+        guard completing else { return }
+        touchFeedback.press(engine) {
+            engine.completeWithDoneSteps(.queueItem(queueID: selection.queueID, itemID: selection.item.id))
+        }
     }
 }

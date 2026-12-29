@@ -44,7 +44,6 @@ final class YishiQueueDetailUITests: XCTestCase {
         let promoted = item(second, in: app)
         let english = language == "en"
         let variant = "\(language)-\(dark ? "dark" : "light")"
-        let upNext = english ? "Up Next" : "队头"
         let delete = app.buttons[english ? "Delete" : "删除"]
         XCTAssertTrue(head.waitForExistence(timeout: 5))
         XCTAssertTrue(promoted.isHittable)
@@ -55,7 +54,6 @@ final class YishiQueueDetailUITests: XCTestCase {
             capture("\(variant)-queue-editor", in: app)
             app.buttons["queue-item-cancel"].tap()
             XCTAssertTrue(editor(in: app).waitForNonExistence(timeout: 5))
-            XCTAssertTrue(head.label.contains(upNext), head.label)
             // The first row has its play button where the swipe starts.
             swipe(promoted, in: app, to: 0.49)
             XCTAssertTrue(delete.waitForExistence(timeout: 3))
@@ -70,7 +68,7 @@ final class YishiQueueDetailUITests: XCTestCase {
         XCTContext.runActivity(named: "\(variant)-queue-drag") { _ in
             move(promoted, above: head)
         }
-        assertPromoted(promoted, above: head, upNext: upNext)
+        assertPromoted(promoted, above: head)
 
         promoted.tap()
         let title = editor(in: app)
@@ -158,7 +156,7 @@ final class YishiQueueDetailUITests: XCTestCase {
         let title = editor(in: app)
         XCTAssertTrue(promoted.waitForExistence(timeout: 5))
         move(promoted, above: head)
-        assertPromoted(promoted, above: head, upNext: "Up Next")
+        assertPromoted(promoted, above: head)
 
         promoted.click()
         XCTAssertFalse(title.exists)
@@ -233,10 +231,10 @@ final class YishiQueueDetailUITests: XCTestCase {
         #endif
     }
 
-    private func assertPromoted(_ item: XCUIElement, above head: XCUIElement, upNext: String) {
-        let moved = NSPredicate { _, _ in item.frame.midY < head.frame.midY && item.label.contains(upNext) }
+    private func assertPromoted(_ item: XCUIElement, above head: XCUIElement) {
+        let moved = NSPredicate { _, _ in item.frame.midY < head.frame.midY }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed, "The moved item should appear above the old head and carry \(upNext).")
+        XCTAssertEqual(result, .completed, "The moved item should appear above the old head.")
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {

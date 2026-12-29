@@ -306,7 +306,6 @@ struct ScheduleScreenView: View {
                 isFuture: isFuture
             )
             calendarAccess
-            ScheduleTimelineView.columnHeaders
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

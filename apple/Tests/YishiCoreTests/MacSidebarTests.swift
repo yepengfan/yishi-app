@@ -73,19 +73,24 @@ struct MacSidebarTests {
     }
 
     @Test
-    func planningBadgeCountsOnlyOpenTasks() throws {
-        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 0))
-        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
-        #expect(engine.sidebarPlanningBadge == "0")
-        let first = try #require(engine.addTask(title: "First"))
-        _ = engine.addTask(title: "Second")
-        #expect(engine.sidebarPlanningBadge == "2")
-        _ = engine.completeTask(first.id)
-        #expect(engine.sidebarPlanningBadge == "1")
+    func tasksBadgeCountsOnlyOpenTasksDueTodayOrOverdue() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = Date(timeIntervalSince1970: 1_765_171_200)
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
+        #expect(engine.sidebarTasksBadge(calendar: calendar) == nil)
+        _ = engine.addTask(title: "Undated")
+        _ = engine.addTask(title: "Tomorrow", deadline: now.addingTimeInterval(24 * 3600))
+        #expect(engine.sidebarTasksBadge(calendar: calendar) == nil)
+        let today = try #require(engine.addTask(title: "Today", deadline: now.addingTimeInterval(3600)))
+        _ = engine.addTask(title: "Overdue", deadline: now.addingTimeInterval(-48 * 3600))
+        #expect(engine.sidebarTasksBadge(calendar: calendar) == "2")
+        _ = engine.completeTask(today.id)
+        #expect(engine.sidebarTasksBadge(calendar: calendar) == "1")
     }
 
     @Test
-    func budgetBadgesUsePeriodAndWeeklyTotalsWithExactProgress() throws {
+    func budgetProgressUsesPeriodAndWeeklyTotals() throws {
         let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_765_171_200))
         let engine = PomodoroEngine(
             clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(endBehavior: .keepCounting)
@@ -93,16 +98,16 @@ struct MacSidebarTests {
         let queue = try #require(engine.addQueue(name: "Reading", cadence: .weekly(targetMinutes: 180),
                                                    firstItemTitle: "Chapter 1"))
         let empty = try #require(engine.queueEvaluation(for: queue.id))
-        #expect(empty.sidebarBudgetText == "0m / 3h")
+        #expect(empty.cycleSpentMinutes == 0 && empty.cycleTargetMinutes == 180)
         #expect(empty.cycleProgress == 0)
         #expect(!empty.isBudgetMet)
         engine.launchFocus(onQueueID: queue.id)
         clock.advance(by: 75 * 60)
         _ = engine.stopFocusSession()
         let partial = try #require(engine.queueEvaluation(for: queue.id))
-        #expect(partial.sidebarBudgetText == "1h 15m / 3h")
+        #expect(partial.cycleSpentMinutes == 75 && partial.cycleTargetMinutes == 180)
         #expect(partial.cycleProgress == 75.0 / 180.0)
-        #expect(engine.weeklyQueueSummary().sidebarBudgetText == "1h 15m / 3h")
+        #expect(engine.weeklyQueueSummary().totalWeeklySpentMinutes == 75)
         engine.launchFocus(onQueueID: queue.id)
         clock.advance(by: 110 * 60)
         _ = engine.stopFocusSession()

@@ -57,6 +57,5 @@ struct OptionalQueueBudgetTests {
         #expect(summary.activeQueueCount == 1)
         #expect(summary.metQueueCount == 0)
         #expect(summary.unmetQueueCount == 0)
-        #expect(summary.sidebarBudgetText == FocusText.budgetProgress(spent: 0, target: 60))
     }
 }
