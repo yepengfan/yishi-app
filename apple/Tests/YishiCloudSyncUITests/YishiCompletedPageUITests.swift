@@ -61,7 +61,7 @@ final class YishiCompletedPageUITests: XCTestCase {
         #endif
         app.goBackFromCompletedTasks()
         #if os(macOS)
-        activate(app.buttons["leave-editor-discard"].firstMatch)
+        answer("Discard Changes", in: app)
         #endif
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
@@ -164,9 +164,15 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(title)
         app.typeText("Changed ")
         app.goBackFromCompletedTasks()
-        activate(app.buttons["leave-editor-keep"].firstMatch)
+        attachPage("en-light leaving changes", app)
+        answer("Keep Editing", in: app)
         XCTAssertTrue(row.exists)
         XCTAssertTrue((title.value as? String)?.contains("Changed ") == true)
+    }
+
+    /// A Mac alert has no identifiers on its buttons.
+    private func answer(_ label: String, in app: XCUIApplication) {
+        activate(app.buttons[label].firstMatch)
     }
     #endif
 
