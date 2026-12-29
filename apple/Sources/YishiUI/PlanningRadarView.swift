@@ -402,8 +402,9 @@ private extension PlanningRadarView {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
 
+        let fitsOneRow = isCompact && !dynamicTypeSize.isAccessibilitySize
         return Group {
-            if isCompact && !dynamicTypeSize.isAccessibilitySize && onCollapse == nil {
+            if fitsOneRow && onCollapse == nil {
                 HStack(spacing: 6) {
                     left
                     Spacer(minLength: 4)
@@ -412,7 +413,8 @@ private extension PlanningRadarView {
                     right
                 }
             } else {
-                VStack(spacing: 5) {
+                // On iPhone the two rows are no taller than a hint of two lines, so a short list needs no scrolling.
+                VStack(spacing: fitsOneRow ? 0 : 5) {
                     HStack {
                         left
                         Spacer()

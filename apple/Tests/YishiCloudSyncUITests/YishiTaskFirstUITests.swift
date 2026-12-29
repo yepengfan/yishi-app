@@ -255,11 +255,14 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(returnControl.exists)
         activate(second)
         tap(confirm)
+        // The switch starts the timer. A block of at least a second counts, so its task moves first.
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.1))
         tap(app.buttons["focus-control-stop.fill"])
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
         XCTAssertFalse(mini.exists)
         capture("08 Stopped and highlighted", app)
-        try assertTimerAccent(second, within: 0.01...0.2)
+        try assertTimerAccent(second, within: 0.4...1)
 
         show(second, in: app)
         activate(second)
