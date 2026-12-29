@@ -97,6 +97,14 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         activate(app.buttons["task-new"].firstMatch)
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertFalse(add.isEnabled)
+        #if os(iOS)
+        // A new simulator first explains how to slide over the letters.
+        let tip = app.buttons.matching(NSPredicate(format: "label IN {'Continue', '继续'}")).firstMatch
+        if tip.waitForExistence(timeout: 1) {
+            tip.tap()
+            XCTAssertTrue(tip.waitForNonExistence(timeout: 3))
+        }
+        #endif
         attachPage("\(prefix) 06 quick add empty", app)
         #if os(iOS)
         if !english { checkReturnDuringChineseInput(title, in: app) }
@@ -164,9 +172,6 @@ final class YishiMainFlowUITests: YishiStepTestCase {
     #if os(iOS)
     /// Return first takes the letters of an unfinished Chinese word. It must not add the task.
     private func checkReturnDuringChineseInput(_ title: XCUIElement, in app: XCUIApplication) {
-        // A new simulator first explains how to slide over the letters.
-        let tip = app.buttons.matching(NSPredicate(format: "label IN {'Continue', '继续'}")).firstMatch
-        if tip.waitForExistence(timeout: 1) { tip.tap() }
         for letter in ["y", "u", "e"] { app.keyboards.keys[letter].firstMatch.tap() }
         let returnKey = app.keyboards.buttons.matching(NSPredicate(
             format: "identifier IN {'Return', 'Done'} OR label IN[c] {'确认', '选定', '换行', '完成', 'return', 'done', 'confirm'}"
