@@ -11,6 +11,7 @@ public struct QueueScreenView: View {
     private let onLaunchFocus: (TimerTarget) -> Void
     private let initialDemoOpenDetail: Bool
 
+    @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @State private var showingCreateSheet: Bool = false
     @State private var selectedDetailQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
@@ -53,9 +54,8 @@ public struct QueueScreenView: View {
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .overlay(alignment: .bottom) {
-            undoToastOverlay(at: now)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
+            // The sheet of a queue shows its own.
+            if selectedDetailQueueID == nil { UndoPill(engine: engine, page: .queues, overrideNow: overrideNow) }
         }
         .navigationTitle(YishiTab.queue.title)
         #if os(iOS)
@@ -109,31 +109,18 @@ public struct QueueScreenView: View {
             }
             #endif
         }
-        .task(id: engine.pendingQueueItemUndo?.id) {
-            guard let notice = engine.pendingQueueItemUndo else { return }
-            let remaining = notice.remainingDisplaySeconds(at: overrideNow ?? engine.currentDate)
-            if remaining <= 0 {
-                engine.dismissPendingQueueItemUndo(id: notice.id)
-                return
-            }
-            do {
-                try await Task.sleep(for: .seconds(remaining))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    engine.dismissPendingQueueItemUndo(id: notice.id)
-                }
-            } catch {
-                return
-            }
-        }
     }
 
     private var headEditorPresented: Binding<Bool> {
-        Binding(get: { editingHead != nil }, set: { if !$0 { editingHead = nil } })
+        Binding(get: { editingHead != nil }, set: { isPresented in
+            if !isPresented { unsavedChanges.leave { editingHead = nil } }
+        })
     }
 
     private func headEditor(_ selection: QueueItemSelection, embedded: Bool) -> some View {
-        QueueItemEditor(engine: engine, selection: selection, embedded: embedded) { editingHead = nil }
+        QueueItemEditor(engine: engine, selection: selection, embedded: embedded) {
+            if editingHead?.item.id == selection.item.id { editingHead = nil }
+        }
     }
 
     private func launchPendingQueueTimer() {
@@ -262,7 +249,10 @@ public struct QueueScreenView: View {
                 evaluation: evaluation,
                 onOpenDetail: { openDetail(evaluation.queue.id) },
                 onOpenHead: { item in
-                    editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
+                    guard item.id != editingHead?.item.id else { return }
+                    unsavedChanges.leave {
+                        editingHead = QueueItemSelection(queueID: evaluation.queue.id, item: item)
+                    }
                 },
                 onCompleteHead: {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -276,18 +266,6 @@ public struct QueueScreenView: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(listCardInsets)
-        }
-    }
-
-    @ViewBuilder
-    private func undoToastOverlay(at now: Date) -> some View {
-        if let notice = engine.activeQueueItemUndo(at: now) {
-            QueueUndoToastPill(notice: notice) {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.undoPendingQueueItemCompletion()
-                }
-            }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 

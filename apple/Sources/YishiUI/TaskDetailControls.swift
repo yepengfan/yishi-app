@@ -6,7 +6,7 @@ extension View {
             Text("Are you sure you want to delete this task? This is a repeating task.", bundle: .module),
             isPresented: isPresented, titleVisibility: .visible
         ) {
-            Button(String(localized: "Delete", bundle: .module), role: .destructive, action: delete)
+            discardingButton(String(localized: "Delete", bundle: .module), action: delete)
                 .accessibilityIdentifier("task-confirm-delete")
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         }

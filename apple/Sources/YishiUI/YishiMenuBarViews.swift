@@ -21,6 +21,7 @@ public struct YishiMenuBar: Scene {
     public var body: some Scene {
         MenuBarExtra {
             YishiMenuBarPanel(engine: engine, navigation: navigation, readout: readout)
+                .storageGate(engine: engine)
         } label: {
             MenuBarReminderWindow(reminders: reminders) {
                 YishiMenuBarTimerLabel(engine: engine, readout: readout)

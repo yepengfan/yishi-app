@@ -65,27 +65,31 @@ public final class PomodoroEngine {
     public internal(set) var pendingUndoCompletion: CompletedTaskUndoNotice?
     package internal(set) var pendingStepUndo: TaskStepUndoNotice?
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
+    var heldDeletion: HeldDeletion?
     public internal(set) var hiddenCalendarIDs: Set<String>
-    private var storedDurationMinutes: Int
+    var storedDurationMinutes: Int
     public var selectedDurationMinutes: Int { timerDraft?.durationMinutes ?? storedDurationMinutes }
     public internal(set) var timerDraft: TimerDraft?
-    public private(set) var selectedPreset: FocusPreset
+    public internal(set) var selectedPreset: FocusPreset
     public internal(set) var phase: PomodoroPhase
     public internal(set) var activeSession: ActiveSessionContext?
     public internal(set) var breakContext: BreakContext?
     public internal(set) var timerAlertsAcknowledgedThrough: Date?
     public internal(set) var mindfulBreakRecorder: MindfulBreakRecorder?
-    public private(set) var lastPersistenceError: String?
+    public internal(set) var storageStatus: FocusStorageStatus
 
     private let clock: any FocusClock
-    private let store: any FocusStoreProtocol
+    let store: any FocusStoreProtocol
     public var settings: FocusSettings {
         didSet {
             if settings != oldValue { settingsChanged?(settings) }
         }
     }
     @ObservationIgnored private var settingsChanged: ((FocusSettings) -> Void)?
-    @ObservationIgnored private var taskWidgetChanged: ((TaskWidgetSnapshot) -> Void)?
+    @ObservationIgnored var storageChanged: ((FocusStorageStatus) -> Void)?
+    /// When a closed file was first tried with the app open and the device unlocked.
+    @ObservationIgnored var closedFileRetriesBegan: Date?
+    @ObservationIgnored var taskWidgetChanged: ((TaskWidgetSnapshot) -> Void)?
 
     public func observeSettingsChanges(_ onChange: @escaping (FocusSettings) -> Void) {
         settingsChanged = onChange
@@ -93,7 +97,7 @@ public final class PomodoroEngine {
 
     public func observeTaskWidgetChanges(_ onChange: @escaping (TaskWidgetSnapshot) -> Void) {
         taskWidgetChanged = onChange
-        onChange(taskWidgetSnapshot())
+        publishTaskWidgetSnapshot()
     }
     internal var runningSettings: FocusSettings
 
@@ -107,44 +111,14 @@ public final class PomodoroEngine {
         self.settings = settings
         self.runningSettings = settings
         self.phase = .ready
-        self.activeSession = nil
-        self.breakContext = nil
-        self.lastPersistenceError = nil
-
-        let loadedSnapshot: FocusStoreSnapshot?
-        do {
-            loadedSnapshot = try store.load()
-        } catch {
-            loadedSnapshot = nil
-            self.lastPersistenceError = error.localizedDescription
-        }
-
-        let snapshot = loadedSnapshot ?? FocusStoreSnapshot()
-
-        self.tasks = snapshot.tasks
-        self.queues = snapshot.queues
-        self.sessions = snapshot.sessions
-        self.inspectedTaskID = nil
-        self.pendingUndoCompletion = nil
-        self.pendingQueueItemUndo = nil
-        self.hiddenCalendarIDs = snapshot.hiddenCalendarIDs
-        let clampedMinutes = Self.clampedFocusDurationMinutes(snapshot.selectedPresetMinutes)
-        self.storedDurationMinutes = clampedMinutes
-        self.selectedPreset = FocusPreset(rawValue: clampedMinutes) ?? .classic
-        self.selectedQueueID = nil
-        self.selectedQueueItemID = nil
-        restoreSelectedQueue(from: snapshot)
-
-        if let storedSelectedID = snapshot.selectedTaskID,
-           snapshot.tasks.contains(where: { $0.id == storedSelectedID && !$0.isCompleted }) {
-            self.selectedTaskID = storedSelectedID
-        } else {
-            self.selectedTaskID = snapshot.tasks.first(where: { !$0.isCompleted })?.id
-        }
-        restoreTimer(from: snapshot.timer)
-        if reconcileLegacyRecurringCompletions() { persist() }
-        tick()
-        if discardUnavailableBreak() { persist() }
+        self.tasks = []
+        self.queues = []
+        self.sessions = []
+        self.hiddenCalendarIDs = []
+        self.storedDurationMinutes = FocusPreset.classic.minutes
+        self.selectedPreset = .classic
+        self.storageStatus = store.status
+        restoreFromStore()
     }
 
     // MARK: - Derived State
@@ -418,77 +392,6 @@ public final class PomodoroEngine {
     @discardableResult
     public func logAndContinueFocus() -> FocusSession? {
         finishSession(outcome: .completed, markTaskCompleted: false, startNextFocus: true)
-    }
-
-    // MARK: - Persistence
-
-    /// Reloads durable entities after an external store update, preserving transient timer state.
-    public func reloadStoredEntities() throws {
-        guard let snapshot = try store.load() else { return }
-        tasks = snapshot.tasks
-        queues = snapshot.queues
-        sessions = snapshot.sessions
-        let discardedBreak = discardUnavailableBreak()
-        let repaired = reconcileLegacyRecurringCompletions()
-        reconcileLocalSelection()
-        if repaired || discardedBreak {
-            persist()
-        } else {
-            publishTaskWidgetSnapshot()
-        }
-    }
-
-    private func reconcileLocalSelection() {
-        if !tasks.contains(where: { $0.id == selectedTaskID && !$0.isCompleted }), activeSession == nil {
-            selectedTaskID = tasks.first(where: { !$0.isCompleted })?.id
-        }
-        if !tasks.contains(where: { $0.id == inspectedTaskID && !$0.isCompleted }) {
-            inspectedTaskID = nil
-        }
-        if let notice = pendingUndoCompletion, !tasks.contains(where: { $0.id == notice.taskID && $0.isCompleted }) {
-            pendingUndoCompletion = nil
-        }
-        if let notice = pendingQueueItemUndo,
-           !queues.contains(where: { queue in
-               queue.id == notice.queueID && queue.items.contains { $0.id == notice.itemID && $0.isCompleted }
-           }) {
-            pendingQueueItemUndo = nil
-        }
-        guard activeSession == nil, let queueID = selectedQueueID else { return }
-        let queue = queues.first { $0.id == queueID }
-        if queue?.openItems.contains(where: { $0.id == selectedQueueItemID }) != true {
-            selectedQueueItemID = queue?.headItem?.id
-            if selectedQueueItemID == nil { selectedQueueID = nil }
-        }
-    }
-
-    func persist() {
-        var snapshot = FocusStoreSnapshot(
-            tasks: tasks,
-            queues: queues,
-            sessions: sessions,
-            selectedTaskID: selectedTaskID,
-            selectedQueueID: selectedQueueID,
-            selectedQueueItemID: selectedQueueItemID,
-            selectedPresetMinutes: storedDurationMinutes,
-            hiddenCalendarIDs: hiddenCalendarIDs
-        )
-        if let activeSession {
-            snapshot.timer = .active(activeSession, phase: phase, settings: runningSettings)
-        } else if let breakContext {
-            snapshot.timer = .rest(breakContext, phase: phase)
-        }
-        do {
-            try store.save(snapshot)
-            lastPersistenceError = nil
-            publishTaskWidgetSnapshot()
-        } catch {
-            lastPersistenceError = error.localizedDescription
-        }
-    }
-
-    private func publishTaskWidgetSnapshot() {
-        taskWidgetChanged?(taskWidgetSnapshot())
     }
 }
 

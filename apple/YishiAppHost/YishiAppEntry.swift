@@ -32,6 +32,7 @@ struct YishiAppEntry: App {
     init() {
         #if DEBUG && os(iOS) && targetEnvironment(simulator)
         if Self.disablesDemoAnimations { UIView.setAnimationsEnabled(false) }
+        YishiStorageSupport.installTestStore()
         #endif
         launchState = Self.makeLaunchState()
         #if os(iOS) && canImport(ActivityKit)
@@ -144,6 +145,7 @@ struct YishiAppEntry: App {
         let settingsSync = FocusSettingsSync()
         settingsSync.attach(to: engine)
         YishiWidgetIntegration.publishChanges(from: engine)
+        YishiStorageSupport.watch(engine, sync: sync)
         return LaunchState(
             engine: engine,
             reminders: TaskReminderCoordinator(engine: engine),
@@ -197,7 +199,7 @@ struct YishiAppEntry: App {
         let scrollToCandidates = args.contains("--demo-scroll-candidates")
         let (now, clock) = makeDemoClock(fixedTime: scrollToCandidates, args: args)
         let snapshot = makeDemoSnapshot(now: now, args: args, includeRecurringTask: includeRecurringTask, seedMenu: seedMenu)
-        let demoStore = TaskWidgetTestHost.store(seededWith: snapshot)
+        let demoStore = YishiStorageSupport.demoStore(snapshot) ?? TaskWidgetTestHost.store(seededWith: snapshot)
         #if os(macOS)
         let engine = makeMacDemoEngine(store: demoStore, clock: clock, now: now, args: args)
         #else
@@ -287,6 +289,7 @@ struct YishiAppEntry: App {
             initialDemoScrollToCandidates: launchState.demoScrollToCandidates
         )
         .environment(launchState.reminders)
+        .environment(YishiStorageSupport.monitor(of: launchState.cloudSync))
         .dayReplayRoom()
         .preferredColorScheme(demoAppearance)
         #if DEBUG && os(iOS) && targetEnvironment(simulator)

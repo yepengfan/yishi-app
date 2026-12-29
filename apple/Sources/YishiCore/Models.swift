@@ -161,7 +161,10 @@ public struct TaskItem: Identifiable, Codable, Sendable, Hashable {
         self.importanceScore = Self.clampedImportance(rawImportance)
         self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
         self.isDueAllDay = deadline != nil && (try? container.decode(Bool.self, forKey: .isDueAllDay)) == true
-        self.reminder = deadline == nil ? nil : try? container.decode(TaskReminder.self, forKey: .reminder)
+        if deadline != nil, container.contains(.reminder) {
+            self.reminder = try? container.decode(TaskReminder.self, forKey: .reminder)
+            if reminder == nil, (try? container.decodeNil(forKey: .reminder)) != true { decoder.reportDroppedValue() }
+        }
         let decodedOverride = try container.decodeIfPresent(Int.self, forKey: .userOverrideMinutes)
         self.userOverrideMinutes = decodedOverride.flatMap { $0 > 0 ? $0 : nil }
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
@@ -290,11 +293,16 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
         return accumulatedActiveSeconds + max(0, now.timeIntervalSince(lastResumedAt))
     }
 
+    /// When the block's interval ends if it is read or stopped at `now`. A paused block ended at its pause.
+    func intervalEnd(at now: Date) -> Date {
+        lastResumedAt == nil ? lastPausedAt ?? startedAt.addingTimeInterval(accumulatedActiveSeconds) : now
+    }
+
     /// The history record for a block that stops at `date`.
     func recorded(endingAt date: Date, outcome: SessionOutcome) -> FocusSession {
         FocusSession(
             id: sessionID, taskID: taskID, taskTitle: taskTitle, startedAt: startedAt,
-            endedAt: max(date, startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
+            endedAt: max(intervalEnd(at: date), startedAt.addingTimeInterval(1)), plannedSeconds: plannedSeconds,
             actualSeconds: elapsedActiveSeconds(at: date), outcome: outcome, queueID: queueID, queueItemID: queueItemID
         )
     }

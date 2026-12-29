@@ -254,23 +254,6 @@ extension PomodoroEngine {
         }
     }
 
-    public func deleteTask(_ taskID: UUID) {
-        guard activeSession?.taskID != taskID else { return }
-        tasks.removeAll { $0.id == taskID }
-        if inspectedTaskID == taskID {
-            inspectedTaskID = nil
-        }
-        if pendingUndoCompletion?.taskID == taskID {
-            pendingUndoCompletion = nil
-        }
-        if selectedTaskID == taskID {
-            selectedTaskID = nextTaskEvaluation()?.task.id
-                ?? tasks.first(where: { !$0.isCompleted })?.id
-        }
-        discardUnavailableBreak()
-        persist()
-    }
-
     public func launchFocus(on taskID: UUID) {
         guard let target = tasks.first(where: { $0.id == taskID && !$0.isCompleted }) else { return }
         tick(at: currentDate)

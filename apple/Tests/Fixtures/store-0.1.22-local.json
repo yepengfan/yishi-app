@@ -1,0 +1,131 @@
+{
+  "hiddenCalendarIDs" : [
+
+  ],
+  "queues" : [
+    {
+      "accent" : "sage",
+      "cadence" : {
+        "weekly" : {
+          "targetMinutes" : 120
+        }
+      },
+      "createdAt" : "2026-12-23T04:26:40Z",
+      "id" : "C6713002-3CF8-47EA-8523-D8D2DD38D510",
+      "items" : [
+        {
+          "createdAt" : "2026-12-23T04:26:40Z",
+          "id" : "1A31F397-00FE-4605-B233-5383B40330BF",
+          "isCompleted" : false,
+          "spentSeconds" : 600,
+          "title" : "Chapter 1"
+        },
+        {
+          "createdAt" : "2026-12-23T04:26:40Z",
+          "id" : "DDBF2A31-CB08-4CFD-9456-9EC6A1976C7B",
+          "isCompleted" : false,
+          "notes" : "p. 40",
+          "spentSeconds" : 0,
+          "title" : "Chapter 2"
+        }
+      ],
+      "name" : "Books"
+    }
+  ],
+  "selectedPresetMinutes" : 25,
+  "selectedTaskID" : "2663FCA2-6DC2-414E-9ACD-F32AA15ED259",
+  "sessions" : [
+    {
+      "actualSeconds" : 900,
+      "endedAt" : "2026-12-23T04:41:40Z",
+      "id" : "806F9591-129E-4BA5-819D-FBB82F40E616",
+      "outcome" : "interrupted",
+      "plannedSeconds" : 1500,
+      "startedAt" : "2026-12-23T04:26:40Z",
+      "taskID" : "2663FCA2-6DC2-414E-9ACD-F32AA15ED259",
+      "taskTitle" : "Quarterly report \/ draft"
+    },
+    {
+      "actualSeconds" : 600,
+      "endedAt" : "2026-12-23T04:51:40Z",
+      "id" : "3E046B4A-9D3E-4631-B3DD-F90EBEEC2B9F",
+      "outcome" : "interrupted",
+      "plannedSeconds" : 1500,
+      "queueID" : "C6713002-3CF8-47EA-8523-D8D2DD38D510",
+      "queueItemID" : "1A31F397-00FE-4605-B233-5383B40330BF",
+      "startedAt" : "2026-12-23T04:41:40Z",
+      "taskID" : "1A31F397-00FE-4605-B233-5383B40330BF",
+      "taskTitle" : "Chapter 1"
+    }
+  ],
+  "tasks" : [
+    {
+      "completedAt" : "2026-12-23T04:51:40Z",
+      "createdAt" : "2026-12-23T04:26:40Z",
+      "id" : "DE881427-1F49-4BBD-AE9D-5DFD380342D3",
+      "importanceScore" : 0.72,
+      "isCompleted" : true,
+      "isDueAllDay" : false,
+      "title" : "Water the plants"
+    },
+    {
+      "createdAt" : "2026-12-23T04:26:40Z",
+      "deadline" : "2026-12-24T04:26:40Z",
+      "id" : "2663FCA2-6DC2-414E-9ACD-F32AA15ED259",
+      "importanceScore" : 0.3,
+      "isCompleted" : false,
+      "isDueAllDay" : false,
+      "notes" : "Say \"hello\"\n第二行",
+      "recurrence" : {
+        "allDay" : false,
+        "anchor" : "2026-12-24T04:26:40Z",
+        "calendar" : {
+          "current" : 0,
+          "firstWeekday" : 1,
+          "identifier" : "gregorian",
+          "locale" : {
+            "current" : 0,
+            "identifier" : "en_US"
+          },
+          "minimumDaysInFirstWeek" : 1,
+          "timeZone" : {
+            "identifier" : "GMT"
+          }
+        },
+        "rule" : {
+          "frequency" : "day",
+          "interval" : 1,
+          "monthPattern" : {
+            "each" : {
+
+            }
+          },
+          "preset" : "weekly",
+          "weekdays" : [
+
+          ]
+        }
+      },
+      "recurrenceSeriesID" : "A2957B1E-6C42-4887-B4AF-35068D563483",
+      "reminder" : "oneHourBefore",
+      "steps" : [
+        {
+          "id" : "3D278BF7-B5AB-4CB7-9237-946732F5522E",
+          "isDone" : false,
+          "order" : 0,
+          "title" : "Outline"
+        },
+        {
+          "id" : "63502A35-5520-435B-A58D-126D28F71557",
+          "isDone" : false,
+          "notes" : "Two",
+          "order" : 1,
+          "title" : "Charts"
+        }
+      ],
+      "title" : "Quarterly report \/ draft",
+      "userOverrideMinutes" : 60
+    }
+  ],
+  "timer" : "eyJhY3RpdmUiOnsiXzAiOnsic2Vzc2lvbklEIjoiRjVEMzJEMjktNTc0QS00QjA3LTg4QTgtMDc5NjM0MzBBMDZCIiwidGFza1RpdGxlIjoiUXVhcnRlcmx5IHJlcG9ydCBcLyBkcmFmdCIsInBsYW5uZWRTZWNvbmRzIjoxNTAwLCJsYXN0UGF1c2VkQXQiOjgxOTY5NDY2MCwidGFza0lEIjoiMjY2M0ZDQTItNkRDMi00MTRFLTlBQ0QtRjMyQUExNUVEMjU5Iiwic3RhcnRlZEF0Ijo4MTk2OTQzNjAsImFjY3VtdWxhdGVkQWN0aXZlU2Vjb25kcyI6MzAwfSwic2V0dGluZ3MiOnsiZm9jdXNNaW51dGVzIjoyNSwiZW5kQmVoYXZpb3IiOiJhdXRvbWF0aWNCcmVhayIsInNsZWVwIjp7Indha2VUaW1lIjo0MjAsImJlZHRpbWUiOjEzODB9LCJ0aW1lckFsZXJ0c0VuYWJsZWQiOnRydWUsImJyZWFrTWludXRlcyI6NX0sInBoYXNlIjoicGF1c2VkIn19"
+}

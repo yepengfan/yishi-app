@@ -56,8 +56,8 @@ package struct SyncEntity: Codable, Equatable, Sendable {
 }
 
 package struct SyncReplica: Codable, Sendable {
-    private var entities: [RecordKey: SyncEntity] = [:]
-    private var unsent: Set<RecordKey> = []
+    var entities: [RecordKey: SyncEntity] = [:]
+    var unsent: Set<RecordKey> = []
 
     package init(legacy: FocusStoreSnapshot) {
         let history = Self.sessionSeconds(legacy.sessions)
@@ -219,7 +219,7 @@ package struct SyncReplica: Codable, Sendable {
         }
     }
 
-    private static func flatten(
+    static func flatten(
         _ snapshot: FocusStoreSnapshot, baselines: [UUID: Double]
     ) -> [RecordKey: SyncPayload] {
         var result: [RecordKey: SyncPayload] = [:]
@@ -246,7 +246,7 @@ package struct SyncReplica: Codable, Sendable {
         return result
     }
 
-    private static func sessionSeconds(_ sessions: [FocusSession]) -> [UUID: Double] {
+    static func sessionSeconds(_ sessions: [FocusSession]) -> [UUID: Double] {
         var seen: Set<UUID> = []
         return sessions.reduce(into: [:]) { totals, session in
             if let itemID = session.queueItemID, seen.insert(session.id).inserted {
