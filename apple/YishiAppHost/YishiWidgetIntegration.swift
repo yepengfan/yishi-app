@@ -13,7 +13,7 @@ struct YishiAppIntentsPackage: AppIntentsPackage {
 enum YishiWidgetIntegration {
     static func publishChanges(from engine: PomodoroEngine) {
         if let store = TaskWidgetStore() {
-            engine.observeTaskWidgetChanges(store.publish)
+            engine.observeTaskWidgetChanges { [weak engine] in store.publish($0, at: engine?.currentDate ?? .now) }
         }
     }
 

@@ -6,7 +6,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     public let deadline: Date?
     public let isDueAllDay: Bool
     public let quadrant: EisenhowerQuadrant
-    public let radarX: Double
+    public private(set) var radarX: Double
     public let radarY: Double
     public let effort: [EffortPip.Kind]
     public let checklist: Checklist?
@@ -44,6 +44,12 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         createdAt = task.createdAt
         importance = task.importanceScore
         estimate = evaluation.estimate
+    }
+
+    fileprivate func withoutTimePosition() -> Self {
+        var item = self
+        item.radarX = 0
+        return item
     }
 
     func evaluate(at date: Date, calendar: Calendar) -> PlannedTaskEvaluation {
@@ -128,6 +134,30 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
             lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
             focusRecord: focusRecord, recentlyDone: recentlyDone
+        )
+    }
+
+    /// Whether a widget that shows `stored` must load this snapshot. Time alone moves the dots and removes old
+    /// records, and a widget works out both on its own.
+    public func needsReload(after stored: Self?, at date: Date, calendar: Calendar) -> Bool {
+        guard let stored else { return true }
+        return visibleContent(at: date, calendar: calendar) != stored.visibleContent(at: date, calendar: calendar)
+    }
+
+    private func visibleContent(at date: Date, calendar: Calendar) -> Self {
+        let cutoff = date.addingTimeInterval(-Self.recentInterval)
+        return Self(
+            tasks: tasks.map { $0.withoutTimePosition() }, completionDates: completionDates, focus: focus,
+            breakEndsAt: breakEndsAt,
+            lastTaskStop: lastTaskStop.flatMap { $0.taskID(on: date, calendar: calendar) == nil ? nil : $0 },
+            scheduledTaskStop: scheduledTaskStop,
+            focusRecord: focusRecord.map { record in
+                FocusRecord(
+                    sessions: record.sessions.filter { $0.endedAt > cutoff }, active: record.active,
+                    activeEndsAt: record.activeEndsAt
+                )
+            },
+            recentlyDone: recentlyDone?.filter { $0.completedAt > cutoff }
         )
     }
 

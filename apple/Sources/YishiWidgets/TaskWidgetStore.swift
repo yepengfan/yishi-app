@@ -34,10 +34,13 @@ public struct TaskWidgetStore: Sendable {
         }
     }
 
-    public func publish(_ snapshot: TaskWidgetSnapshot) {
-        guard load() != snapshot else { return }
+    /// Every difference goes to the file, so a widget never reads old data. Only a visible one uses up a reload.
+    public func publish(_ snapshot: TaskWidgetSnapshot, at date: Date) {
+        let stored = load()
+        guard stored != snapshot else { return }
         do {
             try JSONEncoder().encode(snapshot).write(to: file, options: .atomic)
+            guard snapshot.needsReload(after: stored, at: date, calendar: .current) else { return }
             WidgetCenter.shared.reloadTimelines(ofKind: NextUpWidget.kind)
             WidgetCenter.shared.reloadTimelines(ofKind: QuadrantsWidget.kind)
             WidgetCenter.shared.reloadTimelines(ofKind: TodayWidget.kind)

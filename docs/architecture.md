@@ -180,6 +180,10 @@ midnight and gives the completion to the day a session ends. A session that ends
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
 
+Every changed snapshot is written to the shared file, but the widgets reload only for a change they show.
+The radar position moves with time and the widget works it out itself, so it does not count. A new
+order or quadrant does.
+
 A repeating all-day task finds its next date from the day it was completed on the device, in the time zone
 the device has at that moment. A timed task keeps the time zone in which its rule was made.
 
