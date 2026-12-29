@@ -66,6 +66,7 @@ public struct YishiRootView: View {
     @State private var switchQuestion: TimerSwitchQuestion?
     @State private var confirmingSwitch = false
     @State private var editingTask: TaskItem?
+    @State private var showsCompletedTasks = false
     @State private var scheduleTaskToReveal: UUID?
     @State private var scheduleState: ScheduleScreenState
     @State private var reminderPresentation = PlanningReminderPresentation()
@@ -233,6 +234,7 @@ public struct YishiRootView: View {
         macNavigationContent
             .onChange(of: destination) { _, _ in
                 editingTask = nil
+                showsCompletedTasks = false
                 scheduleState.replayedDay = nil
             }
             .onChange(of: isTimerPresented) { _, presented in
@@ -248,7 +250,7 @@ public struct YishiRootView: View {
                 macNavigation?.requestedPage = nil
                 unsavedChanges.leave {
                     if page == .schedule, destination == .schedule, !isTimerPresented {
-                        chooseScheduleAgain()
+                        chooseAgain(.schedule)
                     } else {
                         returnFromTimer(to: page)
                         if macNavigation?.requestedPageAddsTask == true { macNavigation?.requestedNewTask = true }
@@ -278,7 +280,7 @@ public struct YishiRootView: View {
             destination: chosenDestination,
             isTimerPresented: isTimerPresented,
             isTaskInspectorPresented: editingTask != nil && destination == .planning && !isTimerPresented,
-            onChooseScheduleAgain: chooseScheduleAgain
+            onChooseAgain: chooseAgain
         ) {
             if isTimerPresented {
                 focusScreen
@@ -305,9 +307,9 @@ public struct YishiRootView: View {
         }
     }
 
-    /// A second click on the selected Schedule row returns it to today.
-    private func chooseScheduleAgain() {
-        scheduleState.chooseSchedule(whileShowing: true)
+    /// A second click on the selected row returns Schedule to today, and Tasks from its Completed page.
+    private func chooseAgain(_ tab: YishiTab) {
+        if tab == .schedule { scheduleState.chooseSchedule(whileShowing: true) } else { showsCompletedTasks = false }
     }
 
     private var scheduleInspector: some View {
@@ -350,6 +352,7 @@ public struct YishiRootView: View {
             calendarController: calendarController,
             initialDemoScrollToCandidates: initialDemoScrollToCandidates,
             editingTask: $editingTask,
+            showsCompleted: $showsCompletedTasks,
             onLaunchFocus: requestTimer
         )
         .environment(\.planningReminderPresentation, $reminderPresentation)
@@ -436,6 +439,7 @@ public struct YishiRootView: View {
 
     private func returnFromTimer(to tab: YishiTab) {
         collapseTimer()
+        if tab == .tasks { showsCompletedTasks = false }
         #if os(macOS)
         destination = tab.sidebarDestination
         #else

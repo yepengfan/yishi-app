@@ -38,7 +38,7 @@ struct PlanningReminderPresentationTests {
     @Test func cancellationKeepsOtherScrollTargetsAndRespectsAnExplicitDestination() {
         let pending = PlanningScrollTarget.laterTask(UUID())
 
-        #expect(PlanningScrollTarget.afterUserInteraction(pending: .completed) == .completed)
+        #expect(PlanningScrollTarget.afterUserInteraction(pending: .candidates) == .candidates)
         #expect(PlanningScrollTarget.afterUserInteraction(pending: pending, scrollingTo: .top) == .top)
     }
 

@@ -40,6 +40,7 @@ final class YishiBDDWorld {
     let touchFeedback = TouchFeedback()
     let sync = CloudSyncBDDWorld()
     let dataSafety = DataSafetyBDDWorld()
+    let completed = CompletedTaskBDDWorld()
     let replay = DayReplayBDDWorld()
 
     init() {
@@ -166,6 +167,7 @@ struct YishiBDDTests {
         try MacSidebarBDDSteps.register(on: registry)
         try CloudSyncBDDSteps.register(on: registry)
         try DataSafetyBDDSteps.register(on: registry)
+        try CompletedTaskBDDSteps.register(on: registry)
         try LocalizationBDDSteps.register(on: registry)
         try TaskFirstBDDSteps.register(on: registry)
         try TaskReminderBDDSteps.register(on: registry)

@@ -36,6 +36,7 @@ extension PomodoroEngine {
         hold(.task(task), .task(taskID), title: task.title, at: index, wasSelected: selectedTaskID == taskID)
         if inspectedTaskID == taskID { inspectedTaskID = nil }
         pendingUndoCompletion = nil
+        pendingRestore = nil
         if selectedTaskID == taskID {
             selectedTaskID = nextTaskEvaluation()?.task.id ?? tasks.first(where: { !$0.isCompleted })?.id
         }
@@ -90,6 +91,7 @@ extension PomodoroEngine {
     public func finishUndo(id: UUID) {
         if heldDeletion?.notice.id == id { finishDeletion() }
         dismissPendingUndoCompletion(id: id)
+        if pendingRestore?.id == id { pendingRestore = nil }
         dismissPendingQueueItemUndo(id: id)
     }
 

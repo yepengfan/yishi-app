@@ -3153,23 +3153,6 @@
         }
       }
     },
-    "Just now": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Just now"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刚刚"
-          }
-        }
-      }
-    },
     "Last": {
       "comment": "Last instance of a weekday within a month.",
       "localizations": {
@@ -3712,23 +3695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有待办事项"
-          }
-        }
-      }
-    },
-    "No time logged": {
-      "comment": "Planning task metadata",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No time logged"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未计时"
           }
         }
       }
@@ -5395,23 +5361,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天"
-          }
-        }
-      }
-    },
-    "Today at %@": {
-      "comment": "Planning task metadata. Placeholders in English order: time",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today at %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今天 %@"
           }
         }
       }
@@ -7181,6 +7130,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "本周"
+          }
+        }
+      }
+    },
+    "Restored “%@”": {
+      "comment": "Undo message after a completed task was restored. The argument is the task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复「%@」"
+          }
+        }
+      }
+    },
+    "Undo restoring %@": {
+      "comment": "VoiceOver label of the button that completes a restored task again. The argument is the task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo restoring %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销恢复 %@"
+          }
+        }
+      }
+    },
+    "Restore Task": {
+      "comment": "Name of the action in the Edit menu, after Undo.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复任务"
+          }
+        }
+      }
+    },
+    "No completed tasks": {
+      "comment": "Empty state of the Completed page.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No completed tasks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有完成的任务"
           }
         }
       }

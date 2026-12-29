@@ -37,7 +37,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
     let engine: PomodoroEngine
     let isTimerPresented: Bool
     let isTaskInspectorPresented: Bool
-    let onChooseScheduleAgain: () -> Void
+    /// A click on the selected Schedule or Tasks row.
+    let onChooseAgain: (YishiTab) -> Void
     @ViewBuilder let page: () -> PageContent
 
     init(
@@ -45,10 +46,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
         destination: Binding<MacSidebarDestination>,
         isTimerPresented: Bool,
         isTaskInspectorPresented: Bool,
-        onChooseScheduleAgain: @escaping () -> Void,
+        onChooseAgain: @escaping (YishiTab) -> Void,
         @ViewBuilder page: @escaping () -> PageContent
     ) {
-        self.onChooseScheduleAgain = onChooseScheduleAgain
+        self.onChooseAgain = onChooseAgain
         self.engine = engine
         self._destination = destination
         self.isTimerPresented = isTimerPresented
@@ -188,7 +189,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         sidebarRow(tab)
                             .modifier(ChooseAgainGesture(
                                 isSelected: destination == tab.sidebarDestination,
-                                action: tab == .schedule ? onChooseScheduleAgain : nil
+                                action: tab == .queue ? nil : { onChooseAgain(tab) }
                             ))
                             .tag(tab.sidebarDestination)
                     }

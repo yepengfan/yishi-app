@@ -60,14 +60,12 @@ enum PlanningScrollTarget: Hashable {
     case top
     case candidates
     case later
-    case completed
-    case completedTask(UUID)
     case task(UUID)
     case laterTask(UUID)
 
     var isTaskReveal: Bool {
         switch self {
-        case .task, .laterTask, .completedTask: true
+        case .task, .laterTask: true
         default: false
         }
     }
@@ -80,8 +78,7 @@ enum PlanningScrollTarget: Hashable {
     var anchor: UnitPoint {
         switch self {
         case .top, .later: .top
-        case .completed: .bottom
-        case .candidates, .task, .laterTask, .completedTask: .center
+        case .candidates, .task, .laterTask: .center
         }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 import YishiCore
 
-/// The last completion or deletion on a page that can still be undone.
+/// The last completion, restore or deletion on a page that can still be undone.
 struct UndoableAction {
     enum Page { case tasks, queues }
 
@@ -26,6 +26,13 @@ struct UndoableAction {
                     identifier: "task-completion-undo", menuName: String(localized: "Complete Task", bundle: .module),
                     expiresAt: notice.completedAt.addingTimeInterval(CompletedTaskUndoNotice.defaultDisplayDuration),
                     undo: { engine.undoTaskCompletion() }
+                )
+            } ?? engine.activeRestoreUndo(at: now).map { notice in
+                Self(
+                    id: notice.id, message: String(localized: "Restored “\(notice.taskTitle)”", bundle: .module),
+                    accessibilityLabel: String(localized: "Undo restoring \(notice.taskTitle)", bundle: .module),
+                    identifier: "task-restore-undo", menuName: String(localized: "Restore Task", bundle: .module),
+                    expiresAt: notice.expiresAt, undo: engine.undoTaskRestore
                 )
             }
         case .queues:
@@ -75,12 +82,18 @@ struct UndoableAction {
     }
 }
 
+#if os(macOS)
+private final class UndoTarget {}
+#endif
+
 /// Shows the undo pill of a page for 3.5 seconds. On the Mac, Edit > Undo does the same while it shows.
 struct UndoPill: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     #if os(macOS)
     @Environment(\.undoManager) private var undoManager
+    /// Each pill removes only its own entry, also while one page replaces another.
+    @State private var undoTarget = UndoTarget()
     #endif
     let engine: PomodoroEngine
     let page: UndoableAction.Page
@@ -109,7 +122,7 @@ struct UndoPill: View {
         }
         #if os(macOS)
         .onChange(of: action?.id, initial: true) { _, _ in offerInEditMenu(action) }
-        .onDisappear { undoManager?.removeAllActions(withTarget: engine) }
+        .onDisappear { undoManager?.removeAllActions(withTarget: undoTarget) }
         #endif
     }
 
@@ -120,9 +133,9 @@ struct UndoPill: View {
     #if os(macOS)
     /// The window's own undo manager also holds typing, so inside a text field Command-Z undoes the typing first.
     private func offerInEditMenu(_ action: UndoableAction?) {
-        undoManager?.removeAllActions(withTarget: engine)
+        undoManager?.removeAllActions(withTarget: undoTarget)
         guard let action else { return }
-        undoManager?.registerUndo(withTarget: engine) { _ in
+        undoManager?.registerUndo(withTarget: undoTarget) { _ in
             MainActor.assumeIsolated { run(action) }
         }
         undoManager?.setActionName(action.menuName)
