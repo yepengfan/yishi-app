@@ -179,6 +179,7 @@ Schedule page, so its blocks and totals match the page for the same day. `Schedu
 midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+`FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
 Every changed snapshot is written to the shared file, but the widgets reload only for a change they show.
 The radar position moves with time and the widget works it out itself, so it does not count. A new

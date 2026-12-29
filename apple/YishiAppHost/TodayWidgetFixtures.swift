@@ -26,16 +26,71 @@ struct TodayWidgetFixture {
     let snapshot: TaskWidgetSnapshot
     let date: Date
 
+    /// The four days of the approved Lock Screen prototype.
+    enum LockScreenState: String, CaseIterable {
+        case notStarted, someSessions, running, busy
+
+        /// Start hour and minutes of each block. The 12 minutes are an early stop, the 42 minutes run into overtime.
+        fileprivate var blocks: [(start: Double, minutes: Double)] {
+            let morning: [(Double, Double)] = [(9, 25), (9 + 2.0 / 3, 12), (10.5, 25)]
+            return switch self {
+            case .notStarted: []
+            case .someSessions: morning
+            case .running: morning + [(13.5, 25)]
+            case .busy:
+                [(8.5, 25), (9, 25), (9.5, 25), (10.5, 42), (11 + 1.0 / 3, 25), (13.5, 25), (14, 25), (14.5, 25), (16, 25),
+                 (17, 25), (20, 25), (20.5, 25)]
+            }
+        }
+
+        fileprivate var now: Double {
+            switch self {
+            case .notStarted: 8 + 2.0 / 3
+            case .someSessions: 11 + 1.0 / 3
+            case .running: 14 + 7.0 / 12
+            case .busy: 21 + 2.0 / 3
+            }
+        }
+    }
+
     private struct Plan {
         let title: String
         let minutes: Int
         var steps: [TaskStep] = []
     }
 
-    init(_ state: State, titles: Titles, calendar: Calendar) throws {
+    private static func day(in calendar: Calendar) throws -> Date {
         guard let day = calendar.date(from: DateComponents(year: 2026, month: 1, day: 5)) else {
             throw CocoaError(.fileWriteUnknown)
         }
+        return day
+    }
+
+    init(_ state: LockScreenState, calendar: Calendar) throws {
+        let day = try Self.day(in: calendar)
+        let clock = ManualFocusClock(initialDate: day)
+        let engine = PomodoroEngine(
+            clock: clock, store: InMemoryFocusStore(), settings: FocusSettings(endBehavior: .keepCounting)
+        )
+        guard let task = engine.addTask(title: Titles.english.regular[0]) else { throw CocoaError(.fileWriteUnknown) }
+        for block in state.blocks {
+            clock.set(day.addingTimeInterval(block.start * 3_600))
+            engine.startWidgetTask(task.id)
+            clock.advance(by: block.minutes * 60)
+            engine.tick()
+            engine.stopFocusSession()
+        }
+        if state == .running {
+            clock.set(day.addingTimeInterval((14 + 17.0 / 60) * 3_600))
+            engine.startWidgetTask(task.id)
+        }
+        clock.set(day.addingTimeInterval(state.now * 3_600))
+        date = clock.now()
+        snapshot = engine.taskWidgetSnapshot()
+    }
+
+    init(_ state: State, titles: Titles, calendar: Calendar) throws {
+        let day = try Self.day(in: calendar)
         func time(_ hour: Double) -> Date { day.addingTimeInterval(hour * 3_600) }
         let clock = ManualFocusClock(initialDate: time(state == .early ? 4 : 7))
         let engine = PomodoroEngine(

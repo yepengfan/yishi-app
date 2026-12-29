@@ -350,6 +350,51 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(mini.isHittable)
     }
 
+    /// The first tick of the countdown must not take the page away from the finger.
+    func testTimerCollapseRightAfterStart() {
+        // The first start on a new device asks about notifications, over the page.
+        openAndStartTimer(in: launch(language: "en", dark: false))
+        respondToPermissionPrompt()
+
+        // Only the first start after a launch showed the fault, so launch again.
+        let app = launch(language: "en", dark: false)
+        let mini = app.buttons["mini-timer-open"].firstMatch
+        let collapse = app.buttons["collapse-timer"]
+        let start = openAndStartTimer(in: app)
+        // The finger goes down 0.75 s after Start and is still moving when 25:00 turns to 24:59.
+        Thread.sleep(forTimeInterval: max(0, 0.8 - Date.now.timeIntervalSince(start)))
+        dragTimer(in: app, from: 0.48, to: 0.93, velocity: .default)
+        XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(mini.waitForExistence(timeout: 5))
+        assertCountsDown(mini)
+
+        tap(mini)
+        let time = app.descendants(matching: .any)["focus-time"].firstMatch
+        XCTAssertTrue(time.waitForExistence(timeout: 5))
+        dragTimer(in: app, from: 0.48, to: 0.52)
+        XCTAssertTrue(collapse.isHittable)
+        assertCountsDown(time)
+    }
+
+    /// Returns the moment just before the tap on Start.
+    @discardableResult
+    private func openAndStartTimer(in app: XCUIApplication) -> Date {
+        let rowTimer = app.buttons["task-timer-\(report)"]
+        let play = app.buttons["focus-control-play.fill"]
+        show(rowTimer, in: app)
+        tap(rowTimer)
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        let start = Date.now
+        tap(play)
+        return start
+    }
+
+    private func assertCountsDown(_ element: XCUIElement) {
+        let before = element.value as? String
+        XCTAssertNotNil(before)
+        XCTAssertTrue(becomesTrue(within: 5) { element.value as? String != before }, before ?? "")
+    }
+
     func dragTimer(
         in app: XCUIApplication, from startY: Double, to endY: Double,
         horizontalPosition: Double = 0.52, velocity: XCUIGestureVelocity = .slow

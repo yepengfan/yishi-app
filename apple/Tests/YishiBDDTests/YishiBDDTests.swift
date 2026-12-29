@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
 
 @MainActor
 final class YishiBDDWorld {
@@ -36,6 +37,7 @@ final class YishiBDDWorld {
     var quickAddDraft: QuickAddDraft?
     var openedTask: TaskItem?
     var openedQueueItem: QueueItem?
+    var effortPopover: EffortPopover?
     let sync = CloudSyncBDDWorld()
     let dataSafety = DataSafetyBDDWorld()
     let replay = DayReplayBDDWorld()
