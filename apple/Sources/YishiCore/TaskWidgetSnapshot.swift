@@ -163,7 +163,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 extension PomodoroEngine {
-    public func taskWidgetSnapshot() -> TaskWidgetSnapshot {
+    public func taskWidgetSnapshot(calendar: Calendar = .current) -> TaskWidgetSnapshot {
         let now = currentDate
         let projection = timerProjection(at: now)
         let plan = rankedPlan(at: now)
@@ -190,7 +190,9 @@ extension PomodoroEngine {
         return TaskWidgetSnapshot(
             tasks: items, completionDates: completedTasksSortedByRecency.compactMap(\.completedAt), focus: focus,
             breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) },
-            lastTaskStop: ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now),
+            lastTaskStop: ResumeTaskStop(
+                sessions: sessions, excluding: activeSession?.sessionID, at: now, calendar: calendar
+            ),
             scheduledTaskStop: scheduledBreak.flatMap { rest in
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))

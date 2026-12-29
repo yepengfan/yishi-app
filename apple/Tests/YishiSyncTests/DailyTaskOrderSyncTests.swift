@@ -77,7 +77,7 @@ struct DailyTaskOrderSyncTests {
     }
 
     private func add(_ title: String, minutes: Int, to engine: PomodoroEngine) throws -> UUID {
-        try #require(engine.addTask(title: title, deadline: start, userOverrideMinutes: minutes)).id
+        try #require(engine.addTask(title: title, deadline: start.addingTimeInterval(3_600), userOverrideMinutes: minutes)).id
     }
 
     private func order(in snapshot: FocusStoreSnapshot) -> [UUID] {

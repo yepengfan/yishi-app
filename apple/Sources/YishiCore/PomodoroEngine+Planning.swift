@@ -30,7 +30,7 @@ extension PomodoroEngine {
     public func planningTaskGroups(
         for plan: [PlannedTaskEvaluation], at now: Date, calendar: Calendar
     ) -> PlanningTaskGroups {
-        let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now)
+        let stop = ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now, calendar: calendar)
         return PlanningTaskGroups(
             tasks: planningListOrder(for: plan), now: now, calendar: calendar,
             resumeTaskID: stop?.taskID(on: now, calendar: calendar)

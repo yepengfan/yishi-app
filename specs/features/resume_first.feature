@@ -102,3 +102,24 @@ Feature: Resume the most recently timed task today
     When I start timing "Continue" for resume
     And the resume focus block finishes
     Then the resume priority list is "Continue, Primary"
+
+  Scenario: A block of a few seconds changes nothing
+    Given a resume workspace with a calm task due today
+    When I work 2 seconds on "Continue" for resume
+    Then the resume priority list is "Primary, Continue"
+    And every resume next marker shows "Primary"
+
+  Scenario: The blocks of one visit count together
+    Given a resume workspace with a calm task due today
+    When I work 30 seconds on "Continue" for resume
+    Then the resume priority list is "Primary, Continue"
+    When I work 30 seconds on "Continue" for resume
+    Then the resume priority list is "Continue, Primary"
+    And every resume next marker shows "Continue"
+
+  Scenario: A short block on another task keeps the last real one first
+    Given a resume workspace with three urgent tasks due today
+    When I work 60 seconds on "Practice" for resume
+    And I work 2 seconds on "Slides" for resume
+    Then the resume priority list is "Practice, Report, Slides"
+    And every resume next marker shows "Practice"

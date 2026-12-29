@@ -15,7 +15,7 @@ enum DailyTaskOrderBDDSteps {
         try registry.register(taskExample) { world, captures in
             let minutes = try #require(Int(captures[2]))
             let offset = captures[1] == "today" ? 0 : -1
-            let due = try #require(calendar.date(byAdding: .day, value: offset, to: world.clock.now()))
+            let due = try #require(calendar.date(byAdding: .day, value: offset, to: world.clock.now().addingTimeInterval(3_600)))
             _ = try #require(world.engine.addTask(
                 title: captures[0], deadline: due, userOverrideMinutes: minutes
             ))
