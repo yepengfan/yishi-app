@@ -92,7 +92,7 @@ private struct SidebarSwap: View {
     var body: some View {
         MacSidebarNavigation(
             engine: engine, destination: $destination, isTimerPresented: state.isTimerPresented,
-            isTaskInspectorPresented: false, onChooseScheduleAgain: {},
+            isTaskInspectorPresented: false, onChooseAgain: { _ in },
             page: { Text(verbatim: state.isTimerPresented ? "Timer" : "Page") }
         )
         .environment(\.restoresMacSidebarScene, false)

@@ -69,10 +69,10 @@ final class YishiCloudSyncUITests: XCTestCase {
     }
 
     private func completedTask(in app: XCUIApplication) -> XCUIElement {
-        let section = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "已完成任务，共")).firstMatch
-        show(section, in: app)
+        let link = app.buttons["tasks-completed"].firstMatch
+        show(link, in: app)
+        tap(link)
         let completed = app.staticTexts[edited].firstMatch
-        if !completed.exists { tap(section) }
         show(completed, in: app)
         return completed
     }

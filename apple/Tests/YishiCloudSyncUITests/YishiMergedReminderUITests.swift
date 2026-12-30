@@ -67,6 +67,7 @@ final class YishiMergedReminderUITests: XCTestCase {
     }
 
     /// One task is completed before the reminder is due, so the delivered reminder names the two that are left.
+    /// It opens Tasks while the Completed page is in front.
     func testChineseDark() { verifyMerged(language: "zh-Hans", dark: true, completing: 1) }
 
     func testCompletingTwoRestoresSingleReminderActions() {
@@ -94,9 +95,17 @@ final class YishiMergedReminderUITests: XCTestCase {
             "准备估时功能的离线测试用例并记录预期的评估结果"
         ]
         complete(titles.prefix(completing), in: app)
-        let queue = app.tabBars.buttons[language == "en" ? "Queue" : "队列"]
-        queue.tap()
-        XCTAssertTrue(queue.isSelected)
+        let completedPage = app.descendants(matching: .any)["completed-tasks-scroll"].firstMatch
+        if completing > 0 {
+            let link = app.buttons["tasks-completed"].firstMatch
+            for _ in 0..<4 where !(link.exists && link.isHittable) { app.taskPlanningList.swipeUp() }
+            link.tap()
+            XCTAssertTrue(completedPage.waitForExistence(timeout: 5))
+        } else {
+            let queue = app.tabBars.buttons[language == "en" ? "Queue" : "队列"]
+            queue.tap()
+            XCTAssertTrue(queue.isSelected)
+        }
         let title = language == "en" ? "\(3 - completing) tasks due" : "\(3 - completing) 件事到时间了"
         let alert = deliveredNotification(containing: title)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -133,6 +142,13 @@ final class YishiMergedReminderUITests: XCTestCase {
             XCTAssertEqual(result, .completed, "Missing highlighted task \(task)")
         }
         attachPage("merged-tasks", app)
+        if completing > 0 {
+            XCTAssertTrue(completedPage.waitForNonExistence(timeout: 5))
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.5))
+            for task in initiallyVisible {
+                XCTAssertTrue(reminderRow(titled: task, in: app).isSelected, "Leaving Completed cleared the highlight")
+            }
+        }
         return app
     }
 

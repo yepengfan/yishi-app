@@ -129,6 +129,7 @@ extension PomodoroEngine {
         sessions = snapshot.sessions
         inspectedTaskID = nil
         pendingUndoCompletion = nil
+        pendingRestore = nil
         pendingStepUndo = nil
         pendingQueueItemUndo = nil
         heldDeletion = nil

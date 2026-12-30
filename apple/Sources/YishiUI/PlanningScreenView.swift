@@ -11,9 +11,6 @@ public struct PlanningScreenView: View {
     @Environment(\.planningReminderPresentation) private var reminderPresentation
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
-    #if os(macOS)
-    @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
-    #endif
     @Bindable private var engine: PomodoroEngine
     private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
@@ -33,7 +30,7 @@ public struct PlanningScreenView: View {
     @State private var taskSelectedInRadar: UUID?
     @State private var laterHighlight: UUID?
     @State private var addedTaskID: UUID?
-    @State private var isCompletedExpanded: Bool = false
+    private let showsCompleted: Binding<Bool>
 
     public init(
         engine: PomodoroEngine,
@@ -41,6 +38,7 @@ public struct PlanningScreenView: View {
         overrideNow: Date? = nil,
         initialDemoScrollToCandidates: Bool = false,
         editingTask: Binding<TaskItem?>? = nil,
+        showsCompleted: Binding<Bool> = .constant(false),
         onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
@@ -48,11 +46,48 @@ public struct PlanningScreenView: View {
         self.overrideNow = overrideNow
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
         self.externalEditingTask = editingTask
+        self.showsCompleted = showsCompleted
         self.onLaunchFocus = onLaunchFocus
         _groupingDate = State(initialValue: engine.currentDate)
     }
 
     public var body: some View {
+        stack
+        // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
+        .onDisappear(perform: dismissReminderHighlights)
+        .sheet(isPresented: $showingNewTaskSheet) {
+            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+        }
+        #if os(macOS)
+        .onNewTaskCommand(perform: startNewTask)
+        #else
+        .sheet(item: taskToEdit) { task in
+            taskEditor(task, embedded: false)
+        }
+        #endif
+        .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
+            QueueDetailSheet(
+                engine: engine,
+                queueID: selection.id,
+                overrideNow: overrideNow,
+                onLaunchFocus: { pendingQueueTimer = $0 }
+            )
+        }
+    }
+
+    /// The sheets stay outside, so they open over the Completed page too.
+    @ViewBuilder private var stack: some View {
+        #if os(macOS)
+        MacTasksStack(
+            showsCompleted: completedPresented, task: taskToEdit.wrappedValue, showsEditor: editingTaskPresented,
+            tasks: tasksPage, completed: completedPage, editor: { taskEditor($0, embedded: true) }
+        )
+        #else
+        tasksPage.navigationDestination(isPresented: completedPresented) { completedPage }
+        #endif
+    }
+
+    private var tasksPage: some View {
         TimelineView(.periodic(from: groupingCalendar.startOfDay(for: groupingDate), by: 60)) { _ in
             let now = overrideNow ?? engine.currentDate
             let plan = engine.rankedPlan(at: now)
@@ -95,40 +130,10 @@ public struct PlanningScreenView: View {
                 .accessibilityIdentifier("task-new")
             }
         }
-        .sheet(isPresented: $showingNewTaskSheet) {
-            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
-        }
-        #if os(macOS)
-        .onNewTaskCommand(perform: startNewTask)
-        .inspector(isPresented: editingTaskPresented) {
-            if let task = taskToEdit.wrappedValue {
-                taskEditor(task, embedded: true)
-                    .id(task.id)
-                    .inspectorColumnWidth(
-                        min: MacWindowLayout.inspectorMinimumWidth,
-                        ideal: MacWindowLayout.inspectorMinimumWidth,
-                        max: taskInspectorMaxWidth
-                    )
-            }
-        }
-        #else
-        .sheet(item: taskToEdit) { task in
-            taskEditor(task, embedded: false)
-        }
-        #endif
-        .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
-            QueueDetailSheet(
-                engine: engine,
-                queueID: selection.id,
-                overrideNow: overrideNow,
-                onLaunchFocus: { pendingQueueTimer = $0 }
-            )
-        }
         .onAppear {
             refreshGroupingDate()
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
         }
-        .onDisappear(perform: dismissReminderHighlights)
         .onChange(of: scenePhase) { _, phase in if phase == .active { refreshGroupingDate() } }
         .onReceive(CalendarChange.publisher) { _ in refreshGroupingDate() }
         .clearing($laterHighlight, after: 3)
@@ -243,7 +248,6 @@ public struct PlanningScreenView: View {
         groups: PlanningVisibleTaskGroups,
         now: Date
     ) -> some View {
-        let completed = engine.completedTasksSortedByRecency
         let onUserInteraction = { dismissRadarInspection() }
         return PlanningTaskScrollView(target: $scrollTarget, onUserInteraction: onUserInteraction) {
             #if os(iOS)
@@ -276,12 +280,19 @@ public struct PlanningScreenView: View {
                     }
                 }
             }
-            if !completed.isEmpty {
-                completedSection(completedTasks: completed, now: now)
+            if engine.hasCompletedTasks {
+                CompletedTasksLink {
+                    dismissRadarInspection()
+                    completedPresented.wrappedValue = true
+                }
+                .planningListRow()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: undoInsets)
+            // The Completed page shows its own.
+            if !showsCompleted.wrappedValue {
+                UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: undoInsets)
+            }
         }
         .onAppear {
             if initialDemoScrollToCandidates {
@@ -307,28 +318,22 @@ public struct PlanningScreenView: View {
         }
     }
 
-    private func completedSection(completedTasks: [TaskItem], now: Date) -> some View {
-        PlanningCompletedDisclosureSection(
-            completedTasks: completedTasks,
-            isExpanded: isCompletedExpanded,
-            now: now,
-            actualMinutes: { engine.actualMinutes(for: $0) },
-            canDelete: { engine.activeSession?.taskID != $0 },
-            onToggleExpanded: {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isCompletedExpanded.toggle()
-                }
-                if isCompletedExpanded {
-                    scrollTarget = .completed
-                }
-            },
-            onRestore: { taskID in
+    /// Going to the Completed page or back leaves the editor that a Mac shows beside the page.
+    private var completedPresented: Binding<Bool> {
+        Binding { showsCompleted.wrappedValue } set: { isPresented in
+            unsavedChanges.leave {
                 dismissReminderHighlights()
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    _ = engine.restoreTask(taskID)
-                }
-            },
-            onInspect: openTaskDetails,
+                taskToEdit.wrappedValue = nil
+                showsCompleted.wrappedValue = isPresented
+            }
+        }
+    }
+
+    private var completedPage: some View {
+        CompletedTasksPage(
+            engine: engine,
+            onRestore: { id in withAnimation(.easeInOut(duration: 0.2)) { _ = engine.restoreTask(id) } },
+            onInspect: { id in engine.tasks.first { $0.id == id }.map(openTaskDetails) },
             onDelete: removeTask
         )
     }
@@ -444,9 +449,7 @@ private extension PlanningScreenView {
         guard let task = engine.tasks.first(where: { $0.id == id }) else { return }
         if task.isCompleted || task.completedAt != nil {
             engine.clearPlanningInspection()
-            isCompletedExpanded = true
             openTaskDetails(task)
-            scrollTarget = .completedTask(id)
         } else {
             engine.inspectPlanningTask(id)
             revealTask(id)
@@ -455,11 +458,14 @@ private extension PlanningScreenView {
 
     /// The new row shows itself for a moment and leaves nothing selected.
     func taskAdded(_ id: UUID) {
+        showsCompleted.wrappedValue = false
         addedTaskID = id
         revealTask(id)
     }
 
     func taskSaved(_ id: UUID) {
+        // A completed task has no row in Tasks.
+        guard engine.tasks.contains(where: { $0.id == id && !$0.isCompleted }) else { return }
         if isTaskInLater(id) {
             engine.clearPlanningInspection()
             laterHighlight = UUID()

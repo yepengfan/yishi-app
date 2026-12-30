@@ -221,27 +221,6 @@ extension PomodoroEngine {
         return completed
     }
 
-    /// Restores a completed task back to the active radar and Next ranking while keeping its logged focus history.
-    @discardableResult
-    public func restoreTask(_ taskID: UUID) -> TaskItem? {
-        guard let index = tasks.firstIndex(where: { $0.id == taskID }) else { return nil }
-        guard tasks[index].isCompleted || tasks[index].completedAt != nil else { return nil }
-        tasks[index].isCompleted = false
-        tasks[index].completedAt = nil
-        tasks[index].recurrence = nil
-        tasks[index].recurrenceSeriesID = nil
-        tasks[index].recurrencePredecessorID = nil
-        let restored = tasks[index]
-        if selectedTaskID == nil {
-            selectedTaskID = restored.id
-        }
-        if pendingUndoCompletion?.taskID == taskID {
-            pendingUndoCompletion = nil
-        }
-        persist()
-        return restored
-    }
-
     public func activeUndoCompletion(at now: Date? = nil) -> CompletedTaskUndoNotice? {
         guard let notice = pendingUndoCompletion else { return nil }
         return notice.isExpired(at: now ?? currentDate) ? nil : notice
