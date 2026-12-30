@@ -19,11 +19,13 @@ struct PlanningPhoneRadar: View {
         let translation: CGFloat
     }
 
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .caption2) private var textScale = 1.0
     @AppStorage("planning.radarExpanded") private var isExpanded = false
-    @State private var draggedProgress: Double?
+    /// Where the card is or moves to, once it has moved. A change of the stored value alone does not animate after a tap.
+    @State private var position: Double?
     @State private var grip: Grip?
     @GestureState private var isDragging = false
     @State private var shown = Shown()
@@ -41,7 +43,7 @@ struct PlanningPhoneRadar: View {
             PlanningScrollingPhoneRadar(plot: plot, scale: scale, isExpanded: isExpanded, onToggle: toggle)
         } else {
             PlanningRadarPicture(
-                progress: draggedProgress ?? (isExpanded ? 1 : 0), plot: plot, scale: scale, isExpanded: isExpanded,
+                progress: position ?? (isExpanded ? 1 : 0), plot: plot, scale: scale, isExpanded: isExpanded,
                 shown: shown, drag: drag, onToggle: toggle
             )
             .onChange(of: isDragging) { _, isDragging in
@@ -55,6 +57,8 @@ struct PlanningPhoneRadar: View {
         DragGesture(minimumDistance: 8, coordinateSpace: .global)
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
+                // While another app comes to the front, the system reports the finger at a false place.
+                guard scenePhase == .active else { return }
                 if grip == nil {
                     guard abs(value.translation.height) >= abs(value.translation.width) else { return }
                     grip = Grip(progress: shown.progress, translation: value.translation.height)
@@ -66,7 +70,7 @@ struct PlanningPhoneRadar: View {
                 // The spring after the drag starts with the speed of the finger.
                 transaction.tracksVelocity = true
                 withTransaction(transaction) {
-                    draggedProgress = PlanningRadarOpening.following(grip.progress + way)
+                    position = PlanningRadarOpening.following(grip.progress + way)
                 }
             }
             .onEnded { value in
@@ -77,7 +81,7 @@ struct PlanningPhoneRadar: View {
     private func settle(velocity: Double) {
         guard grip != nil else { return }
         grip = nil
-        move(open: PlanningRadarOpening(progress: draggedProgress ?? shown.progress).opens(velocity: velocity))
+        move(open: PlanningRadarOpening(progress: position ?? shown.progress).opens(velocity: velocity))
     }
 
     private func toggle() {
@@ -87,7 +91,7 @@ struct PlanningPhoneRadar: View {
 
     private func move(open: Bool) {
         withAnimation(reduceMotion ? nil : .spring(Spring(mass: 1, stiffness: 320, damping: 32))) {
-            draggedProgress = nil
+            position = open ? 1 : 0
             isExpanded = open
         }
     }
@@ -224,6 +228,8 @@ private struct PlanningRadarSwitch: View {
                 .frame(height: rowHeight)
                 .frame(height: height, alignment: .top)
                 .contentShape(.rect)
+                // The words follow the card, not the animation of the button when the finger leaves it.
+                .transaction { $0.animation = nil }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
