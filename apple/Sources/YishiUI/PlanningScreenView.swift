@@ -53,6 +53,8 @@ public struct PlanningScreenView: View {
 
     public var body: some View {
         stack
+        // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
+        .onDisappear(perform: dismissReminderHighlights)
         .sheet(isPresented: $showingNewTaskSheet) {
             QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
         }
@@ -132,7 +134,6 @@ public struct PlanningScreenView: View {
             refreshGroupingDate()
             engine.purgeExpiredUndoCompletion(at: overrideNow ?? engine.currentDate)
         }
-        .onDisappear(perform: dismissReminderHighlights)
         .onChange(of: scenePhase) { _, phase in if phase == .active { refreshGroupingDate() } }
         .onReceive(CalendarChange.publisher) { _ in refreshGroupingDate() }
         .clearing($laterHighlight, after: 3)
@@ -332,6 +333,7 @@ public struct PlanningScreenView: View {
     private var completedPresented: Binding<Bool> {
         Binding { showsCompleted.wrappedValue } set: { isPresented in
             unsavedChanges.leave {
+                dismissReminderHighlights()
                 taskToEdit.wrappedValue = nil
                 showsCompleted.wrappedValue = isPresented
             }

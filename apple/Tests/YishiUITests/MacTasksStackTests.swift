@@ -53,6 +53,50 @@ struct MacTasksStackTests {
         }
     }
 
+    @Test("A reminder that opens Tasks from another page leaves its tasks highlighted")
+    func reminderOpensTasks() async throws {
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
+        let tasks = (0..<2).compactMap { engine.addTask(title: "Task \($0)", deadline: now) }
+        let state = TasksPageState()
+        state.showsTasks = false
+        let window = window(engine: engine, state: state)
+        defer { window.close() }
+        try await settle(window)
+
+        state.reminders.pendingReveal = TaskReminderReveal(taskIDs: tasks.map(\.id))
+        state.showsTasks = true
+        try await settle(window)
+        #expect(state.reminders.pendingReveal == nil)
+        #expect(state.reminders.highlightedTaskIDs == Set(tasks.map(\.id)))
+
+        state.showsTasks = false
+        try await settle(window)
+        #expect(state.reminders.highlightedTaskIDs.isEmpty)
+    }
+
+    @Test("A reminder that opens while the Completed page is in front leaves its tasks highlighted in Tasks")
+    func reminderOverCompletedPage() async throws {
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
+        let ids = (0..<3).compactMap { engine.addTask(title: "Task \($0)", deadline: now)?.id }
+        engine.completeTask(ids[0])
+        let open = Set(ids.dropFirst())
+        let state = TasksPageState()
+        let window = window(engine: engine, state: state)
+        defer { window.close() }
+        try await settle(window)
+        state.showsCompleted = true
+        try await settle(window)
+
+        // The app does both at once for a reminder. The end of the animation must not clear the highlight.
+        state.showsCompleted = false
+        state.reminders.pendingReveal = TaskReminderReveal(taskIDs: Array(open))
+        for _ in 0..<3 { try await settle(window) }
+        #expect(!state.showsCompleted)
+        #expect(state.reminders.highlightedTaskIDs == open)
+    }
+
     private func longList(in view: NSView) -> NSScrollView? {
         if let list = view as? NSScrollView, (list.documentView?.frame.height ?? 0) > 900 { return list }
         return view.subviews.lazy.compactMap(longList).first
@@ -92,6 +136,8 @@ struct MacTasksStackTests {
 private final class TasksPageState {
     var showsCompleted = false
     var editingTask: TaskItem?
+    var showsTasks = true
+    var reminders = PlanningReminderPresentation()
 }
 
 private struct TasksPage: View {
@@ -103,12 +149,15 @@ private struct TasksPage: View {
             engine: engine, destination: .constant(.planning), isTimerPresented: false,
             isTaskInspectorPresented: state.editingTask != nil, onChooseAgain: { _ in },
             page: {
-                PlanningScreenView(
-                    engine: engine, editingTask: $state.editingTask, showsCompleted: $state.showsCompleted,
-                    onLaunchFocus: { _ in }
-                )
+                if state.showsTasks {
+                    PlanningScreenView(
+                        engine: engine, editingTask: $state.editingTask, showsCompleted: $state.showsCompleted,
+                        onLaunchFocus: { _ in }
+                    )
+                }
             }
         )
+        .environment(\.planningReminderPresentation, $state.reminders)
         .environment(\.restoresMacSidebarScene, false)
     }
 }
