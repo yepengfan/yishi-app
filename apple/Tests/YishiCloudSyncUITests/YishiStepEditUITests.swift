@@ -182,11 +182,9 @@ extension YishiTaskFirstUITests {
         first.click()
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertFalse(waitForStepPage(titled: collect, in: app), "Tab kept the focus on the first step")
-        if app.descendants(matching: .any)["step-detail-title"].firstMatch.exists {
-            app.typeKey("[", modifierFlags: .command)
-            XCTAssertTrue(waitForStepPageToClose(in: app), app.debugDescription)
-        }
+        // Return opens the step that has the focus.
+        XCTAssertTrue(waitForStepPage(titled: text.charts, in: app), "Tab kept the focus on the first step")
+        goBack(from: text.charts, in: app)
 
         let charts = stepRow(text.charts, in: app)
         XCTAssertTrue(charts.waitForExistence(timeout: 5), app.debugDescription)
@@ -194,7 +192,7 @@ extension YishiTaskFirstUITests {
         app.typeKey(.tab, modifierFlags: .shift)
         XCTAssertTrue(stepRow(text.charts, in: app).exists, app.debugDescription)
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertFalse(waitForStepPage(titled: text.charts, in: app), "Shift-Tab kept the focus on a top-level step")
+        XCTAssertTrue(waitForStepPage(titled: collect, in: app), "Shift-Tab kept the focus on a top-level step")
     }
     #endif
 }
