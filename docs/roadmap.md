@@ -22,7 +22,7 @@ There is no backend, login, MCP server or AI yet.
 The time estimate is a simple statistic on the device. It uses the first of these that exists:
 
 1. The person's own value for the task.
-2. The 80th percentile of recorded focus time across all completed tasks, once three of them have recorded time.
+2. The 80th percentile of recorded focus time across completed tasks, once three of them have at least five minutes. A repeating task counts once, and with fewer than six the 50-minute default fills the rest.
 3. The task's planned 25-minute blocks, or 50 minutes.
 
 It does not look at what the task is, and no history of estimates is stored.

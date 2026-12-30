@@ -79,7 +79,7 @@ extension YishiTaskFirstUITests {
 
     /// Rows that scroll under the "Today" header must not show through it.
     private func checkTodayHeader(language: String, dark: Bool) throws {
-        let app = launch(language: language, dark: dark)
+        let app = launch(language: language, dark: dark, arguments: ["--demo-morning"])
         let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
         let title = app.staticTexts["task-priority-title"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 5) && title.waitForExistence(timeout: 5))

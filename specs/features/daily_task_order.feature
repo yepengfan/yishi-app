@@ -5,14 +5,14 @@ Feature: Manual order for tasks due today
   Scenario: A manual order persists and newly due tasks append until automatic order is restored
     Given a task "First" due today estimated at 50 minutes
     And a task "Second" due yesterday estimated at 30 minutes
-    When I reorder the Today rows to "Second, First"
+    When I reorder the Today rows to "First, Second"
     And I reopen the focus store
     And I add a task "New" due today estimated at 75 minutes
-    Then today's task order is "Second, First, New"
-    And the widget's Today group is "Second, First, New"
+    Then today's task order is "First, Second, New"
+    And the widget's Today group is "First, Second, New"
     When I restore today's automatic task order
-    Then today's task order is "New, First, Second"
-    And the widget's Today group is "New, First, Second"
+    Then today's task order is "Second, New, First"
+    And the widget's Today group is "Second, New, First"
 
   Scenario: A lifted row drops into the open slot and stays within Today
     Given a task "Long" due today estimated at 90 minutes

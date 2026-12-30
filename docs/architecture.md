@@ -167,8 +167,9 @@ then appends unpositioned due-today and overdue tasks in automatic order. Reorde
 every task in the group so the existing timestamp and revision merge settles concurrent edits.
 Restoring automatic order clears that day's positions. This uses the existing CloudKit schema.
 
-The resume recommendation derives from the most recent stopped task session in existing sync
-history and applies to the device’s current calendar day. The Tasks page, Up Next widgets and
+The resume recommendation derives from the most recent task visit in existing sync history and
+applies to the device’s current calendar day. A visit is a run of blocks on one task that day, and it
+counts only with at least one minute of focus in total, so a wrong tap changes nothing. The Tasks page, Up Next widgets and
 Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
 end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
 
@@ -178,6 +179,14 @@ Schedule page, so its blocks and totals match the page for the same day. `Schedu
 midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
 belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
 midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+`FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
+
+Every changed snapshot is written to the shared file, but the widgets reload only for a change they show.
+The radar position moves with time and the widget works it out itself, so it does not count. A new
+order or quadrant does.
+
+A repeating all-day task finds its next date from the day it was completed on the device, in the time zone
+the device has at that moment. A timed task keeps the time zone in which its rule was made.
 
 Stopping a paused timer records the block up to the pause, so the Schedule page, Replay Day and the queue
 budget count it when the work happened. A pause that was resumed stays inside the recorded interval.
@@ -314,8 +323,10 @@ Instead of asking the user to manually tag urgency and maintain it as deadlines 
 
 ```text
 active_estimate        = user_override_minutes ?? baseline_p80 ?? planned_or_default_50m
-active_estimate_source = user_override | historical_baseline (>= 3 completed tasks) | default_prior
-remaining_hours        = max(0, active_estimate - actual_minutes_spent) / 60
+baseline_sample        = one completed task with >= 5 recorded minutes, or the median of one repeating series
+baseline_p80           = P80 of the samples, filled up to 6 with the 50m default
+active_estimate_source = user_override | historical_baseline (>= 3 samples) | default_prior
+remaining_hours        = max(active_estimate - actual_minutes_spent, min(25, active_estimate)) / 60
 knee_focus_hours       = min(4 * 0.65, daily_focus_capacity_hours * 0.5)
 available_focus_hours  = hours_to_deadline <= 0  ? 0
                        : hours_to_deadline <= 4  ? hours_to_deadline * (knee_focus_hours / 4)
@@ -332,16 +343,19 @@ Classification rules (implemented deterministically in `YishiCore.PlanningEngine
 - **Guard rail (`runway_ratio <= 2.0` or `slack_hours <= 2.0`, `guardRail`)**: classified as `urgent`; crosses leftward past the dashed anti-slip guard line (`x = 0.37`, `x` in `0.07...0.35`) so high-effort tasks surface before deadlines are missed.
 - **Calm (`runway_ratio > 2.0` and `slack_hours > 2.0`, `calm`)**: classified as `not_urgent` (`x` in `0.42...0.84`), drifting right-to-left toward the guard line as runway tightens.
 
-Using `P80` (when >= 3 completed historical tasks exist and `user_override_minutes` is unset) as the planning estimate protects deadlines against optimistic underestimation while letting user overrides take immediate precedence.
+An open task that used up its estimate still needs one 25-minute block, or its whole estimate when that is shorter, so it stays urgent near its deadline. Filling the baseline up to six samples means that one very long task never sets the `P80` alone. `PlanningHistory` reads the sessions once after each change, and the ranking, the estimates and the effort dots share it.
+
+Using `P80` (when >= 3 samples exist and `user_override_minutes` is unset) as the planning estimate protects deadlines against optimistic underestimation while letting user overrides take immediate precedence.
 
 ### Quadrants, Vertical Importance Drag & Anti-Slip "Next" Ranking
 
 - **2D Quadrant Radar (`slackRightward`, classic Covey + timeline)**: plots explicit continuous `importanceScore` (`0.0...1.0`, `>= 0.5` = Important, `< 0.5` = Normal) on the Y-axis against App-derived slack runway growing rightward on the X-axis (Q1 top-left red line, Q2 top-right calm future, Q3 bottom-left, Q4 bottom-right, dashed guard line at `x = 0.37`). Vertical drag updates `importanceScore` only while keeping the slack-derived X coordinate strictly immutable.
 - **Anti-Slip "Next" Ranking**: ranks active (incomplete) tasks deterministically so important work finishes calmly in Q2 before slipping into Q1:
-  1. **Q1 (Important + Urgent / Guard Rail / Overdue)**: overdue first, then smallest `slack_hours` / highest urgency, then higher importance.
+  1. **Q1 (Important + Urgent / Guard Rail / Overdue)**: overdue tasks first, by higher importance and then the longest delay. Then the smallest `slack_hours`, higher importance and the earlier due date.
   2. **Q2 (Important + Calm)**: ordered by tighter slack and higher importance so important work progresses calmly before crossing the guard threshold.
-  3. **Q3 (Normal + Urgent)**: smallest `slack_hours` first so imminent chores are cleared cleanly.
-  4. **Q4 (Normal + Calm)**: higher importance and creation order tie-breaker.
+  3. **Q3 (Normal + Urgent)**: the same order as Q1, so imminent chores are cleared cleanly.
+  4. **Q4 (Normal + Calm)**: higher importance, then tighter slack.
+- **Ties**: the creation time and then the task id decide, so the order is the same on every device. A small number made from the id moves only the radar dot, so that equal tasks do not cover each other. It never changes the order.
 - Completed tasks exit the active radar and Next list immediately while preserving their recorded `FocusSession` durations as historical ground truth for `baseline_v0`.
 
 ## 4. AWS Serverless Design

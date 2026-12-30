@@ -7,17 +7,23 @@ struct ScheduleSummaryView: View {
     let authorization: CalendarAuthorizationState
     let isFuture: Bool
 
+    /// Text sizes for a narrow column, where the largest ones are too wide for the words.
+    private static let sizeLimits: [DynamicTypeSize] = [
+        .accessibility5, .accessibility4, .accessibility3, .accessibility2, .accessibility1, .xxxLarge, .xLarge, .large
+    ]
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             columns(stacked: false)
-            columns(stacked: true)
+            ForEach(Self.sizeLimits, id: \.self) { limit in
+                columns(stacked: true).dynamicTypeSize(...limit)
+            }
         }
         .padding(.leading, ScheduleTimelineView.gutter)
     }
 
     private func columns(stacked: Bool) -> some View {
-        // The bars stay in line when one heading shrinks more than the other.
-        HStack(alignment: isFuture ? .top : .bottom, spacing: ScheduleTimelineView.columnGap) {
+        HStack(alignment: .top, spacing: ScheduleTimelineView.columnGap) {
             column(calendar, stacked: stacked)
                 .accessibilityIdentifier("schedule-calendar-summary")
             column(timed, stacked: stacked)
@@ -61,12 +67,10 @@ struct ScheduleSummaryView: View {
 
     private func column(_ metric: Metric, stacked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            ZStack(alignment: .leading) {
-                // Both columns ask for the width of the wider one, so they always break the same way.
-                if !stacked {
-                    line(calendar, stacked: false).hidden()
-                    line(timed, stacked: false).hidden()
-                }
+            ZStack(alignment: .leadingFirstTextBaseline) {
+                // Both columns ask for the size of the larger one, so they always break the same way and the bars line up.
+                line(calendar, stacked: stacked).hidden()
+                line(timed, stacked: stacked).hidden()
                 line(metric, stacked: stacked)
             }
             if metric.total != nil {
@@ -91,8 +95,6 @@ struct ScheduleSummaryView: View {
             }
         }
         .lineLimit(1)
-        // At the largest text sizes a column is narrower than some words, which would break in the middle.
-        .minimumScaleFactor(stacked ? 0.5 : 1)
     }
 
     private func bar(_ segments: [Segment]) -> some View {
@@ -126,10 +128,13 @@ public enum ScheduleFormatting {
         return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
     }
 
-    public static func duration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+    public static func duration(
+        _ seconds: TimeInterval, width: Duration.UnitsFormatStyle.UnitWidth = .abbreviated,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String {
         let roundedSeconds = seconds < 60 ? Int(seconds.rounded(.down)) : Int(seconds / 60) * 60
         let units: Set<Duration.UnitsFormatStyle.Unit> = roundedSeconds < 60 ? [.seconds] : [.hours, .minutes]
-        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: .abbreviated).locale(locale))
+        return Duration.seconds(roundedSeconds).formatted(.units(allowed: units, width: width).locale(locale))
     }
 
     static func timeRange(_ start: Date, _ end: Date, calendar: Calendar = .autoupdatingCurrent) -> String {

@@ -167,3 +167,13 @@ Feature: Time's Up Alerts
     When the timer enters its break at second 120
     And I complete the break queue item thirty seconds later
     Then timer alerts through that action are acknowledged
+
+  Scenario: Mark Complete on a reminder first brings the timer up to date
+    Given an empty planning workspace at reference time
+    When I add an important task "Write the report" due in 1 hours
+    And I launch focus on "Write the report"
+    And 660 minutes pass without timer reconciliation
+    And I mark "Write the report" complete from its reminder
+    Then "Write the report" was completed 660 minutes after the start
+    And task "Write the report" should have 25 recorded actual minutes
+    And the Pomodoro phase should be ready

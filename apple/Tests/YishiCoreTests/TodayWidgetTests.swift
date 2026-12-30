@@ -78,20 +78,40 @@ struct TodayWidgetTests {
         #expect(widget.completedPomodoros == 1)
     }
 
-    @Test func automaticBreakEndsTheBlockWithoutAnAppWrite() throws {
+    /// During the break, during Break over, and after the timer went away by itself.
+    @Test(arguments: [27.0, 35, 41])
+    func automaticBreakEndsTheBlockWithoutAnAppWrite(minutes: Double) throws {
         let engine = engine(.automaticBreak)
         let task = try #require(engine.addTask(title: "Draft"))
         clock.set(hour(9))
         engine.startWidgetTask(task.id)
-        let snapshot = try stored(engine.taskWidgetSnapshot())
-        clock.advance(by: 40 * 60)
+        let early = try stored(engine.taskWidgetSnapshot())
+        clock.advance(by: minutes * 60)
+        let late = try stored(engine.taskWidgetSnapshot())
 
-        let widget = snapshot.scheduleDay(at: clock.now(), calendar: calendar)
+        let widgets = [early, late].map { $0.scheduleDay(at: clock.now(), calendar: calendar) }
         engine.tick()
+        for widget in widgets {
+            expectSame(widget, page(engine, at: clock.now()))
+            #expect(widget.focus.map(\.status) == [.completed])
+            #expect(widget.spentSeconds == 1_500)
+            #expect(widget.completedPomodoros == 1)
+        }
+    }
+
+    @Test func aBlockStoppedFromAPauseEndsWhereItWasPaused() throws {
+        let engine = engine()
+        let task = try #require(engine.addTask(title: "Draft"))
+        clock.set(hour(9))
+        engine.startWidgetTask(task.id)
+        clock.advance(by: 10 * 60)
+        engine.pauseFocus()
+        clock.advance(by: 60 * 60)
+        engine.stopFocusSession()
+
+        let widget = try stored(engine.taskWidgetSnapshot()).scheduleDay(at: clock.now(), calendar: calendar)
         expectSame(widget, page(engine, at: clock.now()))
-        #expect(widget.focus.map(\.status) == [.completed])
-        #expect(widget.spentSeconds == 1_500)
-        #expect(widget.completedPomodoros == 1)
+        #expect(widget.focus.map(\.interval.end) == [hour(9).addingTimeInterval(600)])
     }
 
     @Test func snapshotCarriesOnlyRecentSessionsAndReadsAnOlderFile() throws {
@@ -207,6 +227,63 @@ struct TodayWidgetTests {
         #expect(strip.ticks.map(\.hour) == [0, 6, 12, 18, 24])
         let positions: [Double] = [0, 7.0 / 25, 13.0 / 25, 19.0 / 25, 1]
         #expect(strip.ticks.map(\.position) == positions)
+    }
+
+    // MARK: Lock Screen
+
+    /// The length of the 270-degree ring in points. The smallest Lock Screen circle leaves 56 points for it.
+    private static let ringLength = 113.0
+
+    @Test func keepsTwelveSessionsApartOnTheRing() throws {
+        // Five-minute breaks, and an early start that stretches the range to the whole day.
+        for first in [8.0, 0.5] {
+            let day = (0..<12).map { session(first + Double($0) / 2, minutes: 25) }
+            let segments = try strip(day, now: hour(20)).drawing(length: Self.ringLength).segments
+            #expect(segments.count == 12)
+            #expect(segments.allSatisfy { $0.length >= 1.4 })
+            #expect(zip(segments, segments.dropFirst()).allSatisfy { $1.start - $0.end >= 0.8 })
+        }
+    }
+
+    @Test func keepsTheShortestBlockVisibleAndInsideTheStrip() throws {
+        let drawing = try strip([session(9, minutes: 1), session(23.99, minutes: 0.5)], now: hour(23.999))
+            .drawing(length: Self.ringLength)
+        #expect(drawing.segments.map(\.length) == [1, 1])
+        #expect(try #require(drawing.segments.last).end == Self.ringLength)
+        let now = try #require(drawing.now)
+        #expect(now.start + FocusDayStrip.Drawing.nowLength <= Self.ringLength)
+    }
+
+    @Test func splitsOvertimeInTheDrawing() throws {
+        let segments = try strip([session(8, minutes: 50), session(10, minutes: 25)], now: hour(12))
+            .drawing(length: Self.ringLength).segments
+        let overtime = try #require(segments.first)
+        #expect(abs(overtime.regularLength - overtime.length / 2) < 0.000_001)
+        #expect(segments.last?.regularLength == segments.last?.length)
+    }
+
+    @Test func theRunningOutlineStaysOpenAndEndsAtNow() throws {
+        func drawing(pausedAt: Double?, now: Double) throws -> FocusDayStrip.Drawing {
+            let active = ActiveSessionContext(
+                taskID: UUID(), taskTitle: "Draft", startedAt: hour(9), plannedSeconds: 1_500,
+                accumulatedActiveSeconds: pausedAt.map { ($0 - 9) * 3_600 } ?? 0,
+                lastResumedAt: pausedAt == nil ? hour(9) : nil, lastPausedAt: pausedAt.map(hour)
+            )
+            return try strip(active: active, now: hour(now)).drawing(length: Self.ringLength)
+        }
+        let started = try drawing(pausedAt: nil, now: 9.02)
+        let outline = try #require(started.segments.first)
+        #expect(outline.isRunning)
+        #expect(outline.length == 4.5)
+        #expect(started.now?.start == outline.end)
+        #expect(started.now?.endsRunningBlock == true)
+        #expect(try drawing(pausedAt: nil, now: 9.9).now?.endsRunningBlock == true)
+
+        // After a pause the day goes on without the block, so now gets its own mark.
+        #expect(try drawing(pausedAt: 9.2, now: 11).now?.endsRunningBlock == false)
+        let finished = try strip([session(9, minutes: 25)], now: hour(9.5)).drawing(length: Self.ringLength)
+        #expect(finished.now?.endsRunningBlock == false)
+        #expect(try strip(now: hour(5)).drawing(length: Self.ringLength).now == nil)
     }
 
     // MARK: Tasks

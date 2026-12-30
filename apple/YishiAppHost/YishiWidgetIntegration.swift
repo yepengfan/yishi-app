@@ -13,18 +13,21 @@ struct YishiAppIntentsPackage: AppIntentsPackage {
 enum YishiWidgetIntegration {
     static func publishChanges(from engine: PomodoroEngine) {
         if let store = TaskWidgetStore() {
-            engine.observeTaskWidgetChanges(store.publish)
+            engine.observeTaskWidgetChanges { [weak engine] in store.publish($0, at: engine?.currentDate ?? .now) }
         }
     }
 
     static func register(
         engine: PomodoroEngine, reminders: TaskReminderCoordinator?, liveActivity: (any FocusLiveActivityCoordinating)? = nil
     ) {
-        let actions = TaskWidgetActions(engine: engine) {
+        // iOS can suspend the app as soon as a background action returns, so the action waits for both.
+        let update: @MainActor () async -> Void = { [weak reminders] in
             liveActivity?.sync(engine.systemLiveActivitySnapshot())
-            await reminders?.reconcileDeliveredTimerAlerts()
+            await reminders?.finishReconciliation()
             await liveActivity?.waitForUpdates()
         }
+        reminders?.updateAfterCompletion(update)
+        let actions = TaskWidgetActions(engine: engine, didRun: update)
         AppDependencyManager.shared.add(dependency: actions)
     }
 

@@ -32,8 +32,9 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
 
     private let engine: PomodoroEngine
     private let center: UNUserNotificationCenter
-    private var needsReconciliation = false
-    private var reconciling = false
+    @ObservationIgnored private lazy var reconciliation = ReminderReconciliation { [weak self] in await self?.reconcileOnce() }
+    /// Brings every other surface up to date after Mark Complete, before iOS hears that the action is done.
+    @ObservationIgnored private var updateAfterCompletion: (@MainActor () async -> Void)?
     private var revealedRequestID: UUID?
     private var activationTimerDate: Date
     private var activationDeliveryDate = Date()
@@ -192,16 +193,16 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     }
 
     private func reconcile() {
-        needsReconciliation = true
-        guard !reconciling else { return }
-        reconciling = true
-        Task {
-            while needsReconciliation {
-                needsReconciliation = false
-                await reconcileOnce()
-            }
-            reconciling = false
-        }
+        reconciliation.request()
+    }
+
+    /// Returns when every alert and reminder matches the current tasks and timer.
+    public func finishReconciliation() async {
+        await reconciliation.finish()
+    }
+
+    public func updateAfterCompletion(_ update: @escaping @MainActor () async -> Void) {
+        updateAfterCompletion = update
     }
 
     private func reconcileOnce() async {
@@ -213,7 +214,9 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
                || engine.incompleteTasks.contains(where: { $0.deadline != nil && $0.reminder != nil }),
            !UserDefaults.standard.bool(forKey: Self.permissionRequestedKey) {
             do {
-                _ = try await center.requestAuthorization(options: [.alert, .sound])
+                try await reconciliation.askPerson {
+                    _ = try await center.requestAuthorization(options: [.alert, .sound])
+                }
                 UserDefaults.standard.set(true, forKey: Self.permissionRequestedKey)
             } catch {
                 return
@@ -253,7 +256,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         center.removeDeliveredNotifications(withIdentifiers: obsolete.map(\.id))
         await scheduleTimerAlerts(timers.schedule)
         for request in changes.schedule where request.fireDate > engine.currentDate {
-            guard !needsReconciliation else { return }
+            guard !reconciliation.needsRun else { return }
             do {
                 try await center.add(Self.notification(for: request))
             } catch {
@@ -265,12 +268,12 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
 
     private func scheduleTimerAlerts(_ alerts: [TimerAlertRequest]) async {
         for alert in alerts {
-            guard !needsReconciliation else { return }
+            guard !reconciliation.needsRun else { return }
             let delay = engine.delay(until: alert.fireDate)
             guard delay > 0 else { continue }
             do {
                 try await center.add(Self.notification(for: alert, delay: delay))
-                if needsReconciliation && !engine.isCurrentTimerAlert(alert) {
+                if reconciliation.needsRun && !engine.isCurrentTimerAlert(alert) {
                     center.removePendingNotificationRequests(withIdentifiers: [alert.id])
                 }
             } catch {
@@ -382,7 +385,9 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             }
             if let request {
                 routeTaskReminderResponse(request, action: action)
-                if action == Self.completeID { await reconcileDeliveredTimerAlerts() }
+                if action == Self.completeID {
+                    if let updateAfterCompletion { await updateAfterCompletion() } else { await finishReconciliation() }
+                }
             }
         }
     }
@@ -398,7 +403,7 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         case Self.startID, UNNotificationDefaultActionIdentifier:
             requestToOpen = taskID
         case Self.completeID:
-            _ = engine.completeTask(taskID)
+            engine.completeReminderTask(taskID)
         default:
             break
         }

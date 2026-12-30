@@ -6,7 +6,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     public let deadline: Date?
     public let isDueAllDay: Bool
     public let quadrant: EisenhowerQuadrant
-    public let radarX: Double
+    public private(set) var radarX: Double
     public let radarY: Double
     public let effort: [EffortPip.Kind]
     public let checklist: Checklist?
@@ -44,6 +44,12 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         createdAt = task.createdAt
         importance = task.importanceScore
         estimate = evaluation.estimate
+    }
+
+    fileprivate func withoutTimePosition() -> Self {
+        var item = self
+        item.radarX = 0
+        return item
     }
 
     func evaluate(at date: Date, calendar: Calendar) -> PlannedTaskEvaluation {
@@ -131,6 +137,30 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         )
     }
 
+    /// Whether a widget that shows `stored` must load this snapshot. Time alone moves the dots and removes old
+    /// records, and a widget works out both on its own.
+    public func needsReload(after stored: Self?, at date: Date, calendar: Calendar) -> Bool {
+        guard let stored else { return true }
+        return visibleContent(at: date, calendar: calendar) != stored.visibleContent(at: date, calendar: calendar)
+    }
+
+    private func visibleContent(at date: Date, calendar: Calendar) -> Self {
+        let cutoff = date.addingTimeInterval(-Self.recentInterval)
+        return Self(
+            tasks: tasks.map { $0.withoutTimePosition() }, completionDates: completionDates, focus: focus,
+            breakEndsAt: breakEndsAt,
+            lastTaskStop: lastTaskStop.flatMap { $0.taskID(on: date, calendar: calendar) == nil ? nil : $0 },
+            scheduledTaskStop: scheduledTaskStop,
+            focusRecord: focusRecord.map { record in
+                FocusRecord(
+                    sessions: record.sessions.filter { $0.endedAt > cutoff }, active: record.active,
+                    activeEndsAt: record.activeEndsAt
+                )
+            },
+            recentlyDone: recentlyDone?.filter { $0.completedAt > cutoff }
+        )
+    }
+
     public func quadrantBuckets(at date: Date, calendar: Calendar, limit: Int) -> [EisenhowerQuadrant: QuadrantBucket] {
         Dictionary(grouping: nextTasks(at: date, calendar: calendar), by: \.quadrant)
             .mapValues { QuadrantBucket(visible: Array($0.prefix(max(0, limit))), total: $0.count) }
@@ -163,7 +193,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 extension PomodoroEngine {
-    public func taskWidgetSnapshot() -> TaskWidgetSnapshot {
+    public func taskWidgetSnapshot(calendar: Calendar = .current) -> TaskWidgetSnapshot {
         let now = currentDate
         let projection = timerProjection(at: now)
         let plan = rankedPlan(at: now)
@@ -190,7 +220,9 @@ extension PomodoroEngine {
         return TaskWidgetSnapshot(
             tasks: items, completionDates: completedTasksSortedByRecency.compactMap(\.completedAt), focus: focus,
             breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) },
-            lastTaskStop: ResumeTaskStop(sessions: sessions, excluding: activeSession?.sessionID, at: now),
+            lastTaskStop: ResumeTaskStop(
+                sessions: sessions, excluding: activeSession?.sessionID, at: now, calendar: calendar
+            ),
             scheduledTaskStop: scheduledBreak.flatMap { rest in
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
