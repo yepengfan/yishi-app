@@ -139,7 +139,7 @@ struct PlanningRadarPlot: View {
 
             plotInteractions(in: size, padY: padY)
         }
-        .coordinateSpace(name: "yishiRadarPlot")
+        .coordinateSpace(name: PlanningRadarDotGesture.space)
     }
 
     @ViewBuilder
@@ -269,29 +269,28 @@ struct PlanningRadarPlot: View {
         .accessibilityAction(.default, onTap)
     }
 
-    private func dotDragGesture(
-        for evaluation: PlannedTaskEvaluation,
-        size: CGSize,
-        padY: CGFloat
-    ) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: .named("yishiRadarPlot"))
-            .onChanged { value in
-                let dx = abs(value.translation.width)
-                let dy = abs(value.translation.height)
-                if draggingTaskID == nil && dy > 6 && dy >= dx * 0.7 {
-                    draggingTaskID = evaluation.id
-                }
-                guard draggingTaskID == evaluation.id else { return }
-                let usableHeight = max(1, size.height - padY * 2)
-                let normalizedY = min(0.93, max(0.07, (value.location.y - padY) / usableHeight))
-                draggingImportance = TaskItem.clampedImportance(1.0 - normalizedY)
-            }
-            .onEnded { _ in
-                guard draggingTaskID == evaluation.id, let updated = draggingImportance else { return }
-                draggingTaskID = nil
-                draggingImportance = nil
-                actions.onCommitImportance(evaluation.id, updated)
-            }
+    private func move(_ evaluation: PlannedTaskEvaluation, by value: DragGesture.Value, size: CGSize, padY: CGFloat) {
+        let dx = abs(value.translation.width)
+        let dy = abs(value.translation.height)
+        if draggingTaskID == nil && dy > 6 && dy >= dx * 0.7 {
+            draggingTaskID = evaluation.id
+        }
+        guard draggingTaskID == evaluation.id else { return }
+        let usableHeight = max(1, size.height - padY * 2)
+        let normalizedY = min(0.93, max(0.07, (value.location.y - padY) / usableHeight))
+        draggingImportance = TaskItem.clampedImportance(1.0 - normalizedY)
+    }
+
+    private func release(_ evaluation: PlannedTaskEvaluation) {
+        guard let updated = draggingImportance, draggingTaskID == evaluation.id else { return }
+        putBack(evaluation)
+        actions.onCommitImportance(evaluation.id, updated)
+    }
+
+    private func putBack(_ evaluation: PlannedTaskEvaluation) {
+        guard draggingTaskID == evaluation.id else { return }
+        draggingTaskID = nil
+        draggingImportance = nil
     }
 }
 
@@ -418,10 +417,12 @@ private extension PlanningRadarPlot {
             Menu { importancePicker(for: evaluation) } label: { dot } primaryAction: { onTap() }
                 .buttonStyle(.plain)
         } else {
-            dot.gesture(
-                dotDragGesture(for: evaluation, size: size, padY: padY)
-                    .exclusively(before: TapGesture().onEnded { onTap() })
-            )
+            dot.modifier(PlanningRadarDotGesture(
+                onMove: { move(evaluation, by: $0, size: size, padY: padY) },
+                onRelease: { release(evaluation) },
+                onCancel: { putBack(evaluation) },
+                onTap: onTap
+            ))
         }
     }
 

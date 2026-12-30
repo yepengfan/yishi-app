@@ -23,6 +23,40 @@ struct PlanningRadarDotDescription: ViewModifier {
     }
 }
 
+/// A tap or a drag on one dot of the open radar.
+struct PlanningRadarDotGesture: ViewModifier {
+    static let space = "yishiRadarPlot"
+
+    @Environment(\.scenePhase) private var scenePhase
+    @GestureState private var isDragging = false
+    let onMove: (DragGesture.Value) -> Void
+    let onRelease: () -> Void
+    let onCancel: () -> Void
+    let onTap: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .gesture(drag.exclusively(before: TapGesture().onEnded { onTap() }))
+            .onChange(of: isDragging) { _, isDragging in
+                // A drag that the system takes away ends without a call of `onEnded`. After a release this does nothing.
+                if !isDragging { onCancel() }
+            }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.space))
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
+            .onChanged { value in
+                #if os(iOS)
+                // While another app comes to the front, the system reports the finger at a false place.
+                guard scenePhase == .active else { return }
+                #endif
+                onMove(value)
+            }
+            .onEnded { _ in onRelease() }
+    }
+}
+
 /// A dot of the closed iPhone radar that stands for several tasks, ringed and with their number.
 struct PlanningRadarLineDot: View {
     static let halo: CGFloat = 9
