@@ -273,7 +273,6 @@ private struct PlanningRadarSwitch: View {
                     .monospacedDigit()
                     .opacity(opening.countOpacity)
             }
-            .clipped()
         }
         .font(.footnote.weight(.semibold))
         .foregroundStyle(isUrgent ? YishiPalette.quadrantQ1Accent : YishiPalette.quadrantQ2Accent)
@@ -311,7 +310,7 @@ private struct RevealedWidth: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.maxX, y: bounds.minY), anchor: .topTrailing, proposal: .unspecified)
+        subviews.first?.place(at: bounds.origin, proposal: .unspecified)
     }
 }
 #endif

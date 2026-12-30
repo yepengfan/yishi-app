@@ -61,8 +61,9 @@ struct PlanningRadarOpening {
     /// The words of the open radar come last.
     var labelOpacity: Double { part(0.55, 1) }
     var calloutOpacity: Double { part(0.9, 1) }
-    var countWidth: Double { labelOpacity }
-    var countOpacity: Double { part(0.8425, 1) }
+    /// The words make room for their numbers before the numbers show.
+    var countWidth: Double { part(0.55, 0.85) }
+    var countOpacity: Double { part(0.85, 1) }
 
     private func part(_ start: Double, _ end: Double) -> Double {
         min(1, max(0, (fraction - start) / (end - start)))
