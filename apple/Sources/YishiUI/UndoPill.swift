@@ -12,7 +12,14 @@ struct UndoableAction {
     /// The name in the Mac's Edit menu, after "Undo".
     let menuName: String
     let expiresAt: Date
-    let undo: () -> Void
+    /// Undo of a restore completes the task again, so it is felt like any other completion.
+    private var completesTask = false
+    private let undo: () -> Void
+
+    @MainActor
+    func press(_ engine: PomodoroEngine, feedback: TouchFeedback?) {
+        if completesTask { feedback.press(engine, undo) } else { undo() }
+    }
 
     @MainActor
     init?(on page: Page, engine: PomodoroEngine, at now: Date, calendar: Calendar, locale: Locale) {
@@ -32,7 +39,7 @@ struct UndoableAction {
                     id: notice.id, message: String(localized: "Restored “\(notice.taskTitle)”", bundle: .module),
                     accessibilityLabel: String(localized: "Undo restoring \(notice.taskTitle)", bundle: .module),
                     identifier: "task-restore-undo", menuName: String(localized: "Restore Task", bundle: .module),
-                    expiresAt: notice.expiresAt, undo: engine.undoTaskRestore
+                    expiresAt: notice.expiresAt, completesTask: true, undo: engine.undoTaskRestore
                 )
             }
         case .queues:
@@ -70,7 +77,7 @@ struct UndoableAction {
 
     private init(
         id: UUID, message: String, accessibilityLabel: String, identifier: String, menuName: String,
-        expiresAt: Date, undo: @escaping () -> Void
+        expiresAt: Date, completesTask: Bool = false, undo: @escaping () -> Void
     ) {
         self.id = id
         self.message = message
@@ -78,6 +85,7 @@ struct UndoableAction {
         self.identifier = identifier
         self.menuName = menuName
         self.expiresAt = expiresAt
+        self.completesTask = completesTask
         self.undo = undo
     }
 }
@@ -90,6 +98,7 @@ private final class UndoTarget {}
 struct UndoPill: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     #if os(macOS)
     @Environment(\.undoManager) private var undoManager
     /// Each pill removes only its own entry, also while one page replaces another.
@@ -127,7 +136,7 @@ struct UndoPill: View {
     }
 
     private func run(_ action: UndoableAction) {
-        withAnimation(.easeInOut(duration: 0.2)) { action.undo() }
+        withAnimation(.easeInOut(duration: 0.2)) { action.press(engine, feedback: touchFeedback) }
     }
 
     #if os(macOS)

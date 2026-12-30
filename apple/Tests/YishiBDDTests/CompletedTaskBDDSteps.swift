@@ -81,11 +81,11 @@ enum CompletedTaskBDDSteps {
             #expect(undo(in: world)?.message == captures[0])
         }
         try registry.register("no undo message shows") { world, _ in #expect(undo(in: world) == nil) }
-        try registry.register(#"I press Undo after (\d+) seconds"#) { world, captures in
+        try registry.register(#"I press Undo after (\d+) seconds?"#) { world, captures in
             let action = try #require(undo(in: world))
             world.clock.advance(by: try #require(Double(captures[0])))
             world.engine.tick()
-            action.undo()
+            action.press(world.engine, feedback: world.touchFeedback)
         }
         try registry.register("every task and focus session is as it was before") { world, _ in
             #expect(world.engine.tasks == world.completed.tasksBefore)
