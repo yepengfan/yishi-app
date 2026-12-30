@@ -140,3 +140,20 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
     And I add a normal task "Renew the domain" with no deadline
     And I add an important task "Plan the trip" with no deadline
     Then the one-line radar shows a dot for 1 task and a dot for 3 tasks
+
+  Scenario: The one-line radar opens into the full radar as one picture
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize the design" due in 3 hours with manual duration 120 minutes
+    And I add a normal task "Read one chapter" with no deadline
+    And I add a normal task "Renew the domain" with no deadline
+    And I add an important task "Plan the trip" with no deadline
+    Then each radar dot starts at its place on the line and ends at its place on the open radar
+    And the number on the line lies between the dots it opens into while the radar opens
+    And the radar tiles stay below the words while they are as wide as the card
+
+  Scenario: A radar that is let go settles by its position and speed
+    Then a radar let go at 40 percent closes
+    And a radar let go at 60 percent opens
+    And a radar let go at 10 percent while it moves down quickly opens
+    And a radar let go at 90 percent while it moves up quickly closes
+    And a radar pulled past its ends moves less than the finger

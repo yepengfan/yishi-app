@@ -15,41 +15,61 @@ final class YishiMainFlowUITests: YishiStepTestCase {
     func testTheWayToARunningTimerEnglishLight() {
         var app: XCUIApplication?
         let start = { self.launch(language: "en", dark: false) }
-        step("Radar", in: &app, start: start) { checkRadarLine(in: $0) }
+        step("Radar", in: &app, start: start) { checkRadar(in: $0) }
         step("Switch", in: &app, start: start) { checkSwitch(in: $0, prefix: "en light", language: "en") }
         step("Quick add", in: &app, start: start) { checkQuickAdd(in: $0, prefix: "en light", language: "en") }
     }
 
-    private func checkRadarLine(in app: XCUIApplication) {
-        let line = app.buttons["planning-radar-line"].firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 8))
-        XCTAssertNotNil(line.label.wholeMatch(of: /Radar: Urgent: [0-9]+, On track: [0-9]+/), line.label)
+    /// The row of words opens and closes the radar at one place, and a drag on the card does the same.
+    private func checkRadar(in app: XCUIApplication) {
+        let radar = app.buttons["planning-radar-switch"].firstMatch
+        let isOpen = { radar.value as? String == "Expanded" }
+        XCTAssertTrue(radar.waitForExistence(timeout: 8))
+        XCTAssertNotNil(radar.label.wholeMatch(of: /Radar: Urgent: [0-9]+, On track: [0-9]+/), radar.label)
+        XCTAssertFalse(isOpen())
         attachPage("en light 01 radar line", app)
-        line.tap()
-        let collapse = app.buttons["planning-radar-collapse"].firstMatch
-        XCTAssertTrue(collapse.waitForExistence(timeout: 3))
-        let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(Urgent|On track) [0-9]+"))
-        XCTAssertEqual(counts.count, 2, app.debugDescription)
+        let place = radar.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: radar.frame.width / 2, dy: 20))
+        place.tap()
+        XCTAssertTrue(becomesTrue(within: 3, isOpen))
+        let dot = app.buttons["radar-task-\(report)"].firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 3))
         attachPage("en light 02 radar open", app)
         app.terminate()
         app.launch()
-        XCTAssertTrue(collapse.waitForExistence(timeout: 8), "The device must remember the open radar.")
-        collapse.tap()
-        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertTrue(radar.waitForExistence(timeout: 8))
+        XCTAssertTrue(isOpen(), "The device must remember the open radar.")
+        place.tap()
+        XCTAssertTrue(becomesTrue(within: 3) { !isOpen() })
+
+        drag(place, by: 160)
+        XCTAssertTrue(becomesTrue(within: 3, isOpen), "A drag down must open the radar.")
+        XCTAssertTrue(dot.waitForExistence(timeout: 3))
+        let importance = dot.value as? String
+        drag(dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), by: 90)
+        XCTAssertTrue(becomesTrue(within: 3) { dot.value as? String != importance }, "A dot must keep its own drag.")
+        XCTAssertTrue(isOpen())
+        drag(app.staticTexts["Normal"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), by: -160)
+        XCTAssertTrue(becomesTrue(within: 3) { !isOpen() }, "A drag up must close the radar.")
+    }
+
+    private func drag(_ start: XCUICoordinate, by distance: CGFloat) {
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+            withVelocity: 400, thenHoldForDuration: 0.1
+        )
     }
 
     func testPagesChineseDark() {
         writesOnPages(longChineseTitle, "预约牙医", "yue")
         let app = launch(language: "zh-Hans", dark: true)
-        let line = app.buttons["planning-radar-line"].firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 8))
-        XCTAssertNotNil(line.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), line.label)
+        let radar = app.buttons["planning-radar-switch"].firstMatch
+        XCTAssertTrue(radar.waitForExistence(timeout: 8))
+        XCTAssertNotNil(radar.label.wholeMatch(of: /雷达：紧急 [0-9]+ 项，从容 [0-9]+ 项/), radar.label)
         attachPage("zh dark 01 radar line", app)
-        line.tap()
-        let collapse = app.buttons["planning-radar-collapse"].firstMatch
-        XCTAssertTrue(collapse.waitForExistence(timeout: 3))
+        radar.tap()
+        XCTAssertTrue(app.buttons["radar-task-\(report)"].firstMatch.waitForExistence(timeout: 3))
         attachPage("zh dark 02 radar open", app)
-        collapse.tap()
+        radar.tap()
         checkSwitch(in: app, prefix: "zh dark", language: "zh-Hans")
         checkQuickAdd(in: app, prefix: "zh dark", language: "zh-Hans")
     }

@@ -158,7 +158,7 @@ public struct PlanningScreenView: View {
         let spacing: CGFloat = 16
         let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
         HStack(alignment: .top, spacing: spacing) {
-            radarSection(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false)
+            PlanningRadarView(plot: radarPlot(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false))
                 .frame(width: radarWidth)
                 .frame(maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
@@ -196,42 +196,31 @@ public struct PlanningScreenView: View {
 
     #if os(iOS)
     private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
-        PlanningPhoneRadar(
-            evaluations: plan, nextTaskID: nextID, onCollapse: { dismissRadarInspection() }, full: { collapse in
-                radarSection(plan: plan, nextID: nextID, now: now, isCompact: true, onCollapse: collapse)
-            }
-        )
+        PlanningPhoneRadar(plot: radarPlot(plan: plan, nextID: nextID, now: now, isCompact: true))
         .padding(.horizontal, 16)
         .padding(.top, 6)
     }
     #endif
 
-    private func radarSection(
-        plan: [PlannedTaskEvaluation],
-        nextID: UUID?,
-        now: Date,
-        isCompact: Bool,
-        onCollapse: (() -> Void)? = nil
-    ) -> some View {
-        PlanningRadarView(
-            evaluations: plan,
-            nextTaskID: nextID,
-            selectedTaskID: engine.inspectedTaskID,
-            now: now,
-            isCompact: isCompact,
-            onSelectTask: selectRadarTask,
-            onActivateCallout: revealTask,
-            onDismissCallout: { dismissRadarInspection() },
-            onClearSelection: { dismissRadarInspection(scrollTo: .top) },
-            onCommitImportance: { taskID, newScore in
-                if engine.inspectedTaskID != taskID { taskSelectedInRadar = taskID }
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    engine.updateImportance(for: taskID, importanceScore: newScore)
-                    engine.inspectPlanningTask(taskID)
+    private func radarPlot(
+        plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date, isCompact: Bool
+    ) -> PlanningRadarPlot {
+        PlanningRadarPlot(
+            evaluations: plan, nextTaskID: nextID, selectedTaskID: engine.inspectedTaskID, now: now, isCompact: isCompact,
+            actions: PlanningRadarActions(
+                onSelectTask: selectRadarTask,
+                onActivateCallout: revealTask,
+                onDismissCallout: { dismissRadarInspection() },
+                onClearSelection: { dismissRadarInspection(scrollTo: .top) },
+                onCommitImportance: { taskID, newScore in
+                    if engine.inspectedTaskID != taskID { taskSelectedInRadar = taskID }
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        engine.updateImportance(for: taskID, importanceScore: newScore)
+                        engine.inspectPlanningTask(taskID)
+                    }
+                    revealRadarSelection(taskID)
                 }
-                revealRadarSelection(taskID)
-            },
-            onCollapse: onCollapse
+            )
         )
     }
 
