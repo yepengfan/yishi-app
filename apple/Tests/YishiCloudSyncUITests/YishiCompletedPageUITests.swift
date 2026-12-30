@@ -93,7 +93,8 @@ final class YishiCompletedPageUITests: XCTestCase {
     }
 
     #if os(macOS)
-    /// Opening the page closes the detail beside Tasks. The Tasks row in the sidebar and Command-N both lead back.
+    /// Opening the page closes the detail beside Tasks. The Tasks row in the sidebar, Command-2 and Command-N lead back,
+    /// and close the detail beside the page.
     func testWaysToAndFromThePageOnMac() {
         let app = launch(language: "en", dark: false)
         let link = app.buttons["tasks-completed"].firstMatch
@@ -108,9 +109,19 @@ final class YishiCompletedPageUITests: XCTestCase {
         app.taskSidebarRow.click()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         XCTAssertFalse(title.exists)
+        let detail = app.descendants(matching: .any)["task-detail-form"].firstMatch
         activate(link)
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        activate(row)
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5), "Command-2 left the detail of the completed task open.")
+
+        activate(link)
+        activate(row)
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
         app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5), "Command-N left the detail of the completed task open.")
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         app.typeText("Call the bank\r")
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))

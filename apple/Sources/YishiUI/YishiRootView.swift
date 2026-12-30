@@ -440,7 +440,8 @@ public struct YishiRootView: View {
 
     private func returnFromTimer(to tab: YishiTab) {
         collapseTimer()
-        if tab == .tasks { showsCompletedTasks = false }
+        // The detail beside the Completed page goes with it.
+        if tab == .tasks, showsCompletedTasks { (editingTask, showsCompletedTasks) = (nil, false) }
         #if os(macOS)
         destination = tab.sidebarDestination
         #else
