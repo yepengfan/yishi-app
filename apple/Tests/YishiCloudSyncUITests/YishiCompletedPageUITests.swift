@@ -70,7 +70,26 @@ final class YishiCompletedPageUITests: XCTestCase {
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
         XCTAssertTrue(app.buttons["task-details-\(future)"].firstMatch.exists, "Later must stay open.")
         openFromSchedule(in: app, link: link)
+        #if os(iOS)
+        reach(link, in: app)
+        activate(link)
+        activate(row)
+        let sheet = app.descendants(matching: .any)["task-detail-form"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        openLink("yishi://tasks", in: app)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "A link to Tasks left the detail open.")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "A link to Tasks left the Completed page open.")
+        app.buttons["task-new"].firstMatch.assertHittable()
+        #endif
     }
+
+    #if os(iOS)
+    private func openLink(_ link: String, in app: XCUIApplication) {
+        guard let url = URL(string: link) else { return XCTFail(link) }
+        XCUIDevice.shared.system.open(url)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+    }
+    #endif
 
     func testPagesChineseDark() {
         let app = launch(language: "zh-Hans", dark: true)
