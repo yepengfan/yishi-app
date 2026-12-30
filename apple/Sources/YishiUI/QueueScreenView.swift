@@ -17,6 +17,7 @@ public struct QueueScreenView: View {
     @State private var selectedDetailQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
     @State private var editingHead: QueueItemSelection?
+    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var appliedDemoSheet: Bool = false
 
     public init(
@@ -72,6 +73,7 @@ public struct QueueScreenView: View {
                 .accessibilityLabel(String(localized: "New Queue", bundle: .module))
             }
         }
+        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingCreateSheet) {
             CreateQueueSheet(engine: engine)
         }
@@ -256,8 +258,13 @@ public struct QueueScreenView: View {
                     }
                 },
                 onCompleteHead: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        touchFeedback.press(engine) { engine.completeQueueHeadItem(in: evaluation.queue.id) }
+                    let head = evaluation.queue.headItem.map {
+                        TimerTarget.queueItem(queueID: evaluation.queue.id, itemID: $0.id)
+                    }
+                    timeQuestion.ask(engine, ending: head) {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            touchFeedback.press(engine) { engine.completeQueueHeadItem(in: evaluation.queue.id) }
+                        }
                     }
                 },
                 onLaunchFocus: { item in

@@ -18,6 +18,7 @@ public struct QueueDetailSheet: View {
     @State private var isCompletedExpanded: Bool = false
     @State private var showingDeleteConfirm: Bool = false
     @State private var showingSettings = false
+    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var editingItem: QueueItemSelection?
     #if os(macOS)
     @State private var selectedItemID: UUID?
@@ -129,6 +130,7 @@ public struct QueueDetailSheet: View {
                 }
             }
         }
+        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingSettings) {
             QueueBudgetSettingsView(engine: engine, queueID: queueID, offersDeletion: embedded)
         }
@@ -325,8 +327,10 @@ private extension QueueDetailSheet {
 
         return HStack(spacing: 10) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    touchFeedback.press(engine) { engine.completeQueueItem(item.id, in: queue.id) }
+                timeQuestion.ask(engine, ending: target) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        touchFeedback.press(engine) { engine.completeQueueItem(item.id, in: queue.id) }
+                    }
                 }
             } label: {
                 Image(systemName: "circle")

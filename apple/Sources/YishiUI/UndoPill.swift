@@ -1,9 +1,9 @@
 import SwiftUI
 import YishiCore
 
-/// The last completion, restore or deletion on a page that can still be undone.
+/// The last completion, restore, correction or deletion on a page that can still be undone.
 struct UndoableAction {
-    enum Page { case tasks, queues }
+    enum Page { case tasks, queues, schedule }
 
     let id: UUID
     let message: String
@@ -52,6 +52,21 @@ struct UndoableAction {
                     undo: { engine.undoPendingQueueItemCompletion() }
                 )
             }
+        case .schedule:
+            engine.pendingSessionChange.flatMap { notice -> Self? in
+                guard now < notice.expiresAt else { return nil }
+                return Self(
+                    id: notice.id,
+                    message: String(
+                        localized: "Changed to \(ScheduleFormatting.duration(notice.session.actualSeconds))", bundle: .module
+                    ),
+                    accessibilityLabel: String(
+                        localized: "Undo changing the session of \(notice.session.taskTitle)", bundle: .module
+                    ),
+                    identifier: "session-change-undo", menuName: String(localized: "Change Session", bundle: .module),
+                    expiresAt: notice.expiresAt, undo: engine.undoSessionChange
+                )
+            }
         }
         if let action = action ?? Self(deletionOn: page, engine: engine, at: now) { self = action } else { return nil }
     }
@@ -59,18 +74,25 @@ struct UndoableAction {
     @MainActor
     private init?(deletionOn page: Page, engine: PomodoroEngine, at now: Date) {
         guard let notice = engine.pendingDeletion, now < notice.expiresAt else { return nil }
+        var message = String(localized: "Deleted “\(notice.title)”", bundle: .module)
+        var accessibilityLabel = String(localized: "Undo deletion of \(notice.title)", bundle: .module)
         switch (notice.target, page) {
-        case (.task, .tasks):
+        case (.item(.task), .tasks):
             identifier = "task-deletion-undo"
             menuName = String(localized: "Delete Task", bundle: .module)
-        case (.queueItem, .queues):
+        case (.item(.queueItem), .queues):
             identifier = "queue-item-deletion-undo"
             menuName = String(localized: "Delete Item", bundle: .module)
+        case (.session, .schedule):
+            message = String(localized: "Session deleted", bundle: .module)
+            accessibilityLabel = String(localized: "Undo deleting the session of \(notice.title)", bundle: .module)
+            identifier = "session-deletion-undo"
+            menuName = String(localized: "Delete Session", bundle: .module)
         default: return nil
         }
         id = notice.id
-        message = String(localized: "Deleted “\(notice.title)”", bundle: .module)
-        accessibilityLabel = String(localized: "Undo deletion of \(notice.title)", bundle: .module)
+        self.message = message
+        self.accessibilityLabel = accessibilityLabel
         expiresAt = notice.expiresAt
         undo = engine.undoDeletion
     }

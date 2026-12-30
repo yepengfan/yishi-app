@@ -3325,23 +3325,6 @@
         }
       }
     },
-    "Log & Complete Task": {
-      "comment": "Focus screen accessibility description. Mac menu bar controls",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log & Complete Task"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录并完成任务"
-          }
-        }
-      }
-    },
     "Log & Continue Focus": {
       "comment": "Focus screen accessibility description. Mac menu bar controls",
       "localizations": {
@@ -3355,23 +3338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录并继续下一段专注"
-          }
-        }
-      }
-    },
-    "Log and Complete Queue Item": {
-      "comment": "Focus screen accessibility description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log and Complete Queue Item"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录并完成队列项"
           }
         }
       }
@@ -7198,6 +7164,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有完成的任务"
+          }
+        }
+      }
+    },
+    "How much time to record?": {
+      "comment": "Question before a timer ends that ran 60 minutes or more past its plan",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much time to record?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次记多少时间？"
+          }
+        }
+      }
+    },
+    "Planned %@, over by %@": {
+      "comment": "Below the question about the recorded time. Both values are durations",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned %1$@, over by %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划 %1$@，超时 %2$@"
+          }
+        }
+      }
+    },
+    "“%@” - planned %@, over by %@": {
+      "comment": "Below the question about the recorded time, away from the timer. Task title and two durations",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” - planned %2$@, over by %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」计划 %2$@，超时 %3$@"
+          }
+        }
+      }
+    },
+    "Only Record %@": {
+      "comment": "Records only the planned time. The value is a duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Record %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只记 %@"
+          }
+        }
+      }
+    },
+    "Record %@": {
+      "comment": "Records all of the time. The value is a duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记 %@"
+          }
+        }
+      }
+    },
+    "Choose End Time…": {
+      "comment": "Opens a sheet to choose when the session ended",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose End Time…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选结束时间…"
+          }
+        }
+      }
+    },
+    "Choose End Time": {
+      "comment": "Title of the sheet to choose when the session ended",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose End Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选结束时间"
+          }
+        }
+      }
+    },
+    "Record": {
+      "comment": "Records the session with the chosen end",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
+          }
+        }
+      }
+    },
+    "Length": {
+      "comment": "Label for the length of a timed session",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时长"
+          }
+        }
+      }
+    },
+    "Timed Session": {
+      "comment": "Title of the details of a recorded session",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计时记录"
+          }
+        }
+      }
+    },
+    "Set to the Planned %@": {
+      "comment": "Shortens a recorded session to its planned time. The value is a duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set to the Planned %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成计划的 %@"
+          }
+        }
+      }
+    },
+    "Delete This Session": {
+      "comment": "Deletes a recorded session",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete This Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这次计时"
+          }
+        }
+      }
+    },
+    "Changed to %@": {
+      "comment": "Undo message after a session got another length. The value is a duration",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已改成 %@"
+          }
+        }
+      }
+    },
+    "Undo changing the session of %@": {
+      "comment": "Accessibility label. The value is a task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo changing the session of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销对「%@」计时的修改"
+          }
+        }
+      }
+    },
+    "Change Session": {
+      "comment": "Edit menu, after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改计时"
+          }
+        }
+      }
+    },
+    "Session deleted": {
+      "comment": "Undo message after a recorded session was deleted",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session deleted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除这次计时"
+          }
+        }
+      }
+    },
+    "Undo deleting the session of %@": {
+      "comment": "Accessibility label. The value is a task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo deleting the session of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销删除「%@」的计时"
+          }
+        }
+      }
+    },
+    "Delete Session": {
+      "comment": "Edit menu, after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Session"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除计时"
           }
         }
       }

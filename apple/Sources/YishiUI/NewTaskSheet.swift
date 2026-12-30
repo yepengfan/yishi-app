@@ -44,6 +44,7 @@ public struct NewTaskSheet: View {
     /// What the form held when it opened. A form that holds the same again has no changes.
     @State private var openedDraft: TaskDraft?
     @State private var repeatRule: TaskRepeatRule
+    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
     @State private var hasDueDate: Bool
@@ -185,6 +186,7 @@ public struct NewTaskSheet: View {
                 question: LeaveEditorQuestion(canSave: !trimmedTitle.isEmpty, isNewTask: editingTask == nil),
                 save: { store() }, close: close
             ))
+            .asksRecordedTime(timeQuestion, engine: engine)
     }
 
     @ViewBuilder private var editor: some View {
@@ -222,7 +224,7 @@ public struct NewTaskSheet: View {
             model: stepModel, ownerTitle: trimmedTitle,
             completeLabel: String(localized: "Complete Task", bundle: .module),
             canComplete: editingTask?.isCompleted != true && !trimmedTitle.isEmpty,
-            onComplete: { submit(completing: true) },
+            onComplete: completeTask,
             content: content
         )
     }
@@ -306,7 +308,7 @@ public struct NewTaskSheet: View {
             .accessibilityLabel(prompt)
             .accessibilityIdentifier("task-detail-title")
             .focused($titleFocused)
-            .onSubmit(submit)
+            .onSubmit { submit() }
             .onChange(of: title, handleTitleChange)
             #if os(iOS)
             .submitLabel(.done)
@@ -337,7 +339,7 @@ public struct NewTaskSheet: View {
     }
 
     private var saveButton: some View {
-        Button(saveTitle, action: submit)
+        Button(saveTitle) { submit() }
             .disabled(trimmedTitle.isEmpty)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("task-detail-save")
@@ -477,11 +479,12 @@ private extension NewTaskSheet {
         if let onClose { onClose() } else { dismiss() }
     }
 
-    func submit() {
-        submit(completing: false)
+    private func completeTask() {
+        guard let editingTask else { return submit(completing: true) }
+        timeQuestion.ask(engine, ending: .task(editingTask.id)) { submit(completing: true) }
     }
 
-    func submit(completing: Bool) {
+    func submit(completing: Bool = false) {
         guard !trimmedTitle.isEmpty else { return }
         store(completing: completing)
         close()

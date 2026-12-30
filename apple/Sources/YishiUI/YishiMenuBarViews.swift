@@ -23,7 +23,7 @@ public struct YishiMenuBar: Scene {
             YishiMenuBarPanel(engine: engine, navigation: navigation, readout: readout)
                 .storageGate(engine: engine)
         } label: {
-            MenuBarReminderWindow(reminders: reminders) {
+            MenuBarReminderWindow(engine: engine, reminders: reminders) {
                 YishiMenuBarTimerLabel(engine: engine, readout: readout)
                     .modifier(PresentMainWindowOnFirstActivation())
             }
@@ -56,16 +56,23 @@ private struct PresentMainWindowOnFirstActivation: ViewModifier {
 
 private struct MenuBarReminderWindow<Label: View>: View {
     @Environment(\.openWindow) private var openWindow
+    let engine: PomodoroEngine
     let reminders: TaskReminderCoordinator?
     @ViewBuilder let label: () -> Label
 
     var body: some View {
         label()
             .onChange(of: reminders?.requestToReveal, initial: true) { _, reveal in
-                guard reveal != nil else { return }
-                openWindow(id: YishiMacWindowNavigation.windowID)
-                NSApplication.shared.activate()
+                if reveal != nil { showMainWindow() }
             }
+            .onChange(of: engine.requestedCompletion, initial: true) { _, target in
+                if target != nil { showMainWindow() }
+            }
+    }
+
+    private func showMainWindow() {
+        openWindow(id: YishiMacWindowNavigation.windowID)
+        NSApplication.shared.activate()
     }
 }
 
@@ -161,8 +168,7 @@ private struct YishiMenuBarPanel: View {
 
     @State private var hoveredTask: UUID?
     @State private var completing: [CompletingRow] = []
-    @State private var switchQuestion: TimerSwitchQuestion?
-    @State private var confirmingSwitch = false
+    @State private var questions = TimerQuestions()
     @FocusState private var focusedButton: TaskButton?
 
     private let supportingText = Color.primary.opacity(0.62)
@@ -196,7 +202,9 @@ private struct YishiMenuBarPanel: View {
                     case .next(let entry):
                         nextCard(entry, calendar: calendar)
                     case .timer(let phase, let target):
-                        YishiMenuBarTimerCard(engine: engine, phase: phase, target: target, readout: readout)
+                        YishiMenuBarTimerCard(
+                            engine: engine, phase: phase, target: target, readout: readout, timeQuestion: questions.recordedTime
+                        )
                     }
                     if !selection.remaining.isEmpty || !completing.isEmpty {
                         Divider().padding(.horizontal, 12)
@@ -208,9 +216,7 @@ private struct YishiMenuBarPanel: View {
             footer
         }
         .frame(width: 320)
-        .timerSwitchAlert(switchQuestion, isPresented: $confirmingSwitch) { target in
-            engine.startTimer(for: target, replacingActive: true)
-        }
+        .asksTimerQuestions(questions, engine: engine)
     }
 
     private func nextCard(_ entry: MenuBarDueTask?, calendar: Calendar) -> some View {
@@ -431,6 +437,10 @@ private struct YishiMenuBarPanel: View {
     }
 
     private func complete(_ entry: MenuBarDueTask, position: Int?) {
+        questions.recordedTime.ask(engine, ending: .task(entry.task.id)) { finish(entry, position: position) }
+    }
+
+    private func finish(_ entry: MenuBarDueTask, position: Int?) {
         guard engine.completeTask(entry.task.id) != nil else { return }
         if let notice = engine.pendingUndoCompletion, notice.taskID == entry.task.id {
             engine.dismissPendingUndoCompletion(id: notice.id)
@@ -451,8 +461,9 @@ private struct YishiMenuBarPanel: View {
 
     private func startTimer(for taskID: UUID) {
         guard engine.startMenuBarTimer(for: taskID) == .requiresConfirmation else { return }
-        switchQuestion = TimerSwitchQuestion(engine: engine, target: .task(taskID))
-        confirmingSwitch = true
+        questions.askToSwitch(engine, to: .task(taskID)) {
+            engine.startMenuBarTimer(for: taskID, replacingActive: true)
+        }
     }
 
     private func moveFocus(_ direction: MoveCommandDirection, from id: UUID, rows: [MenuBarDueTask]) {

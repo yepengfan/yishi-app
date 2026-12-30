@@ -83,7 +83,10 @@ extension PomodoroEngine {
         )
         if let heldDeletion {
             snapshot.insert(heldDeletion)
-            snapshot.deletionInUndo = heldDeletion.notice.target
+            switch heldDeletion.notice.target {
+            case .item(let target): snapshot.deletionInUndo = target
+            case .session(let id): snapshot.sessionDeletionInUndo = id
+            }
         }
         if let activeSession {
             snapshot.timer = .active(activeSession, phase: phase, settings: runningSettings)
@@ -133,6 +136,7 @@ extension PomodoroEngine {
         pendingStepUndo = nil
         pendingQueueItemUndo = nil
         heldDeletion = nil
+        pendingSessionChange = nil
         timerDraft = nil
         hiddenCalendarIDs = snapshot.hiddenCalendarIDs
         storedDurationMinutes = Self.clampedFocusDurationMinutes(snapshot.selectedPresetMinutes)
@@ -183,6 +187,8 @@ extension PomodoroEngine {
            }) {
             pendingQueueItemUndo = nil
         }
+        // The undo would otherwise replace a change from another device.
+        if let notice = pendingSessionChange, !sessions.contains(where: notice.session.hasSameTime) { pendingSessionChange = nil }
         guard activeSession == nil, let queueID = selectedQueueID else { return }
         let queue = queues.first { $0.id == queueID }
         if queue?.openItems.contains(where: { $0.id == selectedQueueItemID }) != true {

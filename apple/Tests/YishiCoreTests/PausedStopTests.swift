@@ -87,7 +87,8 @@ struct PausedStopTests {
         clock.advance(by: 600)
         engine.pauseFocus()
         clock.advance(by: 3600)
-        let session = try #require(engine.logAndCompleteTask())
+        engine.completeFocusedTask()
+        let session = try #require(engine.sessions.last)
         #expect(session.endedAt == sundayNight.addingTimeInterval(600))
         #expect(engine.tasks.first?.completedAt == clock.now())
     }

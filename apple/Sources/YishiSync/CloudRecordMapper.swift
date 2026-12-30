@@ -97,7 +97,7 @@ enum CloudRecordMapper {
             ["id", "title", "notes", "isCompleted", "completedAt", "createdAt", "queueID", "position", "carriedOverSeconds"]
         case .focusSession:
             ["id", "taskID", "taskTitle", "startedAt", "endedAt", "plannedSeconds", "actualSeconds", "outcome",
-             "queueID", "queueItemID"]
+             "queueID", "queueItemID", "pauses"]
         }
     }
 }

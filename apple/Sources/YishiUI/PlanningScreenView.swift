@@ -19,6 +19,7 @@ public struct PlanningScreenView: View {
 
     @State private var showingNewTaskSheet: Bool = false
     private let externalEditingTask: Binding<TaskItem?>?
+    @State var timeQuestion = RecordedTimeQuestion()
     @State private var localEditingTask: TaskItem?
     @State private var repeatingTaskToDelete: UUID?
     @State private var confirmingTaskDeletion = false
@@ -55,6 +56,7 @@ public struct PlanningScreenView: View {
         stack
         // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
         .onDisappear(perform: dismissReminderHighlights)
+        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingNewTaskSheet) {
             QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
         }
@@ -502,8 +504,10 @@ private extension PlanningScreenView {
 
     func completeTask(_ id: UUID) {
         dismissReminderHighlights()
-        withAnimation(.easeInOut(duration: 0.2)) {
-            touchFeedback.press(engine) { engine.completeTask(id) }
+        timeQuestion.ask(engine, ending: .task(id)) {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                touchFeedback.press(engine) { engine.completeTask(id) }
+            }
         }
     }
 
