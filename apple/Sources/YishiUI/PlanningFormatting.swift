@@ -72,28 +72,31 @@ public enum PlanningFormatting {
         String(localized: "About \(FocusText.compactMinutes(max(1, minutes)))", bundle: .module)
     }
 
-    static func actualDurationLabel(minutes: Double) -> String {
-        let rounded = Int(minutes.rounded())
-        return rounded > 0 ? String(localized: "Actual: \(FocusText.compactMinutes(rounded))", bundle: .module) : String(localized: "No time logged", bundle: .module)
+    /// The title of a group on the Completed page.
+    static func completedDayTitle(_ day: Date, relativeTo now: Date, calendar: Calendar) -> String {
+        let locale = calendar.locale ?? .autoupdatingCurrent
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        if calendar.isDate(day, inSameDayAs: now) {
+            return String(localized: LocalizedStringResource("Today", locale: locale, bundle: bundle))
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: yesterday) {
+            return String(localized: LocalizedStringResource("Yesterday", locale: locale, bundle: bundle))
+        }
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            .month(.abbreviated).day().weekday(.abbreviated)
+        return day.formatted(calendar.isDate(day, equalTo: now, toGranularity: .year) ? style : style.year())
     }
 
-    static func completedAtLabel(for completedAt: Date?, relativeTo now: Date) -> String {
-        guard let completedAt else { return String(localized: "Completed", bundle: .module) }
-        let elapsed = now.timeIntervalSince(completedAt)
-        if elapsed < 120 {
-            return String(localized: "Just now", bundle: .module)
+    /// The time of completion and the measured time, when there is any.
+    static func completedDetail(of task: CompletedTask, calendar: Calendar) -> String {
+        let locale = calendar.locale ?? .autoupdatingCurrent
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        var parts = task.completedAt.map { [FocusText.time($0, calendar: calendar)] } ?? []
+        if task.actualMinutes > 0 {
+            let duration = FocusText.compactMinutes(task.actualMinutes, locale: locale)
+            parts.append(String(localized: LocalizedStringResource("Actual: \(duration)", locale: locale, bundle: bundle)))
         }
-
-        let calendar = Calendar.current
-        if calendar.isDate(completedAt, inSameDayAs: now) {
-            let time = FocusText.time(completedAt, calendar: calendar)
-            return String(localized: "Today at \(time)", bundle: .module)
-        }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(completedAt, inSameDayAs: yesterday) {
-            return String(localized: "Yesterday", bundle: .module)
-        }
-        return FocusText.day(completedAt, calendar: calendar)
+        return parts.joined(separator: " · ")
     }
 
     static func importanceTier(for score: Double) -> TaskImportancePreset {

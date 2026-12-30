@@ -21,6 +21,26 @@ extension EnvironmentValues {
     #endif
 }
 
+/// The way back from a page inside a tab. Unlike the back button of the system, its action can ask before it leaves.
+struct MacBackButton: ToolbarContent {
+    let tab: YishiTab
+    let identifier: String
+    let action: () -> Void
+
+    init(to tab: YishiTab, identifier: String, action: @escaping () -> Void) {
+        self.tab = tab
+        self.identifier = identifier
+        self.action = action
+    }
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button(tab.title, systemImage: "chevron.backward", action: action)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
 struct MacSidebarNavigation<PageContent: View>: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -37,7 +57,8 @@ struct MacSidebarNavigation<PageContent: View>: View {
     let engine: PomodoroEngine
     let isTimerPresented: Bool
     let isTaskInspectorPresented: Bool
-    let onChooseScheduleAgain: () -> Void
+    /// A click on the selected Schedule or Tasks row.
+    let onChooseAgain: (YishiTab) -> Void
     @ViewBuilder let page: () -> PageContent
 
     init(
@@ -45,10 +66,10 @@ struct MacSidebarNavigation<PageContent: View>: View {
         destination: Binding<MacSidebarDestination>,
         isTimerPresented: Bool,
         isTaskInspectorPresented: Bool,
-        onChooseScheduleAgain: @escaping () -> Void,
+        onChooseAgain: @escaping (YishiTab) -> Void,
         @ViewBuilder page: @escaping () -> PageContent
     ) {
-        self.onChooseScheduleAgain = onChooseScheduleAgain
+        self.onChooseAgain = onChooseAgain
         self.engine = engine
         self._destination = destination
         self.isTimerPresented = isTimerPresented
@@ -132,12 +153,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                 )
                 .toolbar {
                     if !isTimerPresented && destination.queueID != nil {
-                        ToolbarItem(placement: .navigation) {
-                            Button(YishiTab.queue.title, systemImage: "chevron.backward") {
-                                destination = .queueOverview
-                            }
-                            .accessibilityIdentifier("queue-overview-back")
-                        }
+                        MacBackButton(to: .queue, identifier: "queue-overview-back") { destination = .queueOverview }
                     }
                 }
         }
@@ -188,7 +204,7 @@ struct MacSidebarNavigation<PageContent: View>: View {
                         sidebarRow(tab)
                             .modifier(ChooseAgainGesture(
                                 isSelected: destination == tab.sidebarDestination,
-                                action: tab == .schedule ? onChooseScheduleAgain : nil
+                                action: tab == .queue ? nil : { onChooseAgain(tab) }
                             ))
                             .tag(tab.sidebarDestination)
                     }

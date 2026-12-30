@@ -35,15 +35,9 @@ final class YishiRadarUITests: YishiStepTestCase {
             XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
         }
         #endif
-        step("Open the Completed section", in: &plain, start: startPlain) { app in
+        step("Open the Completed page", in: &plain, start: startPlain) { app in
             let callout = inspectFirstDot(in: app)
-            #if os(macOS)
-            let completed = app.disclosureTriangles["Completed · 1"].firstMatch
-            XCTAssertTrue(completed.waitForExistence(timeout: 5))
-            completed.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-            #else
-            activate(app.buttons["Completed · 1"].firstMatch)
-            #endif
+            activate(app.buttons["tasks-completed"].firstMatch)
             let restoredTask = app.buttons
                 .matching(NSPredicate(format: "identifier BEGINSWITH %@", "task-restore-")).firstMatch
             XCTAssertTrue(restoredTask.waitForExistence(timeout: 5))
@@ -177,13 +171,8 @@ final class YishiRadarUITests: YishiStepTestCase {
         let name = "\(language)-\(dark ? "dark" : "light")"
         attachPage("\(name)-callout", app)
 
-        let label = language == "en" ? "Completed · 1" : "已完成 · 1 项"
         let list = app.taskPlanningList
-        #if os(macOS)
-        let completed = app.disclosureTriangles[label].firstMatch
-        #else
-        let completed = app.buttons[label].firstMatch
-        #endif
+        let completed = app.buttons["tasks-completed"].firstMatch
         XCTAssertTrue(completed.exists && list.exists)
         let blankY = completed.frame.maxY - list.frame.minY + 30
         XCTAssertLessThan(blankY, list.frame.height)

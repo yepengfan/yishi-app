@@ -347,10 +347,13 @@ extension YishiTaskFirstUITests {
     func restoreAndDeleteRecurringTasks(
         originalID: String, successorID: String, chinese: Bool, undo: XCUIElement, in app: XCUIApplication
     ) {
-        expandCompletedTasks(chinese: chinese, undo: undo, in: app)
-        let restore = app.buttons["task-restore-\(originalID)"]
-        reachRecurrenceControl(restore, in: app)
-        tap(restore)
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        let completed = app.buttons["tasks-completed"].firstMatch
+        reachRecurrenceControl(completed, in: app)
+        tap(completed)
+        // The task was completed last, so it is the first row.
+        tap(app.buttons["task-restore-\(originalID)"].firstMatch)
+        app.goBackFromCompletedTasks()
         let restored = app.buttons["task-details-\(originalID)"]
         reachRecurrenceControl(restored, in: app, towardTop: true)
 
@@ -436,23 +439,6 @@ extension YishiTaskFirstUITests {
         capture(name, app)
         #if os(macOS)
         app.activate()
-        #endif
-    }
-
-    func expandCompletedTasks(chinese: Bool, undo: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
-        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "已完成 · " : "Completed · ")
-        #if os(macOS)
-        app.taskPlanningList.scroll(byDeltaX: 0, deltaY: -420)
-        let disclosure = app.disclosureTriangles.matching(label).firstMatch
-        reachRecurrenceControl(disclosure, in: app)
-        XCTAssertEqual(disclosure.value as? Int, 0)
-        disclosure.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-        XCTAssertEqual(disclosure.value as? Int, 1)
-        #else
-        let disclosure = app.buttons.matching(label).firstMatch
-        reachRecurrenceControl(disclosure, in: app)
-        tap(disclosure)
         #endif
     }
 

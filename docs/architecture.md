@@ -235,6 +235,10 @@ deletion. When the time is over the record leaves the snapshot and becomes a tom
 happens at once when another deletion or completion follows, when the iPhone app goes to the
 background, and at the next launch when the app ended in between.
 
+A restored task does sync at once. Its undo puts back only what the restore changed, which is the
+completion, its time and the place in a repeating series, and syncs as a newer change. A change to
+the title or notes that arrives in between stays.
+
 #### What the app tells the person
 
 `DataNotice` picks at most one message for the top of the Tasks list: a failed save, then a file that

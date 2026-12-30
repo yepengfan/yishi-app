@@ -88,6 +88,33 @@ struct RecurringTaskSyncTests {
         #expect(try roundTrip(cancel).isRecurrenceUndo == true)
     }
 
+    /// The other device may already show the restored task. The undo is the newer change, so both end with the
+    /// completed task in its series.
+    @Test func undoOfARestoreReachesTheOtherDevice() throws {
+        let clock = ManualFocusClock(initialDate: start)
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let original = try #require(engine.addTask(title: "Report", deadline: start, repeatRule: TaskRepeatRule(.daily)))
+        _ = engine.completeTask(original.id)
+        let completed = try #require(try store.load())
+        var sender = SyncReplica(legacy: completed)
+        var receiver = sender
+
+        _ = engine.restoreTask(original.id)
+        let restored = try #require(try store.load())
+        sender.capture(old: completed, new: restored, now: clock.now())
+        receiver.receive(try roundTrip(#require(sender.pending.first { $0.key.id == original.id })))
+        #expect(receiver.project(onto: completed).tasks.count { !$0.isCompleted } == 2)
+
+        engine.undoTaskRestore()
+        sender.capture(old: restored, new: try #require(try store.load()), now: clock.now())
+        receiver.receive(try roundTrip(#require(sender.pending.first { $0.key.id == original.id })))
+        let tasks = receiver.project(onto: completed).tasks
+        #expect(Set(tasks.map(\.id)) == Set(completed.tasks.map(\.id)))
+        #expect(tasks.first { $0.id == original.id } == completed.tasks.first { $0.id == original.id })
+        #expect(sender.project(onto: completed).tasks == tasks)
+    }
+
     private func roundTrip(_ entity: SyncEntity) throws -> SyncEntity {
         let record = try CloudRecordMapper.makeRecord(entity, zone: CKRecordZone.ID(zoneName: "Test"))
         return try CloudRecordMapper.entity(from: record)
