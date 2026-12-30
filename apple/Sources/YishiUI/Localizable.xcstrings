@@ -4295,7 +4295,7 @@
       }
     },
     "Collapse Radar": {
-      "comment": "Button that turns the full radar on iPhone back into one line.",
+      "comment": "VoiceOver hint of the open radar on iPhone. A tap turns it back into one line.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4329,7 +4329,7 @@
       }
     },
     "Radar: Urgent: %lld, On track: %lld": {
-      "comment": "VoiceOver label of the one-line radar. The number of urgent tasks and of tasks with time to spare.",
+      "comment": "VoiceOver label of the row that opens and closes the radar on iPhone. The number of urgent tasks and of tasks with time to spare.",
       "localizations": {
         "en": {
           "stringUnit": {

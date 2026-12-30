@@ -158,7 +158,7 @@ public enum PlanningFormatting {
         ))
     }
 
-    /// The word and number of one side of the open radar.
+    /// The word and number of one side of the radar on iPad and Mac.
     static func urgencyCount(
         _ evaluations: [PlannedTaskEvaluation], isUrgent: Bool, locale: Locale = .autoupdatingCurrent
     ) -> String {
