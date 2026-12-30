@@ -120,7 +120,11 @@ private struct PlanningRadarPicture<Drag: Gesture>: View, Animatable {
         let switchHeight = isExpanded ? PlanningRadarOpening.plotTop(lineHeight: lineHeight) : height
         PlanningRadarSwitch(
             evaluations: plot.evaluations, opening: opening, isExpanded: isExpanded, rowHeight: lineHeight,
-            height: switchHeight, onToggle: onToggle
+            height: switchHeight,
+            corners: RectangleCornerRadii(
+                topLeading: 22, bottomLeading: isExpanded ? 0 : 22, bottomTrailing: isExpanded ? 0 : 22, topTrailing: 22
+            ),
+            onToggle: onToggle
         )
         .highPriorityGesture(drag)
         .frame(height: height, alignment: .top)
@@ -218,6 +222,8 @@ private struct PlanningRadarSwitch: View {
     /// The words stay in the middle of this height when the press area is taller.
     var rowHeight: CGFloat?
     var height: CGFloat?
+    /// The press area and the frame of the keyboard focus follow the card.
+    var corners = RectangleCornerRadii()
     let onToggle: () -> Void
 
     var body: some View {
@@ -227,7 +233,7 @@ private struct PlanningRadarSwitch: View {
                 .padding(.trailing, 10)
                 .frame(height: rowHeight)
                 .frame(height: height, alignment: .top)
-                .contentShape(.rect)
+                .contentShape(.rect(cornerRadii: corners, style: .continuous))
                 // The words follow the card, not the animation of the button when the finger leaves it.
                 .transaction { $0.animation = nil }
         }
