@@ -442,7 +442,7 @@ private extension YishiFocusSettingsUITests {
         let expected = language == "en"
             ? "1 completed block, 10 partial minutes, 1 remaining block"
             : "已完成 1 个专注时段，提前停止累计 10 分钟，还剩 1 个专注时段"
-        XCTAssertEqual(row.value as? String, expected, row.debugDescription)
+        XCTAssertTrue((row.value as? String)?.hasSuffix(expected) == true, row.debugDescription)
         capture("Stopped effort \(language) \(dark ? "dark" : "light")", in: app)
         #if os(macOS)
         activate(row)

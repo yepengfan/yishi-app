@@ -1,39 +1,63 @@
 import SwiftUI
 import YishiCore
 
+/// The heading of the two timeline columns: the name of each one with its total and a bar of its parts.
 struct ScheduleSummaryView: View {
     let model: ScheduleDay
     let authorization: CalendarAuthorizationState
     let isFuture: Bool
 
+    /// Text sizes for a narrow column, where the largest ones are too wide for the words.
+    private static let sizeLimits: [DynamicTypeSize] = [
+        .accessibility5, .accessibility4, .accessibility3, .accessibility2, .accessibility1, .xxxLarge, .xLarge, .large
+    ]
+
     var body: some View {
-        HStack(alignment: .top, spacing: 20) {
-            metric(
-                title: Text("Calendar", bundle: .module),
-                duration: authorization == .fullAccess ? ScheduleFormatting.calendarDuration(model.scheduledSeconds) : nil,
-                segments: model.busyEvents.map {
-                    Segment(seconds: $0.interval.duration, color: YishiPalette.scheduleCalendarTint($0.event))
-                }
-            )
-            .accessibilityIdentifier("schedule-calendar-summary")
-            if isFuture {
-                Spacer(minLength: 0)
-                    .frame(maxWidth: .infinity)
-            } else {
-                spent
+        ViewThatFits(in: .horizontal) {
+            columns(stacked: false)
+            ForEach(Self.sizeLimits, id: \.self) { limit in
+                columns(stacked: true).dynamicTypeSize(...limit)
             }
+        }
+        .padding(.leading, ScheduleTimelineView.gutter)
+    }
+
+    private func columns(stacked: Bool) -> some View {
+        HStack(alignment: .top, spacing: ScheduleTimelineView.columnGap) {
+            column(calendar, stacked: stacked)
+                .accessibilityIdentifier("schedule-calendar-summary")
+            column(timed, stacked: stacked)
+                .accessibilityIdentifier("schedule-timed-summary")
         }
     }
 
-    private var spent: some View {
-        metric(
+    private var calendar: Metric {
+        Metric(
+            title: Text("Calendar", bundle: .module),
+            total: authorization == .fullAccess
+                ? Text(ScheduleFormatting.calendarDuration(model.scheduledSeconds))
+                : Text("Unavailable", bundle: .module).font(.subheadline).foregroundStyle(.secondary),
+            segments: model.busyEvents.map {
+                Segment(seconds: $0.interval.duration, color: YishiPalette.scheduleCalendarTint($0.event))
+            }
+        )
+    }
+
+    /// A future day has no recorded time, so its column has only a name.
+    private var timed: Metric {
+        Metric(
             title: Text("Timed", bundle: .module),
-            duration: ScheduleFormatting.duration(model.spentSeconds),
+            total: isFuture ? nil : Text(ScheduleFormatting.duration(model.spentSeconds)),
             segments: model.tasks.enumerated().map { index, task in
                 Segment(seconds: task.spentSeconds, color: YishiPalette.focus.opacity(max(0.4, 1 - Double(index) * 0.15)))
             }
         )
-        .accessibilityIdentifier("schedule-timed-summary")
+    }
+
+    private struct Metric {
+        let title: Text
+        let total: Text?
+        let segments: [Segment]
     }
 
     private struct Segment {
@@ -41,43 +65,60 @@ struct ScheduleSummaryView: View {
         let color: Color
     }
 
-    private func metric(title: Text, duration: String?, segments: [Segment]) -> some View {
-        let total = segments.reduce(0) { $0 + $1.seconds }
-        return VStack(alignment: .leading, spacing: 4) {
-            title
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-            if let duration {
-                Text(duration)
-                    .font(.title2.weight(.semibold).monospacedDigit())
-            } else {
-                Text("Unavailable", bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+    private func column(_ metric: Metric, stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ZStack(alignment: .leadingFirstTextBaseline) {
+                // Both columns ask for the size of the larger one, so they always break the same way and the bars line up.
+                line(calendar, stacked: stacked).hidden()
+                line(timed, stacked: stacked).hidden()
+                line(metric, stacked: stacked)
             }
-            GeometryReader { geometry in
-                let gap: CGFloat = 2
-                let width = max(0, geometry.size.width - gap * CGFloat(max(0, segments.count - 1)))
-                HStack(spacing: gap) {
-                    if total > 0 {
-                        ForEach(segments.indices, id: \.self) { index in
-                            let segment = segments[index]
-                            Rectangle()
-                                .fill(segment.color)
-                                .frame(width: width * segment.seconds / total)
-                        }
-                    }
-                }
-                // Fill the track height even without segments, so an empty metric keeps its track.
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .background(.quaternary)
-                .clipShape(Capsule())
+            if metric.total != nil {
+                bar(metric.segments)
             }
-            .frame(height: 4)
-            .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func line(_ metric: Metric, stacked: Bool) -> some View {
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+        return layout {
+            metric.title
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            if let total = metric.total {
+                total.font(.headline.monospacedDigit())
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private func bar(_ segments: [Segment]) -> some View {
+        let total = segments.reduce(0) { $0 + $1.seconds }
+        return GeometryReader { geometry in
+            let gap: CGFloat = 2
+            let width = max(0, geometry.size.width - gap * CGFloat(max(0, segments.count - 1)))
+            HStack(spacing: gap) {
+                if total > 0 {
+                    ForEach(segments.indices, id: \.self) { index in
+                        let segment = segments[index]
+                        Rectangle()
+                            .fill(segment.color)
+                            .frame(width: width * segment.seconds / total)
+                    }
+                }
+            }
+            // Fill the track height even without segments, so an empty metric keeps its track.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(.quaternary)
+            .clipShape(Capsule())
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
     }
 }
 

@@ -8,6 +8,7 @@ public enum EisenhowerQuadrant: String, Codable, Sendable, Hashable, CaseIterabl
     case q4 = "Q4"
 
     public var isUrgent: Bool { self == .q1 || self == .q3 }
+    public var isImportant: Bool { self == .q1 || self == .q2 }
 
     var rankPriority: Int {
         switch self {

@@ -2,10 +2,13 @@ import SwiftUI
 import YishiCore
 
 struct PlanningTaskRow: View {
+    @ScaledMetric(relativeTo: .caption2) private var dotDiameter = 11.0
+
     let engine: PomodoroEngine
     let evaluation: PlannedTaskEvaluation
     let now: Date
     let isNext: Bool
+    let place: PlanningRowPlace
     let showsCalendarDate: Bool
     var reorder = PlanningRowReorder.none
     var isHighlighted = false
@@ -47,7 +50,7 @@ struct PlanningTaskRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-row-\(evaluation.id)")
-        .planningCardPreviewShape(cornerRadius: isNext ? 18 : 15)
+        .planningCardPreviewShape()
     }
 
     @ViewBuilder
@@ -71,24 +74,112 @@ struct PlanningTaskRow: View {
         }
     }
 
-    @ViewBuilder
     private func row(at date: Date, accent: Color?) -> some View {
         let isSelected = engine.inspectedTaskID == evaluation.id || isHighlighted
-        let pips = engine.effortPips(for: evaluation.task, at: date)
-        if isNext {
-            PlanningNextHeroRow(
-                engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
-                isSelected: isSelected, now: date,
-                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
-            )
-        } else {
-            PlanningStandardTaskRow(
-                engine: engine, evaluation: evaluation, pips: pips, runningAccent: accent,
-                isSelected: isSelected, now: date,
-                showsCalendarDate: showsCalendarDate,
-                onTap: onTap, onComplete: onComplete, onLaunchFocus: onLaunchFocus
+        return PlanningTaskRowLayout {
+            Button(action: onComplete) {
+                TaskCompletionCircle(completed: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
+            .accessibilityIdentifier("task-complete-\(evaluation.id)")
+
+            details(at: date, accent: accent)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } timer: {
+            TimerRowButton(
+                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
+                identifier: "task-timer-\(evaluation.id)", isNextTask: isNext, onOpen: onLaunchFocus
             )
         }
+        .padding(.horizontal, PlanningRowPlace.horizontalPadding)
+        .padding(.vertical, isNext ? 13 : 11)
+        // The separator starts below the title, past the circle.
+        .planningCard(place, separatorInset: 34, isSelected: isSelected, isNext: isNext)
+    }
+
+    private func details(at date: Date, accent: Color?) -> some View {
+        let pips = engine.effortPips(for: evaluation.task, at: date)
+        let diameter = min(dotDiameter, 20)
+        let dots = pips.hasStarted
+            ? TaskEffortDots(
+                pips: pips, activeInk: accent ?? YishiPalette.focus, diameter: diameter, spacing: diameter * 0.45
+            )
+            : nil
+        return Button(action: onTap) {
+            VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
+                    if accent != nil {
+                        InProgressMark(engine: engine, now: date)
+                    }
+                    Text(evaluation.task.title)
+                        .font(.subheadline.weight(isNext ? .semibold : .medium))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                TaskDueSubtitle(
+                    task: evaluation.task, now: date, urgent: evaluation.isUrgent,
+                    estimatedMinutes: evaluation.estimate.activeEstimateMinutes, dots: dots,
+                    showsCalendarDate: showsCalendarDate, showsOverdue: evaluation.slackStatus == .overdue
+                )
+                .font(.caption2)
+                TaskNextStepLine(task: evaluation.task)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("task-details-\(evaluation.id)")
+        .accessibilityValue(TaskStepText.rowProgress(
+            for: evaluation.task, priority: PlanningFormatting.priorityLabel(for: evaluation.quadrant),
+            effort: dots?.effortAccessibilityValue(includingInProgress: accent == nil)
+        ))
+    }
+}
+
+/// Where a row sits in the card it shares with its neighbors.
+struct PlanningRowPlace: Equatable {
+    static let cornerRadius: CGFloat = 18
+    static let horizontalPadding: CGFloat = 13
+
+    var isFirst = true
+    var isLast = true
+
+    init() {}
+
+    init(index: Int, count: Int) {
+        isFirst = index == 0
+        isLast = index == count - 1
+    }
+}
+
+extension View {
+    /// Draws the part of a shared card behind one row. Each row is a list row of its own, so the list can still
+    /// reorder it and scroll to it.
+    func planningCard(
+        _ place: PlanningRowPlace = PlanningRowPlace(), separatorInset: CGFloat = 0, isSelected: Bool = false,
+        isNext: Bool = false
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: PlanningRowPlace.cornerRadius, style: .continuous)
+        let border = isNext ? (isSelected ? YishiPalette.focus : YishiPalette.focusTrack) : YishiPalette.hairline
+        // The card runs past the edges that touch a neighbor, where the row cuts it off.
+        let overlap = PlanningRowPlace.cornerRadius
+        return background {
+            shape.fill(YishiPalette.cardSurface)
+                .overlay { if isSelected && !isNext { shape.fill(YishiPalette.focusTrack) } }
+                .overlay { shape.strokeBorder(border, lineWidth: isNext ? 1.5 : 1) }
+                .padding(.top, place.isFirst ? 0 : -overlap)
+                .padding(.bottom, place.isLast ? 0 : -overlap)
+                .clipped()
+        }
+        .overlay(alignment: .top) {
+            if !place.isFirst {
+                Divider()
+                    .padding(.leading, PlanningRowPlace.horizontalPadding + separatorInset)
+                    .padding(.trailing, PlanningRowPlace.horizontalPadding)
+            }
+        }
+        .contentShape(shape)
     }
 }
 
@@ -140,172 +231,6 @@ struct TaskCompletionCircle: View {
     }
 }
 
-/// Hero card representing the `Next #1` task in the anti-slip ranked list.
-struct PlanningNextHeroRow: View {
-    let engine: PomodoroEngine
-    let evaluation: PlannedTaskEvaluation
-    let pips: [EffortPip]
-    let runningAccent: Color?
-    let isSelected: Bool
-    let now: Date
-    let onTap: () -> Void
-    let onComplete: () -> Void
-    let onLaunchFocus: () -> Void
-
-    var body: some View {
-        let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
-        PlanningTaskRowLayout {
-            Button(action: onComplete) {
-                TaskCompletionCircle(completed: false)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
-            .accessibilityIdentifier("task-complete-\(evaluation.id)")
-
-            Button(action: onTap) {
-                VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
-                    if runningAccent != nil {
-                        InProgressMark(engine: engine, now: now)
-                    } else {
-                        Text(PlanningFormatting.nextKicker(for: evaluation))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(YishiPalette.focus)
-                    }
-
-                    Text(evaluation.task.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    TaskDueSubtitle(
-                        task: evaluation.task, now: now, urgent: evaluation.isUrgent,
-                        estimatedMinutes: evaluation.estimate.activeEstimateMinutes
-                    )
-                    .font(.caption2)
-                    TaskNextStepLine(task: evaluation.task)
-                    effort.accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(TaskStepText.rowProgress(
-                for: evaluation.task, effort: effort.effortAccessibilityValue(includingInProgress: runningAccent == nil)
-            ))
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-        } timer: {
-            TimerRowButton(
-                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                identifier: "task-timer-\(evaluation.id)", isNextTask: true, onOpen: onLaunchFocus
-            )
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(YishiPalette.cardSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(isSelected ? YishiPalette.focus : YishiPalette.focusTrack, lineWidth: 1.5)
-        )
-        .shadow(
-            color: isSelected ? YishiPalette.focusTrack : Color.clear,
-            radius: isSelected ? 4 : 0
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
-
-/// Restrained standard row for ranked tasks below `Next #1`.
-struct PlanningStandardTaskRow: View {
-    let engine: PomodoroEngine
-    let evaluation: PlannedTaskEvaluation
-    let pips: [EffortPip]
-    let runningAccent: Color?
-    let isSelected: Bool
-    let now: Date
-    let showsCalendarDate: Bool
-    let onTap: () -> Void
-    let onComplete: () -> Void
-    let onLaunchFocus: () -> Void
-
-    var body: some View {
-        let borderColor: Color = isSelected
-            ? YishiPalette.quadrantAccent(for: evaluation.quadrant)
-            : YishiPalette.hairline
-        let effort = TaskEffortDots(pips: pips, activeInk: runningAccent ?? YishiPalette.focus)
-
-        PlanningTaskRowLayout {
-            Button(action: onComplete) {
-                TaskCompletionCircle(completed: false)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Mark \(evaluation.task.title) complete", bundle: .module))
-            .accessibilityIdentifier("task-complete-\(evaluation.id)")
-
-            Button(action: onTap) {
-                VStack(alignment: .leading, spacing: 3) {
-                    VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
-                        if runningAccent != nil {
-                            InProgressMark(engine: engine, now: now)
-                        }
-                        Text(evaluation.task.title)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(evaluation.quadrant.rawValue)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(quadrantColor(evaluation.quadrant))
-                        TaskDueSubtitle(
-                            task: evaluation.task, now: now, urgent: evaluation.isUrgent,
-                            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, showsCalendarDate: showsCalendarDate,
-                            showsOverdue: evaluation.slackStatus == .overdue
-                        )
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.caption2.monospacedDigit())
-                    TaskNextStepLine(task: evaluation.task)
-                    effort.accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("task-details-\(evaluation.id)")
-            .accessibilityValue(TaskStepText.rowProgress(
-                for: evaluation.task, effort: effort.effortAccessibilityValue(includingInProgress: runningAccent == nil)
-            ))
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-        } timer: {
-            TimerRowButton(
-                engine: engine, target: .task(evaluation.id), title: evaluation.task.title,
-                identifier: "task-timer-\(evaluation.id)", onOpen: onLaunchFocus
-            )
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(YishiPalette.cardSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .stroke(borderColor, lineWidth: isSelected ? 1.5 : 1)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-    }
-
-    private func quadrantColor(_ quadrant: EisenhowerQuadrant) -> Color {
-        YishiPalette.quadrantAccent(for: quadrant)
-    }
-}
-
 private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ViewBuilder let details: () -> Details
@@ -325,6 +250,7 @@ private struct PlanningTaskRowLayout<Details: View, Timer: View>: View {
 /// Restrained completed row inside the bottom collapsed disclosure with 1-tap restore.
 struct PlanningCompletedTaskRow: View {
     let task: TaskItem
+    let place: PlanningRowPlace
     let actualMinutes: Double
     let now: Date
     let onRestore: () -> Void
@@ -363,17 +289,10 @@ struct PlanningCompletedTaskRow: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(YishiPalette.cardSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(YishiPalette.hairline, lineWidth: 1)
-        )
         .opacity(0.84)
+        .padding(.horizontal, PlanningRowPlace.horizontalPadding)
+        .padding(.vertical, 9)
+        .planningCard(place, separatorInset: 34)
     }
 }
 
@@ -438,7 +357,7 @@ struct PlanningCompletedDisclosureSection: View {
         PlanningDisclosureRows(isExpanded: isExpanded, label: label) { rows }
         #else
         DisclosureGroup(isExpanded: isExpanded) {
-            VStack(spacing: 8) { rows }
+            VStack(spacing: 0) { rows }
                 .padding(.top, 4)
         } label: {
             label
@@ -449,15 +368,17 @@ struct PlanningCompletedDisclosureSection: View {
 
     @ViewBuilder
     private var rows: some View {
-        ForEach(completedTasks) { task in
+        ForEach(Array(completedTasks.enumerated()), id: \.element.id) { index, task in
+            let place = PlanningRowPlace(index: index, count: completedTasks.count)
             PlanningCompletedTaskRow(
                 task: task,
+                place: place,
                 actualMinutes: actualMinutes(task.id),
                 now: now,
                 onRestore: { onRestore(task.id) },
                 onInspect: { onInspect(task) }
             )
-            .planningCardPreviewShape(cornerRadius: 14)
+            .planningCardPreviewShape()
             .id(PlanningScrollTarget.completedTask(task.id))
             .contextMenu {
                 Button {
@@ -475,7 +396,7 @@ struct PlanningCompletedDisclosureSection: View {
                     }
                 }
             }
-            .planningListRow()
+            .planningListRow(spacing: place.isLast ? 8 : 0)
         }
 
         Color.clear

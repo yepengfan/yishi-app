@@ -14,27 +14,10 @@ struct ScheduleTimelineView: View {
     @Binding var detail: ScheduleDetail?
     let detailContent: (ScheduleDetail) -> ScheduleDetailView
 
-    private static let gutter: CGFloat = 58
-    private static let columnGap: CGFloat = 10
+    static let gutter: CGFloat = 58
+    static let columnGap: CGFloat = 10
     private static let secondsPerHour: TimeInterval = 3600
     private let topPadding: CGFloat = 11
-
-    static var columnHeaders: some View {
-        HStack(spacing: columnGap) {
-            columnTitle(Text("Calendar", bundle: .module))
-                .accessibilityIdentifier("schedule-calendar-column")
-            columnTitle(Text("Timed", bundle: .module))
-        }
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.secondary)
-        .padding(.leading, gutter)
-    }
-
-    private static func columnTitle(_ title: Text) -> some View {
-        title.frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-    }
 
     static func landingHour(
         near date: Date, in bounds: DateInterval, viewportHeight: CGFloat, pointsPerHour: CGFloat

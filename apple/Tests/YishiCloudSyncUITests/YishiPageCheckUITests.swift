@@ -277,7 +277,10 @@ enum PageCheck {
     /// The part before an ellipsis, unless it is a long demo title or a label that ends in one by design. Vision
     /// sometimes reads the ellipsis after Chinese text as one period, so a period counts when the label goes on.
     private static func cutStart(of line: String, texts: [Text], titles: [String]) -> String? {
-        let plain = line.trimmingCharacters(in: .whitespaces)
+        var plain = line.trimmingCharacters(in: .whitespaces)
+        // The dots of a started task follow its due time on the same line. Vision reads them as bullets.
+        let dueLine = /(.*(?:\d:\d\d|今天|明天|\d日|每天|每周).*?)\s*[•●][•●○·・（(\s]*/
+        if let match = plain.wholeMatch(of: dueLine) { plain = String(match.1) }
         // The row of round dots under a task, which Vision reads as zeros and bullets.
         let dots = plain.count { "0oO•".contains($0) }
         if dots > 1, plain.wholeMatch(of: /[0oO•·.…⋯\s]+/) != nil { return nil }

@@ -292,6 +292,10 @@ final class YishiDayReplayUITests: XCTestCase {
             "--demo-tab=schedule", "--demo-light",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ], language: "en")
+        let calendar = element("schedule-calendar-summary", in: app)
+        XCTAssertTrue(calendar.waitForExistence(timeout: 8))
+        XCTAssertEqual(calendar.frame.height, element("schedule-timed-summary", in: app).frame.height, accuracy: 0.5,
+                       "Both column headings use the same text size.")
         openReplay(in: app)
         settle(2)
         capture("60 Largest text", app)
@@ -371,7 +375,7 @@ final class YishiDayReplayUITests: XCTestCase {
         // Swipe across the middle of the visible timeline. The pinned header and the timer bar sit inside the scroll
         // frame and do not page; with the largest text on a small screen they cover most of it.
         let timeline = app.scrollViews["schedule-scroll"].firstMatch, frame = timeline.frame
-        let header = element("schedule-calendar-column", in: app)
+        let header = element("schedule-calendar-summary", in: app)
         let timer = app.buttons["mini-timer-open"].firstMatch
         let top = header.exists ? max(frame.minY, header.frame.maxY) : frame.minY
         let bottom = timer.exists ? min(frame.maxY, timer.frame.minY) : frame.maxY

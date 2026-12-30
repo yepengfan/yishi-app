@@ -346,7 +346,7 @@ extension XCTestCase {
         var hours: [(String, CGRect)] = []
         func visit(_ element: any XCUIElementSnapshot) {
             switch element.identifier {
-            case "schedule-calendar-column": header = element.frame
+            case "schedule-calendar-summary": header = element.frame
             case "schedule-scroll": viewport = viewport ?? element.frame
             case let id where id.hasPrefix("schedule-hour-"): hours.append((id, element.frame))
             default: break
@@ -445,7 +445,7 @@ extension XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
 
         let viewport = app.scrollViews["schedule-scroll"].firstMatch.frame
-        let columnHeader = app.descendants(matching: .any).matching(identifier: "schedule-calendar-column").firstMatch
+        let columnHeader = app.descendants(matching: .any).matching(identifier: "schedule-calendar-summary").firstMatch
         XCTAssertTrue(columnHeader.exists, "Expected the Calendar column heading.")
         let contentTop = max(viewport.minY, columnHeader.frame.maxY)
         let labels = app.descendants(matching: .any)

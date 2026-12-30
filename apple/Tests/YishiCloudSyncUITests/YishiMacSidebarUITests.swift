@@ -415,20 +415,19 @@ final class YishiMacSidebarUITests: XCTestCase {
     }
 
     private func assertPlanningMetadata(in window: XCUIElement, english: Bool, compact: Bool) {
-        for name in english ? ["Audio Podcasts", "English Listening"] : ["播客精听", "英语精听"] {
-            let chip = window.staticTexts[name].firstMatch
+        for name in english
+            ? ["Open queue Audio Podcasts", "Open queue English Listening"] : ["打开队列 播客精听", "打开队列 英语精听"] {
+            let chip = window.buttons[name].firstMatch
             guard chip.exists else {
                 XCTFail("Missing queue chip: \(name)")
                 continue
             }
-            XCTAssertLessThanOrEqual(chip.frame.height, 16, "Queue chips should remain on one line.")
+            XCTAssertLessThanOrEqual(chip.frame.height, 22, "Queue chips should remain on one line.")
         }
         let budget = window.staticTexts[english ? "25m left today" : "今日剩 25分钟"].firstMatch
-        let axis = window.staticTexts[english ? "Further right means more time to spare" : "越靠右越从容"].firstMatch
-        // The Chinese phrases are shorter and may fit in the narrow window too.
-        if compact, !english { return }
-        XCTAssertEqual(budget.exists, !compact, "Only show the full budget phrase when it fits.")
-        XCTAssertEqual(axis.exists, !compact, "The radar header should keep its summary on one line.")
+        XCTAssertTrue(budget.exists, "The budget must fit beside the queue name.")
+        let queue = window.descendants(matching: .any)["sidebar-queue"].firstMatch
+        XCTAssertEqual(queue.value as? String ?? "", "", "The Queue row shows no time.")
     }
 
     private func assertFrame(_ window: XCUIElement, equals expected: CGRect, label: String) {

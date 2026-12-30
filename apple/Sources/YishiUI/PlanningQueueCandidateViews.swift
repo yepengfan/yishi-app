@@ -35,22 +35,18 @@ struct PlanningQueueCandidatesSection: View {
     let onLaunchQueueFocus: (UUID) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("Suggested queue items", bundle: .module)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("Outside the radar", bundle: .module)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 6)
-            .padding(.top, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Suggested queue items", bundle: .module)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 6)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
 
-            ForEach(candidates) { candidate in
-                PlanningQueueCandidateCard(
+            ForEach(Array(candidates.enumerated()), id: \.element.id) { index, candidate in
+                PlanningQueueCandidateRow(
                     engine: engine, candidate: candidate,
+                    place: PlanningRowPlace(index: index, count: candidates.count),
                     onInspectQueue: { onInspectQueue(candidate.queue.id) },
                     onLaunchFocus: { onLaunchQueueFocus(candidate.queue.id) }
                 )
@@ -59,9 +55,12 @@ struct PlanningQueueCandidatesSection: View {
     }
 }
 
-private struct PlanningQueueCandidateCard: View {
+private struct PlanningQueueCandidateRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let engine: PomodoroEngine
     let candidate: QueuePlanningCandidate
+    let place: PlanningRowPlace
     let onInspectQueue: () -> Void
     let onLaunchFocus: () -> Void
 
@@ -88,7 +87,7 @@ private struct PlanningQueueCandidateCard: View {
                     Text(candidate.headItem.title)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 }
 
                 TaskNextStepLine(item: candidate.headItem)
@@ -109,55 +108,47 @@ private struct PlanningQueueCandidateCard: View {
                 )
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(YishiPalette.cardSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .stroke(YishiPalette.hairline, lineWidth: 1)
-        )
+        .padding(.horizontal, PlanningRowPlace.horizontalPadding)
+        .padding(.vertical, 11)
+        .planningCard(place)
         .accessibilityElement(children: .contain)
     }
 
     private func metadataRow(accentColor: Color, showsBudget: Bool) -> some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Circle()
-                    .fill(accentColor)
-                    .frame(width: 6, height: 6)
-                Text(candidate.queue.name)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.primary)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            Button(action: onInspectQueue) {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(accentColor)
+                        .frame(width: 6, height: 6)
+                    Text(candidate.queue.name)
+                        .foregroundStyle(.primary)
+                    Image(systemName: "chevron.forward")
+                        .imageScale(.small)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(YishiPalette.subtleFill, in: Capsule())
+                .contentShape(Capsule())
             }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(YishiPalette.subtleFill, in: Capsule())
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Open queue \(candidate.queue.name)", bundle: .module))
+            .accessibilityIdentifier("planning-queue-open-\(candidate.queue.id)")
 
             if showsBudget {
                 Text(QueueFormatting.remainingBudgetLabel(for: candidate.evaluation))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     #if os(macOS)
                     .fixedSize(horizontal: true, vertical: false)
                     #endif
             }
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: 2) {
-                Text("Full Queue", bundle: .module)
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 8, weight: .semibold))
-            }
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
-            #if os(macOS)
-            .fixedSize(horizontal: true, vertical: false)
-            #endif
         }
         #if os(macOS)
         .lineLimit(1)

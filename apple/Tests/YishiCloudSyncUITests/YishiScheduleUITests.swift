@@ -106,7 +106,7 @@ final class YishiScheduleUITests: XCTestCase {
         let app = launchScheduleFixture(language: "en", dark: false)
         openSchedule(in: app, language: "en")
         let timeline = app.scrollViews["schedule-scroll"].firstMatch
-        let column = element("schedule-calendar-column", in: app)
+        let column = element("schedule-calendar-summary", in: app)
         let hour = element("schedule-hour-13", in: app)
         let initialHeadingY = column.frame.midY
         let initialHourY = hour.frame.midY
@@ -254,7 +254,7 @@ final class YishiScheduleUITests: XCTestCase {
 
     private func captureScrolledToday(in app: XCUIApplication, language: String) {
         let scroll = app.scrollViews["schedule-scroll"].firstMatch
-        let heading = element("schedule-calendar-column", in: app)
+        let heading = element("schedule-calendar-summary", in: app)
         let running = app.buttons["schedule-focus-running"].firstMatch
         let date = element("schedule-date", in: app)
         XCTAssertTrue(heading.exists)
@@ -277,7 +277,7 @@ final class YishiScheduleUITests: XCTestCase {
     private func captureTodayAtTop(in app: XCUIApplication) {
         let scroll = app.scrollViews["schedule-scroll"].firstMatch
         let firstHours = app.descendants(matching: .any).matching(identifier: "schedule-hour-0")
-        let heading = element("schedule-calendar-column", in: app)
+        let heading = element("schedule-calendar-summary", in: app)
         let atTop = {
             let viewport = scroll.frame
             let top = heading.frame.maxY
@@ -457,11 +457,8 @@ extension YishiScheduleUITests {
         XCTAssertEqual(window.toolbars.buttons.count, 5)
         let calendarSummary = element("schedule-calendar-summary", in: app)
         XCTAssertGreaterThanOrEqual(calendarSummary.frame.minY, date.frame.maxY)
-        // A future day has no Timed summary.
         let timedSummary = element("schedule-timed-summary", in: app)
-        if timedSummary.exists {
-            XCTAssertGreaterThanOrEqual(timedSummary.frame.minY, date.frame.maxY)
-        }
+        XCTAssertGreaterThanOrEqual(timedSummary.frame.minY, date.frame.maxY)
         if inspectorOpen {
             XCTAssertGreaterThan(toggle.frame.midX, breakdown.frame.minX)
         }

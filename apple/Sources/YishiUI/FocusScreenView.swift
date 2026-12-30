@@ -5,6 +5,7 @@ import YishiCore
 /// rotating dial with meeting arcs, task check circle, effort pips,
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
     #if os(iOS)
     private static let maxDialDiameter: CGFloat = 310
@@ -108,7 +109,10 @@ public struct FocusScreenView: View {
             stepCompletion?.title ?? "", completeLabel: stepCompletion?.completeLabel ?? "",
             isPresented: $confirmingStepCompletion
         ) {
-            guard let request = stepCompletion, engine.completeWithDoneSteps(request.target) else { return }
+            guard let request = stepCompletion else { return }
+            var completed = false
+            touchFeedback.press(engine) { completed = engine.completeWithDoneSteps(request.target) }
+            guard completed else { return }
             if case .queueItem = request.target {
                 (onReturnToQueue ?? onReturnToPlanning)?()
             } else {
@@ -230,7 +234,7 @@ public struct FocusScreenView: View {
                 }
                 HStack(spacing: 10) {
                     Button {
-                        _ = engine.completeFocusedTask()
+                        touchFeedback.press(engine) { engine.completeFocusedTask() }
                         (onReturnToQueue ?? onReturnToPlanning)?()
                     } label: {
                         Image(systemName: "circle")
@@ -286,7 +290,7 @@ public struct FocusScreenView: View {
                         .accessibilityLabel(String(localized: "Completed \(selectedTask.title)", bundle: .module))
                 } else {
                     Button {
-                        _ = engine.completeFocusedTask()
+                        touchFeedback.press(engine) { engine.completeFocusedTask() }
                         onReturnToPlanning?()
                     } label: {
                         Image(systemName: "circle")
@@ -358,7 +362,7 @@ extension FocusScreenView {
                         systemImage: "play.fill",
                         label: String(localized: "Start Focus", bundle: .module),
                         tint: accent,
-                        action: { engine.startFocus() }
+                        action: { touchFeedback.press(engine) { engine.startFocus() } }
                     )
                     .spaceKeyShortcut()
                     .disabled(!canStartFocus)
@@ -385,13 +389,13 @@ extension FocusScreenView {
                             localized: "Log and Start a \(FocusText.minutes(engine.settings.breakMinutes)) Break",
                             bundle: .module
                         ),
-                        action: { engine.logAndStartBreak() }
+                        action: { touchFeedback.press(engine) { engine.logAndStartBreak() } }
                     )
                     completeFocusButton(isQueueTarget: isQueueTarget)
                     secondaryCircleButton(
                         systemImage: "play.fill",
                         label: String(localized: "Log & Continue Focus", bundle: .module),
-                        action: { engine.logAndContinueFocus() }
+                        action: { touchFeedback.press(engine) { engine.logAndContinueFocus() } }
                     )
                     .tint(accent)
 
@@ -415,7 +419,7 @@ extension FocusScreenView {
             systemImage: "play.fill",
             label: String(localized: "Start Next Focus", bundle: .module),
             tint: accent,
-            action: engine.startFocus
+            action: { touchFeedback.press(engine) { engine.startFocus() } }
         )
         .spaceKeyShortcut()
         .disabled(!enabled)
@@ -429,7 +433,7 @@ extension FocusScreenView {
                 ? String(localized: "Log and Complete Queue Item", bundle: .module)
                 : String(localized: "Log & Complete Task", bundle: .module),
             action: {
-                _ = engine.logAndCompleteTask()
+                touchFeedback.press(engine) { engine.logAndCompleteTask() }
                 if isQueueTarget {
                     (onReturnToQueue ?? onReturnToPlanning)?()
                 } else {
@@ -444,7 +448,7 @@ extension FocusScreenView {
             systemImage: "stop.fill",
             label: String(localized: "End Focus Session", bundle: .module),
             action: {
-                _ = engine.stopFocusSession()
+                touchFeedback.press(engine) { engine.stopFocusSession() }
                 if isQueueTarget {
                     (onReturnToQueue ?? onReturnToPlanning)?()
                 } else {

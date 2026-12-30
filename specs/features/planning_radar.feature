@@ -94,16 +94,36 @@ Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
     And the pending undo completion should be empty
     And completed tasks sorted by recency should be "First finished work" only
 
-  Scenario: Each state has one word in the first row and above the radar
+  Scenario: The open radar counts the tasks on each side in words
     Given an empty planning workspace at reference time
     When I add a normal task "Read one chapter" with no deadline
-    Then the first row says "Next #1" in English and "NEXT #1" in Chinese
-    And the radar line says "On track: 1" in English and "从容 1 项" in Chinese
+    Then the open radar counts "Urgent 0, On track 1" in English and "紧急 0，从容 1" in Chinese
+    And VoiceOver reads the radar dot of "Read one chapter" as "Normal, On track" in English and "普通，从容" in Chinese
     When I add an important task "Finalize the design" due in 3 hours with manual duration 120 minutes
-    Then the first row says "Next #1 · Urgent" in English and "NEXT #1 · 紧急" in Chinese
-    And the radar line says "Urgent: 1 · On track: 1" in English and "紧急 1 项 · 从容 1 项" in Chinese
-    When 200 minutes pass without timer reconciliation
-    Then the first row says "Next #1 · Overdue" in English and "NEXT #1 · 已逾期" in Chinese
+    Then the open radar counts "Urgent 1, On track 1" in English and "紧急 1，从容 1" in Chinese
+    And VoiceOver reads the radar dot of "Finalize the design" as "Important, Urgent" in English and "重要，紧急" in Chinese
+
+  Scenario: A task row shows its time until the task was started, and then its dots
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize the design" due in 3 hours with manual duration 50 minutes
+    Then the row of "Finalize the design" shows its time
+    When I launch focus on "Finalize the design"
+    Then the row of "Finalize the design" shows its dots
+    When I stop the active focus session
+    Then the row of "Finalize the design" shows its time
+    When I launch focus on "Finalize the design"
+    And 10 minutes of focus elapse
+    And I stop the active focus session
+    Then the row of "Finalize the design" shows its dots
+
+  Scenario: The first task is a card and all others share one list
+    Given an empty planning workspace at reference time
+    When I add an important task "Finalize the design" due in 3 hours with manual duration 120 minutes
+    Then the task list has one card with 1 row
+    When I add a normal task "Read one chapter" with no deadline
+    And I add a normal task "Renew the domain" with no deadline
+    And I add an important task "Plan the trip" with no deadline
+    Then the task list has a card with 1 row and a card with 3 rows
 
   Scenario: The one-line radar uses the time axis of the full radar
     Given an empty planning workspace at reference time

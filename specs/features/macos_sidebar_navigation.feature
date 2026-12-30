@@ -40,7 +40,15 @@ Feature: macOS sidebar navigation
     When I close the narrow inspector on macOS
     Then the macOS sidebar is hidden
 
-  Scenario: The queue row reflects period progress and the budget met state
+  Scenario: The Tasks row counts only the tasks of today
+    Given an empty planning workspace at reference time
+    When I add a normal task "Read one chapter" with no deadline
+    And I add an important task "Plan the trip" due in 72 hours
+    Then the Tasks row in the macOS sidebar shows no number
+    When I add an important task "Finalize the design" due in 3 hours
+    Then the Tasks row in the macOS sidebar shows "1"
+
+  Scenario: The queue card reflects period progress and the budget met state
     Given I create a daily queue "Piano" with target 25 minutes and first item "Practice"
     Then the Queue card for "Piano" shows "0m / 25m" and is unmet
     When I launch focus on queue "Piano"

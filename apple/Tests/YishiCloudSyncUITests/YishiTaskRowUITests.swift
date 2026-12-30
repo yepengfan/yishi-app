@@ -185,7 +185,7 @@ extension YishiTaskFirstUITests {
             format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "task-details-", "Algorithm"
         )).firstMatch
         show(row, in: app)
-        XCTAssertTrue(row.label.contains("Next #1"), row.label)
+        XCTAssertEqual(app.firstPlanningRow.identifier, row.identifier)
         return row
     }
 
@@ -200,7 +200,7 @@ extension YishiTaskFirstUITests {
     }
 
     func testRecurringSubtitleFitsLargestTextSize() throws {
-        let app = try assertRecurringEstimateVisible(
+        let app = try assertRecurringSubtitleFits(
             size: "UICTContentSizeCategoryAccessibilityXXXL", screenshotName: "Recurring accessible subtitle"
         )
         let completion = app.buttons["task-complete-\(report)"]
@@ -209,13 +209,13 @@ extension YishiTaskFirstUITests {
     }
 
     func testRecurringSubtitleFitsLargestStandardTextSize() throws {
-        try assertRecurringEstimateVisible(
+        try assertRecurringSubtitleFits(
             size: "UICTContentSizeCategoryXXXL", screenshotName: "Recurring large-text subtitle"
         )
     }
 
     @discardableResult
-    private func assertRecurringEstimateVisible(size: String, screenshotName: String) throws -> XCUIApplication {
+    private func assertRecurringSubtitleFits(size: String, screenshotName: String) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false, arguments: [
             "--demo-recurring",
@@ -240,7 +240,12 @@ extension YishiTaskFirstUITests {
         let image = try XCTUnwrap(UIImage(data: screenshot.pngRepresentation)?.cgImage)
         try VNImageRequestHandler(cgImage: image).perform([request])
         let visible = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
-        XCTAssertTrue(visible.contains("2h 45m"), "The estimate should fit in the recurring row. Visible text: \(visible)")
+        XCTAssertNotNil(
+            visible.range(of: #"Today \d+:\d+ ?[ap]m"#, options: .regularExpression),
+            "The due time should fit in the recurring row. Visible text: \(visible)"
+        )
+        XCTAssertFalse(visible.contains("2h 45m"), "A started task shows its dots in place of the estimate.")
+        XCTAssertTrue((recurring.value as? String)?.contains("completed") == true, recurring.debugDescription)
         return app
     }
     #endif
@@ -431,7 +436,6 @@ extension YishiTaskFirstUITests {
         let later = app.buttons["task-details-\(nextTask)"]
         show(later, in: app)
         let first = app.buttons["task-details-\(report)"]
-        XCTAssertTrue(first.label.localizedCaseInsensitiveContains("Next #1"), first.debugDescription)
         XCTAssertTrue(later.label.contains("In progress"), later.debugDescription)
         XCTAssertLessThan(first.frame.midY, later.frame.midY)
         #if os(macOS)

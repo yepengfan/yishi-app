@@ -140,7 +140,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(dot.waitForExistence(timeout: 5))
         var expected = radarDotValues(in: app)
         XCTAssertGreaterThan(expected.count, 2)
-        XCTAssertEqual(expected[held]?.hasPrefix("Q3"), true)
+        XCTAssertEqual(expected[held]?.hasPrefix("Normal, Urgent"), true)
 
         dot.press(forDuration: 0.65)
         XCTAssertTrue(app.buttons["Normal"].firstMatch.waitForExistence(timeout: 5))
@@ -154,7 +154,7 @@ extension YishiTaskFirstUITests {
         tap(dot)
         XCTAssertTrue(callout.waitForNonExistence(timeout: 5))
         let changed = radarDotValues(in: app)
-        XCTAssertEqual(changed[held]?.hasPrefix("Q1"), true)
+        XCTAssertEqual(changed[held]?.hasPrefix("Important, Urgent"), true)
         expected[held] = changed[held]
         XCTAssertEqual(changed, expected, "Only the held task may change.")
     }

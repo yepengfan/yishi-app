@@ -131,7 +131,7 @@ final class YishiResumeFirstUITests: XCTestCase {
         let collapse = app.buttons["collapse-timer"].firstMatch
         activate(collapse)
         XCTAssertTrue(collapse.waitForNonExistence(timeout: 5))
-        // A running row shows "In progress" in place of "Next #1", so check that it kept the first place.
+        // The running row keeps the first place.
         XCTAssertLessThan(row(resumedID, in: app).frame.midY, row(primaryID, in: app).frame.midY)
         assertSpokenOnce(inProgress, row: row(resumedID, in: app), evidence: "in-progress-next-row-\(language)", in: app)
     }
@@ -195,7 +195,7 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func assertHero(_ id: String, in app: XCUIApplication) {
         let task = row(id, in: app)
-        let isHero = NSPredicate { _, _ in task.exists && task.label.lowercased().contains("next #1") }
+        let isHero = NSPredicate { _, _ in task.exists && app.firstPlanningRow.identifier == task.identifier }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isHero, object: nil)], timeout: 5), .completed)
     }
 

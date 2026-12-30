@@ -407,6 +407,11 @@ public struct EffortPip: Identifiable, Equatable, Sendable {
     }
 }
 
+extension [EffortPip] {
+    /// False while every dot is still an estimate.
+    public var hasStarted: Bool { contains { $0.kind != .remaining } }
+}
+
 /// Formatted countdown or overrun duration string (`MM:SS`, or `H:MM:SS` at >= 1 hour).
 public enum TimerFormatter {
     public static func formatCountdown(remainingSeconds: TimeInterval) -> String {

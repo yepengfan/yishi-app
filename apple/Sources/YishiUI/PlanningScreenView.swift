@@ -1,10 +1,6 @@
 import SwiftUI
 import YishiCore
 
-extension EnvironmentValues {
-    @Entry var scheduleTaskToReveal: Binding<UUID?>?
-}
-
 /// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
@@ -14,6 +10,7 @@ public struct PlanningScreenView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.planningReminderPresentation) private var reminderPresentation
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     #if os(macOS)
     @Environment(\.taskInspectorMaxWidth) private var taskInspectorMaxWidth
     #endif
@@ -270,8 +267,8 @@ public struct PlanningScreenView: View {
             }
             #endif
         } rows: {
-            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, isNext, reorder in
-                taskRow(for: evaluation, now: now, isNext: isNext, reorder: reorder)
+            PlanningPriorityRows(engine: engine, groups: groups) { evaluation, place, reorder in
+                taskRow(for: evaluation, now: now, isNext: evaluation.id == groups.nextID, place: place, reorder: reorder)
             }
             if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true }.planningListRow() }
         } footer: {
@@ -283,8 +280,9 @@ public struct PlanningScreenView: View {
                 PlanningLaterDisclosure(
                     count: groups.later.count, isExpanded: $isLaterExpanded, isHighlighted: laterHighlight != nil
                 ) {
-                    ForEach(groups.later) { evaluation in
-                        taskRow(for: evaluation, now: now, showsCalendarDate: true)
+                    ForEach(Array(groups.later.enumerated()), id: \.element.id) { index, evaluation in
+                        let place = PlanningRowPlace(index: index, count: groups.later.count)
+                        taskRow(for: evaluation, now: now, place: place, showsCalendarDate: true)
                             .reportsLaterRowPosition(scrollTarget == .laterTask(evaluation.id))
                     }
                 }
@@ -347,12 +345,12 @@ public struct PlanningScreenView: View {
     }
 
     private func taskRow(
-        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false,
+        for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, place: PlanningRowPlace,
         showsCalendarDate: Bool = false, reorder: PlanningRowReorder = .none
     ) -> some View {
         PlanningTaskRow(
-            engine: engine, evaluation: evaluation, now: now, isNext: isNext, showsCalendarDate: showsCalendarDate,
-            reorder: reorder,
+            engine: engine, evaluation: evaluation, now: now, isNext: isNext, place: place,
+            showsCalendarDate: showsCalendarDate, reorder: reorder,
             isHighlighted: evaluation.id == addedTaskID
                 || reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
@@ -364,7 +362,7 @@ public struct PlanningScreenView: View {
             onDelete: { deleteTask(evaluation.task) }
         )
         .id(evaluation.id)
-        .planningListRow()
+        .planningListRow(spacing: place.isLast ? 8 : 0)
     }
 }
 
@@ -510,7 +508,7 @@ private extension PlanningScreenView {
     func completeTask(_ id: UUID) {
         dismissReminderHighlights()
         withAnimation(.easeInOut(duration: 0.2)) {
-            _ = engine.completeTask(id)
+            touchFeedback.press(engine) { engine.completeTask(id) }
         }
     }
 

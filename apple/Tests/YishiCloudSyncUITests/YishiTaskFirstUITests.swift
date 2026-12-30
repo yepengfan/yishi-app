@@ -94,7 +94,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         let reference = app.descendants(matching: .any)["task-priority-header"].firstMatch
         XCTAssertTrue(dot.waitForExistence(timeout: 5) && reference.waitForExistence(timeout: 5))
         let quadrant = try XCTUnwrap(dot.value as? String)
-        XCTAssertTrue(quadrant.hasPrefix("Q3"))
+        XCTAssertTrue(quadrant.hasPrefix("Normal, Urgent"))
         let initialY = reference.frame.midY
         let start = dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
@@ -108,7 +108,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         XCTAssertTrue(dot.isHittable)
         dot.press(forDuration: 0.65)
         tap(app.buttons["Important"].firstMatch)
-        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Q1") == true }
+        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Important, Urgent") == true }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 4),
                        .completed)
     }
@@ -283,7 +283,6 @@ extension YishiTaskFirstUITests {
         let inProgress = language == "en" ? "In progress" : "进行中"
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         XCTAssertTrue(details.label.contains(inProgress), details.debugDescription)
-        XCTAssertFalse(details.label.localizedCaseInsensitiveContains("Next #1"), details.debugDescription)
         #if os(macOS)
         XCTAssertFalse(mini.exists)
         XCTAssertNotNil((timer.value as? String)?.wholeMatch(of: /[0-9]{1,2}:[0-9]{2}/))

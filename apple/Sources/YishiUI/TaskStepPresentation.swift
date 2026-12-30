@@ -14,9 +14,12 @@ enum TaskStepText {
         )
     }
 
-    static func rowProgress(for owner: some StepContainer, effort: Text) -> Text {
-        guard let step = owner.nextStep else { return effort }
-        return Text("\(Text(verbatim: next(step, in: owner))) · \(effort)", bundle: .module)
+    /// What VoiceOver adds to a task row: its priority, its next step and the effort of a started task.
+    static func rowProgress(for owner: some StepContainer, priority: String, effort: Text?) -> Text {
+        var value = Text(verbatim: priority)
+        if let step = owner.nextStep { value = Text("\(value) · \(Text(verbatim: next(step, in: owner)))", bundle: .module) }
+        if let effort { value = Text("\(value) · \(effort)", bundle: .module) }
+        return value
     }
 
     /// The undo toast message after checking a step, naming any step checked along with it.

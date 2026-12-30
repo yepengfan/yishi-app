@@ -27,6 +27,7 @@ public struct NewTaskSheet: View {
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
 
     private let engine: PomodoroEngine
     private let editingTask: TaskItem?
@@ -502,7 +503,7 @@ private extension NewTaskSheet {
             savedID = created.id
         }
         onSaved?(savedID)
-        if completing { engine.completeTaskWithDoneSteps(savedID) }
+        if completing { touchFeedback.press(engine) { engine.completeTaskWithDoneSteps(savedID) } }
     }
 
     @ViewBuilder

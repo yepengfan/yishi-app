@@ -70,6 +70,7 @@ public struct YishiRootView: View {
     @State private var scheduleState: ScheduleScreenState
     @State private var reminderPresentation = PlanningReminderPresentation()
     @State private var unsavedChanges = UnsavedChanges()
+    @State private var touchFeedback = TouchFeedback()
     #if os(macOS)
     @Environment(YishiMacWindowNavigation.self) private var macNavigation: YishiMacWindowNavigation?
     #if DEBUG
@@ -152,6 +153,9 @@ public struct YishiRootView: View {
             }
             #endif
             .environment(unsavedChanges)
+            #if os(iOS)
+            .playsTouchFeedback(touchFeedback)
+            #endif
             .storageGate(engine: engine) { link in unsavedChanges.leave { handleDeepLink(link) } }
     }
 
@@ -164,7 +168,9 @@ public struct YishiRootView: View {
             #endif
         } set: { confirmingSwitch = $0 }
         return content.timerSwitchAlert(switchQuestion, isPresented: presented) { target in
-            showTimer(target, engine.startTimer(for: target, replacingActive: true))
+            var result = TimerOpenResult.unavailable
+            touchFeedback.press(engine) { result = engine.startTimer(for: target, replacingActive: true) }
+            showTimer(target, result)
         }
     }
 

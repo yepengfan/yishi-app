@@ -54,19 +54,11 @@ public enum MacSidebarDestination: Hashable, Sendable {
 }
 
 extension PomodoroEngine {
-    public var sidebarPlanningBadge: String {
-        tasks.count(where: \.isOpenForPlanning).formatted()
-    }
-}
-
-extension BudgetedQueueEvaluation {
-    public var sidebarBudgetText: String {
-        FocusText.budgetProgress(spent: cycleSpentMinutes, target: cycleTargetMinutes)
-    }
-}
-
-extension WeeklyQueueBudgetSummary {
-    public var sidebarBudgetText: String {
-        FocusText.budgetProgress(spent: totalWeeklySpentMinutes, target: totalWeeklyTargetMinutes)
+    /// The number of open tasks that are due today or overdue. Nothing when there are none.
+    public func sidebarTasksBadge(calendar: Calendar) -> String? {
+        let today = PlanningTaskGroups(
+            tasks: tasks.filter(\.isOpenForPlanning), now: currentDate, calendar: calendar, timeZone: calendar.timeZone
+        ).today
+        return today.isEmpty ? nil : today.count.formatted()
     }
 }

@@ -13,6 +13,12 @@ struct PlanningVisibleTaskGroups {
 
     var nextID: UUID? { today.first?.id ?? undated.first?.id }
 
+    /// The first task has a card of its own. All others share one.
+    func place(of id: UUID) -> PlanningRowPlace {
+        guard let index = main.firstIndex(where: { $0.id == id }), index > 0 else { return PlanningRowPlace() }
+        return PlanningRowPlace(index: index - 1, count: main.count - 1)
+    }
+
     init(_ groups: PlanningTaskGroups, evaluations: [PlannedTaskEvaluation]) {
         let byID = Dictionary(uniqueKeysWithValues: evaluations.map { ($0.id, $0) })
         main = groups.main.compactMap { byID[$0.id] }
@@ -86,14 +92,14 @@ struct PlanningPriorityRows<Row: View>: View {
 
     let engine: PomodoroEngine
     let groups: PlanningVisibleTaskGroups
-    @ViewBuilder let row: (PlannedTaskEvaluation, Bool, PlanningRowReorder) -> Row
+    @ViewBuilder let row: (PlannedTaskEvaluation, PlanningRowPlace, PlanningRowReorder) -> Row
 
     var body: some View {
         #if os(iOS)
         let todayIDs = groups.today.map(\.id)
         ForEach(groups.today) { evaluation in
             let canReorder = groups.canReorder(evaluation)
-            row(evaluation, evaluation.id == groups.nextID, canReorder ? .inPlace : .none)
+            row(evaluation, groups.place(of: evaluation.id), canReorder ? .inPlace : .none)
                 .moveDisabled(!canReorder)
         }
         .onMove { sources, destination in
@@ -107,7 +113,7 @@ struct PlanningPriorityRows<Row: View>: View {
         dropTargetRows
         #endif
         ForEach(groups.undated) { evaluation in
-            row(evaluation, evaluation.id == groups.nextID, .none)
+            row(evaluation, groups.place(of: evaluation.id), .none)
         }
     }
 
@@ -116,7 +122,7 @@ struct PlanningPriorityRows<Row: View>: View {
         let reorderableIDs = groups.reorderableTodayIDs
         return ForEach(groups.today) { evaluation in
             let canReorder = groups.canReorder(evaluation)
-            row(evaluation, evaluation.id == groups.nextID, canReorder ? .dragAndDrop : .none)
+            row(evaluation, groups.place(of: evaluation.id), canReorder ? .dragAndDrop : .none)
                 .dropDestination(for: TodayTaskDrag.self, isEnabled: canReorder) { payloads, _ in
                     guard payloads.count == 1, let payload = payloads.first else { return }
                     move(payload.taskID, to: evaluation.id, in: reorderableIDs)

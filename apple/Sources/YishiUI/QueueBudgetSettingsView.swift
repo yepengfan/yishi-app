@@ -5,6 +5,8 @@ struct QueueBudgetSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var engine: PomodoroEngine
     let queueID: UUID
+    /// The sheet on iPhone deletes the queue from its own menu.
+    let offersDeletion: Bool
     @State private var showingDeleteConfirm = false
 
     var body: some View {
@@ -16,7 +18,7 @@ struct QueueBudgetSettingsView: View {
                     } footer: {
                         QueueBudgetFooter(cadence: queue.cadence, hasBudget: queue.hasBudget)
                     }
-                    if engine.activeSession?.queueID != queueID {
+                    if offersDeletion && engine.activeSession?.queueID != queueID {
                         Section {
                             Button(String(localized: "Delete Queue", bundle: .module), role: .destructive) {
                                 showingDeleteConfirm = true
@@ -27,8 +29,11 @@ struct QueueBudgetSettingsView: View {
             }
             .formStyle(.grouped)
             .navigationTitle(String(localized: "Queue Settings", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: donePlacement) {
                     Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
             }
@@ -44,7 +49,19 @@ struct QueueBudgetSettingsView: View {
                 Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             }
         }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
         .frame(minWidth: 360)
+        #endif
+    }
+
+    private var donePlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .confirmationAction
+        #else
+        .cancellationAction
+        #endif
     }
 }
 

@@ -12,6 +12,7 @@ public struct QueueScreenView: View {
     private let initialDemoOpenDetail: Bool
 
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
+    @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     @State private var showingCreateSheet: Bool = false
     @State private var selectedDetailQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
@@ -256,7 +257,7 @@ public struct QueueScreenView: View {
                 },
                 onCompleteHead: {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        _ = engine.completeQueueHeadItem(in: evaluation.queue.id)
+                        touchFeedback.press(engine) { engine.completeQueueHeadItem(in: evaluation.queue.id) }
                     }
                 },
                 onLaunchFocus: { item in
