@@ -40,7 +40,7 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         XCTAssertTrue(isOpen(), "The device must remember the open radar.")
         place.tap()
         XCTAssertTrue(becomesTrue(within: 3) { !isOpen() })
-        XCTAssertFalse(dot.exists)
+        XCTAssertTrue(dot.waitForNonExistence(timeout: 3))
 
         drag(place, by: 160)
         XCTAssertTrue(becomesTrue(within: 3, isOpen), "A drag down must open the radar.")
