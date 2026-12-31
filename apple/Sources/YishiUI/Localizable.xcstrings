@@ -7338,7 +7338,7 @@
       }
     },
     "Move to Today": {
-      "comment": "Task context menu, name of a swipe action for VoiceOver, and the Mac's Edit menu after Undo",
+      "comment": "Task context menu, and the Mac's Edit menu after Undo",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7355,7 +7355,7 @@
       }
     },
     "Move to Tomorrow": {
-      "comment": "Task context menu, name of a swipe action for VoiceOver, and the Mac's Edit menu after Undo",
+      "comment": "Task context menu, and the Mac's Edit menu after Undo",
       "localizations": {
         "en": {
           "stringUnit": {

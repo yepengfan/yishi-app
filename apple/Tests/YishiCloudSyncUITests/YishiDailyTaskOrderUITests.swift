@@ -70,7 +70,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         XCTAssertTrue(task.exists, "A full swipe must not delete.")
         // The open row runs out of the window by design.
         attachPage("row-swiped", app, allowing: .cutText)
-        activate(app.buttons["改到明天"].firstMatch)
+        activate(app.buttons["明天"].firstMatch)
         XCTAssertTrue(task.waitForNonExistence(timeout: 3))
         capture("row-moved", in: app)
         app.buttons["task-move-undo"].firstMatch.pressCompletionUndo()
@@ -88,7 +88,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         swipe(later, to: 0.3)
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         attachPage("later-row-swiped", app, allowing: .cutText)
-        activate(app.buttons["改到今天"].firstMatch)
+        activate(app.buttons["今天"].firstMatch)
         XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
         capture("later-row-moved-to-today", in: app)
         // The move keeps 12:00, which has just passed, so the task ranks before the one of 15:00.

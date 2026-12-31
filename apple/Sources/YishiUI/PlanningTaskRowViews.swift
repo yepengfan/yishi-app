@@ -32,7 +32,6 @@ struct PlanningTaskRow: View {
                     Label(moveDay.title, systemImage: moveDay.symbol)
                 }
                 .tint(YishiPalette.overrun)
-                .accessibilityLabel(moveDay.actionTitle)
             }
         }
         #else
