@@ -181,7 +181,8 @@ enum PageCheck {
 
     struct Line: Sendable {
         let string: String
-        /// False for text that lies half under a bar or a sheet, which Vision reads as random letters.
+        /// False for text that lies half under a bar or a sheet, or half beyond the edge of the picture. Vision reads
+        /// other letters there.
         var isClear = true
     }
 
@@ -212,8 +213,12 @@ enum PageCheck {
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: image).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first }
-            .map { Line(string: $0.string, isClear: $0.confidence >= 0.5) }
+        return (request.results ?? []).compactMap { found in
+            guard let text = found.topCandidates(1).first else { return nil }
+            let box = found.boundingBox
+            let touchesEdge = min(box.minY, 1 - box.maxY) < box.height / 4
+            return Line(string: text.string, isClear: text.confidence >= 0.5 && !touchesEdge)
+        }
     }
 
     /// Flat light areas of at least 48 by 16 points. The dark palette has none, so one of them is a color that does not
@@ -368,6 +373,11 @@ final class YishiPageCheckUITests: XCTestCase {
             let lines = try PageCheck.lines(in: XCTUnwrap(picture(of: text, width: width)))
             XCTAssertEqual(problems([text], picture: lines.map(\.string)).contains { $0.hasPrefix("cut text") }, isCut, "\(lines)")
         }
+        // A row at the lower edge of the screen, with the stem of its "p" beyond it.
+        let row = try XCTUnwrap(picture(of: "调研 Lambda SnapStart 冷启动数据", width: 700))
+        XCTAssertEqual(try PageCheck.lines(in: row).map(\.isClear), [true])
+        let cutRow = try XCTUnwrap(row.cropping(to: CGRect(x: 0, y: 0, width: 700, height: 42)))
+        XCTAssertEqual(try PageCheck.lines(in: cutRow).map(\.isClear), [false])
         let page = CGSize(width: 420, height: 60)
         XCTAssertEqual(try PageCheck.lightAreas(in: XCTUnwrap(picture(of: text, width: 420)), points: page).count, 1)
         XCTAssertEqual(try PageCheck.lightAreas(in: XCTUnwrap(picture(of: text, width: 420, paper: 0)), points: page), [])

@@ -3,6 +3,7 @@ import YishiCore
 
 /// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
+    @Environment(TimerQuestions.self) var questions: TimerQuestions?
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
@@ -57,12 +58,14 @@ public struct PlanningScreenView: View {
         .onDisappear(perform: dismissReminderHighlights)
         .sheet(isPresented: $showingNewTaskSheet) {
             QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
         .onNewTaskCommand(perform: startNewTask)
         #else
         .sheet(item: taskToEdit) { task in
             taskEditor(task, embedded: false)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #endif
         .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
@@ -72,6 +75,7 @@ public struct PlanningScreenView: View {
                 overrideNow: overrideNow,
                 onLaunchFocus: { pendingQueueTimer = $0 }
             )
+            .asksTimerQuestionsOverPage(engine: engine)
         }
     }
 
@@ -502,8 +506,10 @@ private extension PlanningScreenView {
 
     func completeTask(_ id: UUID) {
         dismissReminderHighlights()
-        withAnimation(.easeInOut(duration: 0.2)) {
-            touchFeedback.press(engine) { engine.completeTask(id) }
+        questions.askForTime(engine, ending: .task(id)) {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                touchFeedback.press(engine) { engine.completeTask(id) }
+            }
         }
     }
 

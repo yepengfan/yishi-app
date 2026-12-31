@@ -7,6 +7,7 @@ struct YishiMenuBarTimerCard: View {
     let phase: PomodoroPhase
     let target: FocusTarget?
     let readout: MenuBarTimerReadout
+    let questions: TimerQuestions
 
     @State private var stepCompletion: StepCompletionRequest?
     @State private var confirmingStepCompletion = false
@@ -62,11 +63,15 @@ struct YishiMenuBarTimerCard: View {
             stepCompletion?.title ?? "", completeLabel: stepCompletion?.completeLabel ?? "",
             isPresented: $confirmingStepCompletion
         ) {
-            if let target = stepCompletion?.target { engine.completeWithDoneSteps(target) }
+            if let target = stepCompletion?.target { endTimer { engine.completeWithDoneSteps(target) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .focusSection()
+    }
+
+    private func endTimer(_ action: @escaping () -> Void) {
+        questions.askForTime(engine, namesTask: false, then: action)
     }
 
     private var caption: String {
@@ -82,7 +87,7 @@ struct YishiMenuBarTimerCard: View {
         HStack(spacing: 7) {
             if !phase.isMenuBarBreak, let target {
                 Button {
-                    engine.completeFocusedTask()
+                    endTimer { engine.completeFocusedTask() }
                 } label: {
                     TaskCompletionCircle(completed: false)
                 }
@@ -128,7 +133,7 @@ struct YishiMenuBarTimerCard: View {
                 .accessibilityIdentifier("menu-timer-toggle")
 
             control("stop.fill", label: Text("End Focus Session", bundle: .module)) {
-                engine.stopFocusSession()
+                endTimer { engine.stopFocusSession() }
             }
             .buttonStyle(.glass)
             .foregroundStyle(accent)

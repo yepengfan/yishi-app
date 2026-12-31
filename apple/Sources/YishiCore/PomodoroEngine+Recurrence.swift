@@ -35,6 +35,7 @@ extension PomodoroEngine {
             tasks.insert(successor, at: index + 1)
         }
         heldDeletion = nil
+        pendingSessionChange = nil
         pendingRestore = nil
         pendingUndoCompletion = CompletedTaskUndoNotice(
             taskID: task.id, taskTitle: task.title, completedAt: completedAt,

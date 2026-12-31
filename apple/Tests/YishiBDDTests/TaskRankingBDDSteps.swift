@@ -43,7 +43,7 @@ enum TaskRankingBDDSteps {
                 let habit = try #require(world.engine.incompleteTasks.first { $0.title == "Habit" })
                 world.engine.launchFocus(on: habit.id)
                 world.clock.advance(by: minutes * 60)
-                _ = try #require(world.engine.logAndCompleteTask())
+                _ = try #require(world.engine.completeFocusedTask())
                 world.clock.advance(by: 86_400)
             }
         }

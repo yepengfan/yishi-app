@@ -28,6 +28,13 @@ public final class TaskWidgetActions {
         await didRun()
     }
 
+    /// The app has to ask how much of a forgotten timer to record.
+    func asksInApp(_ id: UUID, displayedStepID: UUID?) -> Bool {
+        isStorageOpen() && engine.asksBeforeCompletingWidgetTask(id, displayedStepID: displayedStepID)
+    }
+
+    func askInApp(_ id: UUID) { engine.requestCompletion(of: id) }
+
     /// While the device is locked the data file can be closed. The action then has no effect.
     private func isStorageOpen() -> Bool {
         guard !engine.openStorage() else { return true }
@@ -78,7 +85,7 @@ struct CompleteWidgetTaskIntent: AppIntent {
     }
     static let isDiscoverable = false
     // Dynamic continuation allows macOS 26 to route the background action to the app.
-    // Neither action requests a foreground transition.
+    // Only a forgotten timer brings the app forward, because the app asks how much time to record.
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
     @available(macOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
@@ -98,7 +105,12 @@ struct CompleteWidgetTaskIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let displayedStepID = stepID.flatMap(UUID.init(uuidString:))
         if let id = UUID(uuidString: taskID), stepID == nil || displayedStepID != nil {
-            await actions.complete(id, displayedStepID: displayedStepID)
+            if actions.asksInApp(id, displayedStepID: displayedStepID) {
+                try await continueInForeground(alwaysConfirm: false)
+                actions.askInApp(id)
+            } else {
+                await actions.complete(id, displayedStepID: displayedStepID)
+            }
         }
         return .result()
     }

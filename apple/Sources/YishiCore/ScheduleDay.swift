@@ -109,7 +109,7 @@ public struct ScheduleDay: Sendable {
         }
     }
 
-    private static func recordedStatus(_ session: FocusSession) -> Focus.Status {
+    package static func recordedStatus(_ session: FocusSession) -> Focus.Status {
         if session.actualSeconds > session.plannedSeconds { return .overrun }
         return session.outcome == .completed ? .completed : .stoppedEarly
     }

@@ -44,6 +44,7 @@ final class YishiBDDWorld {
     let dataSafety = DataSafetyBDDWorld()
     let completed = CompletedTaskBDDWorld()
     let replay = DayReplayBDDWorld()
+    var longOverrun: LongOverrun?
 
     init() {
         self.clock = ManualFocusClock(initialDate: Self.referenceDate)
@@ -192,6 +193,7 @@ struct YishiBDDTests {
         try TaskWidgetBDDSteps.register(on: registry)
         try TodayWidgetBDDSteps.register(on: registry)
         try SettingsPageBDDSteps.register(on: registry)
+        try SessionTimeBDDSteps.register(on: registry)
 
         return registry
     }
@@ -225,7 +227,7 @@ struct YishiBDDTests {
                 world.engine.launchFocus(on: task.id)
                 world.clock.advance(by: TimeInterval(minutes * 60))
                 world.engine.tick()
-                _ = world.engine.logAndCompleteTask()
+                _ = world.engine.completeFocusedTask()
             }
             // Reset clock back to reference time so subsequent relative deadlines stay deterministic
             world.clock.set(YishiBDDWorld.referenceDate)
@@ -334,8 +336,7 @@ struct YishiBDDTests {
         }
 
         try registry.register("I log and complete the active focus task") { world, _ in
-            let session = world.engine.logAndCompleteTask()
-            #expect(session != nil)
+            #expect(world.engine.completeFocusedTask() != nil)
         }
 
         let settingsStep = #"the focus settings are ([0-9]+) minutes of focus and ([0-9]+) minutes of break"#
