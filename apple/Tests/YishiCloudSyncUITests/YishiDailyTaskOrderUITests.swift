@@ -68,7 +68,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         swipe(task, to: -0.6)
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         XCTAssertTrue(task.exists, "A full swipe must not delete.")
-        capture("row-swiped", in: app)
+        // The open row runs out of the window by design.
+        attachPage("row-swiped", app, allowing: .cutText)
         activate(app.buttons["改到明天"].firstMatch)
         XCTAssertTrue(task.waitForNonExistence(timeout: 3))
         capture("row-moved", in: app)
@@ -86,7 +87,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         XCTAssertTrue(later.waitForExistence(timeout: 3))
         swipe(later, to: 0.3)
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
-        capture("later-row-swiped", in: app)
+        attachPage("later-row-swiped", app, allowing: .cutText)
         activate(app.buttons["改到今天"].firstMatch)
         XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
         capture("later-row-moved-to-today", in: app)
