@@ -39,7 +39,8 @@ struct MacTasksStack<Tasks: View, Completed: View, Editor: View>: View {
     @ViewBuilder private var inspector: some View {
         if let task {
             editor(task)
-                .id(task.id)
+                // A new date from the row opens the editor again. It holds a copy of the task.
+                .id([AnyHashable(task.id), AnyHashable(task.deadline)])
                 .inspectorColumnWidth(
                     min: MacWindowLayout.inspectorMinimumWidth,
                     ideal: MacWindowLayout.inspectorMinimumWidth,

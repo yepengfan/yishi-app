@@ -352,7 +352,6 @@ public struct YishiRootView: View {
     private var queues: some View {
         QueueScreenView(
             engine: engine,
-            calendarController: calendarController,
             initialDemoOpenDetail: initialDemoOpenQueueDetail,
             onOpenQueue: openQueue,
             onLaunchFocus: requestTimer

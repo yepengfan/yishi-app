@@ -73,4 +73,35 @@ struct QueueBudgetSyncTests {
         replica.receive(try CloudRecordMapper.entity(from: restored))
         #expect(replica.project(onto: empty).queues == enabled.queues)
     }
+
+    /// Name, color and budget are one record, so the last change on any device wins, as for the budget alone.
+    @MainActor @Test func aNewNameAndColorReachTheOtherDeviceDuringItsTimer() throws {
+        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_800_000_000))
+        let phone = InMemoryFocusStore()
+        let phoneEngine = PomodoroEngine(clock: clock, store: phone)
+        let queue = try #require(phoneEngine.addQueue(
+            name: "Reading", cadence: .weekly(targetMinutes: 60), accent: .sage, firstItemTitle: "Book"
+        ))
+        let initial = try #require(try phone.load())
+        let mac = InMemoryFocusStore(initialSnapshot: initial)
+        let macEngine = PomodoroEngine(clock: clock, store: mac)
+        var phoneReplica = SyncReplica(legacy: initial)
+        var macReplica = phoneReplica
+        macEngine.launchFocus(onQueueID: queue.id)
+        let timer = try #require(macEngine.activeSession)
+
+        phoneEngine.updateQueue(queue.id, name: "Books", accent: .amber)
+        phoneReplica.capture(old: initial, new: try #require(try phone.load()), now: clock.now())
+        macReplica.receive(try #require(phoneReplica.pending.first { $0.key == RecordKey(.queue, queue.id) }))
+        try mac.save(macReplica.project(onto: try #require(try mac.load())))
+        try macEngine.reloadStoredEntities()
+
+        let changed = try #require(macEngine.queues.first)
+        #expect(changed.name == "Books")
+        #expect(changed.accent == .amber)
+        #expect(changed.items.map(\.id) == queue.items.map(\.id))
+        #expect(macEngine.activeSession?.sessionID == timer.sessionID)
+        #expect(macEngine.activeSession?.startedAt == timer.startedAt)
+        #expect(macEngine.activeSession?.taskTitle == "Book")
+    }
 }

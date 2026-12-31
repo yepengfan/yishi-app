@@ -18,7 +18,7 @@ public enum QueueFormatting {
 
     public static func cycleStatText(for evaluation: BudgetedQueueEvaluation) -> String {
         guard evaluation.queue.hasBudget else {
-            return weeklyFocusText(minutes: evaluation.weeklySpentMinutes)
+            return String(localized: "This week: \(compactMinutes(evaluation.weeklySpentMinutes))", bundle: .module)
         }
         if evaluation.isBudgetMet {
             return evaluation.queue.cadence.isDaily
@@ -28,15 +28,19 @@ public enum QueueFormatting {
         return FocusText.budgetProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
     }
 
-    private static func weeklyFocusText(minutes: Int) -> String {
-        let (hours, remainder) = minutes.quotientAndRemainder(dividingBy: 60)
-        if hours == 0 {
-            return String(localized: "This week: \(remainder)m", bundle: .module)
-        }
-        if remainder == 0 {
-            return String(localized: "This week: \(hours)h", bundle: .module)
-        }
-        return String(localized: "This week: \(hours)h \(remainder)m", bundle: .module)
+    /// The Queue page names the period, because the goal is not repeated there.
+    static func cardStatText(for evaluation: BudgetedQueueEvaluation) -> String {
+        guard evaluation.queue.hasBudget, !evaluation.isBudgetMet else { return cycleStatText(for: evaluation) }
+        let progress = periodProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
+        return evaluation.queue.cadence.isDaily
+            ? String(localized: "Today: \(progress)", bundle: .module)
+            : String(localized: "This week: \(progress)", bundle: .module)
+    }
+
+    /// Below an hour both numbers are minutes, so the unit is written once.
+    private static func periodProgress(spent: Int, target: Int) -> String {
+        guard spent < 60, target < 60 else { return FocusText.budgetProgress(spent: spent, target: target) }
+        return String(localized: "\(spent) / \(compactMinutes(target))", bundle: .module)
     }
 
     public static func remainingBudgetLabel(for evaluation: BudgetedQueueEvaluation) -> String {

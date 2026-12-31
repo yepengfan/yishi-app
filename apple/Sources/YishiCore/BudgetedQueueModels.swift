@@ -212,11 +212,6 @@ public struct BudgetedQueue: Identifiable, Codable, Sendable, Hashable {
     public var headItem: QueueItem? {
         items.first(where: { !$0.isCompleted })
     }
-
-    /// Number of queued items sitting behind the head item.
-    public var backlogCount: Int {
-        max(0, openItems.count - 1)
-    }
 }
 
 /// Transient notice emitted when completing a queue head item so the Queue tab can present a 3.5s Undo bar.

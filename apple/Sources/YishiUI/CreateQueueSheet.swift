@@ -30,38 +30,7 @@ public struct CreateQueueSheet: View {
         NavigationStack {
             Form {
                 Section(String(localized: "Queue name and color", bundle: .module)) {
-                    TextField(
-                        String(localized: "Queue Name", bundle: .module),
-                        text: $name,
-                        prompt: Text("For example, Reading or Language Practice", bundle: .module)
-                    )
-                    .labelsHidden()
-                    .accessibilityIdentifier("queue-create-name")
-
-                    HStack(spacing: 14) {
-                        Text("Color", bundle: .module)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        ForEach(QueueAccentToken.allCases) { token in
-                            Button {
-                                accent = token
-                            } label: {
-                                Circle()
-                                    .fill(YishiPalette.queueAccent(for: token))
-                                    .frame(width: 22, height: 22)
-                                    .overlay {
-                                        if accent == token {
-                                            Circle()
-                                                .strokeBorder(Color.primary, lineWidth: 2)
-                                                .padding(-3)
-                                        }
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(QueueFormatting.accentName(for: token))
-                        }
-                    }
-                    .padding(.vertical, 2)
+                    QueueNameAndColorRows(name: $name, accent: $accent)
                 }
 
                 Section {
@@ -115,5 +84,48 @@ public struct CreateQueueSheet: View {
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 380)
         #endif
+    }
+}
+
+/// The name and the color of a queue, for a new one and in its settings.
+struct QueueNameAndColorRows: View {
+    @Binding var name: String
+    @Binding var accent: QueueAccentToken
+
+    var body: some View {
+        TextField(
+            String(localized: "Queue Name", bundle: .module),
+            text: $name,
+            prompt: Text("For example, Reading or Language Practice", bundle: .module)
+        )
+        .labelsHidden()
+        .accessibilityIdentifier("queue-name")
+
+        HStack(spacing: 14) {
+            Text("Color", bundle: .module)
+                .foregroundStyle(.secondary)
+            Spacer()
+            ForEach(QueueAccentToken.allCases) { token in
+                Button {
+                    accent = token
+                } label: {
+                    Circle()
+                        .fill(YishiPalette.queueAccent(for: token))
+                        .frame(width: 22, height: 22)
+                        .overlay {
+                            if accent == token {
+                                Circle()
+                                    .strokeBorder(Color.primary, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(QueueFormatting.accentName(for: token))
+                .accessibilityAddTraits(accent == token ? .isSelected : [])
+                .accessibilityIdentifier("queue-color-\(token.rawValue)")
+            }
+        }
+        .padding(.vertical, 2)
     }
 }

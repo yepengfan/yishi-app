@@ -594,23 +594,6 @@
         }
       }
     },
-    "%@ / %@": {
-      "comment": "Weekly budget: total time spent followed by the time budget",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ / %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ / %@"
-          }
-        }
-      }
-    },
     "%@ daily": {
       "comment": "Queue budget summary. Placeholders in English order: target minutes)",
       "localizations": {
@@ -952,41 +935,6 @@
         }
       }
     },
-    "%lld more items": {
-      "comment": "Queue card. Placeholders in English order: backlog",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more item"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more items"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "后排 %lld 项"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld tasks due": {
       "comment": "Title for reminders for multiple tasks firing in the same minute.",
       "localizations": {
@@ -1137,23 +1085,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "约每天 %@"
-          }
-        }
-      }
-    },
-    "Active: %lld · Met: %lld": {
-      "comment": "Queue card. Placeholders in English order: active queue count, met queue count",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active: %lld · Met: %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活跃队列 %lld · 已达标 %lld"
           }
         }
       }
@@ -1669,7 +1600,7 @@
       }
     },
     "Color": {
-      "comment": "Queue creation form",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1680,7 +1611,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "色标"
+            "value": "颜色"
           }
         }
       }
@@ -1958,7 +1889,7 @@
       }
     },
     "Daily": {
-      "comment": "Queue creation form. Queue settings",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1969,7 +1900,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按天"
+            "value": "每日"
           }
         }
       }
@@ -2996,23 +2927,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "空闲日程：%@"
-          }
-        }
-      }
-    },
-    "Free today: %@": {
-      "comment": "Queue card. Placeholders in English order: compact minutes(today free minutes)",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free today: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日余暇 %@"
           }
         }
       }
@@ -5161,57 +5075,6 @@
         }
       }
     },
-    "This week: %lldh": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldh"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld小时"
-          }
-        }
-      }
-    },
-    "This week: %lldh %lldm": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldh %lldm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld小时%lld分"
-          }
-        }
-      }
-    },
-    "This week: %lldm": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld分"
-          }
-        }
-      }
-    },
     "Time": {
       "comment": "Toggle that adds a specific time to an otherwise all-day due date.",
       "localizations": {
@@ -5433,40 +5296,6 @@
         }
       }
     },
-    "View full queue": {
-      "comment": "Queue card",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View full queue"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看完整队列"
-          }
-        }
-      }
-    },
-    "View the full %@ queue": {
-      "comment": "Queue card accessibility description. Placeholders in English order: name",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View the full %@ queue"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看 %@ 完整队列"
-          }
-        }
-      }
-    },
     "Week of the Month": {
       "comment": "Picker for the weekday position in a monthly recurrence.",
       "localizations": {
@@ -5519,7 +5348,7 @@
       }
     },
     "Weekly": {
-      "comment": "Queue creation form. Queue settings",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5530,7 +5359,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按周"
+            "value": "每周"
           }
         }
       }
@@ -5582,23 +5411,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "本周达标"
-          }
-        }
-      }
-    },
-    "Weekly time budget": {
-      "comment": "Queue card",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekly time budget"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周时间预算总览"
           }
         }
       }
@@ -5735,7 +5547,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不设"
+            "value": "无"
           }
         }
       }
@@ -7470,6 +7282,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除计时"
+          }
+        }
+      }
+    },
+    "Move to Today": {
+      "comment": "Task context menu, and the Mac's Edit menu after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改到今天"
+          }
+        }
+      }
+    },
+    "Move to Tomorrow": {
+      "comment": "Task context menu, and the Mac's Edit menu after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改到明天"
+          }
+        }
+      }
+    },
+    "Undo moving %@": {
+      "comment": "Undo button accessibility description. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo moving %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销改期 %@"
+          }
+        }
+      }
+    },
+    "Moved “%@” to today": {
+      "comment": "Undo message. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已改到今天「%@」"
+          }
+        }
+      }
+    },
+    "Moved “%@” to tomorrow": {
+      "comment": "Undo message. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已改到明天「%@」"
+          }
+        }
+      }
+    },
+    "Today: %@": {
+      "comment": "Queue page, progress of a daily time budget. The placeholder is like 0 / 25m",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@"
+          }
+        }
+      }
+    },
+    "This week: %@": {
+      "comment": "Queue page and queue, focus time of this week. The placeholder is 1h 15m / 3h with a time budget, 1h 15m without one",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周 %@"
+          }
+        }
+      }
+    },
+    "%lld / %@": {
+      "comment": "Queue page, focused minutes and the goal, both below an hour. Only the goal has its unit",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %@"
           }
         }
       }

@@ -126,10 +126,15 @@ extension XCTestCase {
             image = image.cropping(to: area) ?? image
             size.height = height
         }
+        let pageFrame = CGRect(origin: snapshot.frame.origin, size: size)
+        let statusBar = isChinese ? PageCheck.statusBar : .zero
         #endif
         PageReport.shared.add(for: self, name: name) { [image, size] reader, titles in
             var problems = isDark ? PageCheck.lightAreas(in: image, points: size) : []
             if isChinese {
+                #if os(iOS)
+                let image = PageCheck.belowStatusBar(statusBar, in: image, of: pageFrame)
+                #endif
                 let found = PageCheck.problems(texts: texts, lines: try await reader.lines(in: image), ownTitles: titles)
                 problems += found.filter {
                     allowing != .cutText || !($0.hasPrefix("cut text") || $0.hasPrefix("runs out"))
@@ -344,6 +349,24 @@ enum PageCheck {
     ]
 }
 
+#if os(iOS)
+extension PageCheck {
+    /// The status bar as the system reports it, or no area while it is hidden.
+    @MainActor static var statusBar: CGRect {
+        let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        return bar.exists ? bar.frame : .zero
+    }
+
+    /// The text of the status bar belongs to the system. It can be a link back to another app in the system language.
+    static func belowStatusBar(_ bar: CGRect, in image: CGImage, of page: CGRect) -> CGImage {
+        let height = bar.maxY - page.minY
+        guard height > 0, height < page.height else { return image }
+        let top = Double(image.height) * height / page.height
+        return image.cropping(to: CGRect(x: 0, y: top, width: Double(image.width), height: Double(image.height) - top)) ?? image
+    }
+}
+#endif
+
 /// The page check has to fail by itself, so it is tried on bad pages without the app.
 final class YishiPageCheckUITests: XCTestCase {
     func testThePageCheckFindsBadTextAndLightAreas() throws {
@@ -382,6 +405,34 @@ final class YishiPageCheckUITests: XCTestCase {
         XCTAssertEqual(try PageCheck.lightAreas(in: XCTUnwrap(picture(of: text, width: 420)), points: page).count, 1)
         XCTAssertEqual(try PageCheck.lightAreas(in: XCTUnwrap(picture(of: text, width: 420, paper: 0)), points: page), [])
     }
+
+    #if os(iOS)
+    @MainActor func testThePageCheckReadsRightBelowTheStatusBar() throws {
+        let page = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        let bar = PageCheck.statusBar
+        XCTAssertGreaterThan(bar.height, 0)
+        // The link ends with the status bar, and the title of the app begins there.
+        let scale = 3.0
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: Int(page.width * scale), height: Int(page.height * scale), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: context.width, height: context.height))
+        let edge = (page.height - bar.maxY) * scale
+        try context.draw(XCTUnwrap(picture(of: "Calendar", width: 420)), in: CGRect(x: 0, y: edge, width: 420, height: 60))
+        try context.draw(XCTUnwrap(picture(of: "Settings", width: 420)), in: CGRect(x: 0, y: edge - 60, width: 420, height: 60))
+        let screen = try XCTUnwrap(context.makeImage())
+
+        func problems(in image: CGImage) throws -> [String] {
+            try PageCheck.problems(texts: [], lines: PageCheck.lines(in: image))
+        }
+        let (link, title) = ("English in the picture: Calendar", "English in the picture: Settings")
+        XCTAssertEqual(try problems(in: screen), [link, title])
+        XCTAssertEqual(try problems(in: PageCheck.belowStatusBar(bar, in: screen, of: page)), [title])
+        XCTAssertEqual(try problems(in: PageCheck.belowStatusBar(.zero, in: screen, of: page)), [link, title])
+    }
+    #endif
 
     private func picture(of text: String, width: Double, paper: Double = 1) -> CGImage? {
         let height = 60.0

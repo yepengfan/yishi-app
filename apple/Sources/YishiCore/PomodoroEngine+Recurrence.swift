@@ -37,6 +37,7 @@ extension PomodoroEngine {
         heldDeletion = nil
         pendingSessionChange = nil
         pendingRestore = nil
+        pendingMove = nil
         pendingUndoCompletion = CompletedTaskUndoNotice(
             taskID: task.id, taskTitle: task.title, completedAt: completedAt,
             recurrence: task.recurrence, successor: successor
@@ -92,16 +93,18 @@ extension PomodoroEngine {
 }
 
 extension TaskItem {
-    fileprivate func successor(completedAt: Date, deviceCalendar: Calendar?) -> TaskItem? {
+    func successor(completedAt: Date, deviceCalendar: Calendar?) -> TaskItem? {
         guard let recurrence, let deadline,
               let next = recurrence.next(
                   afterDeadline: deadline, completedAt: completedAt, deviceCalendar: deviceCalendar
               ) else { return nil }
         let nextID = successorID
+        var following = recurrence
+        following.plannedDate = nil
         return TaskItem(
             id: nextID, title: title, estimatedPomodoros: estimatedPomodoros, importanceScore: importanceScore,
             deadline: next, isDueAllDay: isDueAllDay, reminder: reminder, userOverrideMinutes: userOverrideMinutes,
-            createdAt: completedAt, notes: notes, recurrence: recurrence,
+            createdAt: completedAt, notes: notes, recurrence: following,
             recurrenceSeriesID: recurrenceSeriesID ?? id, recurrencePredecessorID: id,
             steps: steps.resetForNextOccurrence { Self.successorStepID($0, from: id, to: nextID) }
         )

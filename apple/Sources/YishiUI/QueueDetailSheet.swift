@@ -334,9 +334,7 @@ private extension QueueDetailSheet {
                     }
                 }
             } label: {
-                Image(systemName: "circle")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+                TaskCompletionCircle(completed: false, minSide: nil)
             }
             .buttonStyle(.borderless)
             .buttonBorderShape(.circle)
@@ -363,6 +361,7 @@ private extension QueueDetailSheet {
                 } label: {
                     Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
                 }
+                .tint(YishiPalette.destructive)
             }
         }
     }

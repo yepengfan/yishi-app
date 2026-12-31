@@ -15,7 +15,6 @@ public struct BudgetedQueueEvaluation: Identifiable, Equatable, Sendable {
     public let weeklySpentMinutes: Int
     public let weeklyTargetMinutes: Int
     public let remainingBudgetRatio: Double
-    public let indexLetter: String
 
     public var headItem: QueueItem? {
         queue.headItem
@@ -26,26 +25,13 @@ public struct BudgetedQueueEvaluation: Identifiable, Equatable, Sendable {
 public struct WeeklyQueueBudgetSummary: Equatable, Sendable {
     public let totalWeeklySpentMinutes: Int
     public let totalWeeklyTargetMinutes: Int
-    public let activeQueueCount: Int
-    public let metQueueCount: Int
-    public let unmetQueueCount: Int
     public let progress: Double
 
     public static let empty = WeeklyQueueBudgetSummary(
         totalWeeklySpentMinutes: 0,
         totalWeeklyTargetMinutes: 0,
-        activeQueueCount: 0,
-        metQueueCount: 0,
-        unmetQueueCount: 0,
         progress: 0
     )
-}
-
-/// Contacts-style A-Z section grouping for budgeted queues (`"A"..."Z"`, fallback `"#"`).
-public struct BudgetedQueueSection: Identifiable, Equatable, Sendable {
-    public var id: String { letter }
-    public let letter: String
-    public let evaluations: [BudgetedQueueEvaluation]
 }
 
 /// Soft planning candidate surfaced below discrete tasks on the Planning tab (never on the radar).
@@ -56,12 +42,12 @@ public struct QueuePlanningCandidate: Identifiable, Equatable, Sendable {
     public let evaluation: BudgetedQueueEvaluation
 }
 
-/// Pure deterministic engine computing queue cycle budgets, weekly rollups, Contacts A-Z sections,
+/// Pure deterministic engine computing queue cycle budgets, weekly rollups, the order by name,
 /// and quiet soft planning candidates.
 public enum BudgetedQueueEngine {
     public static let minimumSoftCandidateFreeMinutes: Int = 15
 
-    /// Derives a stable Contacts-style index letter (`"A"..."Z"`, fallback `"#"`) supporting
+    /// Derives a stable first letter to sort by (`"A"..."Z"`, fallback `"#"`) supporting
     /// both English initials and Chinese Pinyin initials via Foundation string transforms.
     public static func indexLetter(for name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -150,8 +136,7 @@ public enum BudgetedQueueEngine {
             weeklySpentSeconds: weeklySpentSeconds,
             weeklySpentMinutes: weeklySpentMinutes,
             weeklyTargetMinutes: weeklyTargetMinutes,
-            remainingBudgetRatio: remainingRatio,
-            indexLetter: indexLetter(for: queue.name)
+            remainingBudgetRatio: remainingRatio
         )
     }
 
@@ -171,44 +156,29 @@ public enum BudgetedQueueEngine {
         guard !evaluations.isEmpty else { return .empty }
         let totalSpent = evaluations.reduce(0) { $0 + $1.weeklySpentMinutes }
         let totalTarget = evaluations.reduce(0) { $0 + $1.weeklyTargetMinutes }
-        let metCount = evaluations.filter(\.isBudgetMet).count
-        let unmetCount = evaluations.filter { !$0.isBudgetMet && $0.headItem != nil }.count
         let progress = totalTarget > 0 ? min(1.0, Double(totalSpent) / Double(totalTarget)) : 0.0
         return WeeklyQueueBudgetSummary(
             totalWeeklySpentMinutes: totalSpent,
             totalWeeklyTargetMinutes: totalTarget,
-            activeQueueCount: evaluations.count,
-            metQueueCount: metCount,
-            unmetQueueCount: unmetCount,
             progress: progress
         )
     }
 
-    /// Groups queue evaluations into deterministic Apple Contacts `A...Z, #` sections.
-    public static func sections(
-        from evaluations: [BudgetedQueueEvaluation],
+    /// Sorts by the first letter, for Chinese names its pinyin initial, so both languages share one order.
+    /// Names that start with another character come last.
+    public static func sortedByName(
+        _ evaluations: [BudgetedQueueEvaluation],
         locale: Locale? = nil
-    ) -> [BudgetedQueueSection] {
+    ) -> [BudgetedQueueEvaluation] {
         let collationLocale = locale ?? Locale(identifier: Bundle.module.preferredLocalizations.first ?? "en")
-        let grouped = Dictionary(grouping: evaluations, by: \.indexLetter)
-        let sortedLetters = grouped.keys.sorted { lhs, rhs in
-            if lhs == "#" { return false }
-            if rhs == "#" { return true }
-            return lhs < rhs
-        }
-
-        return sortedLetters.map { letter in
-            let sortedRows = (grouped[letter] ?? []).sorted { lhs, rhs in
-                let order = compareNames(lhs.queue.name, rhs.queue.name, locale: collationLocale)
-                if order != .orderedSame {
-                    return order == .orderedAscending
-                }
-                if lhs.queue.createdAt != rhs.queue.createdAt {
-                    return lhs.queue.createdAt < rhs.queue.createdAt
-                }
-                return lhs.queue.id.uuidString < rhs.queue.id.uuidString
-            }
-            return BudgetedQueueSection(letter: letter, evaluations: sortedRows)
+        let letters = Dictionary(evaluations.map { ($0.id, indexLetter(for: $0.queue.name)) }) { first, _ in first }
+        return evaluations.sorted { lhs, rhs in
+            let (left, right) = (letters[lhs.id] ?? "#", letters[rhs.id] ?? "#")
+            guard left == right else { return right == "#" || (left != "#" && left < right) }
+            let order = compareNames(lhs.queue.name, rhs.queue.name, locale: collationLocale)
+            guard order == .orderedSame else { return order == .orderedAscending }
+            guard lhs.queue.createdAt == rhs.queue.createdAt else { return lhs.queue.createdAt < rhs.queue.createdAt }
+            return lhs.queue.id.uuidString < rhs.queue.id.uuidString
         }
     }
 

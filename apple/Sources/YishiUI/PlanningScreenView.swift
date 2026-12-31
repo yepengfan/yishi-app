@@ -21,8 +21,6 @@ public struct PlanningScreenView: View {
     @State private var showingNewTaskSheet: Bool = false
     private let externalEditingTask: Binding<TaskItem?>?
     @State private var localEditingTask: TaskItem?
-    @State private var repeatingTaskToDelete: UUID?
-    @State private var confirmingTaskDeletion = false
     @State private var inspectingQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
     @AppStorage("planning.laterExpanded") private var isLaterExpanded = false
@@ -62,6 +60,7 @@ public struct PlanningScreenView: View {
         }
         #if os(macOS)
         .onNewTaskCommand(perform: startNewTask)
+        .onChange(of: currentTaskToEdit?.deadline) { _, _ in showNewDateInEditor() }
         #else
         .sheet(item: taskToEdit) { task in
             taskEditor(task, embedded: false)
@@ -116,9 +115,6 @@ public struct PlanningScreenView: View {
         #endif
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
         .navigationTitle(YishiTab.tasks.title)
-        .confirmRepeatingTaskDeletion(isPresented: $confirmingTaskDeletion) {
-            if let id = repeatingTaskToDelete { removeTask(id) }
-        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -279,7 +275,7 @@ public struct PlanningScreenView: View {
                 ) {
                     ForEach(Array(groups.later.enumerated()), id: \.element.id) { index, evaluation in
                         let place = PlanningRowPlace(index: index, count: groups.later.count)
-                        taskRow(for: evaluation, now: now, place: place, showsCalendarDate: true)
+                        taskRow(for: evaluation, now: now, place: place, isLater: true)
                             .reportsLaterRowPosition(scrollTarget == .laterTask(evaluation.id))
                     }
                 }
@@ -338,17 +334,18 @@ public struct PlanningScreenView: View {
             engine: engine,
             onRestore: { id in withAnimation(.easeInOut(duration: 0.2)) { _ = engine.restoreTask(id) } },
             onInspect: { id in engine.tasks.first { $0.id == id }.map(openTaskDetails) },
-            onDelete: removeTask
+            onDelete: { id in removeTask(id) { engine.deleteTask(id) } }
         )
     }
 
     private func taskRow(
         for evaluation: PlannedTaskEvaluation, now: Date, isNext: Bool = false, place: PlanningRowPlace,
-        showsCalendarDate: Bool = false, reorder: PlanningRowReorder = .none
+        isLater: Bool = false, reorder: PlanningRowReorder = .none
     ) -> some View {
-        PlanningTaskRow(
+        let moveDay: TaskMoveDay = isLater ? .today : .tomorrow
+        return PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, place: place,
-            showsCalendarDate: showsCalendarDate, reorder: reorder,
+            showsCalendarDate: isLater, moveDay: moveDay, reorder: reorder,
             isHighlighted: evaluation.id == addedTaskID
                 || reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
@@ -357,7 +354,9 @@ public struct PlanningScreenView: View {
                 dismissReminderHighlights()
                 onLaunchFocus(.task(evaluation.id))
             },
-            onDelete: { deleteTask(evaluation.task) }
+            onMove: { moveTask(evaluation.id, to: moveDay) },
+            // The task page asks and ends a series. A row deletes only the occurrence it shows.
+            onDelete: { removeTask(evaluation.id) { engine.deleteTaskOccurrence(evaluation.id) } }
         )
         .id(evaluation.id)
         .planningListRow(spacing: place.isLast ? 8 : 0)
@@ -480,18 +479,27 @@ private extension PlanningScreenView {
         }
     }
 
-    func deleteTask(_ task: TaskItem) {
-        if task.recurrence != nil {
-            repeatingTaskToDelete = task.id
-            confirmingTaskDeletion = true
-        } else {
-            removeTask(task.id)
-        }
+    func moveTask(_ id: UUID, to day: TaskMoveDay) {
+        dismissReminderHighlights()
+        dismissRadarInspection()
+        withAnimation(.easeInOut(duration: 0.2)) { engine.moveTask(id, to: day, calendar: groupingCalendar) }
     }
 
-    func removeTask(_ id: UUID) {
+    #if os(macOS)
+    var currentTaskToEdit: TaskItem? {
+        engine.tasks.first { $0.id == taskToEdit.wrappedValue?.id }
+    }
+
+    /// The editor beside the list shows a move and its undo. Unsaved changes stay, and saving them keeps the new date.
+    func showNewDateInEditor() {
+        guard unsavedChanges?.hasChanges != true, let task = currentTaskToEdit else { return }
+        taskToEdit.wrappedValue = task
+    }
+    #endif
+
+    func removeTask(_ id: UUID, delete: () -> Void) {
         dismissReminderHighlights()
-        withAnimation(.easeInOut(duration: 0.2)) { engine.deleteTask(id) }
+        withAnimation(.easeInOut(duration: 0.2), delete)
         if taskToEdit.wrappedValue?.id == id { taskToEdit.wrappedValue = nil }
     }
 
