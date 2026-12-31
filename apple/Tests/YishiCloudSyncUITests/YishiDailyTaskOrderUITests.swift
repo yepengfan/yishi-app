@@ -57,6 +57,49 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         XCTAssertTrue(dueToday.waitForNonExistence(timeout: 5))
     }
 
+    /// A swipe offers a new day and Delete. A full swipe chooses nothing.
+    func testSwipeMovesAndDeletesWithUndo() {
+        continueAfterFailure = false
+        let app = launch(language: "zh-Hans", dark: true)
+        let task = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
+        let later = app.buttons["task-details-44444444-4444-4444-4444-444444444444"]
+        let delete = app.buttons["删除"].firstMatch
+
+        swipe(task, to: -0.6)
+        XCTAssertTrue(delete.waitForExistence(timeout: 3))
+        XCTAssertTrue(task.exists, "A full swipe must not delete.")
+        capture("row-swiped", in: app)
+        activate(app.buttons["改到明天"].firstMatch)
+        XCTAssertTrue(task.waitForNonExistence(timeout: 3))
+        capture("row-moved", in: app)
+        app.buttons["task-move-undo"].firstMatch.pressCompletionUndo()
+        XCTAssertTrue(task.waitForExistence(timeout: 3))
+
+        swipe(task, to: 0.3)
+        activate(delete)
+        XCTAssertTrue(task.waitForNonExistence(timeout: 3))
+        capture("row-deleted", in: app)
+        app.buttons["task-deletion-undo"].firstMatch.pressCompletionUndo()
+        XCTAssertTrue(task.waitForExistence(timeout: 3))
+
+        activate(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "稍后 · ")).firstMatch)
+        XCTAssertTrue(later.waitForExistence(timeout: 3))
+        swipe(later, to: 0.3)
+        XCTAssertTrue(delete.waitForExistence(timeout: 3))
+        capture("later-row-swiped", in: app)
+        activate(app.buttons["改到今天"].firstMatch)
+        XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
+        capture("later-row-moved-to-today", in: app)
+        assertRows([task, later])
+    }
+
+    private func swipe(_ row: XCUIElement, to end: CGFloat) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5)),
+            withVelocity: .default, thenHoldForDuration: 0.1
+        )
+    }
+
     func testRunningRowMovesToFirstPlace() {
         continueAfterFailure = false
         let app = launch(language: "en", dark: false)

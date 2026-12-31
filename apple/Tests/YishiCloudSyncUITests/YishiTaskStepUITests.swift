@@ -6,13 +6,30 @@ extension YishiTaskFirstUITests {
     func testTaskStepsChineseDark() { runTaskSteps(language: "zh-Hans", dark: true, complete: true) }
 
     #if os(macOS)
-    func testDeletingATaskClosesItsEditor() {
+    /// The context menu moves and deletes. The editor beside the list follows both.
+    func testMovingAndDeletingATaskWithItsEditorOpen() {
         let app = launch(language: "en", dark: false)
         let id = "22222222-2222-2222-2222-222222222222"
         let detail = app.buttons["task-details-\(id)"]
         tap(detail)
         let save = app.buttons["task-detail-save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 5))
+        let due = app.descendants(matching: .any)["task-due-date"].firstMatch
+        let today = due.value as? String
+
+        detail.rightClick()
+        let move = app.menuItems["calendar.badge.clock"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(move.title, "Move to Tomorrow")
+        capture("Task context menu", app)
+        move.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
+        capture("Moved to tomorrow", app)
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5), "A task of tomorrow is under Later")
+        XCTAssertNotEqual(due.value as? String, today, "The open editor must show the new date")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "Undo must bring the task back to today")
+        XCTAssertEqual(due.value as? String, today)
 
         detail.rightClick()
         let delete = app.menuItems["trash"].firstMatch
