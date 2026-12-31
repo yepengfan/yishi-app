@@ -283,18 +283,6 @@ public enum YishiPalette {
         dark: RGB(245, 245, 247, alpha: 0.16)
     )
 
-    /// Monochrome active chip fill preserving Palette D's <= 5% chroma budget.
-    public static let chipSelectedFill = adaptiveColor(
-        light: RGB(17, 17, 19),
-        dark: RGB(245, 245, 247)
-    )
-
-    /// Contrasting ink on top of `chipSelectedFill`.
-    public static let chipSelectedInk = adaptiveColor(
-        light: RGB(255, 255, 255),
-        dark: RGB(17, 17, 19)
-    )
-
     /// Hairline divider adapting to Light and Dark modes.
     public static var hairline: Color {
         #if canImport(UIKit)

@@ -1327,19 +1327,19 @@
         }
       }
     },
-    "Auto: about %@": {
-      "comment": "Task editor form. Placeholders in English order: compact minutes(baseline minutes)",
+    "Automatic, about %@": {
+      "comment": "Menu item for the estimate of a task in the task form. The app works the time out by itself. %@ is a duration, such as 50m",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto: about %@"
+            "value": "Automatic, about %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动约 %@"
+            "value": "自动，约 %@"
           }
         }
       }
@@ -1871,23 +1871,6 @@
         }
       }
     },
-    "Custom duration": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom duration"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手动耗时"
-          }
-        }
-      }
-    },
     "Custom repeat": {
       "comment": "Read-only summary of a Calendar recurrence with a custom pattern.",
       "localizations": {
@@ -2122,40 +2105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 截止"
-          }
-        }
-      }
-    },
-    "Due Date": {
-      "comment": "Toggle that enables a due date in the task form.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due Date"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截止日期"
-          }
-        }
-      }
-    },
-    "Due Time": {
-      "comment": "Time-only date picker label in the task due section.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due Time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截止时间"
           }
         }
       }
@@ -2463,23 +2412,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "预计"
-          }
-        }
-      }
-    },
-    "Estimated duration (optional)": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated duration (optional)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预估耗时（可选 · 覆盖自动基线）"
           }
         }
       }
@@ -3885,6 +3817,40 @@
         }
       }
     },
+    "Other Date…": {
+      "comment": "Menu item for the date of an all-day task. It opens a date picker",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Date…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期…"
+          }
+        }
+      }
+    },
+    "Other Duration…": {
+      "comment": "Menu item for the estimate of a task in the task form. It opens a row where the time can be changed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Duration…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他时长…"
+          }
+        }
+      }
+    },
     "Overdue": {
       "comment": "Planning task metadata",
       "localizations": {
@@ -4425,23 +4391,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出一事 ⌘Q"
-          }
-        }
-      }
-    },
-    "Radar placement: %@": {
-      "comment": "Task editor form. Placeholders in English order: quadrant)",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radar placement: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动落位：%@"
           }
         }
       }

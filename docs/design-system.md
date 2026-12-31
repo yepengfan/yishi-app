@@ -41,7 +41,7 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Menu bar quick actions (macOS) | Window-style `MenuBarExtra` with system panel material, native `Button` controls and SF Symbols | `YishiMenuBarViews` |
 | Task timer presentation | iOS `.fullScreenCover` with a `DragGesture` on the top row, macOS split view detail | `YishiRootView`, `FocusScreenView` |
 | Collapsed timer | iPhone and iPad: one native `Button` filling `.tabViewBottomAccessory`. Mac: a native `Button` with `.buttonStyle(.glass)` and `.buttonBorderShape(.capsule)` in the running row or card | `MiniTimerBar`, `TimerRowButton` |
-| Quick add | `.sheet` with `NavigationStack`, `TextField`, `Menu` with an inline `Picker` in `.buttonStyle(.bordered)` capsules, `DatePicker`, and toolbar buttons | `QuickAddSheet` |
+| Quick add | `.sheet` with `NavigationStack`, `TextField`, `Menu` with an inline `Picker` in `.buttonStyle(.bordered)` capsules, `DatePicker`, and toolbar buttons | `QuickAddSheet`, `TaskChoiceMenus` |
 | Question before a timer switch | `.alert` | `TimerSwitchQuestion` |
 | Radar that opens on iPhone | One `Animatable` view with `UnevenRoundedRectangle` tiles and `Circle` dots, a native `Button` for the row of words, and a `DragGesture` | `PlanningPhoneRadar`, `PlanningRadarOpening` |
 | Main shortcuts (macOS) | `CommandGroup` with Command-N, Command-1, Command-2, and Command-3, and `.keyboardShortcut(.space)` on the timer button | `YishiNavigationCommands`, `FocusScreenView` |
@@ -123,7 +123,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 
 ## 4. Effort Pips & Quiet Overridable AI
 
-- **Effort pips**: represent task progress graphically in the Focus capsule, task rows, Mac inspector, and Live Activity.
+- **Effort pips**: represent task progress graphically in the Focus capsule, task rows, the menu bar panel, and Live Activity.
   - Order: finished blocks, completed and interrupted, in the order they happened, then the active block, then the remaining estimate. `EffortPip` in `YishiCore` holds this rule for every place that shows the dots.
   - Completed block: a solid circle in `YishiPalette.focus` in the Focus capsule, task rows, and the inspector.
   - Interrupted block: each recorded interruption of at least one minute gets a terracotta outlined circle. Its sector fills clockwise from 12 o'clock for the fraction of a standard 25-minute block, capped at 99.9%.
@@ -177,7 +177,10 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
 - **Data messages**: one quiet row above the tasks, only for a real problem: a failed save, a data file that was not read in full, or stopped sync. It says what happened, that the data is still there, and what helps. A missing network shows only as a state in Settings.
 - **Touch feedback**. On iPhone, a light system impact (`.sensoryFeedback(.impact(weight: .light))`) answers a press that completes a task or queue item, or starts or stops a timer. Undo of a restore completes the task again and gives it too. One press gives one tap. A change from sync, a widget, a Live Activity or the clock gives none, and a Mac gives none.
 - **Mac sidebar numbers**. Tasks shows the number of today's tasks and nothing at zero. The other rows show no number.
-- **Task details**. Title is required. The native `Form` provides optional importance, due date and time, reminder, and duration override. It appears in an iOS sheet or in the macOS inspector when editing a task.
+- **Task details**. Title is required. The form has the look of quick add: title and notes in one card, and under it, on the canvas and in line with the edge of the card, the same three menus for date, importance and estimate. Then come the steps, then reminder and repeat, and last the delete button. `前几期` is the last row below the repeat. The form does not say where the radar will show the task. It appears in an iOS sheet or in the macOS inspector when editing a task.
+- **Date menu**. The form and quick add share it: `不设日期`, `今天`, `明天`, `下周一`, `其他日期和时间…`, and `全天` with a checkmark once a date is set. A chosen day is all day, and the first other date starts at 18:00 the next day. Turning `全天` off gives the time the task had, or 18:00. Another day keeps the time, and the menu and its button show it (`今天 11:00`). Another date opens a row with the native picker, in the form in a card of its own. Without a date there is no reminder and no repeat, and a repeat without a date sets today.
+- **Estimate menu**. The button shows the estimate of the app (`约 50 分钟`) until the person sets one. `其他时长…` opens a row with a stepper. Quick add has only the fixed lengths.
+- **Form rows with symbols**. Reminder and repeat have a quiet symbol. Rows below them without one keep the same start of the title. When a narrow pane has no room for the value next to the title, the value moves to a second line and is not cut.
 - **Task reminder**. The title of the notification is the task. Its text says when the task is due, in words that are right on the day of delivery: `今天 11:00 截止`, `明天截止`, `1月3日 11:00 截止`. The actions are Start Timer, `10 分钟后再提醒` and Mark Complete, and only Start Timer opens the app. The second reminder has the same text and actions. It does not come when the task is completed or deleted, or when its date or reminder changes. Reminders of several tasks at the same minute stay one notification without actions, also when one of them was postponed.
 
 ## 5.5 Budgeted Queues ("队列") & Quiet Soft Candidates

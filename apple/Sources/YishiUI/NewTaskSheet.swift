@@ -1,28 +1,10 @@
 import SwiftUI
 import YishiCore
 
-/// Minimal low-friction sheet for adding or editing a task with live slack-derived quadrant preview.
+/// The full form of a task, with the menus of the small New Task sheet under the title.
 ///
-/// Users never tag urgency manually: urgency and quadrant are computed automatically from deadline and duration.
+/// The app works out the urgency from the date and the estimate, so the form does not ask for it.
 public struct NewTaskSheet: View {
-    private enum DurationChoice: CaseIterable {
-        case auto
-        case minutes25
-        case minutes60
-        case minutes120
-        case custom
-
-        init(minutes: Int?) {
-            self = switch minutes {
-            case nil: .auto
-            case 25: .minutes25
-            case 60: .minutes60
-            case 120: .minutes120
-            default: .custom
-            }
-        }
-    }
-
     @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
@@ -44,16 +26,10 @@ public struct NewTaskSheet: View {
     @State private var editorID = UUID()
     /// What the form held when it opened. A form that holds the same again has no changes.
     @State private var openedDraft: TaskDraft?
-    @State private var repeatRule: TaskRepeatRule
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
-    @State private var hasDueDate: Bool
-    @State private var hasDueTime: Bool
-    @State private var dueDay: Date
-    @State private var dueTime: Date
-    @State private var reminder: TaskReminder?
-    @State private var durationChoice: DurationChoice
-    @State private var customMinutes: Int
+    @State private var timing: TaskTiming
+    @State private var estimate: EstimateChoice
     @FocusState private var titleFocused: Bool
 
     public init(
@@ -70,72 +46,32 @@ public struct NewTaskSheet: View {
         self.embedded = embedded
         self.onClose = onClose
 
-        let now = engine.currentDate
-        let calendar = Calendar.current
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
-        let defaultTime = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
-        _hasDueDate = State(initialValue: editingTask?.deadline != nil)
-        _hasDueTime = State(initialValue: editingTask?.deadline != nil && editingTask?.isDueAllDay == false)
-        _dueDay = State(initialValue: editingTask?.displayDeadline(calendar: calendar) ?? tomorrow)
-        _dueTime = State(initialValue: editingTask?.isDueAllDay == false ? editingTask?.deadline ?? defaultTime : defaultTime)
-        _reminder = State(initialValue: editingTask?.reminder)
         _notes = State(initialValue: editingTask?.notes ?? "")
         _stepModel = State(initialValue: StepEditorModel(steps: editingTask?.steps ?? []))
         _openedTask = State(initialValue: editingTask)
-        _repeatRule = State(initialValue: editingTask?.recurrence?.rule ?? TaskRepeatRule(.never))
-
-        _title = State(initialValue: editingTask?.title ?? "")
-        _importanceScore = State(initialValue: editingTask?.importanceScore ?? TaskImportancePreset.important.score)
-        _durationChoice = State(initialValue: DurationChoice(minutes: editingTask?.userOverrideMinutes))
-        _customMinutes = State(initialValue: editingTask?.userOverrideMinutes ?? 60)
-        if let quickAdd { take(quickAdd, now: now, calendar: calendar) }
-    }
-
-    /// Continues what the small New Task sheet holds.
-    private mutating func take(_ quickAdd: QuickAddDraft, now: Date, calendar: Calendar) {
+        _title = State(initialValue: editingTask?.title ?? quickAdd?.title ?? "")
+        _importanceScore = State(
+            initialValue: editingTask?.importanceScore ?? quickAdd?.importanceScore ?? TaskImportancePreset.important.score
+        )
+        _estimate = State(initialValue: EstimateChoice(minutes: editingTask?.userOverrideMinutes ?? quickAdd?.minutes))
+        _timing = State(initialValue: editingTask.map { TaskTiming($0, calendar: .current) }
+            ?? TaskTiming(quickAdd?.due ?? DueChoice()))
         // Nothing is saved yet, so leaving has to ask about what the small sheet already held.
-        _openedDraft = State(initialValue: .empty)
-        _title = State(initialValue: quickAdd.title)
-        _importanceScore = State(initialValue: quickAdd.importance.score)
-        _durationChoice = State(initialValue: DurationChoice(minutes: quickAdd.minutes))
-        guard let day = quickAdd.dueDay(now: now, calendar: calendar) else { return }
-        _hasDueDate = State(initialValue: true)
-        _hasDueTime = State(initialValue: !quickAdd.isDueAllDay)
-        _dueDay = State(initialValue: day)
-        if !quickAdd.isDueAllDay { _dueTime = State(initialValue: day) }
-        _reminder = State(initialValue: quickAdd.reminder)
+        _openedDraft = State(initialValue: quickAdd == nil ? nil : .empty)
     }
 
     private var trimmedTitle: String {
         TaskDraft.singleLine(title)
     }
 
-    private var resolvedDeadline: Date? {
-        guard hasDueDate else { return nil }
-        guard hasDueTime else { return TaskItem.encodedAllDayDeadline(for: dueDay, calendar: calendar) }
-        return TaskDraft.dueDate(day: dueDay, time: dueTime, calendar: calendar)
-    }
-
-    private var resolvedReminder: TaskReminder? { hasDueDate ? reminder : nil }
-
-    private var resolvedOverrideMinutes: Int? {
-        switch durationChoice {
-        case .auto: nil
-        case .minutes25: 25
-        case .minutes60: 60
-        case .minutes120: 120
-        case .custom: customMinutes
-        }
-    }
-
-    private var autoBaselineMinutes: Int {
+    private var automaticMinutes: Int {
         let draft = TaskItem(
             id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
             title: trimmedTitle.isEmpty ? String(localized: "New Task", bundle: .module) : trimmedTitle,
             estimatedPomodoros: editingTask?.estimatedPomodoros,
             importanceScore: importanceScore,
-            deadline: resolvedDeadline,
-            isDueAllDay: !hasDueTime,
+            deadline: timing.due.deadline(calendar: calendar),
+            isDueAllDay: timing.due.isAllDay,
             userOverrideMinutes: nil,
             createdAt: editingTask?.createdAt ?? engine.currentDate
         )
@@ -146,30 +82,11 @@ public struct NewTaskSheet: View {
         ).activeEstimateMinutes
     }
 
-    private var previewEvaluation: PlannedTaskEvaluation {
-        let draft = TaskItem(
-            id: editingTask?.id ?? UUID(uuidString: "ffffffff-ffff-ffff-ffff-ffffffffffff") ?? UUID(),
-            title: trimmedTitle.isEmpty ? String(localized: "New Task", bundle: .module) : trimmedTitle,
-            estimatedPomodoros: editingTask?.estimatedPomodoros,
-            importanceScore: importanceScore,
-            deadline: resolvedDeadline,
-            isDueAllDay: !hasDueTime,
-            userOverrideMinutes: resolvedOverrideMinutes,
-            createdAt: editingTask?.createdAt ?? engine.currentDate
-        )
-        return PlanningEngine.evaluateSingle(
-            task: draft,
-            allTasks: engine.tasks,
-            sessions: engine.sessions,
-            now: engine.currentDate
-        )
-    }
-
     private var draft: TaskDraft {
         TaskDraft(
-            title: trimmedTitle, importanceScore: importanceScore, deadline: resolvedDeadline, isDueAllDay: !hasDueTime,
-            reminder: resolvedReminder, userOverrideMinutes: resolvedOverrideMinutes, notes: notes,
-            repeatRule: repeatRule, steps: stepModel.committedSteps()
+            title: trimmedTitle, importanceScore: importanceScore, deadline: timing.due.deadline(calendar: calendar),
+            isDueAllDay: timing.due.isAllDay, reminder: timing.reminder, userOverrideMinutes: estimate.minutes, notes: notes,
+            repeatRule: timing.repeatRule, steps: stepModel.committedSteps()
         )
     }
 
@@ -231,27 +148,29 @@ public struct NewTaskSheet: View {
     private var form: some View {
         Form {
             Section {
-                liveQuadrantBanner
                 titleField
-                if embedded, let task = editingTask {
-                    TaskEffortDots(pips: engine.effortPips(for: task)).accessibleSummary
-                }
                 TaskNotesField(notes: $notes)
+            } footer: {
+                choices
+            }
+
+            if picksDate || estimate.picksMinutes {
+                Section {
+                    if picksDate { TaskDueRow(due: $timing.due) }
+                    if estimate.picksMinutes { durationRow }
+                }
             }
 
             TaskStepsSection(model: stepModel, parentID: nil)
 
-            Section(String(localized: "Importance", bundle: .module)) {
-                importanceChips
-            }
-
             Section {
-                dueControls
+                if timing.due.date != nil { reminderRow }
                 if editingTask?.isCompleted != true {
-                    TaskRecurrenceEditor(rule: $repeatRule, dueDay: dueDay)
+                    TaskRecurrenceEditor(rule: repeatRule, dueDay: timing.due.date ?? engine.currentDate)
                 }
+                previousOccurrences
             } footer: {
-                if resolvedReminder != nil, reminders?.authorizationDenied == true {
+                if timing.reminder != nil, reminders?.authorizationDenied == true {
                     Label {
                         Text("Notifications are off. Allow them in Settings to receive reminders.", bundle: .module)
                     } icon: {
@@ -261,21 +180,6 @@ public struct NewTaskSheet: View {
                 }
             }
 
-            Section(String(localized: "Estimated duration (optional)", bundle: .module)) {
-                durationChips
-                previousOccurrences
-                if durationChoice == .custom {
-                    Stepper(value: $customMinutes, in: 10...480, step: 5) {
-                        HStack {
-                            Text("Custom duration", bundle: .module)
-                            Spacer()
-                            Text(FocusText.compactMinutes(customMinutes))
-                                .font(.body.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
             if let task = editingTask, engine.activeSession?.taskID != task.id {
                 Section {
                     deleteButton(task)
@@ -285,12 +189,6 @@ public struct NewTaskSheet: View {
         .formStyle(.grouped)
         .accessibilityIdentifier("task-detail-form")
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: repeatRule.preset) { _, preset in
-            if preset != .never, !hasDueDate {
-                dueDay = engine.currentDate
-                hasDueDate = true
-            }
-        }
         .onAppear {
             #if os(macOS)
             if editingTask == nil { titleFocused = true }
@@ -344,136 +242,77 @@ public struct NewTaskSheet: View {
             .accessibilityIdentifier("task-detail-save")
     }
 
-    @ViewBuilder
-    private var dueControls: some View {
-        Toggle(isOn: $hasDueDate) {
-            Text("Due Date", bundle: .module)
+    /// On the canvas under the title, as in the small New Task sheet.
+    private var choices: some View {
+        DurationChipLayout(spacing: 6) {
+            TaskDueMenu(due: $timing.due, now: engine.currentDate)
+            TaskImportanceMenu(score: $importanceScore)
+            TaskEstimateMenu(choice: $estimate, automaticMinutes: automaticMinutes)
         }
-        .accessibilityIdentifier("task-due-toggle")
-        .onChange(of: hasDueDate) { _, enabled in
-            if enabled {
-                reminder = hasDueTime ? .atTime : .dayAtNine
-            } else {
-                hasDueTime = false
-                repeatRule.preset = .never
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // In line with the edge of the card, so three choices fit on a small iPhone and in the Mac inspector.
+        #if os(iOS)
+        .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 6, trailing: 0))
+        #else
+        .padding(.horizontal, -10)
+        #endif
+    }
+
+    private var picksDate: Bool {
+        timing.due.day(now: engine.currentDate, calendar: calendar) == .other
+    }
+
+    private var repeatRule: Binding<TaskRepeatRule> {
+        Binding { timing.repeatRule } set: { timing.setRepeatRule($0, now: engine.currentDate, calendar: calendar) }
+    }
+
+    private var durationRow: some View {
+        Stepper(value: Binding { estimate.minutes ?? 60 } set: { estimate.minutes = $0 }, in: 10...480, step: 5) {
+            HStack {
+                Text("Estimated duration", bundle: .module)
+                Spacer()
+                Text(FocusText.compactMinutes(estimate.minutes ?? 60))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
         }
+        .accessibilityIdentifier("task-estimate-minutes")
+    }
 
-        if hasDueDate {
-            DatePicker(selection: $dueDay, displayedComponents: .date) {
-                Text("Date", bundle: .module)
-            }
-            .accessibilityIdentifier("task-due-date")
-
-            Toggle(isOn: $hasDueTime) {
-                Text("Time", bundle: .module)
-            }
-            .accessibilityIdentifier("task-time-toggle")
-            .onChange(of: hasDueTime) { _, enabled in
-                if reminder != nil { reminder = enabled ? .atTime : .dayAtNine }
-            }
-
-            if hasDueTime {
-                DatePicker(selection: $dueTime, displayedComponents: .hourAndMinute) {
-                    Text("Due Time", bundle: .module)
-                }
-                .monospacedDigit()
-                .accessibilityIdentifier("task-due-time")
-            }
-
-            Picker(selection: $reminder) {
-                Text("None", bundle: .module).tag(nil as TaskReminder?)
-                ForEach(TaskReminder.options(allDay: !hasDueTime), id: \.self) { option in
-                    Text(option.localizedTitle(morning: morningLabel)).tag(Optional(option))
-                }
-            } label: {
-                Text("Reminder", bundle: .module)
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("task-reminder-picker")
+    private var reminderRow: some View {
+        #if os(macOS)
+        // A picker with a label cuts a long value in a narrow pane. This row moves it to a second line first.
+        LabeledContent {
+            reminderPicker.labelsHidden().fixedSize()
+        } label: {
+            TaskFormLabel(title: Text("Reminder", bundle: .module), symbol: "bell").accessibilityHidden(true)
         }
+        #else
+        reminderPicker
+        #endif
+    }
+
+    private var reminderPicker: some View {
+        Picker(selection: $timing.reminder) {
+            Text("None", bundle: .module).tag(nil as TaskReminder?)
+            ForEach(TaskReminder.options(allDay: timing.due.isAllDay), id: \.self) { option in
+                Text(option.localizedTitle(morning: morningLabel)).tag(Optional(option))
+            }
+        } label: {
+            TaskFormLabel(title: Text("Reminder", bundle: .module), symbol: "bell")
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("task-reminder-picker")
     }
 
     private var morningLabel: String {
-        let morning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDay) ?? dueDay
+        let day = timing.due.date ?? engine.currentDate
+        let morning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
         return morning.formatted(.dateTime.hour().minute())
-    }
-
-    private var liveQuadrantBanner: some View {
-        let preview = previewEvaluation
-        let badgeColor = YishiPalette.quadrantAccent(for: preview.quadrant)
-
-        return HStack {
-            Text("Radar placement: \(PlanningFormatting.quadrantPreviewLabel(for: preview.quadrant))", bundle: .module)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(badgeColor)
-            Spacer()
-            Text(PlanningFormatting.durationLabel(minutes: preview.estimate.activeEstimateMinutes))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var durationChips: some View {
-        let baselineMinutes = autoBaselineMinutes
-
-        return DurationChipLayout(spacing: 6) {
-            ForEach(DurationChoice.allCases, id: \.self) { choice in
-                durationChip(choice, baselineMinutes: baselineMinutes)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func durationChip(_ choice: DurationChoice, baselineMinutes: Int) -> some View {
-        let label = switch choice {
-        case .auto: String(localized: "Auto: about \(FocusText.compactMinutes(baselineMinutes))", bundle: .module)
-        case .minutes25: FocusText.compactMinutes(25)
-        case .minutes60: FocusText.compactMinutes(60)
-        case .minutes120: FocusText.compactMinutes(120)
-        case .custom: String(localized: "Custom", bundle: .module)
-        }
-        return chipButton(label, isSelected: durationChoice == choice) {
-            durationChoice = choice
-        }
     }
 }
 
 private extension NewTaskSheet {
-    var importanceChips: some View {
-        HStack(spacing: 8) {
-            chipButton(String(
-                localized: "Important",
-                bundle: .module
-            ), isSelected: importanceScore >= TaskItem.importanceThreshold) {
-                importanceScore = TaskImportancePreset.important.score
-            }
-            chipButton(String(localized: "Normal", bundle: .module), isSelected: importanceScore < TaskItem.importanceThreshold) {
-                importanceScore = TaskImportancePreset.normal.score
-            }
-            Spacer()
-        }
-    }
-
-    func chipButton(
-        _ label: String,
-        isSelected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(isSelected ? YishiPalette.chipSelectedInk : Color.primary)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule()
-                        .fill(isSelected ? YishiPalette.chipSelectedFill : YishiPalette.subtleFill)
-                )
-        }
-        .buttonStyle(.plain)
-    }
-
     func close() {
         if let onClose { onClose() } else { dismiss() }
     }
@@ -518,7 +357,7 @@ private extension NewTaskSheet {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 } label: {
-                    Text("Previous Occurrences", bundle: .module)
+                    TaskFormLabel(title: Text("Previous Occurrences", bundle: .module))
                 }
             }
         }

@@ -41,6 +41,34 @@ public enum PlanningFormatting {
         return FocusText.time(date, calendar: calendar)
     }
 
+    /// The chosen date on the button of the date menu.
+    static func dueValue(of due: DueChoice, now: Date, calendar: Calendar, locale: Locale) -> String {
+        guard let date = due.date else {
+            let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+            return String(localized: LocalizedStringResource("No date", locale: locale, bundle: bundle))
+        }
+        let day = taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        return due.isAllDay ? day : "\(day) \(taskTimeLabel(date, calendar: calendar, locale: locale))"
+    }
+
+    /// An item of the date menu. A day shows the time that the task keeps there.
+    static func dueOption(_ day: DueChoice.Day, of due: DueChoice, now: Date, calendar: Calendar, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let title = switch day {
+        case .none: LocalizedStringResource("No date", locale: locale, bundle: bundle)
+        case .today: LocalizedStringResource("Today", locale: locale, bundle: bundle)
+        case .tomorrow: LocalizedStringResource("Tomorrow", locale: locale, bundle: bundle)
+        case .nextMonday: LocalizedStringResource("Next Monday", locale: locale, bundle: bundle)
+        case .other where due.date != nil && due.isAllDay:
+            LocalizedStringResource("Other Date…", locale: locale, bundle: bundle)
+        case .other: LocalizedStringResource("Other Date and Time…", locale: locale, bundle: bundle)
+        }
+        guard !due.isAllDay, let date = due.date(choosing: day, now: now, calendar: calendar) else {
+            return String(localized: title)
+        }
+        return "\(String(localized: title)) \(taskTimeLabel(date, calendar: calendar, locale: locale))"
+    }
+
     static func deadlineLabel(for task: TaskItem, relativeTo now: Date) -> String {
         let calendar = Calendar.current
         guard let deadline = task.effectiveDeadline(calendar: calendar),
@@ -117,12 +145,6 @@ public enum PlanningFormatting {
         return String(localized: isUrgent
             ? LocalizedStringResource("Urgent", locale: locale, bundle: bundle)
             : LocalizedStringResource("On track", locale: locale, bundle: bundle))
-    }
-
-    static func quadrantPreviewLabel(
-        for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent
-    ) -> String {
-        "\(quadrant.rawValue) · \(urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale))"
     }
 
     /// The word for one row of the radar.

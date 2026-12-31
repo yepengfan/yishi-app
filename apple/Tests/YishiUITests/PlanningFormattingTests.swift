@@ -28,13 +28,12 @@ struct PlanningFormattingTests {
     }
 
     @Test(arguments: [
-        ("en", "Q1 · Urgent, Q2 · On track, Q3 · Urgent, Q4 · On track"),
-        ("zh-Hans", "Q1 · 紧急, Q2 · 从容, Q3 · 紧急, Q4 · 从容")
+        ("en", "Urgent, On track, Urgent, On track"), ("zh-Hans", "紧急, 从容, 紧急, 从容")
     ])
     func eachQuadrantUsesOneOfTwoWords(language: String, labels: String) {
         let locale = Locale(identifier: language)
         #expect(EisenhowerQuadrant.allCases.map {
-            PlanningFormatting.quadrantPreviewLabel(for: $0, locale: locale)
+            PlanningFormatting.urgencyLabel(isUrgent: $0.isUrgent, locale: locale)
         }.joined(separator: ", ") == labels)
     }
 }

@@ -11,19 +11,15 @@ struct QuickAddSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var draft: QuickAddDraft
-    @State private var openedDraft: QuickAddDraft
+    @State private var draft = QuickAddDraft()
     @State private var editorID = UUID()
     @State private var showsFullForm = false
     @State private var contentHeight: CGFloat = 200
     @FocusState private var titleFocused: Bool
 
-    init(engine: PomodoroEngine, calendar: Calendar = .current, onSaved: @escaping (UUID) -> Void) {
+    init(engine: PomodoroEngine, onSaved: @escaping (UUID) -> Void) {
         self.engine = engine
         self.onSaved = onSaved
-        let draft = QuickAddDraft(now: engine.currentDate, calendar: calendar)
-        _draft = State(initialValue: draft)
-        _openedDraft = State(initialValue: draft)
     }
 
     var body: some View {
@@ -36,7 +32,7 @@ struct QuickAddSheet: View {
                     .frame(width: 400)
                     #endif
                     .modifier(ProtectsUnsavedChanges(
-                        id: editorID, isSheet: true, hasChanges: draft != openedDraft,
+                        id: editorID, isSheet: true, hasChanges: draft != QuickAddDraft(),
                         question: LeaveEditorQuestion(canSave: !draft.trimmedTitle.isEmpty, isNewTask: true),
                         save: add, close: { dismiss() }
                     ))
@@ -77,20 +73,16 @@ struct QuickAddSheet: View {
             #endif
             titleField
             DurationChipLayout(spacing: 8) {
-                dayMenu
-                importanceMenu
-                estimateMenu
+                TaskDueMenu(due: $draft.due, now: engine.currentDate)
+                TaskImportanceMenu(score: $draft.importanceScore)
+                TaskEstimateMenu(choice: Binding { EstimateChoice(minutes: draft.minutes) } set: { draft.minutes = $0.minutes })
                 Button(String(localized: "More", bundle: .module)) { showsFullForm = true }
-                    .quickAddChip(isChanged: false)
+                    .taskChoiceChip(isChanged: false)
                     .accessibilityHint(Text("Opens the full form", bundle: .module))
                     .accessibilityIdentifier("task-add-more")
             }
-            if draft.day == .other {
-                DatePicker(selection: $draft.otherDate) {
-                    Text("Date and Time", bundle: .module)
-                }
-                .monospacedDigit()
-                .accessibilityIdentifier("task-add-date")
+            if draft.due.day(now: engine.currentDate, calendar: calendar) == .other {
+                TaskDueRow(due: $draft.due)
             }
             placeLine
         }
@@ -139,78 +131,6 @@ struct QuickAddSheet: View {
             #endif
     }
 
-    private var dayMenu: some View {
-        menu(Text("Date", bundle: .module), selection: $draft.day, options: QuickAddDraft.Day.allCases, id: "task-add-day") {
-            dayTitle($0)
-        } value: {
-            guard $0 == .other else { return dayTitle($0) }
-            return PlanningFormatting.taskDayLabel(
-                draft.otherDate, relativeTo: engine.currentDate, calendar: calendar, locale: locale
-            )
-        }
-    }
-
-    private var importanceMenu: some View {
-        menu(
-            Text("Importance", bundle: .module), selection: $draft.importance, options: [.important, .normal],
-            id: "task-add-importance"
-        ) {
-            PlanningFormatting.importanceTierLabel(for: $0.score)
-        }
-    }
-
-    private var estimateMenu: some View {
-        menu(
-            Text("Estimated duration", bundle: .module), selection: $draft.minutes, options: [nil, 25, 60, 120],
-            id: "task-add-estimate"
-        ) {
-            $0.map { FocusText.compactMinutes($0, locale: locale) } ?? String(localized: "Automatic", bundle: .module)
-        } value: {
-            $0.map { FocusText.compactMinutes($0, locale: locale) } ?? String(localized: "Auto estimate", bundle: .module)
-        }
-    }
-
-    private func dayTitle(_ day: QuickAddDraft.Day) -> String {
-        switch day {
-        case .none: String(localized: "No date", bundle: .module)
-        case .today: String(localized: "Today", bundle: .module)
-        case .tomorrow: String(localized: "Tomorrow", bundle: .module)
-        case .nextMonday: String(localized: "Next Monday", bundle: .module)
-        case .other: String(localized: "Other Date and Time…", bundle: .module)
-        }
-    }
-
-    private func menu<Value: Hashable>(
-        _ label: Text, selection: Binding<Value>, options: [Value], id: String,
-        title: @escaping (Value) -> String, value: ((Value) -> String)? = nil
-    ) -> some View {
-        let shown = (value ?? title)(selection.wrappedValue)
-        return Menu {
-            Picker(selection: selection) {
-                ForEach(options, id: \.self) { Text(title($0)) }
-            } label: {
-                label
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            HStack(spacing: 4) {
-                Text(shown)
-                #if os(iOS)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                #endif
-            }
-        }
-        .menuOrder(.fixed)
-        .quickAddChip(isChanged: selection.wrappedValue != options[0])
-        .fixedSize()
-        .accessibilityLabel(label)
-        .accessibilityValue(shown)
-        .accessibilityIdentifier(id)
-    }
-
     /// Keeps its room while it is empty, so the sheet does not jump at the first letter.
     private var placeLine: some View {
         let text = engine.place(of: draft, calendar: calendar).map { PlanningFormatting.quickAddPlace($0, locale: locale) }
@@ -225,17 +145,5 @@ struct QuickAddSheet: View {
         guard let task = engine.addTask(draft, calendar: calendar) else { return }
         onSaved(task.id)
         dismiss()
-    }
-}
-
-private extension View {
-    /// A native bordered capsule. A choice that differs from the default is tinted.
-    func quickAddChip(isChanged: Bool) -> some View {
-        menuStyle(.button)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(isChanged ? YishiPalette.focus : Color.primary)
-            .tint(isChanged ? YishiPalette.focus : nil)
     }
 }

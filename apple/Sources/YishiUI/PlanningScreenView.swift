@@ -55,7 +55,7 @@ public struct PlanningScreenView: View {
         // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
         .onDisappear(perform: dismissReminderHighlights)
         .sheet(isPresented: $showingNewTaskSheet) {
-            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+            QuickAddSheet(engine: engine, onSaved: taskAdded)
                 .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
