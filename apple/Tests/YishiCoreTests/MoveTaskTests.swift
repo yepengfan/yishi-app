@@ -262,7 +262,8 @@ struct MoveTaskTests {
         engine.moveTask(task.id, to: .today, calendar: calendar)
         let moved = try #require(engine.tasks.first?.recurrence)
 
-        #expect(try !String(decoding: JSONEncoder().encode(plain), as: UTF8.self).contains("plannedDate"))
+        let plainText = try #require(String(bytes: JSONEncoder().encode(plain), encoding: .utf8))
+        #expect(!plainText.contains("plannedDate"))
         #expect(try JSONDecoder().decode(TaskRecurrenceSchedule.self, from: JSONEncoder().encode(moved)) == moved)
         let older = try JSONDecoder().decode(OlderSchedule.self, from: JSONEncoder().encode(moved))
         let returned = try JSONDecoder().decode(TaskRecurrenceSchedule.self, from: JSONEncoder().encode(older))

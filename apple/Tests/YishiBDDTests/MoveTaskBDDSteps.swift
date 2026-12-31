@@ -18,7 +18,9 @@ enum MoveTaskBDDSteps {
     }
 
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
-        try registry.register("it is noon on 2026-12-16 and a (weekly )?task (?:due \"([^\"]+)\"|without a date)") { world, captures in
+        try registry.register(
+            "it is noon on 2026-12-16 and a (weekly )?task (?:due \"([^\"]+)\"|without a date)"
+        ) { world, captures in
             let due = captures[1]
             world.clock.set(try date("2026-12-16 12:00"))
             world.engine.deviceCalendar = { calendar }

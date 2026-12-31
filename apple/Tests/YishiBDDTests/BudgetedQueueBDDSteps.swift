@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import YishiCore
 @testable import YishiUI
-@testable import YishiUI
 
 @MainActor
 enum BudgetedQueueBDDSteps {
