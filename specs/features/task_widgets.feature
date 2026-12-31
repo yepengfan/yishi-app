@@ -36,3 +36,11 @@ Feature: Task widgets
     Then the widget shows the checklist is done and the task is still open
     When I complete that task from the widget
     Then the task is in the saved completed list
+
+  Scenario: A repeating task shows its next date only after the finished one has left
+    Given a daily task in the widget
+    When I complete that task from the widget
+    Then for 3 seconds the widget shows only the finished task
+    And after 3 seconds the widget shows its next date
+    When I tap the finished task in the widget again
+    Then the widget shows the daily task once, open and still repeating

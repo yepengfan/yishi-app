@@ -13,6 +13,7 @@ enum TaskWidgetBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerSnapshotSteps(on: registry)
         try registerActionSteps(on: registry)
+        try registerRepeatingSteps(on: registry)
     }
 
     private static func registerSnapshotSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -70,7 +71,7 @@ enum TaskWidgetBDDSteps {
     private static func registerActionSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I complete that task from the widget") { world, _ in
             world.clock.advance(by: 60)
-            world.engine.completeWidgetTask(try world.task(titled: "Report").id)
+            world.engine.completeWidgetTask(try world.task(titled: "Report").id, calendar: calendar)
         }
         try registry.register("the task is in the saved completed list") { world, _ in
             world.reloadEngineFromStore()
@@ -121,6 +122,35 @@ enum TaskWidgetBDDSteps {
             #expect(checklist.done == 1)
             #expect(checklist.total == 1)
             #expect(checklist.next == nil)
+        }
+    }
+
+    private static func registerRepeatingSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        func rows(_ world: YishiBDDWorld, after seconds: Double) -> [TaskWidgetItem] {
+            let date = world.clock.now().addingTimeInterval(seconds)
+            return world.engine.taskWidgetSnapshot().nextTasks(at: date, calendar: calendar, includingDone: true)
+        }
+        try registry.register("a daily task in the widget") { world, _ in
+            world.engine.addTask(
+                title: "Report", deadline: world.clock.now().addingTimeInterval(600), repeatRule: TaskRepeatRule(.daily),
+                calendar: calendar
+            )
+        }
+        try registry.register("for 3 seconds the widget shows only the finished task") { world, _ in
+            #expect(rows(world, after: 0).map(\.isDone) == [true])
+            #expect(rows(world, after: 2.9).map(\.isDone) == [true])
+        }
+        try registry.register("after 3 seconds the widget shows its next date") { world, _ in
+            let next = rows(world, after: 3)
+            #expect(next.map(\.title) == ["Report"])
+            #expect(next.map(\.isDone) == [false])
+            let deadline = try #require(next.first?.deadline)
+            #expect(deadline > world.clock.now().addingTimeInterval(600))
+        }
+        try registry.register("the widget shows the daily task once, open and still repeating") { world, _ in
+            #expect(rows(world, after: 0).map(\.isDone) == [false])
+            #expect(world.engine.tasks.count == 1)
+            #expect(world.engine.tasks.first?.recurrence != nil)
         }
     }
 }

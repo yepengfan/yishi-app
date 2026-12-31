@@ -61,15 +61,38 @@ struct TaskWidgetQuadrantDot: View {
     }
 }
 
+extension EnvironmentValues {
+    /// When a row came to its place, for the rows that moved up a moment ago.
+    @Entry var widgetRowMoves: [UUID: Date] = [:]
+}
+
+extension View {
+    /// A completed task stays for a few seconds, quieter than the open ones around it. The title and its line fade as
+    /// one, because `.secondary` is translucent and the line would show darker on top of the letters.
+    @ViewBuilder
+    func widgetTaskTitle(isDone: Bool) -> some View {
+        if isDone { strikethrough().compositingGroup().opacity(0.55) } else { self }
+    }
+
+    /// Gone, but the row keeps its layout.
+    @ViewBuilder
+    func hiddenInPlace(_ isHidden: Bool) -> some View {
+        if isHidden { hidden() } else { self }
+    }
+}
+
 struct TaskWidgetCompleteButton: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.widgetRowMoves) private var moves
     let task: TaskWidgetItem
     let compact: Bool
 
     var body: some View {
-        Button(intent: CompleteWidgetTaskIntent(taskID: task.id, stepID: task.checklist?.next?.id)) {
-            Image(systemName: "circle")
+        Button(intent: CompleteWidgetTaskIntent(task: task, movedAt: moves[task.id])) {
+            Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: compact ? 13 : 20))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tint)
+                .widgetAccentable(task.isDone)
                 .frame(width: compact ? 18 : 28, height: compact ? 18 : 28)
                 .contentShape(Rectangle())
         }
@@ -78,7 +101,15 @@ struct TaskWidgetCompleteButton: View {
         .accessibilityIdentifier("widget-task-complete")
     }
 
+    private var tint: Color {
+        guard task.isDone else { return .secondary }
+        return renderingMode == .fullColor ? YishiPalette.quadrantQ2Accent : .primary
+    }
+
     private var label: Text {
+        if task.isDone {
+            return Text("Undo completion of \(task.title)", bundle: .module)
+        }
         if let step = task.checklist?.next {
             return Text("Check \(step.title)", bundle: .module)
         }
@@ -89,6 +120,7 @@ struct TaskWidgetCompleteButton: View {
 struct TaskWidgetStepLine: View {
     let checklist: TaskWidgetItem.Checklist
     let usesColor: Bool
+    var isDone = false
 
     var body: some View {
         Group {
@@ -115,6 +147,7 @@ struct TaskWidgetStepLine: View {
                 Text("Steps done · tap ○ to complete", bundle: .module)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
+                    .hiddenInPlace(isDone)
             }
         }
         .font(.caption2)
@@ -168,6 +201,7 @@ struct TaskWidgetRow: View {
             }
             if isNext && allowStart && !focused {
                 TaskWidgetStartButton(task: task, compact: true, usesColor: usesColor)
+                    .hiddenInPlace(task.isDone)
             }
         }
     }
@@ -203,6 +237,7 @@ struct TaskWidgetRow: View {
             Text(verbatim: task.title)
                 .font((compact ? Font.caption2 : .caption).weight(isNext ? .semibold : .regular))
                 .foregroundStyle(.primary)
+                .widgetTaskTitle(isDone: task.isDone)
                 .lineLimit(1)
                 .fixedSize(horizontal: stamp != nil, vertical: false)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,7 +254,7 @@ struct TaskWidgetRow: View {
                     .font(.caption2)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .foregroundStyle(overdue && usesColor ? YishiPalette.focus : .secondary)
+                    .foregroundStyle(overdue && usesColor && !task.isDone ? YishiPalette.focus : .secondary)
                     .fixedSize()
             }
             if showsQuadrant {
@@ -236,13 +271,13 @@ struct TaskWidgetRowDue {
 }
 
 struct TaskWidgetEffort: View {
-    let effort: [EffortPip.Kind]
+    let task: TaskWidgetItem
     let focusing: Bool
     let usesColor: Bool
     var diameter: CGFloat = 6
 
     var body: some View {
-        let pips = effort.enumerated().map { index, kind in
+        let pips = task.effort.enumerated().map { index, kind in
             EffortPip(id: index, kind: kind == .active && !focusing ? .completed : kind)
         }
         let regular = dots(pips, diameter: diameter, spacing: 4, limit: 12)
@@ -251,6 +286,7 @@ struct TaskWidgetEffort: View {
             dots(pips, diameter: 5, spacing: 2, limit: 8)
             dots(pips, diameter: 5, spacing: 2, limit: 4)
         }
+        .opacity(task.isDone ? 0.45 : 1)
         .accessibilityRepresentation {
             Text("Focus sessions", bundle: .module)
                 .accessibilityValue(regular.effortAccessibilityValue)

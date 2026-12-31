@@ -8,7 +8,11 @@ struct TaskWidgetEntry: TimelineEntry {
 }
 
 struct TaskWidgetProvider: TimelineProvider {
-    var refreshDates: @Sendable (TaskWidgetSnapshot, Date, Calendar) -> [Date] = { $0.refreshDates(after: $1, calendar: $2) }
+    /// The dates of the next entries, and when to load a new timeline.
+    var schedule: @Sendable (TaskWidgetSnapshot, Date, Calendar) -> (dates: [Date], reload: Date?) = {
+        let dates = $0.refreshDates(after: $1, calendar: $2)
+        return (dates, dates.last)
+    }
 
     func placeholder(in context: Context) -> TaskWidgetEntry {
         TaskWidgetEntry(date: .now, snapshot: .empty)
@@ -24,11 +28,11 @@ struct TaskWidgetProvider: TimelineProvider {
         let now = Date.now
         let snapshot = TaskWidgetStore()?.load() ?? .empty
         let calendar = Calendar.current
-        let dates = refreshDates(snapshot, now, calendar)
+        let (dates, reload) = schedule(snapshot, now, calendar)
         let entries = ([now] + dates).map {
             TaskWidgetEntry(date: $0, snapshot: snapshot.recalculated(at: $0, calendar: calendar))
         }
-        completion(Timeline(entries: entries, policy: dates.last.map(TimelineReloadPolicy.after) ?? .atEnd))
+        completion(Timeline(entries: entries, policy: reload.map(TimelineReloadPolicy.after) ?? .atEnd))
     }
 }
 
@@ -79,7 +83,7 @@ public struct TodayWidget: Widget {
 
     public var body: some WidgetConfiguration {
         StaticConfiguration(
-            kind: Self.kind, provider: TaskWidgetProvider { $0.todayRefreshDates(after: $1, calendar: $2) }
+            kind: Self.kind, provider: TaskWidgetProvider { $0.todaySchedule(after: $1, calendar: $2) }
         ) { entry in
             TodayWidgetContent(entry: entry)
         }

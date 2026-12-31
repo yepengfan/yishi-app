@@ -52,6 +52,23 @@
         }
       }
     },
+    "Row moved at": {
+      "comment": "Title of a parameter of the widget's complete task intent: the time the task's row moved up in the list.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row moved at"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务上移时间"
+          }
+        }
+      }
+    },
     "Start focus": {
       "comment": "Title of the widget's start timer intent.",
       "localizations": {
@@ -99,6 +116,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "任务"
+          }
+        }
+      }
+    },
+    "Undo completion": {
+      "comment": "Title of a parameter of the widget's complete task intent: whether the tap opens the task again.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo completion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销完成"
           }
         }
       }

@@ -10,6 +10,8 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
     public let radarY: Double
     public let effort: [EffortPip.Kind]
     public let checklist: Checklist?
+    /// Set only on a task that a widget completed a moment ago.
+    private let completedAt: Date?
     let dailyOrderPosition: DailyTaskOrderPosition?
     private let createdAt: Date
     private let importance: Double
@@ -29,7 +31,11 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    init(evaluation: PlannedTaskEvaluation, effort: [EffortPip.Kind], checklist: Checklist?) {
+    public var isDone: Bool { completedAt != nil }
+
+    init(
+        evaluation: PlannedTaskEvaluation, effort: [EffortPip.Kind], checklist: Checklist?, completedAt: Date? = nil
+    ) {
         let task = evaluation.task
         id = task.id
         title = task.title
@@ -40,6 +46,7 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         radarY = evaluation.radarY
         self.effort = effort
         self.checklist = checklist
+        self.completedAt = completedAt
         dailyOrderPosition = task.dailyOrderPosition
         createdAt = task.createdAt
         importance = task.importanceScore
@@ -59,6 +66,12 @@ public struct TaskWidgetItem: Codable, Equatable, Identifiable, Sendable {
         )
         task.dailyOrderPosition = dailyOrderPosition
         return PlanningEngine.evaluateSingle(task: task, estimate: estimate, now: date, calendar: calendar)
+    }
+
+    func recalculated(at date: Date, calendar: Calendar) -> Self {
+        Self(
+            evaluation: evaluate(at: date, calendar: calendar), effort: effort, checklist: checklist, completedAt: completedAt
+        )
     }
 
     public func displayDeadline(calendar: Calendar) -> Date? {
@@ -81,6 +94,8 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     var scheduledTaskStop: ResumeTaskStop?
     // Optional so a file written by an earlier version still loads after an update.
     var focusRecord: FocusRecord?
+    /// Tasks completed in a widget that still have a row. `tasks` never holds them.
+    var leaving: TaskWidgetLeaving?
 
     public struct Focus: Codable, Equatable, Sendable {
         public let taskID: UUID?
@@ -97,12 +112,19 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
 
     public static let empty = Self(tasks: [], completionDates: [], focus: nil, breakEndsAt: nil)
 
-    public func nextTasks(at date: Date, calendar: Calendar) -> [TaskWidgetItem] {
-        let groups = taskGroups(at: date, calendar: calendar)
+    public func nextTasks(at date: Date, calendar: Calendar, includingDone: Bool = false) -> [TaskWidgetItem] {
+        let groups = taskGroups(at: date, calendar: calendar, includingDone: includingDone)
         return groups.main + groups.later
     }
 
-    public func taskGroups(at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
+    /// - Parameter includingDone: Whether a task that a widget completed a moment ago is still in its place. No other
+    ///   row moves in that time.
+    public func taskGroups(
+        at date: Date, calendar: Calendar, includingDone: Bool = false
+    ) -> PlanningListGroups<TaskWidgetItem> {
+        if includingDone, let leaving, leaving.shows(at: date) {
+            return leaving.arranged(partition(leaving.adding(to: tasks, at: date), at: date, calendar: calendar))
+        }
         let nextStop = scheduledTaskStop.flatMap { stop in
             stop.endedAt <= date && stop.endedAt >= (lastTaskStop?.endedAt ?? .distantPast) ? stop : nil
         } ?? lastTaskStop
@@ -132,7 +154,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
             lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
-            focusRecord: focusRecord
+            focusRecord: focusRecord, leaving: leaving?.recalculated(at: date, calendar: calendar)
         )
     }
 
@@ -155,12 +177,17 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
                     sessions: record.sessions.filter { $0.endedAt > cutoff }, active: record.active,
                     activeEndsAt: record.activeEndsAt
                 )
+            },
+            leaving: leaving?.current(at: date).map { leaving in
+                TaskWidgetLeaving(rows: leaving.rows.map { row in
+                    .init(task: row.task.withoutTimePosition(), leavesAt: row.leavesAt, successorID: row.successorID)
+                }, order: leaving.order)
             }
         )
     }
 
     public func quadrantBuckets(at date: Date, calendar: Calendar, limit: Int) -> [EisenhowerQuadrant: QuadrantBucket] {
-        Dictionary(grouping: nextTasks(at: date, calendar: calendar), by: \.quadrant)
+        Dictionary(grouping: nextTasks(at: date, calendar: calendar, includingDone: true), by: \.quadrant)
             .mapValues { QuadrantBucket(visible: Array($0.prefix(max(0, limit))), total: $0.count) }
     }
 
@@ -190,7 +217,8 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         guard let midnight = calendar.dateInterval(of: .day, for: date)?.end else { return [] }
         let dueDates = tasks.compactMap { item in item.isDueAllDay ? nil : item.deadline }
         let boundaries = dueDates + [focus?.endsAt, breakEndsAt].compactMap { $0 }
-        return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + [midnight])).sorted()
+        let leaving = (leaving?.rows ?? []).map(\.leavesAt).filter { $0 > date }
+        return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + leaving + [midnight])).sorted()
     }
 }
 
@@ -229,7 +257,7 @@ extension PomodoroEngine {
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
             },
-            focusRecord: widgetFocusRecord
+            focusRecord: widgetFocusRecord, leaving: leavingWidgetTasks(at: now)
         )
     }
 
@@ -237,18 +265,5 @@ extension PomodoroEngine {
         tick()
         guard phase == .ready || phase == .breakOver else { return }
         startMenuBarTimer(for: id)
-    }
-
-    public func completeWidgetTask(_ id: UUID, displayedStepID: UUID? = nil) {
-        tick()
-        guard let task = tasks.first(where: { $0.id == id && $0.isOpenForPlanning }),
-              task.nextStep?.id == displayedStepID else { return }
-        if let displayedStepID {
-            checkStep(displayedStepID, in: .task(id), offersUndo: false)
-            return
-        }
-        let completed = task.hasDoneAllSteps ? completeTaskWithDoneSteps(id) : completeTask(id)
-        guard completed != nil, let undo = pendingUndoCompletion, undo.taskID == id else { return }
-        dismissPendingUndoCompletion(id: undo.id)
     }
 }

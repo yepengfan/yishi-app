@@ -66,7 +66,7 @@ public struct TodayWidgetView: View {
                 Divider()
                 taskList(tasks, limit: 4, metrics: metrics)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(maxHeight: .infinity, alignment: tasks.open.isEmpty ? .center : .top)
+                    .frame(maxHeight: .infinity, alignment: tasks.rows.isEmpty ? .center : .top)
             }
         }
     }
@@ -124,7 +124,7 @@ public struct TodayWidgetView: View {
     private func taskList(_ tasks: TodayWidgetTasks, limit: Int, metrics: TodayWidgetMetrics) -> some View {
         if let allDone = tasks.allDone {
             TodayWidgetAllDoneView(allDone: allDone, usesColor: usesColor)
-        } else if tasks.open.isEmpty {
+        } else if tasks.rows.isEmpty {
             Text("No tasks today", bundle: .module)
                 .font(TodayWidgetFont.detail)
                 .foregroundStyle(.secondary)
@@ -133,22 +133,25 @@ public struct TodayWidgetView: View {
             // Larger text sizes show fewer whole rows instead of clipping the last one.
             ViewThatFits(in: .vertical) {
                 ForEach((1...limit).reversed(), id: \.self) { count in
-                    rows(tasks.open.prefix(count), metrics: metrics)
+                    rows(tasks.rows.prefix(count), metrics: metrics)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.widgetRowMoves, snapshot.todayMoves(
+                at: date, limit: limit, isCentered: layout == .medium, calendar: calendar
+            ))
         }
     }
 
-    private func rows(_ open: ArraySlice<TaskWidgetItem>, metrics: TodayWidgetMetrics) -> some View {
+    private func rows(_ tasks: ArraySlice<TaskWidgetItem>, metrics: TodayWidgetMetrics) -> some View {
         let isCompact = layout == .medium
         let focusID = snapshot.focus(at: date)?.taskID
         let canStart = !isCompact && snapshot.canStart(at: date)
         return VStack(alignment: .leading, spacing: metrics.rowSpacing) {
-            ForEach(open) { task in
+            ForEach(tasks) { task in
                 TodayWidgetTaskRow(
                     task: task, focusing: focusID == task.id, isCompact: isCompact,
-                    play: canStart ? (task.id == open.first?.id ? .filled : .outlined) : nil, usesColor: usesColor
+                    play: canStart ? (task.id == tasks.first?.id ? .filled : .outlined) : nil, usesColor: usesColor
                 )
                 .frame(minHeight: metrics.rowHeight)
             }

@@ -23,10 +23,12 @@ public struct TaskWidgetView: View {
     }
 
     var usesColor: Bool { renderingMode == .fullColor }
-    var nextTasks: [TaskWidgetItem] { snapshot.nextTasks(at: date, calendar: calendar) }
+    var nextTasks: [TaskWidgetItem] { snapshot.nextTasks(at: date, calendar: calendar, includingDone: true) }
     var focus: TaskWidgetSnapshot.Focus? { snapshot.focus(at: date) }
     var canStart: Bool { snapshot.canStart(at: date) }
-    private var nextUpGroups: PlanningListGroups<TaskWidgetItem> { snapshot.taskGroups(at: date, calendar: calendar) }
+    private var nextUpGroups: PlanningListGroups<TaskWidgetItem> {
+        snapshot.taskGroups(at: date, calendar: calendar, includingDone: !isAccessory)
+    }
 
     public var body: some View {
         content
@@ -46,7 +48,8 @@ public struct TaskWidgetView: View {
         case .inline: inline
         case .rectangular: rectangular
         case .circular: circular
-        case .nextSmall, .nextMedium, .nextLarge: nextUp
+        case .nextSmall, .nextMedium, .nextLarge:
+            nextUp.environment(\.widgetRowMoves, snapshot.nextMoves(at: date, calendar: calendar))
         case .quadrantsLarge, .quadrantsMedium: quadrants
         }
     }
@@ -130,12 +133,12 @@ public struct TaskWidgetView: View {
                     nextHeading(task)
                     widgetActions(task)
                 }
-                TaskWidgetEffort(effort: task.effort, focusing: focus?.taskID == task.id, usesColor: usesColor)
+                TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
             } else {
                 nextHeading(task)
                 Spacer(minLength: 2)
                 HStack(spacing: 5) {
-                    TaskWidgetEffort(effort: task.effort, focusing: focus?.taskID == task.id, usesColor: usesColor)
+                    TaskWidgetEffort(task: task, focusing: focus?.taskID == task.id, usesColor: usesColor)
                     Spacer(minLength: 0)
                     widgetActions(task)
                 }
@@ -159,11 +162,12 @@ public struct TaskWidgetView: View {
             .lineLimit(1)
             Text(verbatim: task.title)
                 .font(.headline)
+                .widgetTaskTitle(isDone: task.isDone)
                 .lineLimit(2)
                 .minimumScaleFactor(0.86)
                 .privacySensitive()
             if let checklist = task.checklist {
-                TaskWidgetStepLine(checklist: checklist, usesColor: usesColor)
+                TaskWidgetStepLine(checklist: checklist, usesColor: usesColor, isDone: task.isDone)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,6 +179,7 @@ public struct TaskWidgetView: View {
             TaskWidgetCompleteButton(task: task, compact: false)
             if canStart {
                 TaskWidgetStartButton(task: task, compact: false, usesColor: usesColor)
+                    .hiddenInPlace(task.isDone)
             }
         }
     }
@@ -217,7 +222,7 @@ public struct TaskWidgetView: View {
 
     @ViewBuilder
     private var quadrants: some View {
-        if snapshot.tasks.isEmpty {
+        if nextTasks.isEmpty {
             TaskWidgetEmptyState()
         } else {
             let limit = layout == .quadrantsLarge ? 4 : 1
@@ -226,6 +231,7 @@ public struct TaskWidgetView: View {
                 nextID: nextTasks.first?.id, focusID: focus?.taskID, canStart: canStart,
                 isCompact: limit == 1, usesColor: usesColor
             )
+            .environment(\.widgetRowMoves, snapshot.quadrantMoves(at: date, limit: limit, calendar: calendar))
         }
     }
 

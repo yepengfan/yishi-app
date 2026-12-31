@@ -3,7 +3,7 @@ import XCTest
 final class YishiTodayWidgetUITests: XCTestCase {
     private static let states = [
         "normal", "running", "overtime", "stepsAndMore", "longTitles", "early", "notStarted", "empty",
-        "firstSession", "twelveSessions", "allDone", "allDoneRunning"
+        "firstSession", "twelveSessions", "allDone", "allDoneRunning", "justDone", "lastJustDone"
     ]
 
     private static let chineseTitles = [
@@ -32,12 +32,32 @@ final class YishiTodayWidgetUITests: XCTestCase {
         XCTAssertTrue(element(containing: "In progress", in: app).exists)
         capture("Today widget running", app: app)
 
-        let complete = app.buttons.matching(identifier: "widget-task-complete")
-            .matching(NSPredicate(format: "label == %@", "Complete \(title)")).firstMatch
-        activate(complete)
+        let circles = app.buttons.matching(identifier: "widget-task-complete")
+        func circle(_ label: String) -> XCUIElement {
+            circles.matching(NSPredicate(format: "label == %@", "\(label) \(title)")).firstMatch
+        }
+        let rows = circles.count
+        activate(circle("Complete"))
+        let checked = circle("Undo completion of")
+        XCTAssertTrue(checked.waitForExistence(timeout: 5))
         XCTAssertTrue(waitForText(timer, "Ready"))
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertFalse(complete.exists)
+        XCTAssertFalse(circle("Complete").exists)
+        XCTAssertFalse(app.buttons["Start focus on \(title)"].exists)
+        XCTAssertEqual(circles.count, rows)
+        capture("Today widget just completed", app: app)
+
+        // A second tap takes the completion back, without the timer.
+        activate(checked)
+        XCTAssertTrue(circle("Complete").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start focus on \(title)"].exists)
+        XCTAssertTrue(waitForText(timer, "Ready"))
+
+        activate(circle("Complete"))
+        XCTAssertTrue(checked.waitForExistence(timeout: 5))
+        activate(app.buttons["today-widget-later"])
+        XCTAssertTrue(checked.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(circle("Complete").exists)
         capture("Today widget completed", app: app)
     }
 
