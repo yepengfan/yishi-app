@@ -48,12 +48,16 @@ private struct QueueStatLine<Name: View, Stat: View>: View {
 
 /// A queue with its name, its progress and its first item. The line with the name opens the queue.
 struct QueueCardRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let engine: PomodoroEngine
     let evaluation: BudgetedQueueEvaluation
     let onOpenDetail: () -> Void
     let onOpenHead: (QueueItem) -> Void
     let onCompleteHead: () -> Void
     let onLaunchFocus: (QueueItem) -> Void
+
+    /// One line leaves only a few letters at accessibility text sizes.
+    private var titleLines: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 1 }
 
     var body: some View {
         let accentColor = YishiPalette.queueAccent(for: evaluation.queue.accent)
@@ -94,7 +98,7 @@ struct QueueCardRow: View {
                     Text(evaluation.queue.name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(titleLines)
                 } stat: {
                     HStack(spacing: 3) {
                         if isMet {
@@ -140,7 +144,7 @@ struct QueueCardRow: View {
                             Text(head.title)
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
-                                .lineLimit(1)
+                                .lineLimit(titleLines)
                         }
 
                         TaskNextStepLine(item: head)
