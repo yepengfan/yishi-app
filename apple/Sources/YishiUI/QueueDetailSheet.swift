@@ -363,6 +363,7 @@ private extension QueueDetailSheet {
                 } label: {
                     Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
                 }
+                .tint(YishiPalette.destructive)
             }
         }
     }

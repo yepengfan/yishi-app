@@ -7473,6 +7473,91 @@
           }
         }
       }
+    },
+    "Move to Today": {
+      "comment": "Task context menu, name of a swipe action for VoiceOver, and the Mac's Edit menu after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改到今天"
+          }
+        }
+      }
+    },
+    "Move to Tomorrow": {
+      "comment": "Task context menu, name of a swipe action for VoiceOver, and the Mac's Edit menu after Undo",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改到明天"
+          }
+        }
+      }
+    },
+    "Undo moving %@": {
+      "comment": "Undo button accessibility description. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo moving %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销改期 %@"
+          }
+        }
+      }
+    },
+    "Moved “%@” to today": {
+      "comment": "Undo message. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已改到今天「%@」"
+          }
+        }
+      }
+    },
+    "Moved “%@” to tomorrow": {
+      "comment": "Undo message. Placeholders in English order: task title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to tomorrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已改到明天「%@」"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

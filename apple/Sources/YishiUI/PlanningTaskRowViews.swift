@@ -10,17 +10,38 @@ struct PlanningTaskRow: View {
     let isNext: Bool
     let place: PlanningRowPlace
     let showsCalendarDate: Bool
+    let moveDay: TaskMoveDay
     var reorder = PlanningRowReorder.none
     var isHighlighted = false
     let onTap: () -> Void
     let onComplete: () -> Void
     let onLaunchFocus: () -> Void
+    let onMove: () -> Void
     let onDelete: () -> Void
 
     private var isRunning: Bool { engine.presentedTimerTarget == .task(evaluation.id) }
+    /// The task of the running or paused timer keeps its day and cannot be deleted.
+    private var canMoveOrDelete: Bool { engine.activeSession?.taskID != evaluation.id }
+
+    var body: some View {
+        #if os(iOS)
+        content.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if canMoveOrDelete {
+                deleteButton.tint(YishiPalette.destructive)
+                Button(action: onMove) {
+                    Label(moveDay.title, systemImage: moveDay.symbol)
+                }
+                .tint(YishiPalette.overrun)
+                .accessibilityLabel(moveDay.actionTitle)
+            }
+        }
+        #else
+        content
+        #endif
+    }
 
     @ViewBuilder
-    var body: some View {
+    private var content: some View {
         switch reorder {
         case .none:
             card.contextMenu { menu }
@@ -66,11 +87,18 @@ struct PlanningTaskRow: View {
         Button(action: onComplete) {
             Label(String(localized: "Mark Complete", bundle: .module), systemImage: "checkmark.circle")
         }
-        if engine.activeSession?.taskID != evaluation.id {
+        if canMoveOrDelete {
             Divider()
-            Button(role: .destructive, action: onDelete) {
-                Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
+            Button(action: onMove) {
+                Label(moveDay.actionTitle, systemImage: moveDay.symbol)
             }
+            deleteButton
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive, action: onDelete) {
+            Label(String(localized: "Delete", bundle: .module), systemImage: "trash")
         }
     }
 
@@ -134,6 +162,29 @@ struct PlanningTaskRow: View {
             for: evaluation.task, priority: PlanningFormatting.priorityLabel(for: evaluation.quadrant),
             effort: dots?.effortAccessibilityValue(includingInProgress: accent == nil)
         ))
+    }
+}
+
+extension TaskMoveDay {
+    var title: String {
+        switch self {
+        case .today: String(localized: "Today", bundle: .module)
+        case .tomorrow: String(localized: "Tomorrow", bundle: .module)
+        }
+    }
+
+    var actionTitle: String {
+        switch self {
+        case .today: String(localized: "Move to Today", bundle: .module)
+        case .tomorrow: String(localized: "Move to Tomorrow", bundle: .module)
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .today: "calendar"
+        case .tomorrow: "calendar.badge.clock"
+        }
     }
 }
 

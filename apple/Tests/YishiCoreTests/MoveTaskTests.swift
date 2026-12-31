@@ -44,6 +44,19 @@ struct MoveTaskTests {
         #expect(TaskReminderRequest.desired(for: engine.tasks, after: clock.now(), calendar: calendar).isEmpty)
     }
 
+    @Test func anEditorThatWasOpenDuringTheMoveKeepsTheNewDate() throws {
+        let rule = TaskRepeatRule(.daily)
+        let task = try #require(engine.addTask(title: "Call", deadline: time(16, 15), repeatRule: rule, calendar: calendar))
+        engine.moveTask(task.id, to: .tomorrow, calendar: calendar)
+        var draft = TaskDraft(task, calendar: calendar)
+        draft.title = "Call home"
+        engine.updateTask(task.id, from: task, to: draft, calendar: calendar)
+        let saved = try #require(engine.tasks.first)
+        #expect(saved.title == "Call home")
+        #expect(saved.deadline == (try time(17, 15)))
+        #expect(saved.recurrence?.plannedDate == (try time(16, 15)))
+    }
+
     @Test func aMoveTakesTheTaskOutOfTheManualOrder() throws {
         for hour in [15, 14, 13] { _ = engine.addTask(title: "\(hour)", deadline: try time(16, hour), calendar: calendar) }
         let ids = engine.tasks.map(\.id)
