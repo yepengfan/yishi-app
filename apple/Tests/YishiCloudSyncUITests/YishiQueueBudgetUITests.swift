@@ -9,9 +9,9 @@ final class YishiQueueBudgetUITests: XCTestCase {
     private struct Labels {
         let english: Bool
 
-        var weekly: String { english ? "Weekly" : "按周" }
-        var daily: String { english ? "Daily" : "按天" }
-        var none: String { english ? "None" : "不设" }
+        var weekly: String { english ? "Weekly" : "每周" }
+        var daily: String { english ? "Daily" : "每日" }
+        var none: String { english ? "None" : "无" }
         var noBudget: String { english ? "No budget" : "不设预算" }
         var reading: String { english ? "Reading" : "读书" }
         var podcasts: String { english ? "Audio Podcasts" : "播客精听" }
@@ -20,7 +20,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         var newName: String { "A New Queue" }
         var changedName: String { "Books" }
         var done: String { english ? "Done" : "完成" }
-        var weeklyFocus: String { english ? "This week: 40m" : "本周 40分" }
+        var weeklyFocus: String { english ? "This week: 40m" : "本周 40分钟" }
 
         func openQueue(_ name: String) -> String { english ? "Open queue \(name)" : "打开队列 \(name)" }
     }
@@ -42,7 +42,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         createUnbudgetedQueue(in: app, labels: labels, variant: variant)
         let created = app.buttons[labels.openQueue(labels.newName)]
         reveal(created, in: app)
-        XCTAssertEqual(created.value as? String, labels.english ? "This week: 0m" : "本周 0分")
+        XCTAssertEqual(created.value as? String, labels.english ? "This week: 0m" : "本周 0分钟")
         capture("\(variant)-created-queue-card", in: app)
 
         let reading = app.buttons[labels.openQueue(labels.reading)]

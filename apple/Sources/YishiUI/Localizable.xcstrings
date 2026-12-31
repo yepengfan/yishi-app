@@ -1600,7 +1600,7 @@
       }
     },
     "Color": {
-      "comment": "Queue creation form",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1611,7 +1611,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "色标"
+            "value": "颜色"
           }
         }
       }
@@ -1889,7 +1889,7 @@
       }
     },
     "Daily": {
-      "comment": "Queue creation form. Queue settings",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1900,7 +1900,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按天"
+            "value": "每日"
           }
         }
       }
@@ -5075,57 +5075,6 @@
         }
       }
     },
-    "This week: %lldh": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldh"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld小时"
-          }
-        }
-      }
-    },
-    "This week: %lldh %lldm": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldh %lldm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld小时%lld分"
-          }
-        }
-      }
-    },
-    "This week: %lldm": {
-      "comment": "Weekly focused duration on a queue without a budget.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week: %lldm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本周 %lld分"
-          }
-        }
-      }
-    },
     "Time": {
       "comment": "Toggle that adds a specific time to an otherwise all-day due date.",
       "localizations": {
@@ -5399,7 +5348,7 @@
       }
     },
     "Weekly": {
-      "comment": "Queue creation form. Queue settings",
+      "comment": "New Queue form and Queue Settings",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5410,7 +5359,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按周"
+            "value": "每周"
           }
         }
       }
@@ -5598,7 +5547,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不设"
+            "value": "无"
           }
         }
       }
@@ -7440,7 +7389,7 @@
       }
     },
     "This week: %@": {
-      "comment": "Queue page, progress of a weekly time budget. The placeholder is like 1h 15m / 3h",
+      "comment": "Queue page and queue, focus time of this week. The placeholder is 1h 15m / 3h with a time budget, 1h 15m without one",
       "localizations": {
         "en": {
           "stringUnit": {

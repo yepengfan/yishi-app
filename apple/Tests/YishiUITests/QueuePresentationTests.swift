@@ -92,5 +92,7 @@ struct QueuePresentationTests {
         #expect(stat(.weekly(targetMinutes: 180), minutes: 75) == "This week: 1h 15m / 3h")
         #expect(stat(.daily(targetMinutes: 25), minutes: 25) == "Daily target met")
         #expect(stat(.weekly(targetMinutes: 45), hasBudget: false, minutes: 40) == "This week: 40m")
+        #expect(stat(.weekly(targetMinutes: 45), hasBudget: false, minutes: 75) == "This week: 1h 15m")
+        #expect(stat(.weekly(targetMinutes: 45), hasBudget: false, minutes: 0) == "This week: 0m")
     }
 }
