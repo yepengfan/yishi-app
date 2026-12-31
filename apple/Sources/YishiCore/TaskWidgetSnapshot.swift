@@ -123,7 +123,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         at date: Date, calendar: Calendar, includingDone: Bool = false
     ) -> PlanningListGroups<TaskWidgetItem> {
         if includingDone, let leaving, leaving.shows(at: date) {
-            return leaving.arranged(partition(leaving.adding(to: tasks, at: date), at: date, calendar: calendar))
+            return leaving.arranged(partition(leaving.adding(to: tasks), at: date, calendar: calendar))
         }
         let nextStop = scheduledTaskStop.flatMap { stop in
             stop.endedAt <= date && stop.endedAt >= (lastTaskStop?.endedAt ?? .distantPast) ? stop : nil
@@ -154,7 +154,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
             lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
-            focusRecord: focusRecord, leaving: leaving?.recalculated(at: date, calendar: calendar)
+            focusRecord: focusRecord, leaving: leaving?.mapTasks { $0.recalculated(at: date, calendar: calendar) }
         )
     }
 
@@ -178,11 +178,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
                     activeEndsAt: record.activeEndsAt
                 )
             },
-            leaving: leaving?.current(at: date).map { leaving in
-                TaskWidgetLeaving(rows: leaving.rows.map { row in
-                    .init(task: row.task.withoutTimePosition(), leavesAt: row.leavesAt, successorID: row.successorID)
-                }, order: leaving.order)
-            }
+            leaving: leaving?.current(at: date)?.mapTasks { $0.withoutTimePosition() }
         )
     }
 
@@ -217,7 +213,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         guard let midnight = calendar.dateInterval(of: .day, for: date)?.end else { return [] }
         let dueDates = tasks.compactMap { item in item.isDueAllDay ? nil : item.deadline }
         let boundaries = dueDates + [focus?.endsAt, breakEndsAt].compactMap { $0 }
-        let leaving = (leaving?.rows ?? []).map(\.leavesAt).filter { $0 > date }
+        let leaving = [leaving?.leavesAt].compactMap { $0 }.filter { $0 > date }
         return Array(Set(boundaries.filter { $0 > date && $0 < midnight } + leaving + [midnight])).sorted()
     }
 }

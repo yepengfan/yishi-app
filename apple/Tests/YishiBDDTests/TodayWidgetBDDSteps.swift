@@ -14,6 +14,7 @@ enum TodayWidgetBDDSteps {
         try registerStripSteps(on: registry)
         try registerTaskSteps(on: registry)
         try registerLeavingSteps(on: registry)
+        try registerSecondTapSteps(on: registry)
         try registerAllDoneSteps(on: registry)
         try registerDaySteps(on: registry)
         try registerLockScreenSteps(on: registry)
@@ -131,11 +132,31 @@ enum TodayWidgetBDDSteps {
             #expect(rows.map(\.title) == titles)
             #expect(rows.allSatisfy { !$0.isDone })
         }
+        try registry.register("I complete the next Today task from the widget 2 seconds later") { world, _ in
+            world.clock.advance(by: 2)
+            let open = widgetTasks(world, at: world.clock.now()).open
+            world.engine.completeWidgetTask(try #require(open.first).id, calendar: calendar)
+        }
+        try registry.register(
+            "for 3 seconds the Today widget shows \"(\\w+)\" and \"(\\w+)\" as finished above \"(\\w+)\""
+        ) { world, titles in
+            for seconds in [0, 2.9] {
+                let rows = widgetTasks(world, at: world.clock.now().addingTimeInterval(seconds)).rows
+                #expect(rows.map(\.title) == titles)
+                #expect(rows.map(\.isDone) == [true, true, false])
+            }
+        }
+        try registry.register("after 3 seconds the Today widget shows only \"(\\w+)\"") { world, titles in
+            #expect(widgetTasks(world, at: world.clock.now().addingTimeInterval(3)).rows.map(\.title) == titles)
+        }
         try registry.register("the Today widget is scheduled to refresh after 3 seconds") { world, _ in
             let now = world.clock.now()
             let dates = world.engine.taskWidgetSnapshot().todaySchedule(after: now, calendar: calendar).dates
             #expect(dates.first == now.addingTimeInterval(3))
         }
+    }
+
+    private static func registerSecondTapSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register("I tap the finished task in the widget again") { world, _ in
             world.clock.advance(by: 2)
             let rows = world.engine.taskWidgetSnapshot()

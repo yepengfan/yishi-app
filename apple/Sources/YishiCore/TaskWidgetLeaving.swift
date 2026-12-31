@@ -1,6 +1,7 @@
 import Foundation
 
-/// The tasks that a widget completed a moment ago. Each one keeps its row, checked, for a few seconds.
+/// The tasks that a widget completed a moment ago. They keep their rows, checked, and all leave at the same time, so
+/// no row moves while a person checks off several tasks.
 struct TaskWidgetLeaving: Codable, Equatable, Sendable {
     static let visibleInterval: TimeInterval = 3
     /// The system draws an entry up to 1.6 seconds after its date. A tap in this time can still be meant for the row
@@ -9,22 +10,21 @@ struct TaskWidgetLeaving: Codable, Equatable, Sendable {
 
     struct Row: Codable, Equatable, Sendable {
         let task: TaskWidgetItem
-        let leavesAt: Date
         /// The next date of a repeating task takes over when the row leaves.
         let successorID: UUID?
     }
 
     let rows: [Row]
+    let leavesAt: Date
     /// The list as it was before the first of these taps.
     let order: [UUID]
 
-    func shows(at date: Date) -> Bool { rows.contains { $0.leavesAt > date } }
+    func shows(at date: Date) -> Bool { date < leavesAt }
 
     /// The list with the completed tasks in it, before `arranged` puts them back in their place.
-    func adding(to tasks: [TaskWidgetItem], at date: Date) -> [TaskWidgetItem] {
-        let visible = rows.filter { $0.leavesAt > date }
-        let hidden = Set(visible.compactMap(\.successorID))
-        return tasks.filter { !hidden.contains($0.id) } + visible.map(\.task)
+    func adding(to tasks: [TaskWidgetItem]) -> [TaskWidgetItem] {
+        let hidden = Set(rows.compactMap(\.successorID))
+        return tasks.filter { !hidden.contains($0.id) } + rows.map(\.task)
     }
 
     func arranged(_ groups: PlanningListGroups<TaskWidgetItem>) -> PlanningListGroups<TaskWidgetItem> {
@@ -41,59 +41,49 @@ struct TaskWidgetLeaving: Codable, Equatable, Sendable {
         )
     }
 
-    /// Without the rows whose time is over, for taps as well.
+    /// Nothing once the time is over, for late taps as well.
     func current(at date: Date) -> Self? {
-        let rows = rows.filter { $0.leavesAt.addingTimeInterval(Self.lateTapInterval) > date }
-        return rows.isEmpty ? nil : Self(rows: rows, order: order)
+        rows.isEmpty || date >= leavesAt.addingTimeInterval(Self.lateTapInterval) ? nil : self
     }
 
-    func recalculated(at date: Date, calendar: Calendar) -> Self {
-        Self(rows: rows.map { row in
-            Row(task: row.task.recalculated(at: date, calendar: calendar), leavesAt: row.leavesAt, successorID: row.successorID)
-        }, order: order)
+    func mapTasks(_ change: (TaskWidgetItem) -> TaskWidgetItem) -> Self {
+        Self(rows: rows.map { Row(task: change($0.task), successorID: $0.successorID) }, leavesAt: leavesAt, order: order)
     }
 }
 
 /// The completions behind the rows, kept for a second tap that takes one back.
 struct WidgetCompletions {
-    struct Row {
-        let notice: CompletedTaskUndoNotice
-        var leavesAt: Date
-    }
-
-    private(set) var rows: [Row] = []
+    private(set) var notices: [CompletedTaskUndoNotice] = []
+    private(set) var leavesAt = Date.distantPast
     private(set) var order: [UUID] = []
     /// The task whose completion runs now. The save inside it already has to include the row.
     private var runningID: UUID?
 
     /// - Parameter shown: The list that the widgets show at the time of the tap.
     mutating func begin(_ id: UUID, at date: Date, shown: [UUID]) {
-        if !rows.contains(where: { $0.leavesAt > date }) { rows = [] }
+        if date >= leavesAt { notices = [] }
         order = shown
         runningID = id
     }
 
-    /// The one rule for how long a completed task stays: every task has its own time.
+    /// The one rule for how long completed tasks stay: until 3 seconds after the last of these taps.
     mutating func add(_ notice: CompletedTaskUndoNotice) {
         guard notice.taskID == runningID else { return }
-        rows.append(Row(notice: notice, leavesAt: notice.completedAt.addingTimeInterval(TaskWidgetLeaving.visibleInterval)))
+        notices.append(notice)
+        leavesAt = notice.completedAt.addingTimeInterval(TaskWidgetLeaving.visibleInterval)
     }
 
     mutating func end() { runningID = nil }
 
-    mutating func remove(_ id: UUID) { rows.removeAll { $0.notice.taskID == id } }
+    mutating func remove(_ id: UUID) { notices.removeAll { $0.taskID == id } }
 }
 
 extension TaskWidgetSnapshot {
     /// The time a row came to its present place, for the rows that moved up a moment ago.
     private func moves<Place: Equatable>(at date: Date, places: (Date) -> [UUID: Place]) -> [UUID: Date] {
-        guard let leaving = leaving?.current(at: date) else { return [:] }
-        var moves: [UUID: Date] = [:]
-        for leavesAt in Set(leaving.rows.map(\.leavesAt)).sorted() where leavesAt <= date {
-            let before = places(leavesAt.addingTimeInterval(-0.001))
-            for (id, place) in places(leavesAt) where before[id] != place { moves[id] = leavesAt }
-        }
-        return moves
+        guard let leavesAt = leaving?.current(at: date)?.leavesAt, leavesAt <= date else { return [:] }
+        let before = places(leavesAt.addingTimeInterval(-0.001))
+        return places(leavesAt).filter { before[$0] != $1 }.mapValues { _ in leavesAt }
     }
 
     /// - Parameter isCentered: Whether a shorter list moves all of its rows.
@@ -124,8 +114,8 @@ extension TaskWidgetSnapshot {
 extension PomodoroEngine {
     /// The rows of tasks that are still completed. A change from another device can take a completion back.
     func leavingWidgetTasks(at now: Date) -> TaskWidgetLeaving? {
-        let rows = widgetCompletions.rows.compactMap { completion -> TaskWidgetLeaving.Row? in
-            guard var task = tasks.first(where: { $0.id == completion.notice.taskID && $0.isCompleted }) else { return nil }
+        let rows = widgetCompletions.notices.compactMap { notice -> TaskWidgetLeaving.Row? in
+            guard var task = tasks.first(where: { $0.id == notice.taskID && $0.isCompleted }) else { return nil }
             // The row looks as before, so it needs the values of the open task.
             task.isCompleted = false
             task.completedAt = nil
@@ -133,12 +123,14 @@ extension PomodoroEngine {
             return TaskWidgetLeaving.Row(
                 task: TaskWidgetItem(
                     evaluation: evaluation, effort: effortPips(for: task, at: now).map(\.kind),
-                    checklist: TaskWidgetItem.Checklist(task: task), completedAt: completion.notice.completedAt
+                    checklist: TaskWidgetItem.Checklist(task: task), completedAt: notice.completedAt
                 ),
-                leavesAt: completion.leavesAt, successorID: completion.notice.nextTaskID
+                successorID: notice.nextTaskID
             )
         }
-        return TaskWidgetLeaving(rows: rows, order: widgetCompletions.order).current(at: now)
+        return TaskWidgetLeaving(
+            rows: rows, leavesAt: widgetCompletions.leavesAt, order: widgetCompletions.order
+        ).current(at: now)
     }
 
     /// Whether a tap came so soon after its row had moved up that it was meant for the row before it.
@@ -173,8 +165,8 @@ extension PomodoroEngine {
     /// A second tap on the circle while the row still stands there.
     public func undoWidgetCompletion(_ id: UUID) {
         tick()
-        guard let completion = widgetCompletions.rows.last(where: { $0.notice.taskID == id }),
-              undoCompletion(completion.notice) != nil else { return }
+        guard let notice = widgetCompletions.notices.last(where: { $0.taskID == id }),
+              undoCompletion(notice) != nil else { return }
         widgetCompletions.remove(id)
     }
 }

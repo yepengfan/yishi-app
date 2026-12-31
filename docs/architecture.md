@@ -182,8 +182,9 @@ shows its own minutes as partial effort. One timeline runs to midnight with an e
 and every 5 minutes for the first hour of a running block. The all-done picture changes with these entries.
 `FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
-A task completed in a widget keeps its row for 3 seconds (`TaskWidgetLeaving`). The one snapshot written by the
-tap holds the row, the time it leaves, the order of the list before the tap and the next date of a repeating task,
+A task completed in a widget keeps its row for 3 seconds (`TaskWidgetLeaving`). Another completion in that time
+starts the 3 seconds again for all rows, and they leave together. The one snapshot written by a
+tap holds the rows, the time they leave, the order of the list before the tap and the next date of a repeating task,
 which stays hidden until then. So the timeline already contains the entry without the row, and no second reload is
 needed for it. `tasks` holds only open tasks, as before, so an earlier version still reads the file. The engine keeps
 the undo notice of the completion in memory for a second tap. Nothing of this syncs. The system needs over a second

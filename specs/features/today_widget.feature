@@ -36,6 +36,13 @@ Feature: Today widget
     And the Today widget is scheduled to refresh after 3 seconds
     And the Today widget shows 1 of 3 tasks done
 
+  Scenario: Several finished tasks leave together three seconds after the last tap
+    Given three tasks due today in a manual order
+    When I complete the first Today task from the widget
+    And I complete the next Today task from the widget 2 seconds later
+    Then for 3 seconds the Today widget shows "Third" and "First" as finished above "Second"
+    And after 3 seconds the Today widget shows only "Second"
+
   Scenario: A second tap takes the completion back
     Given three tasks due today in a manual order
     When I complete the first Today task from the widget

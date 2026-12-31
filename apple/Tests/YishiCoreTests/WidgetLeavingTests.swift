@@ -182,15 +182,36 @@ struct WidgetLeavingTests {
         #expect(engine.tasks == before)
     }
 
-    @Test func eachOfSeveralTasksCanComeBack() throws {
+    @Test func severalTasksLeaveTogetherAfterTheLastTap() throws {
+        let engine = engine("A", "B", "C", "D")
+        try complete("B", in: engine, at: 0)
+        try complete("D", in: engine, at: 2)
+        try complete("A", in: engine, at: 4.5)
+        for seconds in [4.5, 7.4] { #expect(try today(engine, seconds) == ["✓A", "✓B", "C", "✓D"]) }
+        #expect(try today(engine, 7.5) == ["C"])
+        #expect(engine.taskWidgetSnapshot(calendar: calendar).todaySchedule(after: clock.now(), calendar: calendar).dates.first
+            == start.addingTimeInterval(7.5))
+    }
+
+    @Test func aTapAfterTheRowsHaveLeftDoesNotBringThemBack() throws {
+        let engine = engine("A", "B", "C")
+        try complete("A", in: engine, at: 0)
+        try complete("C", in: engine, at: 3.2)
+        #expect(try today(engine, 3.2) == ["B", "✓C"])
+        #expect(try today(engine, 6.2) == ["B"])
+    }
+
+    @Test(arguments: ["A", "B"])
+    func anUndoOfOneTaskDoesNotChangeTheTimeOfTheOther(title: String) throws {
         let engine = engine("A", "B", "C")
         try complete("A", in: engine, at: 0)
         try complete("B", in: engine, at: 1)
         clock.set(start.addingTimeInterval(1.5))
-        engine.undoWidgetCompletion(try id("A", in: engine))
-        #expect(try today(engine, 1.5) == ["A", "✓B", "C"])
-        #expect(try today(engine, 3.9) == ["A", "✓B", "C"])
-        #expect(try today(engine, 4) == ["A", "C"])
+        engine.undoWidgetCompletion(try id(title, in: engine))
+        let rows = ["A", "B", "C"].map { $0 == title || $0 == "C" ? $0 : "✓" + $0 }
+        #expect(try today(engine, 1.5) == rows)
+        #expect(try today(engine, 3.99) == rows)
+        #expect(try today(engine, 4) == [title, "C"])
     }
 
     @Test func aRowThatIsStillShownLateCanComeBack() throws {
