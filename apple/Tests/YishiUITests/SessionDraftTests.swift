@@ -136,6 +136,66 @@ struct SessionDraftTests {
         question.record(.planned, in: engine)
     }
 
+    @Test func onlyTheViewInFrontAsks() {
+        let questions = TimerQuestions()
+        let timer = UUID(), sheet = UUID()
+        #expect(questions.isInFront(nil))
+        questions.covered(by: timer)
+        questions.covered(by: sheet)
+        questions.covered(by: timer)
+        #expect(questions.isInFront(sheet))
+        #expect(!questions.isInFront(timer) && !questions.isInFront(nil))
+        questions.uncovered(by: timer)
+        #expect(questions.isInFront(sheet))
+        questions.uncovered(by: sheet)
+        #expect(questions.isInFront(nil))
+    }
+
+    @Test func aNewPressReplacesTheOpenQuestion() throws {
+        engine.startFocus()
+        clock.advance(by: 125 * 60)
+        let questions = TimerQuestions()
+        questions.askForTime(engine) { Issue.record("The first action must not run.") }
+        let first = try #require(questions.recordedTime.request)
+        clock.advance(by: 3600)
+        questions.recordedTime.isAsking = false
+        questions.recordedTime.isChoosingEnd = true
+        questions.askForTime(engine) { engine.stopFocusSession() }
+        #expect(!questions.recordedTime.isChoosingEnd)
+        questions.recordedTime.endTimeClosed(in: engine)
+        #expect(questions.recordedTime.isAsking)
+        let second = try #require(questions.recordedTime.request)
+        #expect(second.overrun.overrunSeconds == first.overrun.overrunSeconds + 3600)
+
+        // The system does not change the text of an open question, so it closes and opens again.
+        clock.advance(by: 3600)
+        questions.askForTime(engine) { engine.stopFocusSession() }
+        #expect(!questions.recordedTime.isAsking)
+        questions.recordedTime.questionClosed()
+        #expect(questions.recordedTime.isAsking)
+        let third = try #require(questions.recordedTime.request)
+        #expect(third.overrun.overrunSeconds == second.overrun.overrunSeconds + 3600)
+        questions.recordedTime.isAsking = false
+        questions.recordedTime.questionClosed()
+        #expect(!questions.recordedTime.isAsking)
+        questions.recordedTime.record(.recorded, in: engine)
+        #expect(engine.sessions.last?.actualSeconds == third.overrun.session.actualSeconds)
+    }
+
+    @Test func closingThePanelDropsTheQuestion() {
+        engine.startFocus()
+        clock.advance(by: 125 * 60)
+        let questions = TimerQuestions()
+        questions.askForTime(engine) { Issue.record("The action must not run.") }
+        questions.recordedTime.isAsking = false
+        questions.recordedTime.isChoosingEnd = true
+        questions.cancel()
+        #expect(!questions.recordedTime.isChoosingEnd)
+        questions.recordedTime.endTimeClosed(in: engine)
+        #expect(!questions.recordedTime.isAsking)
+        #expect(engine.activeSession != nil)
+    }
+
     @Test func aLongTaskNameLeavesRoomForTheNumbers() throws {
         let title = String(repeating: "Quarterly report ", count: 12)
         let session = FocusSession(

@@ -110,11 +110,7 @@ public struct YishiRootView: View {
 
     public var body: some View {
         navigator
-            #if os(iOS)
-            .asksTimerQuestions(questions, engine: engine, isInFront: !isTimerPresented)
-            #else
             .asksTimerQuestions(questions, engine: engine)
-            #endif
             .tint(YishiPalette.focus)
             .modifier(SavesSessionDraft(engine: engine, state: scheduleState))
             .onChange(of: scenePhase, initial: true) { _, phase in
@@ -146,8 +142,7 @@ public struct YishiRootView: View {
                 }
             }
             .onChange(of: engine.requestedCompletion, initial: true) { _, target in
-                guard target != nil else { return }
-                unsavedChanges.leave { askToComplete() }
+                if target != nil { askToComplete() }
             }
             .onChange(of: engine.presentedTimerTarget) { old, new in
                 if old != nil, new == nil, isTimerPresented, engine.timerDraft == nil {
@@ -179,7 +174,7 @@ public struct YishiRootView: View {
             .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
             .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
             .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
-                let timer = focusScreen.asksTimerQuestions(questions, engine: engine, isInFront: isTimerPresented)
+                let timer = focusScreen.asksTimerQuestionsOverPage(engine: engine)
                 if isPhone {
                     timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
                 } else {
@@ -488,10 +483,14 @@ public struct YishiRootView: View {
 
 private extension YishiRootView {
     /// A widget completed the running task after a long overrun. The answer decides what is recorded.
+    /// The question opens over whatever is on screen, so nothing that was typed there is lost.
     func askToComplete() {
         guard case .task(let id) = engine.takeRequestedCompletion() else { return }
+        #if os(macOS)
+        // A popover lies in front of the window that asks.
         scheduleState.detail = nil
-        questions.recordedTime.ask(engine, ending: .task(id), namesTask: !isTimerPresented) {
+        #endif
+        questions.askForTime(engine, ending: .task(id), namesTask: !isTimerPresented) {
             touchFeedback.press(engine) { engine.completeWidgetTask(id) }
         }
     }

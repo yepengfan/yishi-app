@@ -8,6 +8,7 @@ struct QueueItemSelection: Identifiable {
 }
 
 struct QueueItemEditor: View {
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     let engine: PomodoroEngine
@@ -17,7 +18,6 @@ struct QueueItemEditor: View {
     /// The item as it was when the editor opened. Save compares with it, so only edited fields are written.
     @State private var openedItem: QueueItem
     @State private var editorID = UUID()
-    @State private var timeQuestion = RecordedTimeQuestion()
     /// What the form held when it opened. A form that holds the same again has no changes.
     @State private var openedDraft: QueueItemDraft?
     @State private var title: String
@@ -48,7 +48,6 @@ struct QueueItemEditor: View {
                 question: LeaveEditorQuestion(canSave: !trimmedTitle.isEmpty),
                 save: { store() }, close: onClose
             ))
-            .asksRecordedTime(timeQuestion, engine: engine)
     }
 
     @ViewBuilder private var editor: some View {
@@ -84,7 +83,7 @@ struct QueueItemEditor: View {
             completeLabel: String(localized: "Complete Item", bundle: .module),
             canComplete: !selection.item.isCompleted && !trimmedTitle.isEmpty,
             onComplete: {
-                timeQuestion.ask(engine, ending: .queueItem(queueID: selection.queueID, itemID: selection.item.id)) {
+                questions.askForTime(engine, ending: .queueItem(queueID: selection.queueID, itemID: selection.item.id)) {
                     submit(completing: true)
                 }
             },

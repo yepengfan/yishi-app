@@ -203,7 +203,7 @@ private struct YishiMenuBarPanel: View {
                         nextCard(entry, calendar: calendar)
                     case .timer(let phase, let target):
                         YishiMenuBarTimerCard(
-                            engine: engine, phase: phase, target: target, readout: readout, timeQuestion: questions.recordedTime
+                            engine: engine, phase: phase, target: target, readout: readout, questions: questions
                         )
                     }
                     if !selection.remaining.isEmpty || !completing.isEmpty {
@@ -217,6 +217,8 @@ private struct YishiMenuBarPanel: View {
         }
         .frame(width: 320)
         .asksTimerQuestions(questions, engine: engine)
+        // The panel would open again later with the old question and its old numbers.
+        .onDisappear(perform: questions.cancel)
     }
 
     private func nextCard(_ entry: MenuBarDueTask?, calendar: Calendar) -> some View {
@@ -437,7 +439,7 @@ private struct YishiMenuBarPanel: View {
     }
 
     private func complete(_ entry: MenuBarDueTask, position: Int?) {
-        questions.recordedTime.ask(engine, ending: .task(entry.task.id)) { finish(entry, position: position) }
+        questions.askForTime(engine, ending: .task(entry.task.id)) { finish(entry, position: position) }
     }
 
     private func finish(_ entry: MenuBarDueTask, position: Int?) {

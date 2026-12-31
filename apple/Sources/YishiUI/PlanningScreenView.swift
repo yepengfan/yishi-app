@@ -3,6 +3,7 @@ import YishiCore
 
 /// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
+    @Environment(TimerQuestions.self) var questions: TimerQuestions?
     @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
@@ -19,7 +20,6 @@ public struct PlanningScreenView: View {
 
     @State private var showingNewTaskSheet: Bool = false
     private let externalEditingTask: Binding<TaskItem?>?
-    @State var timeQuestion = RecordedTimeQuestion()
     @State private var localEditingTask: TaskItem?
     @State private var repeatingTaskToDelete: UUID?
     @State private var confirmingTaskDeletion = false
@@ -56,15 +56,16 @@ public struct PlanningScreenView: View {
         stack
         // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
         .onDisappear(perform: dismissReminderHighlights)
-        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingNewTaskSheet) {
             QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
         .onNewTaskCommand(perform: startNewTask)
         #else
         .sheet(item: taskToEdit) { task in
             taskEditor(task, embedded: false)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #endif
         .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
@@ -74,6 +75,7 @@ public struct PlanningScreenView: View {
                 overrideNow: overrideNow,
                 onLaunchFocus: { pendingQueueTimer = $0 }
             )
+            .asksTimerQuestionsOverPage(engine: engine)
         }
     }
 
@@ -504,7 +506,7 @@ private extension PlanningScreenView {
 
     func completeTask(_ id: UUID) {
         dismissReminderHighlights()
-        timeQuestion.ask(engine, ending: .task(id)) {
+        questions.askForTime(engine, ending: .task(id)) {
             withAnimation(.easeInOut(duration: 0.2)) {
                 touchFeedback.press(engine) { engine.completeTask(id) }
             }

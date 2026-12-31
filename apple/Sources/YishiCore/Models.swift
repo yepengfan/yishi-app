@@ -193,7 +193,7 @@ public struct FocusSession: Identifiable, Codable, Sendable, Hashable {
     public let outcome: SessionOutcome
     public let queueID: UUID?
     public let queueItemID: UUID?
-    /// Where the session was paused. A record from version 1 has none, even when it was paused.
+    /// Where the session was paused. A record from before this key has none, even when it was paused.
     public let pauses: [FocusPause]?
 
     public init(
@@ -258,7 +258,7 @@ public struct ActiveSessionContext: Equatable, Sendable, Codable {
     public var accumulatedActiveSeconds: TimeInterval
     public var lastResumedAt: Date?
     public var lastPausedAt: Date?
-    /// The pauses that are over. A timer from version 1 has none.
+    /// The pauses that are over. A timer from before this key has none.
     var pauses: [FocusPause]?
 
     public init(

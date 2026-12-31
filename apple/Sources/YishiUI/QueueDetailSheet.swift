@@ -3,6 +3,7 @@ import YishiCore
 
 /// Full queue list & budget settings sheet presented from Queue cards and Planning soft candidates.
 public struct QueueDetailSheet: View {
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(\.dismiss) private var dismiss
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
 
@@ -18,7 +19,6 @@ public struct QueueDetailSheet: View {
     @State private var isCompletedExpanded: Bool = false
     @State private var showingDeleteConfirm: Bool = false
     @State private var showingSettings = false
-    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var editingItem: QueueItemSelection?
     #if os(macOS)
     @State private var selectedItemID: UUID?
@@ -130,14 +130,15 @@ public struct QueueDetailSheet: View {
                 }
             }
         }
-        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingSettings) {
             QueueBudgetSettingsView(engine: engine, queueID: queueID, offersDeletion: embedded)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         .sheet(item: $editingItem) { selection in
             QueueItemEditor(engine: engine, selection: selection, embedded: false) {
                 editingItem = nil
             }
+            .asksTimerQuestionsOverPage(engine: engine)
             #if os(macOS)
             .frame(minWidth: 380, minHeight: 240)
             #endif
@@ -327,7 +328,7 @@ private extension QueueDetailSheet {
 
         return HStack(spacing: 10) {
             Button {
-                timeQuestion.ask(engine, ending: target) {
+                questions.askForTime(engine, ending: target) {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         touchFeedback.press(engine) { engine.completeQueueItem(item.id, in: queue.id) }
                     }

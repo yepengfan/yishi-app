@@ -5,6 +5,7 @@ import YishiCore
 /// rotating dial with meeting arcs, task check circle, effort pips,
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
     #if os(iOS)
@@ -29,7 +30,6 @@ public struct FocusScreenView: View {
     @State private var wrappedTitleHeight: CGFloat = 0
     @State private var confirmingStepCompletion = false
     @State private var stepCompletion: StepCompletionRequest?
-    @State private var timeQuestion = RecordedTimeQuestion()
     #if os(iOS)
     @State private var focusTickAnchor = Self.tickAnchor
     #endif
@@ -104,6 +104,7 @@ public struct FocusScreenView: View {
                 engine: engine,
                 controller: calendarController
             )
+            .asksTimerQuestionsOverPage(engine: engine)
         }
         .modifier(TaskStepUndoOverlay(engine: engine))
         .confirmTaskStepCompletion(
@@ -122,12 +123,11 @@ public struct FocusScreenView: View {
                 }
             }
         }
-        .asksRecordedTime(timeQuestion, engine: engine)
     }
 
     /// Every button that ends the timer. After a long overrun it asks first how much time to record.
     private func endTimer(_ action: @escaping () -> Void) {
-        timeQuestion.ask(engine, namesTask: false, then: action)
+        questions.askForTime(engine, namesTask: false, then: action)
     }
 
     @ViewBuilder

@@ -33,6 +33,8 @@ final class RecordedTimeQuestion {
     var isAsking = false
     var isChoosingEnd = false
     @ObservationIgnored private var chosenEnd: Date?
+    /// The open question has to be gone before it opens with new numbers.
+    private(set) var asksAgain = false
 
     /// Runs `action` after the answer, or at once if it does not end a long overrun.
     /// - Parameter target: the item that the action completes. `nil` when the action ends any running timer.
@@ -44,7 +46,16 @@ final class RecordedTimeQuestion {
             return
         }
         request = Request(overrun: overrun, namesTask: namesTask, action: action)
-        isAsking = true
+        // A widget can ask again while the question or the end time is open. An open question keeps its old text,
+        // so whatever is open closes first, and the question returns with the new numbers.
+        if isChoosingEnd {
+            isChoosingEnd = false
+        } else if isAsking {
+            asksAgain = true
+            isAsking = false
+        } else {
+            isAsking = true
+        }
     }
 
     func record(_ end: SessionEnd, in engine: PomodoroEngine) {
@@ -53,11 +64,22 @@ final class RecordedTimeQuestion {
         engine.record(request.overrun, ending: end, then: request.action)
     }
 
-    func cancel() { request = nil }
+    func cancel() {
+        request = nil
+        asksAgain = false
+        isAsking = false
+        isChoosingEnd = false
+    }
 
     func choose(_ end: Date) {
         chosenEnd = end
         isChoosingEnd = false
+    }
+
+    func questionClosed() {
+        guard asksAgain else { return }
+        asksAgain = false
+        isAsking = request != nil
     }
 
     /// Leaving the end time without a choice returns to the question.
@@ -72,14 +94,11 @@ final class RecordedTimeQuestion {
 
     /// The timer can end elsewhere while the question is open, for example in the menu bar.
     func timerChanged(to id: UUID?) {
-        guard let request, request.overrun.id != id else { return }
-        self.request = nil
-        isAsking = false
-        isChoosingEnd = false
+        if let request, request.overrun.id != id { cancel() }
     }
 }
 
-private struct RecordedTimeQuestionModifier: ViewModifier {
+struct RecordedTimeQuestionModifier: ViewModifier {
     @Bindable var question: RecordedTimeQuestion
     let engine: PomodoroEngine
     let isActive: Bool
@@ -91,6 +110,12 @@ private struct RecordedTimeQuestionModifier: ViewModifier {
                     SessionEndSheet(overrun: request.overrun) { question.choose($0) }
                         .tint(YishiPalette.focus)
                 }
+            }
+            .task(id: question.asksAgain) {
+                guard question.asksAgain else { return }
+                // The system does not report when it has removed a question. Opened too early, it shows the old text.
+                try? await Task.sleep(for: .milliseconds(600))
+                question.questionClosed()
             }
             .onChange(of: engine.activeSession?.sessionID) { _, id in question.timerChanged(to: id) }
     }
@@ -136,14 +161,5 @@ private struct RecordedTimeQuestionModifier: ViewModifier {
             .accessibilityIdentifier("record-choose-end")
         Button(String(localized: "Cancel", bundle: .module), role: .cancel) { question.cancel() }
             .accessibilityIdentifier("record-cancel")
-    }
-}
-
-extension View {
-    /// - Parameter isActive: false while another view of the same question is in front.
-    func asksRecordedTime(
-        _ question: RecordedTimeQuestion, engine: PomodoroEngine, isActive: Bool = true
-    ) -> some View {
-        modifier(RecordedTimeQuestionModifier(question: question, engine: engine, isActive: isActive))
     }
 }

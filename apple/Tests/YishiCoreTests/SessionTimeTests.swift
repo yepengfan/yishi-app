@@ -214,7 +214,7 @@ struct SessionEndTests {
     }
 
     @Test func recordsAndTimersWithoutPausesStillLoad() throws {
-        // What version 1 writes, for a record and for a running timer that was paused before.
+        // What the app wrote before this key, for a record and for a running timer that was paused before.
         let session = try JSONDecoder().decode(FocusSession.self, from: Data("""
         {"id":"6F1B1D5C-8A39-4B7B-9F0F-0F3B0E1E9A01","taskID":"6F1B1D5C-8A39-4B7B-9F0F-0F3B0E1E9A02","taskTitle":"Report",
          "startedAt":100,"endedAt":13600,"plannedSeconds":3000,"actualSeconds":13500,"outcome":"completed"}

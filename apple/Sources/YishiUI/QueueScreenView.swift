@@ -11,13 +11,13 @@ public struct QueueScreenView: View {
     private let onLaunchFocus: (TimerTarget) -> Void
     private let initialDemoOpenDetail: Bool
 
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     @State private var showingCreateSheet: Bool = false
     @State private var selectedDetailQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
     @State private var editingHead: QueueItemSelection?
-    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var appliedDemoSheet: Bool = false
 
     public init(
@@ -73,9 +73,9 @@ public struct QueueScreenView: View {
                 .accessibilityLabel(String(localized: "New Queue", bundle: .module))
             }
         }
-        .asksRecordedTime(timeQuestion, engine: engine)
         .sheet(isPresented: $showingCreateSheet) {
             CreateQueueSheet(engine: engine)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
         .inspector(isPresented: headEditorPresented) {
@@ -88,6 +88,7 @@ public struct QueueScreenView: View {
         #else
         .sheet(item: $editingHead) { selection in
             headEditor(selection, embedded: false)
+                .asksTimerQuestionsOverPage(engine: engine)
         }
         #endif
         .sheet(item: detailSelectionBinding, onDismiss: launchPendingQueueTimer) { selection in
@@ -97,6 +98,7 @@ public struct QueueScreenView: View {
                 overrideNow: overrideNow,
                 onLaunchFocus: { pendingQueueTimer = $0 }
             )
+            .asksTimerQuestionsOverPage(engine: engine)
         }
         .task {
             let reference = overrideNow ?? engine.currentDate
@@ -261,7 +263,7 @@ public struct QueueScreenView: View {
                     let head = evaluation.queue.headItem.map {
                         TimerTarget.queueItem(queueID: evaluation.queue.id, itemID: $0.id)
                     }
-                    timeQuestion.ask(engine, ending: head) {
+                    questions.askForTime(engine, ending: head) {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             touchFeedback.press(engine) { engine.completeQueueHeadItem(in: evaluation.queue.id) }
                         }

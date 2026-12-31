@@ -182,6 +182,7 @@ struct ScheduleScreenView: View {
                         }
                 }
                 .modifier(ScheduleDetailDetents(isFitted: isRecorded(item)))
+                .asksTimerQuestionsOverPage(engine: engine)
             }
             .sheet(isPresented: $state.showsBreakdown) {
                 NavigationStack {
@@ -196,6 +197,7 @@ struct ScheduleScreenView: View {
                         }
                 }
                 .presentationDetents([.medium, .large])
+                .asksTimerQuestionsOverPage(engine: engine)
             }
         #endif
     }

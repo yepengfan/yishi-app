@@ -7,7 +7,7 @@ struct YishiMenuBarTimerCard: View {
     let phase: PomodoroPhase
     let target: FocusTarget?
     let readout: MenuBarTimerReadout
-    let timeQuestion: RecordedTimeQuestion
+    let questions: TimerQuestions
 
     @State private var stepCompletion: StepCompletionRequest?
     @State private var confirmingStepCompletion = false
@@ -71,7 +71,7 @@ struct YishiMenuBarTimerCard: View {
     }
 
     private func endTimer(_ action: @escaping () -> Void) {
-        timeQuestion.ask(engine, namesTask: false, then: action)
+        questions.askForTime(engine, namesTask: false, then: action)
     }
 
     private var caption: String {

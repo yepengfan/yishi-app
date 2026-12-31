@@ -23,6 +23,7 @@ public struct NewTaskSheet: View {
         }
     }
 
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
@@ -44,7 +45,6 @@ public struct NewTaskSheet: View {
     /// What the form held when it opened. A form that holds the same again has no changes.
     @State private var openedDraft: TaskDraft?
     @State private var repeatRule: TaskRepeatRule
-    @State private var timeQuestion = RecordedTimeQuestion()
     @State private var confirmingRecurringDeletion = false
     @State private var importanceScore: Double
     @State private var hasDueDate: Bool
@@ -186,7 +186,6 @@ public struct NewTaskSheet: View {
                 question: LeaveEditorQuestion(canSave: !trimmedTitle.isEmpty, isNewTask: editingTask == nil),
                 save: { store() }, close: close
             ))
-            .asksRecordedTime(timeQuestion, engine: engine)
     }
 
     @ViewBuilder private var editor: some View {
@@ -481,7 +480,7 @@ private extension NewTaskSheet {
 
     private func completeTask() {
         guard let editingTask else { return submit(completing: true) }
-        timeQuestion.ask(engine, ending: .task(editingTask.id)) { submit(completing: true) }
+        questions.askForTime(engine, ending: .task(editingTask.id)) { submit(completing: true) }
     }
 
     func submit(completing: Bool = false) {
