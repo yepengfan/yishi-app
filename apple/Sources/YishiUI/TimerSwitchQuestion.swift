@@ -65,6 +65,9 @@ final class TimerQuestions {
         recordedTime.ask(engine, ending: target, namesTask: namesTask, then: action)
     }
 
+    /// The timer can pass the 60 minutes while the question about switching is open.
+    func confirmSwitch(_ engine: PomodoroEngine) { askForTime(engine, then: start) }
+
     /// Closes what is open without an answer, and the timer keeps running.
     func cancel() {
         isAskingToSwitch = false
@@ -123,7 +126,7 @@ private struct TimerQuestionsModifier: ViewModifier {
             .alert(
                 Text(verbatim: questions.switching?.title() ?? ""), isPresented: presented, presenting: questions.switching
             ) { _ in
-                Button(String(localized: "End and Start", bundle: .module)) { questions.start() }
+                Button(String(localized: "End and Start", bundle: .module)) { questions.confirmSwitch(engine) }
                     #if os(macOS)
                     // An iPhone draws the default button with black text on the app's tint, which is hard to read.
                     .keyboardShortcut(.defaultAction)

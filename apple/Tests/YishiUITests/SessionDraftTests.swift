@@ -182,6 +182,27 @@ struct SessionDraftTests {
         #expect(engine.sessions.last?.actualSeconds == third.overrun.session.actualSeconds)
     }
 
+    @Test func aLateAnswerToTheSwitchQuestionStillAsksForTheTime() throws {
+        let other = try #require(engine.addTask(title: "Other", select: false))
+        engine.startFocus()
+        clock.advance(by: 80 * 60)
+        let questions = TimerQuestions()
+        var runs = 0
+        questions.askToSwitch(engine, to: .task(other.id)) { runs += 1 }
+        #expect(questions.switching != nil && questions.recordedTime.request == nil)
+        questions.confirmSwitch(engine)
+        #expect(runs == 1)
+
+        questions.askToSwitch(engine, to: .task(other.id)) { runs += 1 }
+        clock.advance(by: 35 * 60)
+        questions.confirmSwitch(engine)
+        #expect(runs == 1)
+        let request = try #require(questions.recordedTime.request)
+        #expect(request.overrun.overrunSeconds == 65 * 60)
+        questions.recordedTime.record(.planned, in: engine)
+        #expect(runs == 2)
+    }
+
     @Test func closingThePanelDropsTheQuestion() {
         engine.startFocus()
         clock.advance(by: 125 * 60)
