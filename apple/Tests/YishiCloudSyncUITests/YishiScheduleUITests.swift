@@ -300,7 +300,7 @@ final class YishiScheduleUITests: XCTestCase {
         moveDay(in: app, forward: true)
         assertDate(in: app, language: language, day: date(offset: 2))
         let summary = element("schedule-calendar-summary", in: app)
-        let expected = language == "en" ? #"(?<![0-9])0\s*min\.?$"# : #"(?<![0-9])0\s*分钟$"#
+        let expected = language == "en" ? #"(?<![0-9])0\s*minutes$"# : #"(?<![0-9])0\s*分钟$"#
         let noCalendarTime = NSPredicate { _, _ in
             summary.exists && [summary.label, summary.value as? String ?? ""]
                 .contains { $0.range(of: expected, options: .regularExpression) != nil }
