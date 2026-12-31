@@ -81,7 +81,6 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     var scheduledTaskStop: ResumeTaskStop?
     // Optional so a file written by an earlier version still loads after an update.
     var focusRecord: FocusRecord?
-    var recentlyDone: [DoneTask]?
 
     public struct Focus: Codable, Equatable, Sendable {
         public let taskID: UUID?
@@ -133,7 +132,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
             lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
-            focusRecord: focusRecord, recentlyDone: recentlyDone
+            focusRecord: focusRecord
         )
     }
 
@@ -156,8 +155,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
                     sessions: record.sessions.filter { $0.endedAt > cutoff }, active: record.active,
                     activeEndsAt: record.activeEndsAt
                 )
-            },
-            recentlyDone: recentlyDone?.filter { $0.completedAt > cutoff }
+            }
         )
     }
 
@@ -176,12 +174,16 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     }
 
     public func today(at date: Date, calendar: Calendar) -> (completed: Int, total: Int) {
-        let completed = completionDates.count { calendar.isDate($0, inSameDayAs: date) }
+        let completed = completedCount(on: date, calendar: calendar)
         let due = tasks.count { item in
             guard let deadline = item.displayDeadline(calendar: calendar) else { return false }
             return calendar.isDate(deadline, inSameDayAs: date)
         }
         return (completed, completed + due)
+    }
+
+    func completedCount(on date: Date, calendar: Calendar) -> Int {
+        completionDates.count { calendar.isDate($0, inSameDayAs: date) }
     }
 
     public func refreshDates(after date: Date, calendar: Calendar) -> [Date] {
@@ -227,7 +229,7 @@ extension PomodoroEngine {
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
             },
-            focusRecord: widgetFocusRecord, recentlyDone: widgetRecentlyDone
+            focusRecord: widgetFocusRecord
         )
     }
 

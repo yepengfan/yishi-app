@@ -114,7 +114,7 @@ struct ScheduleTimelineView: View {
         let tint = YishiPalette.scheduleCalendarTint(event)
         let target = ScheduleDetail.event(event, inInspector: false)
         return Button { detail = target } label: {
-            blockLabel(event.title, interval: item.interval, height: height)
+            ScheduleBlockLabel(title: event.title, timeRange: timeRange(item.interval), height: height)
                 .background(item.isFree ? Color.clear : tint.opacity(0.23), in: .rect(cornerRadius: 5))
                 .background { markerBackdrop(for: item.interval) }
                 .overlay {
@@ -134,7 +134,7 @@ struct ScheduleTimelineView: View {
         let highlighted = selection == item.taskID
         let fill = RoundedRectangle(cornerRadius: 5)
         return Button { detail = target } label: {
-            blockLabel(item.title, interval: item.interval, height: height)
+            ScheduleBlockLabel(title: item.title, timeRange: timeRange(item.interval), height: height)
                 .background {
                     focusTint(item, height: height)
                         .clipShape(fill)
@@ -170,27 +170,6 @@ struct ScheduleTimelineView: View {
         }
     }
 
-    private func blockLabel(_ title: String, interval: DateInterval, height: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-            if height >= 40 {
-                Text(ScheduleFormatting.timeRange(interval.start, interval.end, calendar: calendar))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, height >= 24 ? 4 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height >= 24 ? .topLeading : .leading)
-        .opacity(height < 12 ? 0 : 1)
-        .clipped()
-        .contentShape(Rectangle())
-    }
-
     private func nowLine(_ now: Date) -> some View {
         HStack(spacing: 0) {
             Text(FocusText.time(now, calendar: calendar))
@@ -209,8 +188,47 @@ struct ScheduleTimelineView: View {
         .accessibilityIdentifier("schedule-now-line")
     }
 
+    private func timeRange(_ interval: DateInterval) -> String {
+        ScheduleFormatting.timeRange(interval.start, interval.end, calendar: calendar)
+    }
+
     private func position(_ date: Date) -> CGFloat {
         date.timeIntervalSince(bounds.start) / Self.secondsPerHour * pointsPerHour
+    }
+}
+
+/// The title of a block, with its time range where both lines fit.
+struct ScheduleBlockLabel: View {
+    let title: String
+    let timeRange: String
+    let height: CGFloat
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 2) {
+                titleLine
+                Text(timeRange)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityHidden(true)
+            }
+            // Keeps the lower line clear of the border.
+            .padding(.bottom, 1)
+            titleLine
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, height >= 24 ? 4 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height >= 24 ? .topLeading : .leading)
+        .opacity(height < 12 ? 0 : 1)
+        .clipped()
+        .contentShape(Rectangle())
+    }
+
+    private var titleLine: some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
     }
 }
 

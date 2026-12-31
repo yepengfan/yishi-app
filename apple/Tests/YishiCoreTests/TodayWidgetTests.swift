@@ -130,11 +130,26 @@ struct TodayWidgetTests {
         let bytes = try JSONEncoder().encode(snapshot)
         var object = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
         object["focusRecord"] = nil
-        object["recentlyDone"] = nil
         let old = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(old.tasks == snapshot.tasks)
         #expect(old.scheduleDay(at: clock.now(), calendar: calendar).focus.isEmpty)
-        #expect(old.todayTasks(at: clock.now(), calendar: calendar).done.isEmpty)
+    }
+
+    /// Versions up to 2026-12 also stored the title and the dots of each finished task.
+    @Test func countsFinishedTasksFromAFileOfAnEarlierVersion() throws {
+        clock.set(hour(10))
+        let engine = engine()
+        let task = try #require(engine.addTask(title: "Draft", deadline: hour(12)))
+        engine.completeWidgetTask(task.id)
+        let snapshot = engine.taskWidgetSnapshot()
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as? [String: Any])
+        object["recentlyDone"] = [[
+            "id": task.id.uuidString, "title": "Draft", "effort": [String](),
+            "completedAt": hour(10).timeIntervalSinceReferenceDate
+        ]]
+        let old = try JSONDecoder().decode(TaskWidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(old == snapshot)
+        #expect(old.todayTasks(at: hour(11), calendar: calendar).doneCount == 1)
     }
 
     // MARK: Strip
@@ -288,7 +303,7 @@ struct TodayWidgetTests {
 
     // MARK: Tasks
 
-    @Test func listsTheTodayGroupInPageOrderThenTodaysFinishedTasks() throws {
+    @Test func listsTheOpenTodayGroupInPageOrderAndCountsTheFinishedTasks() throws {
         clock.set(hour(10))
         let engine = engine()
         let ids = ["A", "B", "C", "D"].compactMap { engine.addTask(title: $0, deadline: hour(20))?.id }
@@ -305,10 +320,8 @@ struct TodayWidgetTests {
         let page = engine.planningTaskGroups(for: engine.rankedPlan(), at: clock.now(), calendar: calendar)
         #expect(tasks.open.map(\.id) == page.today.map(\.id))
         #expect(tasks.open.map(\.title) == ["A", "C", "Overdue"])
-        #expect(tasks.done.map(\.title) == ["D", "B"])
+        #expect(tasks.doneCount == 2)
         #expect(tasks.total == 5)
-        let finished = try #require(engine.tasks.first { $0.title == "D" })
-        #expect(tasks.done.first?.effort == engine.effortPips(for: finished).map(\.kind))
     }
 
     @Test func midnightClearsFinishedTasksAndBringsInTheNextDay() throws {
@@ -318,10 +331,10 @@ struct TodayWidgetTests {
         engine.addTask(title: "Tomorrow", deadline: hour(30))
         engine.completeWidgetTask(done.id)
         let snapshot = try stored(engine.taskWidgetSnapshot())
-        #expect(snapshot.todayTasks(at: hour(23.9), calendar: calendar).done.map(\.title) == ["Done"])
+        #expect(snapshot.todayTasks(at: hour(23.9), calendar: calendar).doneCount == 1)
         #expect(snapshot.todayTasks(at: hour(23.9), calendar: calendar).open.isEmpty)
         let next = snapshot.recalculated(at: hour(24), calendar: calendar).todayTasks(at: hour(24), calendar: calendar)
-        #expect(next.done.isEmpty)
+        #expect(next.doneCount == 0)
         #expect(next.open.map(\.title) == ["Tomorrow"])
     }
 
@@ -380,12 +393,12 @@ struct TodayWidgetTests {
         engine.completeWidgetTask(row.id, displayedStepID: step.id)
         let checked = engine.taskWidgetSnapshot().todayTasks(at: clock.now(), calendar: calendar)
         #expect(checked.open.first?.checklist?.done == 1)
-        #expect(checked.done.isEmpty)
+        #expect(checked.doneCount == 0)
         #expect(engine.activeSession?.taskID == task.id)
 
         clock.advance(by: 60)
         engine.completeWidgetTask(row.id)
-        #expect(engine.taskWidgetSnapshot().todayTasks(at: clock.now(), calendar: calendar).done.map(\.id) == [task.id])
+        #expect(engine.taskWidgetSnapshot().todayTasks(at: clock.now(), calendar: calendar).doneCount == 1)
         #expect(engine.taskWidgetSnapshot().canStart(at: clock.now()))
     }
 }
