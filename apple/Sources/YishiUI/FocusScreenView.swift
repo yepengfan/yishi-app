@@ -326,14 +326,14 @@ public struct FocusScreenView: View {
             Button {
                 onReturnToPlanning?()
             } label: {
-                Text("Add a task in Plan", bundle: .module)
+                Text("Go to Tasks to add a task", bundle: .module)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .tint(nil as Color?)
-            .accessibilityLabel(String(localized: "Add a task in Plan", bundle: .module))
+            .accessibilityLabel(String(localized: "Go to Tasks to add a task", bundle: .module))
         }
     }
 

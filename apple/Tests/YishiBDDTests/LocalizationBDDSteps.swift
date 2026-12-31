@@ -22,6 +22,14 @@ enum LocalizationBDDSteps {
             #expect(catalog.translation(of: captures[0], in: "en") == captures[0])
             #expect(catalog.translation(of: captures[1], in: "en") == captures[1])
         }
+        try registry.register(#"no text calls the page "([^"]+)" or "([^"]+)""#) { _, captures in
+            let values = try uiCatalog().values
+            for name in captures { #expect(values.filter { $0.contains(name) } == []) }
+        }
+        try registry.register(#"the text "([^"]+)" reads "([^"]+)" in Simplified Chinese"#) { _, captures in
+            let catalog = try uiCatalog()
+            #expect(catalog.translation(of: captures[0], in: "zh-Hans") == captures[1])
+        }
         let chineseField = #""([^"]+)" and "([^"]+)" read "([^"]+)" and "([^"]+)" in Simplified Chinese"#
         try registry.register(chineseField) { _, captures in
             let catalog = try uiCatalog()
@@ -54,6 +62,10 @@ private struct Catalog: Decodable {
     }
 
     let strings: [String: Entry]
+
+    var values: [String] {
+        strings.values.flatMap { ($0.localizations ?? [:]).values.compactMap(\.stringUnit?.value) }
+    }
 
     func translation(of key: String, in language: String) -> String? {
         strings[key]?.localizations?[language]?.stringUnit?.value

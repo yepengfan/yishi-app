@@ -18,3 +18,8 @@ Feature: Localized focus and queue presentation
     And the New Queue field "First Item" has prompt "Enter your first item" in English
     And "Queue Name" and "For example, Reading or Language Practice" read "队列名称" and "例如：读书、论文精读、英语精听" in Simplified Chinese
     And "First Item" and "Enter your first item" read "首项内容" and "输入第一本想读的书或第一篇论文" in Simplified Chinese
+
+  Scenario: The timer page without a task names the page Tasks as the page itself does
+    Then the text "Tasks" reads "任务" in Simplified Chinese
+    And the text "Go to Tasks to add a task" reads "去任务页添加任务" in Simplified Chinese
+    And no text calls the page "in Plan" or "规划页"
