@@ -55,3 +55,11 @@ Feature: Review a day on the Schedule page
     Then the replay is closed
     And Schedule displays today
     And the timeline shows the hours around now
+  Scenario: Every day has the same heading height
+    Given a day with 4 calendar hours and 6 h 30 min of focus
+    And a day with 6 h 30 min of calendar events and 6 h 3 min of focus
+    And a day without records and a future day
+    Then their Schedule headings have the same height on every iPhone width and on Mac
+  Scenario: A 25-minute session that ended a second early shows its times
+    Given a completed session of 24 minutes and 59 seconds
+    Then its block on the timeline has room for the title and the time range
