@@ -272,12 +272,14 @@ enum PlanningRowReorder {
 
 struct TaskCompletionCircle: View {
     let completed: Bool
+    /// `nil` keeps the size of the symbol.
+    var minSide: CGFloat? = 24
 
     var body: some View {
         Image(systemName: completed ? "checkmark.circle.fill" : "circle")
             .font(.body)
             .foregroundStyle(completed ? YishiPalette.focus : .secondary)
-            .frame(minWidth: 24, minHeight: 24)
+            .frame(minWidth: minSide, minHeight: minSide)
     }
 }
 
