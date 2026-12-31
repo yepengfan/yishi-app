@@ -13,6 +13,7 @@ enum TodayWidgetBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerStripSteps(on: registry)
         try registerTaskSteps(on: registry)
+        try registerAllDoneSteps(on: registry)
         try registerDaySteps(on: registry)
         try registerLockScreenSteps(on: registry)
     }
@@ -99,19 +100,54 @@ enum TodayWidgetBDDSteps {
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
             world.engine.completeWidgetTask(try #require(tasks.open.first).id)
         }
-        try registry.register("the Today widget lists the other two in order and the finished task last") { world, _ in
+        try registry.register("the Today widget lists only the other two in order") { world, _ in
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
             let page = world.engine.planningTaskGroups(
                 for: world.engine.rankedPlan(), at: world.clock.now(), calendar: calendar
             )
             #expect(tasks.open.map(\.title) == ["First", "Second"])
             #expect(tasks.open.map(\.id) == page.today.map(\.id))
-            #expect(tasks.done.map(\.title) == ["Third"])
         }
         try registry.register("the Today widget shows 1 of 3 tasks done") { world, _ in
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
-            #expect(tasks.done.count == 1)
+            #expect(tasks.doneCount == 1)
             #expect(tasks.total == 3)
+        }
+    }
+
+    private static func registerAllDoneSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the Today widget does not say all done") { world, _ in
+            #expect(widgetTasks(world, at: world.clock.now()).allDone == nil)
+        }
+        try registry.register(
+            "from (\\d+):(\\d+) to (\\d+):(\\d+) the Today widget says all done with the (\\w+) picture"
+        ) { world, captures in
+            let times = try captures.prefix(4).map { try #require(Double($0)) }
+            let picture = try #require(TodayWidgetTasks.AllDone.DayPart(rawValue: captures[4]))
+            for hour in [times[0] + times[1] / 60, times[2] + times[3] / 60] {
+                let allDone = widgetTasks(world, at: date(world, hour: hour)).allDone
+                #expect(allDone?.dayPart == picture, "\(hour)")
+                #expect(allDone?.invitesToRest == true)
+            }
+        }
+        try registry.register("the Today widget is scheduled to refresh when the picture changes") { world, _ in
+            let start = date(world, hour: 0)
+            let dates = world.engine.taskWidgetSnapshot().todayRefreshDates(after: start, calendar: calendar)
+            #expect(Set(dates).isSuperset(of: [5, 12, 17, 21].map { date(world, hour: $0) }))
+        }
+        try registry.register("a task due tomorrow in the widget") { world, _ in
+            world.engine.addTask(title: "Tomorrow", deadline: date(world, hour: 24 + 12))
+        }
+        try registry.register("I start the task due tomorrow from the widget") { world, _ in
+            world.engine.startWidgetTask(try world.task(titled: "Tomorrow").id)
+        }
+        try registry.register("the Today widget says all done (with|without) an invitation to rest") { world, captures in
+            let allDone = try #require(widgetTasks(world, at: world.clock.now()).allDone)
+            #expect(allDone.invitesToRest == (captures[0] == "with"))
+        }
+        try registry.register("that timer stops") { world, _ in
+            world.clock.advance(by: 600)
+            world.engine.stopFocusSession()
         }
     }
 
@@ -123,10 +159,10 @@ enum TodayWidgetBDDSteps {
         try registry.register("after midnight it has no sessions and no finished tasks") { world, _ in
             let midnight = date(world, hour: 24)
             let snapshot = world.engine.taskWidgetSnapshot()
-            #expect(snapshot.todayTasks(at: world.clock.now(), calendar: calendar).done.count == 1)
+            #expect(snapshot.todayTasks(at: world.clock.now(), calendar: calendar).doneCount == 1)
             #expect(!snapshot.scheduleDay(at: world.clock.now(), calendar: calendar).focus.isEmpty)
             #expect(snapshot.scheduleDay(at: midnight, calendar: calendar).focus.isEmpty)
-            #expect(snapshot.todayTasks(at: midnight, calendar: calendar).done.isEmpty)
+            #expect(snapshot.todayTasks(at: midnight, calendar: calendar).doneCount == 0)
         }
         try registry.register("a timer that starts 10 minutes before midnight and completes after 25 minutes") { world, _ in
             world.engine.settings = FocusSettings(endBehavior: .keepCounting)
@@ -215,6 +251,10 @@ enum TodayWidgetBDDSteps {
 
     private static func date(_ world: YishiBDDWorld, hour: Double) -> Date {
         calendar.startOfDay(for: world.clock.now()).addingTimeInterval(hour * 3_600)
+    }
+
+    private static func widgetTasks(_ world: YishiBDDWorld, at date: Date) -> TodayWidgetTasks {
+        world.engine.taskWidgetSnapshot().todayTasks(at: date, calendar: calendar)
     }
 
     private static func widgetDay(_ world: YishiBDDWorld) -> ScheduleDay {

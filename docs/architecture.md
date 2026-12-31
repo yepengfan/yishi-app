@@ -174,12 +174,12 @@ counts only with at least one minute of focus in total, so a wrong tap changes n
 Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
 end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
 
-The snapshot also holds the last 48 hours of focus sessions, the active session and the tasks
-finished in that window. The Today widget projects them with `ScheduleDay`, the model behind the
-Schedule page, so its blocks and totals match the page for the same day. `ScheduleDay` splits time at
-midnight and gives the completion to the day a session ends. A session that ends exactly at midnight
-belongs to the day before, and an earlier day shows its own minutes as partial effort. One timeline runs to
-midnight with an entry every 15 minutes, and every 5 minutes for the first hour of a running block.
+The snapshot also holds the last 48 hours of focus sessions and the active session. The Today widget
+projects them with `ScheduleDay`, the model behind the Schedule page, so its blocks and totals match
+the page for the same day. `ScheduleDay` splits time at midnight and gives the completion to the day a
+session ends. A session that ends exactly at midnight belongs to the day before, and an earlier day
+shows its own minutes as partial effort. One timeline runs to midnight with an entry every 15 minutes,
+and every 5 minutes for the first hour of a running block. The all-done picture changes with these entries.
 `FocusDayStrip` holds the geometry of the strip, which the Lock Screen circle bends into a ring.
 
 Every changed snapshot is written to the shared file, but the widgets reload only for a change they show.

@@ -1,10 +1,31 @@
 import Foundation
 
-/// The Today widget's tasks: the open Today group in Tasks page order, then the tasks finished that day.
+/// The Today widget's tasks: the open Today group in Tasks page order, and how many tasks were finished that day.
 public struct TodayWidgetTasks: Sendable {
     public let open: [TaskWidgetItem]
-    public let done: [TaskWidgetSnapshot.DoneTask]
-    public var total: Int { open.count + done.count }
+    public let doneCount: Int
+    /// Takes the place of the list once today had tasks and none of them is open.
+    public let allDone: AllDone?
+    public var total: Int { open.count + doneCount }
+
+    public struct AllDone: Equatable, Sendable {
+        public let dayPart: DayPart
+        /// A timer can still run, for example for a task of another day. Then it is not the moment to rest.
+        public let invitesToRest: Bool
+
+        public enum DayPart: String, CaseIterable, Sendable {
+            case morning, afternoon, evening, night
+
+            init(at date: Date, calendar: Calendar) {
+                self = switch calendar.component(.hour, from: date) {
+                case 5..<12: .morning
+                case 12..<17: .afternoon
+                case 17..<21: .evening
+                default: .night
+                }
+            }
+        }
+    }
 }
 
 extension TaskWidgetSnapshot {
@@ -14,13 +35,6 @@ extension TaskWidgetSnapshot {
         let active: ActiveSessionContext?
         /// When an automatic break ends the running block without an app write.
         let activeEndsAt: Date?
-    }
-
-    public struct DoneTask: Codable, Equatable, Identifiable, Sendable {
-        public let id: UUID
-        public let title: String
-        public let effort: [EffortPip.Kind]
-        let completedAt: Date
     }
 
     /// Covers the longest civil day plus a time zone change. The day projection does the exact clipping.
@@ -39,13 +53,18 @@ extension TaskWidgetSnapshot {
     }
 
     public func todayTasks(at date: Date, calendar: Calendar) -> TodayWidgetTasks {
-        TodayWidgetTasks(
-            open: taskGroups(at: date, calendar: calendar).today,
-            done: (recentlyDone ?? []).filter { calendar.isDate($0.completedAt, inSameDayAs: date) }
+        let open = taskGroups(at: date, calendar: calendar).today
+        let doneCount = completedCount(on: date, calendar: calendar)
+        let isAllDone = open.isEmpty && doneCount > 0
+        return TodayWidgetTasks(
+            open: open, doneCount: doneCount,
+            allDone: isAllDone
+                ? .init(dayPart: .init(at: date, calendar: calendar), invitesToRest: focus(at: date) == nil) : nil
         )
     }
 
-    /// One timeline carries the now line to midnight, so it needs no extra reloads from WidgetKit's daily budget.
+    /// One timeline carries the now line and the all-done picture to midnight, so they need no extra reloads from
+    /// WidgetKit's daily budget.
     public func todayRefreshDates(after date: Date, calendar: Calendar) -> [Date] {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return [] }
         var dates = Set(refreshDates(after: date, calendar: calendar))
@@ -65,16 +84,5 @@ extension PomodoroEngine {
         return TaskWidgetSnapshot.FocusRecord(
             sessions: sessions.filter { $0.endedAt > cutoff }, active: activeSession, activeEndsAt: scheduledBreak?.startedAt
         )
-    }
-
-    var widgetRecentlyDone: [TaskWidgetSnapshot.DoneTask] {
-        let now = currentDate
-        let cutoff = now.addingTimeInterval(-TaskWidgetSnapshot.recentInterval)
-        return completedTasksSortedByRecency.compactMap { task in
-            guard let completedAt = task.completedAt, completedAt > cutoff else { return nil }
-            return TaskWidgetSnapshot.DoneTask(
-                id: task.id, title: task.title, effort: effortPips(for: task, at: now).map(\.kind), completedAt: completedAt
-            )
-        }
     }
 }

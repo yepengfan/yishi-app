@@ -3,7 +3,7 @@ import XCTest
 final class YishiTodayWidgetUITests: XCTestCase {
     private static let states = [
         "normal", "running", "overtime", "stepsAndMore", "longTitles", "early", "notStarted", "empty",
-        "firstSession", "twelveSessions"
+        "firstSession", "twelveSessions", "allDone", "allDoneRunning"
     ]
 
     private static let chineseTitles = [
@@ -32,11 +32,12 @@ final class YishiTodayWidgetUITests: XCTestCase {
         XCTAssertTrue(element(containing: "In progress", in: app).exists)
         capture("Today widget running", app: app)
 
-        activate(app.buttons.matching(identifier: "widget-task-complete")
-            .matching(NSPredicate(format: "label == %@", "Complete \(title)")).firstMatch)
+        let complete = app.buttons.matching(identifier: "widget-task-complete")
+            .matching(NSPredicate(format: "label == %@", "Complete \(title)")).firstMatch
+        activate(complete)
         XCTAssertTrue(waitForText(timer, "Ready"))
         XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.images["Completed"].firstMatch.exists)
+        XCTAssertFalse(complete.exists)
         capture("Today widget completed", app: app)
     }
 
