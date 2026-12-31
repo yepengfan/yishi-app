@@ -13,13 +13,16 @@ Checks enforced:
    YishiPalette.swift.
 3. Replay room boundary: modules that the widget extension links must not import
    YishiReplayRoom or RealityKit, so widgets never carry the 3D scene.
-4. Em dash ban: tracked .md, .swift, .yml, .yaml, .py, and .feature files must
+4. Privacy manifests: the app and the widget extension name every category of
+   Apple's required reason APIs that their code uses.
+5. Em dash ban: tracked .md, .swift, .yml, .yaml, .py, and .feature files must
    not contain the Unicode em dash (U+2014).
 """
 
 from __future__ import annotations
 
 import argparse
+import plistlib
 import re
 import subprocess
 import sys
@@ -72,6 +75,38 @@ UI_HARDCODED_COLOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"(?:(?:UI|NS)?Color)?\.(?:orange|blue|red|green|yellow|purple|pink|indigo|teal|cyan|mint|brown)\b"
         ),
     ),
+)
+
+
+PRIVACY_MANIFESTS: tuple[tuple[Path, tuple[Path, ...]], ...] = (
+    (
+        Path("apple/YishiAppHost/PrivacyInfo.xcprivacy"),
+        (Path("apple/YishiAppHost"), Path("apple/Sources")),
+    ),
+    (
+        Path("apple/YishiWidgetsExtension/PrivacyInfo.xcprivacy"),
+        tuple(path for _, path in WIDGET_DIRS),
+    ),
+)
+
+# The lists of 2026-12-31 in Apple's documentation of NSPrivacyAccessedAPIType. @AppStorage reads and writes UserDefaults.
+REQUIRED_REASON_APIS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("NSPrivacyAccessedAPICategoryUserDefaults", re.compile(r"\b(?:NS)?UserDefaults\b|@AppStorage\b")),
+    (
+        "NSPrivacyAccessedAPICategoryFileTimestamp",
+        re.compile(
+            r"\b(?:creationDate|modificationDate|fileModificationDate|contentModificationDate(?:Key)?|creationDateKey)\b"
+            r"|\b(?:f?getattrlist(?:bulk|at)?|[fl]?stat|fstatat)\s*\("
+        ),
+    ),
+    ("NSPrivacyAccessedAPICategorySystemBootTime", re.compile(r"\bsystemUptime\b|\bmach_absolute_time\b")),
+    (
+        "NSPrivacyAccessedAPICategoryDiskSpace",
+        re.compile(
+            r"\bvolume(?:AvailableCapacity\w*|TotalCapacity(?:Key)?)\b|\bsystem(?:Free)?Size\b|\bf?stat(?:v)?fs\s*\("
+        ),
+    ),
+    ("NSPrivacyAccessedAPICategoryActiveKeyboards", re.compile(r"\bactiveInputModes\b")),
 )
 
 
@@ -217,6 +252,28 @@ def check_yishi_ui(root: Path) -> list[str]:
     return violations
 
 
+def check_privacy_manifests(root: Path) -> list[str]:
+    """Each bundle names the required reason APIs that its own code uses."""
+    violations: list[str] = []
+    for manifest, directories in PRIVACY_MANIFESTS:
+        path = root / manifest
+        entries = plistlib.loads(path.read_bytes()).get("NSPrivacyAccessedAPITypes", []) if path.is_file() else []
+        declared = {
+            entry.get("NSPrivacyAccessedAPIType") for entry in entries if entry.get("NSPrivacyAccessedAPITypeReasons")
+        }
+        for source in sorted(file for directory in directories for file in (root / directory).rglob("*.swift")):
+            cleaned = strip_swift_comments(source.read_text(encoding="utf-8"))
+            for category, pattern in REQUIRED_REASON_APIS:
+                match = pattern.search(cleaned)
+                if match and category not in declared:
+                    lineno = cleaned.count("\n", 0, match.start()) + 1
+                    violations.append(
+                        f"{source.relative_to(root).as_posix()}:{lineno}: '{match.group(0)}' needs {category} "
+                        f"with a reason in {manifest.as_posix()}"
+                    )
+    return violations
+
+
 def list_tracked_files(root: Path) -> list[Path]:
     """Return tracked files via git ls-files, falling back to directory walk if not a git repo."""
     try:
@@ -259,6 +316,7 @@ def run_all_checks(root: Path, files: list[Path] | None = None) -> list[str]:
     violations.extend(check_yishi_sync(root))
     violations.extend(check_replay_room(root))
     violations.extend(check_yishi_ui(root))
+    violations.extend(check_privacy_manifests(root))
     violations.extend(check_em_dashes(root, files=files))
     return violations
 
@@ -281,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {violation}", file=sys.stderr)
         return 1
 
-    print("Architecture and guardrail checks passed (YishiCore, YishiSync, YishiUI, em-dash check).")
+    print("Architecture and guardrail checks passed (YishiCore, YishiSync, YishiUI, privacy manifests, em-dash check).")
     return 0
 
 
