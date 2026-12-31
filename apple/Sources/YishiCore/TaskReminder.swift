@@ -69,22 +69,75 @@ extension TaskItem {
 }
 
 public struct TaskReminderRequest: Equatable, Sendable {
+    public struct Due: Equatable, Codable, Sendable {
+        public let date: Date
+        public let isAllDay: Bool
+
+        public init(date: Date, isAllDay: Bool) {
+            self.date = date
+            self.isAllDay = isAllDay
+        }
+    }
+
     public struct Member: Equatable, Codable, Sendable {
         public let taskID: UUID
         public let title: String
+        /// The time that the task's reminder asks for.
         public let fireDate: Date
+        /// The deadline as the task stores it. Requests of older versions have none.
+        public private(set) var due: Due?
+        /// The person asked to be reminded again at this time.
+        public private(set) var postponedUntil: Date?
+
+        public var deliveryDate: Date { postponedUntil ?? fireDate }
+
+        init(taskID: UUID, title: String, fireDate: Date) {
+            self.taskID = taskID
+            self.title = title
+            self.fireDate = fireDate
+        }
+
+        fileprivate init?(_ task: TaskItem, calendar: Calendar) {
+            guard let fireDate = task.reminderFireDate(calendar: calendar), let deadline = task.deadline else { return nil }
+            self.init(taskID: task.id, title: task.title, fireDate: fireDate.wholeSecond)
+            due = Due(date: deadline, isAllDay: task.isDueAllDay)
+        }
 
         fileprivate var minute: Int64 {
-            Int64((fireDate.timeIntervalSinceReferenceDate / 60).rounded(.down))
+            Int64((deliveryDate.timeIntervalSinceReferenceDate / 60).rounded(.down))
+        }
+
+        /// Neither the reminder nor the date of the task changed since `other`.
+        fileprivate func asksForSameReminder(as other: Self) -> Bool {
+            taskID == other.taskID && fireDate == other.fireDate && (due == nil || other.due == nil || due == other.due)
+        }
+
+        fileprivate func postponed(until date: Date?) -> Self {
+            var member = self
+            member.postponedUntil = date
+            return member
         }
     }
 
     private static let identifierPrefix = "task-reminder."
+    /// How long a reminder waits after the person asks for it again.
+    public static let postponement: TimeInterval = 10 * 60
+
     public let id: String
     public let members: [Member]
     public let fireDate: Date
 
     public var taskID: UUID? { members.count == 1 ? members.first?.taskID : nil }
+
+    /// One or more members in the same minute.
+    public init?(members: [Member], deliveryDate: Date? = nil) {
+        guard let last = members.max(by: { $0.deliveryDate < $1.deliveryDate }),
+              members.allSatisfy({ $0.minute == last.minute }) else { return nil }
+        id = Self.identifierPrefix + (members.count == 1 ? last.taskID.uuidString : "minute.\(last.minute)")
+        self.members = members
+        // Deliver at the last member's time so a later member cannot be scheduled again after delivery.
+        fireDate = deliveryDate ?? last.deliveryDate
+    }
 
     public init(taskID: UUID, title: String, fireDate: Date, deliveryDate: Date? = nil) {
         id = Self.identifierPrefix + taskID.uuidString
@@ -92,19 +145,11 @@ public struct TaskReminderRequest: Equatable, Sendable {
         self.fireDate = deliveryDate ?? fireDate
     }
 
-    public init?(mergedMembers: [Member], deliveryDate: Date? = nil) {
-        guard mergedMembers.count > 1, let last = mergedMembers.max(by: { $0.fireDate < $1.fireDate }),
-              mergedMembers.allSatisfy({ $0.minute == last.minute }) else { return nil }
-        id = Self.identifierPrefix + "minute.\(last.minute)"
-        members = mergedMembers
-        // Deliver at the last member's time so a later member cannot be scheduled again after delivery.
-        fireDate = deliveryDate ?? last.fireDate
-    }
-
     public static func owns(identifier: String) -> Bool {
         identifier.hasPrefix(identifierPrefix)
     }
 
+    /// The pending requests hold the postponed times, so these last through an app restart without a field in the data.
     public static func desired(
         for tasks: [TaskItem], sessions: [FocusSession] = [], after now: Date,
         calendar: Calendar = .current, pending: [Self] = []
@@ -112,41 +157,50 @@ public struct TaskReminderRequest: Equatable, Sendable {
         // Earlier members of a pending group are still waiting for delivery.
         let waiting = Dictionary(
             pending.filter { $0.fireDate > now }.flatMap { request in
-                request.members.map { ($0.taskID, (fireDate: $0.fireDate, deliveryDate: request.fireDate)) }
+                request.members.map { ($0.taskID, (member: $0, deliveryDate: request.fireDate)) }
             },
             uniquingKeysWith: { first, _ in first }
         )
         let ranked = PlanningEngine.evaluate(tasks: tasks, sessions: sessions, now: now).map(\.task)
         let groups = PlanningTaskGroups(tasks: ranked, now: now, calendar: calendar, timeZone: calendar.timeZone)
         let reminders = (groups.main + groups.later).compactMap { task -> Member? in
-            guard let fireDate = fireDate(for: task, calendar: calendar),
-                  fireDate > now || waiting[task.id]?.fireDate == fireDate else { return nil }
-            return Member(taskID: task.id, title: task.title, fireDate: fireDate)
+            guard let member = Member(task, calendar: calendar) else { return nil }
+            if let old = waiting[task.id]?.member, old.asksForSameReminder(as: member) {
+                return member.postponed(until: old.postponedUntil)
+            }
+            return member.fireDate > now ? member : nil
         }
         return Dictionary(grouping: reminders, by: \.minute).values.compactMap { members -> Self? in
-            guard let first = members.first, let latest = members.map(\.fireDate).max() else { return nil }
+            guard let first = members.first, let latest = members.map(\.deliveryDate).max() else { return nil }
             // If the last member was removed mid-minute, keep a delivery time for the members still waiting.
             let delivery = latest > now ? latest : waiting[first.taskID]?.deliveryDate
-            guard let delivery else { return nil }
-            return Self(mergedMembers: members, deliveryDate: delivery) ?? Self(
-                taskID: first.taskID, title: first.title, fireDate: first.fireDate, deliveryDate: delivery
-            )
+            return delivery.flatMap { Self(members: members, deliveryDate: $0) }
         }
         .sorted { $0.fireDate < $1.fireDate }
+    }
+
+    /// The reminder of one task again after `postponement`. Nil for several tasks, and when `tasks` shows that the task
+    /// is done, gone or has another date. Pass nil while the tasks are unknown.
+    public func postponed(at now: Date, tasks: [TaskItem]?, calendar: Calendar = .current) -> Self? {
+        guard members.count == 1, var member = members.first else { return nil }
+        if let tasks {
+            guard let task = tasks.first(where: { $0.id == member.taskID }),
+                  let current = Member(task, calendar: calendar), current.asksForSameReminder(as: member) else { return nil }
+            member = current
+        }
+        return Self(members: [member.postponed(until: now.addingTimeInterval(Self.postponement).wholeSecond)])
     }
 
     public func hasCurrentMember(in tasks: [UUID: TaskItem], calendar: Calendar = .current) -> Bool {
         members.contains { member in
             guard let task = tasks[member.taskID], task.title == member.title else { return false }
-            return Self.fireDate(for: task, calendar: calendar) == member.fireDate
+            return Member(task, calendar: calendar)?.asksForSameReminder(as: member) == true
         }
     }
+}
 
-    private static func fireDate(for task: TaskItem, calendar: Calendar) -> Date? {
-        task.reminderFireDate(calendar: calendar).map {
-            Date(timeIntervalSinceReferenceDate: $0.timeIntervalSinceReferenceDate.rounded(.down))
-        }
-    }
+private extension Date {
+    var wholeSecond: Date { Date(timeIntervalSinceReferenceDate: timeIntervalSinceReferenceDate.rounded(.down)) }
 }
 
 public struct TaskReminderChanges: Sendable {

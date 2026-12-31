@@ -157,6 +157,11 @@ calendar for urgency. The task payload adds `isDueAllDay` and an optional `remin
 payloads keep their timed deadlines and have no reminder. Each device reconciles its own
 local notification requests using a stable identifier derived from the task UUID.
 
+A reminder can be postponed for 10 minutes from its notification. The pending system request is the only record of
+this: it carries the task, its date and the new time, so it works while the app is not running and after a restart,
+and nothing is written to the task or synced. Each reconciliation keeps the new time until the task is completed or
+deleted, or its date or reminder changes.
+
 The focus-over and break-over alerts are Time Sensitive notifications, so they can break through Focus
 and Do Not Disturb where the system's own switches allow it. Task reminders keep the default `active`
 level. The app has no setting for this. Do Not Disturb has its own Time Sensitive Notifications switch,

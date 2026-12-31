@@ -178,6 +178,7 @@ The Planning ("规划") screen replaces cluttered quadrant boxes and manual urge
 - **Touch feedback**. On iPhone, a light system impact (`.sensoryFeedback(.impact(weight: .light))`) answers a press that completes a task or queue item, or starts or stops a timer. Undo of a restore completes the task again and gives it too. One press gives one tap. A change from sync, a widget, a Live Activity or the clock gives none, and a Mac gives none.
 - **Mac sidebar numbers**. Tasks shows the number of today's tasks and nothing at zero. The other rows show no number.
 - **Task details**. Title is required. The native `Form` provides optional importance, due date and time, reminder, and duration override. It appears in an iOS sheet or in the macOS inspector when editing a task.
+- **Task reminder**. The title of the notification is the task. Its text says when the task is due, in words that are right on the day of delivery: `今天 11:00 截止`, `明天截止`, `1月3日 11:00 截止`. The actions are Start Timer, `10 分钟后再提醒` and Mark Complete, and only Start Timer opens the app. The second reminder has the same text and actions. It does not come when the task is completed or deleted, or when its date or reminder changes. Reminders of several tasks at the same minute stay one notification without actions, also when one of them was postponed.
 
 ## 5.5 Budgeted Queues ("队列") & Quiet Soft Candidates
 

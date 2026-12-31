@@ -87,10 +87,27 @@ struct TimerAlertNotificationTests {
         let fireDate = Date(timeIntervalSinceReferenceDate: 600)
         let single = TaskReminderRequest(taskID: UUID(), title: "Write outline", fireDate: fireDate)
         let other = TaskReminderRequest(taskID: UUID(), title: "Book flights", fireDate: fireDate)
-        let merged = try #require(TaskReminderRequest(mergedMembers: single.members + other.members))
+        let merged = try #require(TaskReminderRequest(members: single.members + other.members))
         for reminder in [single, merged] {
             let content = try TaskReminderCoordinator.notification(for: reminder).content
             #expect(content.interruptionLevel == .active)
         }
+    }
+
+    @Test func aPendingNotificationKeepsThePostponedReminder() throws {
+        let due = Date(timeIntervalSinceReferenceDate: 3600)
+        let task = TaskItem(title: "Write outline", deadline: due, reminder: .atTime)
+        let start = due.addingTimeInterval(-60)
+        let request = try #require(TaskReminderRequest.desired(for: [task], after: start).first)
+        let postponed = try #require(request.postponed(at: due.addingTimeInterval(5), tasks: [task]))
+        let notification = try TaskReminderCoordinator.notification(for: postponed)
+        let read = try #require(TaskReminderCoordinator.reminderRequest(notification))
+        #expect(notification.identifier == request.id)
+        #expect(read == postponed)
+        let after = due.addingTimeInterval(120)
+        #expect(TaskReminderRequest.desired(for: [task], after: after, pending: [read]) == [postponed])
+        let trigger = try #require(notification.trigger as? UNCalendarNotificationTrigger)
+        #expect(!trigger.repeats)
+        #expect(Calendar(identifier: .gregorian).date(from: trigger.dateComponents) == due.addingTimeInterval(605))
     }
 }

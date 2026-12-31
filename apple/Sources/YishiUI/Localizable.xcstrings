@@ -4106,6 +4106,74 @@
         }
       }
     },
+    "Remind Again in 10 Minutes": {
+      "comment": "Action of a task reminder notification. The same reminder comes again after 10 minutes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind Again in 10 Minutes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 分钟后再提醒"
+          }
+        }
+      }
+    },
+    "task-reminder.due-day": {
+      "comment": "Body of a task reminder notification for a date that is neither today nor tomorrow. Placeholders in English order: short date, time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due %1$@ at %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ 截止"
+          }
+        }
+      }
+    },
+    "task-reminder.due-today": {
+      "comment": "Body of a task reminder notification. Placeholder: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due today at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@ 截止"
+          }
+        }
+      }
+    },
+    "task-reminder.due-tomorrow": {
+      "comment": "Body of a task reminder notification. Placeholder: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due tomorrow at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天 %@ 截止"
+          }
+        }
+      }
+    },
     "Urgent": {
       "comment": "State of a task with little time to spare. Used on the radar, in the task list and in the task form.",
       "localizations": {
@@ -4969,23 +5037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "轻点跳列表 · 长按可调整重要度"
-          }
-        }
-      }
-    },
-    "Task Reminder": {
-      "comment": "Local system notification body. The notification title is the user’s task title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Task Reminder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "任务提醒"
           }
         }
       }
