@@ -251,7 +251,7 @@ public struct FocusScreenView: View {
                         Image(systemName: "circle")
                             .font(.title3)
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 28)
+                            .frame(minWidth: 28, minHeight: 28)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -297,7 +297,7 @@ public struct FocusScreenView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
+                        .frame(minWidth: 28, minHeight: 28)
                         .accessibilityLabel(String(localized: "Completed \(selectedTask.title)", bundle: .module))
                 } else {
                     Button {
@@ -309,7 +309,7 @@ public struct FocusScreenView: View {
                         Image(systemName: "circle")
                             .font(.title3)
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 28)
+                            .frame(minWidth: 28, minHeight: 28)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
