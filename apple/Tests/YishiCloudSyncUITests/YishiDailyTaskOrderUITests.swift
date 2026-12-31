@@ -90,7 +90,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         activate(app.buttons["改到今天"].firstMatch)
         XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
         capture("later-row-moved-to-today", in: app)
-        assertRows([task, later])
+        // The move keeps 12:00, which has just passed, so the task ranks before the one of 15:00.
+        assertRows([later, task])
     }
 
     private func swipe(_ row: XCUIElement, to end: CGFloat) {

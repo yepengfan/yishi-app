@@ -125,10 +125,7 @@ struct QueueCardRow: View {
             let target = TimerTarget.queueItem(queueID: evaluation.queue.id, itemID: head.id)
             HStack(spacing: 10) {
                 Button(action: onCompleteHead) {
-                    Image(systemName: "circle")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24, height: 24)
+                    TaskCompletionCircle(completed: false)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
