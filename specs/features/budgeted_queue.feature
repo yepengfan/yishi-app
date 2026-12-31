@@ -121,3 +121,20 @@ Feature: Ordered queues with optional daily or weekly budgets and planning sugge
     Then soft planning candidates with 90 free minutes should be "Reading, Practice"
     And soft planning candidates with 10 free minutes should be empty
     And the active ranked plan should contain 0 task
+
+  Scenario: Changing the name and color of a queue keeps its running timer
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I launch focus on queue "Reading"
+    And 10 minutes of focus elapse
+    And I give queue "Reading" the name "Books" and the color "sage"
+    Then queue "Books" should have the color "sage"
+    And the timer should run on queue "Books" with 10 minutes elapsed
+    When I reload the Pomodoro engine from storage
+    Then queue "Books" should have the color "sage"
+
+  Scenario: A queue never loses its name
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I give queue "Reading" the name "  " and the color "slate"
+    Then queue "Reading" should have the color "slate"

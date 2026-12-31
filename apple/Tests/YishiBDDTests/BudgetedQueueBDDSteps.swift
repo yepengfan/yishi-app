@@ -8,6 +8,7 @@ import Testing
 enum BudgetedQueueBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerOptionalBudgetSteps(on: registry)
+        try registerNameAndColorSteps(on: registry)
         try registerCreationSteps(on: registry)
         try registerActionSteps(on: registry)
         try registerItemDetailSteps(on: registry)
@@ -41,6 +42,32 @@ enum BudgetedQueueBDDSteps {
             #expect(queue.hasBudget)
             #expect(!queue.cadence.isDaily)
             #expect(queue.cadence.targetMinutes == Int(captures[1]))
+        }
+    }
+
+    private static func registerNameAndColorSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "I give queue \"([^\"]+)\" the name \"([^\"]+)\" and the color \"([a-z]+)\""
+        ) { world, captures in
+            let queue = try world.queue(named: captures[0])
+            world.engine.updateQueue(
+                queue.id, name: captures[1], accent: QueueAccentToken(rawValue: captures[2])
+            )
+        }
+
+        try registry.register("queue \"([^\"]+)\" should have the color \"([a-z]+)\"") { world, captures in
+            let queue = try world.queue(named: captures[0])
+            #expect(queue.accent.rawValue == captures[1])
+        }
+
+        try registry.register(
+            "the timer should run on queue \"([^\"]+)\" with (\\d+) minutes elapsed"
+        ) { world, captures in
+            let queue = try world.queue(named: captures[0])
+            let session = try #require(world.engine.activeSession)
+            #expect(session.queueID == queue.id)
+            #expect(session.queueName == queue.name)
+            #expect(session.elapsedActiveSeconds(at: world.engine.currentDate) == Double(captures[1]).map { $0 * 60 })
         }
     }
 
