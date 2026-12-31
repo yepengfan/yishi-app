@@ -17,9 +17,7 @@ struct TodayWidgetTaskRow: View {
             if let destination = TaskWidgetLink.tasks(task.id) {
                 Link(destination: destination) {
                     TodayWidgetTaskLabel(
-                        title: Text(verbatim: task.title).font(TodayWidgetFont.title.weight(.semibold)),
-                        effort: task.effort, checklist: task.checklist, focusing: focusing,
-                        showsProgress: focusing && isCompact, usesColor: usesColor
+                        task: task, focusing: focusing, showsProgress: focusing && isCompact, usesColor: usesColor
                     )
                 }
                 .buttonStyle(.plain)
@@ -33,36 +31,69 @@ struct TodayWidgetTaskRow: View {
     }
 }
 
-struct TodayWidgetDoneRow: View {
-    let task: TaskWidgetSnapshot.DoneTask
+/// Takes the place of the list once every task of today is done.
+struct TodayWidgetAllDoneView: View {
+    let allDone: TodayWidgetTasks.AllDone
     let usesColor: Bool
 
     var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .padding(.leading, -4)
-                .accessibilityLabel(Text("Completed", bundle: .module))
-            if let destination = TaskWidgetLink.tasks(task.id) {
-                Link(destination: destination) {
-                    TodayWidgetTaskLabel(
-                        title: Text(verbatim: task.title).font(TodayWidgetFont.title).strikethrough(),
-                        effort: task.effort, checklist: nil, focusing: false, showsProgress: false, usesColor: usesColor
-                    )
-                    .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            symbol
+                .font(.system(size: 34))
+                .widgetAccentable()
+                .accessibilityHidden(true)
+                // The symbols differ in height, and the words keep their place when the picture changes.
+                .frame(height: 42)
+                .padding(.bottom, 6)
+            VStack(spacing: 1) {
+                Text("All done", bundle: .module)
+                    .font(TodayWidgetFont.title.weight(.semibold))
+                if allDone.invitesToRest {
+                    allDone.dayPart.invitation
+                        .font(TodayWidgetFont.detail)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .accessibilityElement(children: .combine)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var symbol: some View {
+        let image = Image(systemName: allDone.dayPart.symbolName)
+        if allDone.dayPart == .night {
+            image.symbolRenderingMode(.hierarchical).foregroundStyle(usesColor ? YishiPalette.overrun : .primary)
+        } else {
+            image.symbolRenderingMode(.monochrome).foregroundStyle(usesColor ? YishiPalette.focus : .primary)
+        }
+    }
+}
+
+extension TodayWidgetTasks.AllDone.DayPart {
+    var symbolName: String {
+        switch self {
+        case .morning: "sun.max.fill"
+        case .afternoon: "cup.and.saucer.fill"
+        case .evening: "sun.horizon.fill"
+        case .night: "moon.stars.fill"
+        }
+    }
+
+    var invitation: Text {
+        switch self {
+        case .morning: Text("The day is yours", bundle: .module)
+        case .afternoon: Text("Take a breather", bundle: .module)
+        case .evening: Text("Enjoy your evening", bundle: .module)
+        case .night: Text("Rest well tonight", bundle: .module)
         }
     }
 }
 
 private struct TodayWidgetTaskLabel: View {
-    let title: Text
-    let effort: [EffortPip.Kind]
-    let checklist: TaskWidgetItem.Checklist?
+    let task: TaskWidgetItem
     let focusing: Bool
     /// The medium size puts "In progress" beside the dots, so the title keeps the full width.
     let showsProgress: Bool
@@ -70,14 +101,15 @@ private struct TodayWidgetTaskLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            title
+            Text(verbatim: task.title)
+                .font(TodayWidgetFont.title.weight(.semibold))
                 .lineLimit(1)
                 .privacySensitive()
             HStack(spacing: 6) {
-                TaskWidgetEffort(effort: effort, focusing: focusing, usesColor: usesColor, diameter: 8)
+                TaskWidgetEffort(effort: task.effort, focusing: focusing, usesColor: usesColor, diameter: 8)
                     .layoutPriority(1)
                 // The circle checks one step at a time, so its result has to be visible.
-                if let checklist {
+                if let checklist = task.checklist {
                     Text("\(checklist.done)/\(checklist.total)", bundle: .module)
                         .font(.caption2)
                         .monospacedDigit()

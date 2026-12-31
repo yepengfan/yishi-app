@@ -7,6 +7,7 @@ import YishiCore
 struct TodayWidgetFixture {
     enum State: String, CaseIterable {
         case normal, running, overtime, stepsAndMore, longTitles, early, notStarted, empty, firstSession, twelveSessions
+        case allDone, allDoneRunning
     }
 
     struct Titles: Codable {
@@ -118,6 +119,8 @@ struct TodayWidgetFixture {
         case .twelveSessions:
             // The widest headline: two digits before the longer plural.
             for index in 0..<12 { focus(index % 3, from: 7 + Double(index), minutes: 25) }
+        case .allDone, .allDoneRunning:
+            Self.finish(ids, in: engine, clock: clock, day: day, thenRunsTomorrow: state == .allDoneRunning)
         default:
             if state == .early { focus(0, from: 4 + 2.0 / 3, minutes: 25) }
             focus(0, from: 8.5, minutes: 25)
@@ -139,6 +142,23 @@ struct TodayWidgetFixture {
         }
         date = clock.now()
         snapshot = engine.taskWidgetSnapshot()
+    }
+
+    private static func finish(
+        _ ids: [UUID], in engine: PomodoroEngine, clock: ManualFocusClock, day: Date, thenRunsTomorrow: Bool
+    ) {
+        for (index, id) in ids.enumerated() {
+            clock.set(day.addingTimeInterval((9 + 2 * Double(index)) * 3_600))
+            engine.startWidgetTask(id)
+            clock.advance(by: 1_500)
+            engine.completeWidgetTask(id)
+        }
+        clock.set(day.addingTimeInterval(18.6 * 3_600))
+        guard thenRunsTomorrow,
+              let task = engine.addTask(title: "Tomorrow", deadline: day.addingTimeInterval(36 * 3_600)) else { return }
+        clock.set(day.addingTimeInterval(21.2 * 3_600))
+        engine.startWidgetTask(task.id)
+        clock.advance(by: 600)
     }
 
     private static func plans(_ state: State, titles: Titles) -> [Plan] {

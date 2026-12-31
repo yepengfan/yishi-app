@@ -54,7 +54,7 @@ public struct TodayWidgetView: View {
                     summary(day, metrics: metrics)
                         .overlay(alignment: .topTrailing) {
                             if tasks.total > 0 {
-                                Text("Tasks done \(tasks.done.count)/\(tasks.total)", bundle: .module)
+                                Text("Tasks done \(tasks.doneCount)/\(tasks.total)", bundle: .module)
                                     .font(TodayWidgetFont.detail)
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
@@ -66,7 +66,7 @@ public struct TodayWidgetView: View {
                 Divider()
                 taskList(tasks, limit: 4, metrics: metrics)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(maxHeight: .infinity, alignment: tasks.total == 0 ? .center : .top)
+                    .frame(maxHeight: .infinity, alignment: tasks.open.isEmpty ? .center : .top)
             }
         }
     }
@@ -122,7 +122,9 @@ public struct TodayWidgetView: View {
 
     @ViewBuilder
     private func taskList(_ tasks: TodayWidgetTasks, limit: Int, metrics: TodayWidgetMetrics) -> some View {
-        if tasks.total == 0 {
+        if let allDone = tasks.allDone {
+            TodayWidgetAllDoneView(allDone: allDone, usesColor: usesColor)
+        } else if tasks.open.isEmpty {
             Text("No tasks today", bundle: .module)
                 .font(TodayWidgetFont.detail)
                 .foregroundStyle(.secondary)
@@ -131,16 +133,15 @@ public struct TodayWidgetView: View {
             // Larger text sizes show fewer whole rows instead of clipping the last one.
             ViewThatFits(in: .vertical) {
                 ForEach((1...limit).reversed(), id: \.self) { count in
-                    rows(tasks, limit: count, metrics: metrics)
+                    rows(tasks.open.prefix(count), metrics: metrics)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func rows(_ tasks: TodayWidgetTasks, limit: Int, metrics: TodayWidgetMetrics) -> some View {
+    private func rows(_ open: ArraySlice<TaskWidgetItem>, metrics: TodayWidgetMetrics) -> some View {
         let isCompact = layout == .medium
-        let open = tasks.open.prefix(limit)
         let focusID = snapshot.focus(at: date)?.taskID
         let canStart = !isCompact && snapshot.canStart(at: date)
         return VStack(alignment: .leading, spacing: metrics.rowSpacing) {
@@ -150,10 +151,6 @@ public struct TodayWidgetView: View {
                     play: canStart ? (task.id == open.first?.id ? .filled : .outlined) : nil, usesColor: usesColor
                 )
                 .frame(minHeight: metrics.rowHeight)
-            }
-            ForEach(tasks.done.prefix(limit - open.count)) { task in
-                TodayWidgetDoneRow(task: task, usesColor: usesColor)
-                    .frame(minHeight: metrics.rowHeight)
             }
         }
     }
