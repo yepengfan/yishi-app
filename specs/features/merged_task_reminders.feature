@@ -16,3 +16,10 @@ Feature: Same-minute task reminders
     When I reconcile the pending task reminders
     And I complete the task "Database" before its reminder
     Then the device replaces the merged reminder with a single reminder for "Expenses"
+
+  Scenario: A new title keeps the delivered reminder
+    Given "Expenses" was reminded a minute ago
+    When I rename the task "Expenses" to "Travel expenses"
+    Then its delivered reminder stays
+    When I move the deadline of "Travel expenses" to tomorrow
+    Then its delivered reminder is removed

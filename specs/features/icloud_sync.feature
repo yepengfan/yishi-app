@@ -19,3 +19,10 @@ Feature: Private iCloud sync
     When the phone moves the second item to the front and settles 90 seconds on it
     And the phone and Mac exchange their pending records
     Then both devices show "Write" before "Read" with 90 settled seconds on "Write"
+
+  Scenario: A title edited on another device keeps the delivered reminder
+    Given the phone delivered the reminder of a task named "Read the report"
+    And the phone and Mac exchange their pending records
+    When the Mac later renames the task to "Read the final report"
+    And the phone and Mac exchange their pending records
+    Then the phone keeps the delivered reminder

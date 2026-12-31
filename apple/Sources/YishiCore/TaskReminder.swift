@@ -135,9 +135,11 @@ public struct TaskReminderRequest: Equatable, Sendable {
         .sorted { $0.fireDate < $1.fireDate }
     }
 
+    /// The title does not count. A delivered notice keeps the old one, because a new title would also move the notice to
+    /// the top as if it had just arrived.
     public func hasCurrentMember(in tasks: [UUID: TaskItem], calendar: Calendar = .current) -> Bool {
         members.contains { member in
-            guard let task = tasks[member.taskID], task.title == member.title else { return false }
+            guard let task = tasks[member.taskID] else { return false }
             return Self.fireDate(for: task, calendar: calendar) == member.fireDate
         }
     }
