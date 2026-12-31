@@ -125,12 +125,18 @@ public enum PlanningFormatting {
         "\(quadrant.rawValue) · \(urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale))"
     }
 
-    /// What VoiceOver says for the place and color of a task on the radar and in the list.
-    static func priorityLabel(for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent) -> String {
+    /// The word for one row of the radar.
+    public static func importanceLabel(isImportant: Bool, locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let importance = String(localized: quadrant.isImportant
+        return String(localized: isImportant
             ? LocalizedStringResource("Important", locale: locale, bundle: bundle)
             : LocalizedStringResource("Normal", locale: locale, bundle: bundle))
+    }
+
+    /// What VoiceOver says for the place and color of a task on the radar, in the list and in the widget.
+    public static func priorityLabel(for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let importance = importanceLabel(isImportant: quadrant.isImportant, locale: locale)
         let urgency = urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale)
         return String(localized: LocalizedStringResource("\(importance), \(urgency)", locale: locale, bundle: bundle))
     }
@@ -161,12 +167,15 @@ public enum PlanningFormatting {
         ))
     }
 
-    /// The word and number of one side of the radar on iPad and Mac.
     static func urgencyCount(
         _ evaluations: [PlannedTaskEvaluation], isUrgent: Bool, locale: Locale = .autoupdatingCurrent
     ) -> String {
+        urgencyCount(evaluations.count { $0.isUrgent == isUrgent }, isUrgent: isUrgent, locale: locale)
+    }
+
+    /// The word and number of one side of the radar on iPad and Mac and in the quadrant widget.
+    public static func urgencyCount(_ count: Int, isUrgent: Bool, locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let count = evaluations.count { $0.isUrgent == isUrgent }
         return String(localized: isUrgent
             ? LocalizedStringResource("Urgent \(count)", locale: locale, bundle: bundle)
             : LocalizedStringResource("On track \(count)", locale: locale, bundle: bundle))
