@@ -26,8 +26,6 @@ struct AnimatedTimerAccent<Content: View>: View, Animatable {
 /// Semantic adaptive color tokens for Next - 一事 across Focus (Palette D) and
 /// the 4-quadrant Planning radar (Palette A - Matte Semantic Tints).
 public enum YishiPalette {
-    /// System danger color for overdue timestamps in the menu bar panel.
-    public static let overdue = Color.red
     /// System danger color for deleting. A plain button on the Mac does not show its destructive role, and a swipe
     /// action takes the app's accent instead of it.
     static let destructive = Color.red

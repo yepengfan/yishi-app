@@ -2450,23 +2450,6 @@
         }
       }
     },
-    "Est. %@": {
-      "comment": "Remaining effort estimate on the next task card. The placeholder is a localized duration.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Est. %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预估 %@"
-          }
-        }
-      }
-    },
     "Estimate": {
       "comment": "Focus screen",
       "localizations": {

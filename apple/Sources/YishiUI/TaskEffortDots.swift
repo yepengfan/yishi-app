@@ -39,6 +39,12 @@ public struct TaskEffortDots: View {
         }
     }
 
+    /// The dots of a task with a session. A task without one shows its estimate instead.
+    init?(started pips: [EffortPip], activeInk: Color = YishiPalette.focus, diameter: CGFloat = 12, spacing: CGFloat = 6) {
+        guard pips.hasStarted else { return nil }
+        self.init(pips: pips, activeInk: activeInk, diameter: diameter, spacing: spacing)
+    }
+
     public var effortAccessibilityValue: Text { effortAccessibilityValue(includingInProgress: true) }
 
     /// Pass `false` where a visible "In progress" mark already says it, so VoiceOver reads it once.

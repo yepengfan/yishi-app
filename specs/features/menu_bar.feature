@@ -56,3 +56,22 @@ Feature: macOS menu bar tasks
     Then the next card shows "Overdue"
     And the menu status item hides the readout
     And the menu task "Overdue" shows a partial effort dot
+
+  Scenario: The next card writes the time of a task as the Tasks page does
+    Given a menu with overdue, timed, all-day and later tasks
+    And I set the Tasks Today order to "Morning, Overdue, All day, Afternoon"
+    Then the next card shows "Morning"
+    And the next card writes "About 12m"
+    When I launch focus on "Morning"
+    And 10 minutes of focus elapse
+    And I press Stop in the menu card
+    Then the next card shows "Morning"
+    And the next card shows only the effort dots
+
+  Scenario: Completing a task in the menu can be undone
+    Given a menu with overdue, timed, all-day and later tasks
+    When I mark "Morning" complete in the menu
+    Then the menu lists "Overdue, All day, Afternoon" in order
+    And the undo message reads "Completed “Morning”" in English
+    When I use the task completion undo banner
+    Then the menu lists "Overdue, Morning, All day, Afternoon" in order
