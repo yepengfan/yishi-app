@@ -175,6 +175,7 @@ struct YishiBDDTests {
         try TaskReminderBDDSteps.register(on: registry)
         try TimerAlertBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
+        try MoveTaskBDDSteps.register(on: registry)
         try TaskStepBDDSteps.register(on: registry)
         try TaskEditorBDDSteps.register(on: registry)
         try NestedStepBDDSteps.register(on: registry)

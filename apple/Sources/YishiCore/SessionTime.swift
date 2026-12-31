@@ -166,6 +166,7 @@ extension PomodoroEngine {
         guard changed != original else { return }
         replaceSession(at: index, with: changed)
         heldDeletion = nil
+        pendingMove = nil
         pendingUndoCompletion = nil
         pendingRestore = nil
         pendingQueueItemUndo = nil

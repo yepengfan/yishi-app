@@ -81,13 +81,7 @@ extension PomodoroEngine {
             selectedPresetMinutes: storedDurationMinutes,
             hiddenCalendarIDs: hiddenCalendarIDs
         )
-        if let heldDeletion {
-            snapshot.insert(heldDeletion)
-            switch heldDeletion.notice.target {
-            case .item(let target): snapshot.deletionInUndo = target
-            case .session(let id): snapshot.sessionDeletionInUndo = id
-            }
-        }
+        storeHeldDeletion(in: &snapshot)
         if let activeSession {
             snapshot.timer = .active(activeSession, phase: phase, settings: runningSettings)
         } else if let breakContext {
@@ -133,6 +127,7 @@ extension PomodoroEngine {
         inspectedTaskID = nil
         pendingUndoCompletion = nil
         pendingRestore = nil
+        pendingMove = nil
         pendingStepUndo = nil
         pendingQueueItemUndo = nil
         heldDeletion = nil
