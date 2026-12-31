@@ -10,6 +10,8 @@ public struct DeletionUndoNotice: Equatable, Identifiable, Sendable {
     public enum Target: Equatable, Sendable {
         case item(TimerTarget)
         case session(UUID)
+
+        var taskID: UUID? { if case .item(.task(let id)) = self { id } else { nil } }
     }
 
     /// When the deletion becomes final.
@@ -31,15 +33,36 @@ struct HeldDeletion: Equatable {
     var record: Record
     var index: Int
     let wasSelected: Bool
+    /// The occurrence that takes the place of a deleted one. The store gets it only once the deletion is final.
+    var successor: TaskItem?
 }
 
 extension PomodoroEngine {
-    public var pendingDeletion: DeletionUndoNotice? { heldDeletion?.notice }
+    public var pendingDeletion: DeletionUndoNotice? { usesSuccessorOfDeletion ? nil : heldDeletion?.notice }
 
-    public func deleteTask(_ taskID: UUID) {
+    /// Whether the occurrence after a deleted one was changed or opened in the timer. The deletion is final then.
+    private var usesSuccessorOfDeletion: Bool {
+        guard let successor = heldDeletion?.successor else { return false }
+        let target = TimerTarget.task(successor.id)
+        return presentedTimerTarget == target || timerDraft?.target == target
+            || tasks.first { $0.id == successor.id } != successor
+    }
+
+    /// Deletes a task. Of a repeating task this ends the series.
+    public func deleteTask(_ taskID: UUID) { deleteTask(taskID, keepsSeries: false) }
+
+    /// Deletes a task from its row. A repeating task goes on with its next occurrence, as after a completion.
+    public func deleteTaskOccurrence(_ taskID: UUID) { deleteTask(taskID, keepsSeries: true) }
+
+    private func deleteTask(_ taskID: UUID, keepsSeries: Bool) {
         guard activeSession?.taskID != taskID, let index = tasks.firstIndex(where: { $0.id == taskID }) else { return }
         let task = tasks.remove(at: index)
         hold(.task(task), .item(.task(taskID)), title: task.title, at: index, wasSelected: selectedTaskID == taskID)
+        if keepsSeries, let successor = task.successor(completedAt: currentDate, deviceCalendar: deviceCalendar()),
+           !tasks.contains(where: { $0.id == successor.id }) {
+            tasks.insert(successor, at: index)
+            heldDeletion?.successor = successor
+        }
         if inspectedTaskID == taskID { inspectedTaskID = nil }
         pendingUndoCompletion = nil
         pendingRestore = nil
@@ -71,8 +94,13 @@ extension PomodoroEngine {
 
     /// Puts the deleted record back in its place. Every other device keeps it, because the deletion was never sent.
     public func undoDeletion() {
-        guard let held = heldDeletion, currentDate < held.notice.expiresAt else { return }
+        guard let held = heldDeletion, let notice = pendingDeletion, currentDate < notice.expiresAt else { return }
         heldDeletion = nil
+        if let successor = held.successor {
+            tasks.removeAll { $0.id == successor.id }
+            if inspectedTaskID == successor.id { inspectedTaskID = nil }
+            if selectedTaskID == successor.id { selectedTaskID = held.notice.target.taskID }
+        }
         var snapshot = FocusStoreSnapshot(tasks: tasks, queues: queues, sessions: sessions)
         snapshot.insert(held)
         tasks = snapshot.tasks
@@ -100,6 +128,7 @@ extension PomodoroEngine {
         if heldDeletion?.notice.id == id { finishDeletion() }
         dismissPendingUndoCompletion(id: id)
         if pendingRestore?.id == id { pendingRestore = nil }
+        if pendingMove?.id == id { pendingMove = nil }
         if pendingSessionChange?.id == id { pendingSessionChange = nil }
         dismissPendingQueueItemUndo(id: id)
     }
@@ -117,13 +146,35 @@ extension PomodoroEngine {
         }
         held.record = found.record
         held.index = found.index
+        if held.successor != nil, case .task(let task) = found.record {
+            held.successor = task.successor(completedAt: held.notice.deletedAt, deviceCalendar: deviceCalendar())
+            if let successor = held.successor, !snapshot.tasks.contains(where: { $0.id == successor.id }) {
+                snapshot.tasks.insert(successor, at: min(found.index, snapshot.tasks.count))
+            }
+        }
         heldDeletion = held
+    }
+
+    /// Adds the held deletion to what the store gets, or makes it final when its next occurrence is in use.
+    func storeHeldDeletion(in snapshot: inout FocusStoreSnapshot) {
+        if usesSuccessorOfDeletion { heldDeletion = nil }
+        guard let held = heldDeletion else { return }
+        if let successor = held.successor {
+            snapshot.tasks.removeAll { $0.id == successor.id }
+            snapshot.successorInUndo = successor
+        }
+        snapshot.insert(held)
+        switch held.notice.target {
+        case .item(let target): snapshot.deletionInUndo = target
+        case .session(let id): snapshot.sessionDeletionInUndo = id
+        }
     }
 
     func hold(
         _ record: HeldDeletion.Record, _ target: DeletionUndoNotice.Target, title: String, at index: Int, wasSelected: Bool
     ) {
         pendingSessionChange = nil
+        pendingMove = nil
         // Replacing an earlier one makes that deletion final with the next save.
         heldDeletion = HeldDeletion(
             notice: DeletionUndoNotice(id: UUID(), target: target, title: title, deletedAt: currentDate),
@@ -169,7 +220,11 @@ extension FocusStoreSnapshot {
             ?? sessionDeletionInUndo.map(DeletionUndoNotice.Target.session) else { return false }
         deletionInUndo = nil
         sessionDeletionInUndo = nil
-        _ = take(target)
+        let deleted = take(target)
+        if let successor = successorInUndo, let deleted, !tasks.contains(where: { $0.id == successor.id }) {
+            tasks.insert(successor, at: min(deleted.index, tasks.count))
+        }
+        successorInUndo = nil
         return true
     }
 }

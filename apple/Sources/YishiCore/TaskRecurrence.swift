@@ -65,6 +65,8 @@ public struct TaskRecurrenceSchedule: Codable, Hashable, Sendable {
     public let anchor: Date
     private let calendar: Calendar
     private let allDay: Bool
+    /// The date this occurrence has in the rhythm, while it is moved to another day. The same encoding as a deadline.
+    public internal(set) var plannedDate: Date?
 
     public var anchorDayOfMonth: Int { recurrenceCalendar.component(.day, from: recurrenceAnchor) }
 
@@ -110,7 +112,7 @@ public struct TaskRecurrenceSchedule: Codable, Hashable, Sendable {
         let cutoff = allDay
             ? TaskItem.encodedAllDayDeadline(for: completedAt, calendar: deviceCalendar ?? calendar)
             : completedAt
-        return next(after: max(deadline, cutoff))
+        return next(after: max(deadline, plannedDate ?? deadline, cutoff))
     }
 
     private var foundationRule: Calendar.RecurrenceRule {

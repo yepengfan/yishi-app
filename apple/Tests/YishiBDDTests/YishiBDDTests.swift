@@ -19,6 +19,7 @@ final class YishiBDDWorld {
     var scheduleSelection = ScheduleDaySelection()
     var priorScheduleSelection = ScheduleDaySelection()
     var scheduleReplayOpen = false
+    var scheduleHeadings: [(day: ScheduleDay, isFuture: Bool)] = []
     var aggregatedEvents: [CalendarEvent] = []
     var recordedSessions: [FocusSession] = []
     var originalReminder: TaskReminderRequest?
@@ -163,6 +164,7 @@ struct YishiBDDTests {
         try registerFocusAssertionSteps(on: registry)
         try CalendarTimelineBDDSteps.register(on: registry)
         try ScheduleBDDSteps.register(on: registry)
+        try ScheduleLayoutBDDSteps.register(on: registry)
         try DayReplayBDDSteps.register(on: registry)
         try TimelinePointerDragBDDSteps.register(on: registry)
         try BudgetedQueueBDDSteps.register(on: registry)
@@ -175,6 +177,7 @@ struct YishiBDDTests {
         try TaskReminderBDDSteps.register(on: registry)
         try TimerAlertBDDSteps.register(on: registry)
         try RecurringTaskBDDSteps.register(on: registry)
+        try MoveTaskBDDSteps.register(on: registry)
         try TaskStepBDDSteps.register(on: registry)
         try TaskEditorBDDSteps.register(on: registry)
         try NestedStepBDDSteps.register(on: registry)

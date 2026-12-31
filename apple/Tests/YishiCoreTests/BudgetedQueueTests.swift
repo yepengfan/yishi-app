@@ -345,7 +345,29 @@ struct BudgetedQueueTests {
         #expect(snapshot.selectedQueueItemID == nil)
     }
 
-    @Test("Default clean launch starts with zero mock queues while seed demo provides 8 A-Z queues")
+    @Test("A new name and color leave the Live Activity and the clock of the running timer alone")
+    func editingAQueueKeepsItsTimer() throws {
+        let clock = ManualFocusClock(initialDate: Date(timeIntervalSince1970: 1_800_000_000))
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        let queue = try #require(engine.addQueue(
+            name: "Reading", cadence: .weekly(targetMinutes: 60), accent: .sage, firstItemTitle: "Book"
+        ))
+        engine.launchFocus(onQueueID: queue.id)
+        clock.advance(by: 600)
+        let activity = try #require(engine.systemLiveActivitySnapshot())
+        var expected = try #require(engine.activeSession)
+
+        engine.updateQueue(queue.id, name: " Books ", accent: .slate)
+        expected.queueName = "Books"
+        #expect(engine.activeSession == expected)
+        #expect(engine.systemLiveActivitySnapshot() == activity)
+        engine.updateQueue(queue.id, name: "  ")
+        #expect(engine.queues.first?.name == "Books")
+        #expect(engine.queues.first?.accent == .slate)
+        #expect(engine.activeSession == expected)
+    }
+
+    @Test("Default clean launch starts with zero mock queues while seed demo provides 8 queues")
     func cleanEmptyLaunchVersusSeedDemo() {
         let cleanEngine = PomodoroEngine(store: InMemoryFocusStore())
         #expect(cleanEngine.queues.isEmpty)
@@ -355,8 +377,6 @@ struct BudgetedQueueTests {
         let seed = FocusSeedData.makeInitialSnapshot(now: now)
         #expect(seed.queues.count == 8)
         let evaluations = BudgetedQueueEngine.evaluateAll(queues: seed.queues, sessions: seed.sessions, now: now)
-        let letters = BudgetedQueueEngine.sections(from: evaluations).map(\.letter)
-        #expect(letters.count == 8)
         #expect(evaluations.contains(where: { $0.isBudgetMet }))
         #expect(evaluations.contains(where: { !$0.isBudgetMet }))
         #expect(evaluations.contains(where: { $0.queue.cadence.isDaily }))

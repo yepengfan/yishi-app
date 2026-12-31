@@ -21,11 +21,31 @@ Feature: Today widget
     Then the time strip outlines one ten-minute running block
     And the Today widget marks that task in progress and offers no play button
 
-  Scenario: Today tasks keep the Tasks page order with finished tasks last
+  Scenario: Today tasks keep the Tasks page order and a finished task leaves the list
     Given three tasks due today in a manual order
     When I complete the first Today task from the widget
-    Then the Today widget lists the other two in order and the finished task last
+    Then the Today widget lists only the other two in order
     And the Today widget shows 1 of 3 tasks done
+    And the Today widget does not say all done
+
+  Scenario: The last finished task gives the list's place to a picture that follows the clock
+    Given a task due today in the widget
+    When I complete that task from the widget
+    Then from 0:00 to 4:59 the Today widget says all done with the night picture
+    And from 5:00 to 11:59 the Today widget says all done with the morning picture
+    And from 12:00 to 16:59 the Today widget says all done with the afternoon picture
+    And from 17:00 to 20:59 the Today widget says all done with the evening picture
+    And from 21:00 to 23:59 the Today widget says all done with the night picture
+    And the Today widget is scheduled to refresh when the picture changes
+
+  Scenario: A running timer takes the invitation to rest away
+    Given a task due today in the widget
+    And a task due tomorrow in the widget
+    When I complete that task from the widget
+    And I start the task due tomorrow from the widget
+    Then the Today widget says all done without an invitation to rest
+    When that timer stops
+    Then the Today widget says all done with an invitation to rest
 
   Scenario: The widget rolls over at midnight
     Given a day with a completed session, an early stop and an overtime session
@@ -41,6 +61,7 @@ Feature: Today widget
 
   Scenario: A day without sessions or tasks
     Then the Today widget has no sessions and no tasks
+    And the Today widget does not say all done
 
   Scenario: Every session of a full day stays visible on the Lock Screen ring
     Given twelve focus sessions today with five-minute breaks

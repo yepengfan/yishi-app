@@ -7,14 +7,21 @@ Feature: Ordered queues with optional daily or weekly budgets and planning sugge
     Then the weekly queue budget summary should have target 390 minutes and spent 0 minutes
     And queue "英语精听" should have weekly equivalent target 210 minutes
 
-  Scenario: Chinese Pinyin and English queue names group into deterministic Contacts A-Z sections
+  Scenario: Chinese and English queue names share one order by first letter
     Given an empty planning workspace at reference time
     When I create a weekly queue "论文精读" with target 120 minutes and first item "Spanner Paper"
     And I create a weekly queue "读书" with target 180 minutes and first item "DDIA"
     And I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman"
     And I create a weekly queue "Reading Notes" with target 60 minutes and first item "Chapter Summary"
     And I create a weekly queue "100 Days Coding" with target 90 minutes and first item "Day 1"
-    Then the queue A-Z section letters should be "B, D, L, R, #"
+    Then the Queue page should list "播客精听, 读书, 论文精读, Reading Notes, 100 Days Coding"
+
+  Scenario: The Queue page writes the period of a time budget with its progress
+    Given an empty planning workspace at reference time
+    When I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman"
+    And I create a weekly queue "读书" with target 180 minutes and first item "DDIA"
+    Then the card of queue "播客精听" should read "Today: 0 / 25m"
+    And the card of queue "读书" should read "This week: 0m / 3h"
 
   Scenario: Finishing a Pomodoro on a queue head item deducts budget without auto-completing the item
     Given an empty planning workspace at reference time
@@ -114,3 +121,20 @@ Feature: Ordered queues with optional daily or weekly budgets and planning sugge
     Then soft planning candidates with 90 free minutes should be "Reading, Practice"
     And soft planning candidates with 10 free minutes should be empty
     And the active ranked plan should contain 0 task
+
+  Scenario: Changing the name and color of a queue keeps its running timer
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I launch focus on queue "Reading"
+    And 10 minutes of focus elapse
+    And I give queue "Reading" the name "Books" and the color "sage"
+    Then queue "Books" should have the color "sage"
+    And the timer should run on queue "Books" with 10 minutes elapsed
+    When I reload the Pomodoro engine from storage
+    Then queue "Books" should have the color "sage"
+
+  Scenario: A queue never loses its name
+    Given an empty planning workspace at reference time
+    When I create a weekly queue "Reading" with target 180 minutes and first item "First book"
+    And I give queue "Reading" the name "  " and the color "slate"
+    Then queue "Reading" should have the color "slate"

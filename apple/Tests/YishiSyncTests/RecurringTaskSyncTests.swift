@@ -115,6 +115,85 @@ struct RecurringTaskSyncTests {
         #expect(sender.project(onto: completed).tasks == tasks)
     }
 
+    /// One device moves or deletes an occurrence while the other completes it. Whatever is newer, one next one is open.
+    @Test(arguments: ["today", "tomorrow", "delete"], [true, false])
+    func oneOpenOccurrenceAfterBothDevicesChangedIt(action: String, completionIsNewer: Bool) throws {
+        let week = 7.0 * 86_400
+        let clock = ManualFocusClock(initialDate: start)
+        let phone = InMemoryFocusStore()
+        let phoneEngine = PomodoroEngine(clock: clock, store: phone)
+        let due = action == "today" ? start.addingTimeInterval(3 * 86_400) : start.addingTimeInterval(3600)
+        let original = try #require(phoneEngine.addTask(title: "Report", deadline: due, repeatRule: TaskRepeatRule(.weekly)))
+        let initial = try #require(try phone.load())
+        let mac = InMemoryFocusStore(initialSnapshot: initial)
+        let macEngine = PomodoroEngine(clock: clock, store: mac)
+
+        if action == "delete" {
+            phoneEngine.deleteTaskOccurrence(original.id)
+            phoneEngine.finishDeletion()
+        } else {
+            phoneEngine.moveTask(original.id, to: action == "today" ? .today : .tomorrow)
+        }
+        _ = macEngine.completeTask(original.id)
+        var phoneReplica = SyncReplica(legacy: initial)
+        var macReplica = phoneReplica
+        let later = start.addingTimeInterval(1)
+        phoneReplica.capture(old: initial, new: try #require(try phone.load()), now: completionIsNewer ? start : later)
+        macReplica.capture(old: initial, new: try #require(try mac.load()), now: completionIsNewer ? later : start)
+        let outgoing = phoneReplica.pending
+        for entity in macReplica.pending { phoneReplica.receive(try roundTrip(entity)) }
+        for entity in outgoing { macReplica.receive(try roundTrip(entity)) }
+
+        let merged = phoneReplica.project(onto: initial)
+        #expect(merged.tasks == macReplica.project(onto: initial).tasks)
+        #expect(merged.tasks.count { !$0.isCompleted } == 1)
+
+        // Whoever goes on from here gets one next occurrence, a week after the planned day.
+        let store = InMemoryFocusStore(initialSnapshot: merged)
+        let engine = PomodoroEngine(clock: clock, store: store)
+        if engine.incompleteTasks.first?.id == original.id { _ = engine.completeTask(original.id) }
+        #expect(engine.incompleteTasks.map(\.deadline) == [due.addingTimeInterval(week)])
+        phoneReplica.capture(old: merged, new: try #require(try store.load()), now: later.addingTimeInterval(1))
+        #expect(phoneReplica.project(onto: merged).tasks.count { !$0.isCompleted } == 1)
+    }
+
+    /// The other device completes an occurrence while its deletion here can still be undone.
+    @Test func aCompletionDuringTheUndoTimeKeepsOneNextOccurrence() throws {
+        let clock = ManualFocusClock(initialDate: start)
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let original = try #require(engine.addTask(title: "Report", deadline: start, repeatRule: TaskRepeatRule(.daily)))
+        let other = InMemoryFocusStore(initialSnapshot: try store.load())
+        engine.deleteTaskOccurrence(original.id)
+        _ = PomodoroEngine(clock: clock, store: other).completeTask(original.id)
+        var arrived = try #require(try store.load())
+        arrived.tasks = try #require(try other.load()).tasks
+        try store.save(arrived)
+        try engine.reloadStoredEntities()
+        #expect(engine.incompleteTasks.count == 1)
+        clock.advance(by: 4)
+        engine.tick()
+        #expect(engine.tasks.count == 1)
+        #expect(engine.incompleteTasks.first?.deadline == start.addingTimeInterval(86_400))
+        #expect(try store.load()?.tasks == engine.tasks)
+    }
+
+    @Test func theUndoOfADeletedOccurrenceSendsNothing() throws {
+        let clock = ManualFocusClock(initialDate: start)
+        let store = InMemoryFocusStore()
+        let engine = PomodoroEngine(clock: clock, store: store)
+        let original = try #require(engine.addTask(title: "Report", deadline: start, repeatRule: TaskRepeatRule(.daily)))
+        let initial = try #require(try store.load())
+        var replica = SyncReplica(legacy: initial)
+        for entity in replica.pending { replica.acknowledge(entity) }
+        engine.deleteTaskOccurrence(original.id)
+        replica.capture(old: initial, new: try #require(try store.load()), now: clock.now())
+        #expect(replica.pending.isEmpty)
+        engine.undoDeletion()
+        replica.capture(old: initial, new: try #require(try store.load()), now: clock.now())
+        #expect(replica.pending.isEmpty)
+    }
+
     private func roundTrip(_ entity: SyncEntity) throws -> SyncEntity {
         let record = try CloudRecordMapper.makeRecord(entity, zone: CKRecordZone.ID(zoneName: "Test"))
         return try CloudRecordMapper.entity(from: record)

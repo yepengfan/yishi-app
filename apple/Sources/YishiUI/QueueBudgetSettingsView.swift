@@ -7,12 +7,27 @@ struct QueueBudgetSettingsView: View {
     let queueID: UUID
     /// The sheet on iPhone deletes the queue from its own menu.
     let offersDeletion: Bool
+    @State private var name: String
     @State private var showingDeleteConfirm = false
+
+    init(engine: PomodoroEngine, queueID: UUID, offersDeletion: Bool) {
+        self.engine = engine
+        self.queueID = queueID
+        self.offersDeletion = offersDeletion
+        _name = State(initialValue: engine.queues.first { $0.id == queueID }?.name ?? "")
+    }
+
+    private var savedName: String? { engine.queues.first { $0.id == queueID }?.name }
 
     var body: some View {
         NavigationStack {
             Form {
                 if let queue = engine.queues.first(where: { $0.id == queueID }) {
+                    Section {
+                        QueueNameAndColorRows(name: $name, accent: accent(of: queue))
+                            .onSubmit(saveName)
+                            .submitLabel(.done)
+                    }
                     Section {
                         QueueBudgetControls(engine: engine, queue: queue)
                     } footer: {
@@ -34,7 +49,10 @@ struct QueueBudgetSettingsView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: donePlacement) {
-                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) {
+                        saveName()
+                        dismiss()
+                    }
                 }
             }
             .confirmationDialog(
@@ -49,11 +67,28 @@ struct QueueBudgetSettingsView: View {
                 Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
             }
         }
+        // A new name from another device shows, unless this one is being edited.
+        .onChange(of: savedName) { old, new in
+            if let new, name == old { name = new }
+        }
+        .onDisappear(perform: saveName)
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #else
         .frame(minWidth: 360)
         #endif
+    }
+
+    private func accent(of queue: BudgetedQueue) -> Binding<QueueAccentToken> {
+        Binding { queue.accent } set: { engine.updateQueue(queueID, accent: $0) }
+    }
+
+    /// Not on every key press: deleting the text would leave its last letter as the name.
+    private func saveName() {
+        guard let savedName, name != savedName else { return }
+        engine.updateQueue(queueID, name: name)
+        // An empty name keeps the old one.
+        name = self.savedName ?? savedName
     }
 
     private var donePlacement: ToolbarItemPlacement {

@@ -11,10 +11,9 @@ enum LocalizationBDDSteps {
             #expect(FocusText.minutes(minutes, locale: locale) == captures[2])
         }
 
-        try registry.register("the queue index should list \"([^\"]+)\" in order") { world, captures in
+        try registry.register("the Queue page should list \"([^\"]+)\"") { world, captures in
             let expected = captures[0].components(separatedBy: ", ")
-            let sections = BudgetedQueueEngine.sections(from: world.engine.queueEvaluations())
-            #expect(sections.flatMap(\.evaluations).map(\.queue.name) == expected)
+            #expect(BudgetedQueueEngine.sortedByName(world.engine.queueEvaluations()).map(\.queue.name) == expected)
         }
 
         try registry.register(#"the New Queue field "([^"]+)" has prompt "([^"]+)" in English"#) { _, captures in

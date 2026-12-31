@@ -3,6 +3,8 @@ import YishiCore
 
 /// The heading of the two timeline columns: the name of each one with its total and a bar of its parts.
 struct ScheduleSummaryView: View {
+    @Environment(\.locale) private var locale
+
     let model: ScheduleDay
     let authorization: CalendarAuthorizationState
     let isFuture: Bool
@@ -35,7 +37,7 @@ struct ScheduleSummaryView: View {
         Metric(
             title: Text("Calendar", bundle: .module),
             total: authorization == .fullAccess
-                ? Text(ScheduleFormatting.calendarDuration(model.scheduledSeconds))
+                ? totalText(model.scheduledSeconds, format: ScheduleFormatting.calendarDuration)
                 : Text("Unavailable", bundle: .module).font(.subheadline).foregroundStyle(.secondary),
             segments: model.busyEvents.map {
                 Segment(seconds: $0.interval.duration, color: YishiPalette.scheduleCalendarTint($0.event))
@@ -43,15 +45,27 @@ struct ScheduleSummaryView: View {
         )
     }
 
+    /// All digits have the same width. The rare total of ten hours or more shrinks a little where it does not fit.
+    private var longTotal: Text {
+        Text(ScheduleFormatting.duration(9 * 3600 + 59 * 60, width: .narrow, locale: locale))
+    }
+
     /// A future day has no recorded time, so its column has only a name.
     private var timed: Metric {
         Metric(
             title: Text("Timed", bundle: .module),
-            total: isFuture ? nil : Text(ScheduleFormatting.duration(model.spentSeconds)),
+            total: isFuture ? nil : totalText(model.spentSeconds, format: ScheduleFormatting.duration),
             segments: model.tasks.enumerated().map { index, task in
                 Segment(seconds: task.spentSeconds, color: YishiPalette.focus.opacity(max(0.4, 1 - Double(index) * 0.15)))
             }
         )
+    }
+
+    /// The short form on screen and full words for VoiceOver.
+    private func totalText(
+        _ seconds: TimeInterval, format: (TimeInterval, Duration.UnitsFormatStyle.UnitWidth, Locale) -> String
+    ) -> Text {
+        Text(format(seconds, .narrow, locale)).accessibilityLabel(Text(format(seconds, .wide, locale)))
     }
 
     private struct Metric {
@@ -67,12 +81,15 @@ struct ScheduleSummaryView: View {
 
     private func column(_ metric: Metric, stacked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 5) {
+            // Both names with a long total set the size, never the numbers of the day. So every day has the same
+            // height, both columns break the same way and the bars line up.
             ZStack(alignment: .leadingFirstTextBaseline) {
-                // Both columns ask for the size of the larger one, so they always break the same way and the bars line up.
-                line(calendar, stacked: stacked).hidden()
-                line(timed, stacked: stacked).hidden()
-                line(metric, stacked: stacked)
+                line(Metric(title: calendar.title, total: longTotal, segments: []), stacked: stacked)
+                line(Metric(title: timed.title, total: longTotal, segments: []), stacked: stacked)
             }
+            .hidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leadingFirstTextBaseline) { line(metric, stacked: stacked) }
             if metric.total != nil {
                 bar(metric.segments)
             }
@@ -90,8 +107,10 @@ struct ScheduleSummaryView: View {
             metric.title
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
+                .layoutPriority(1)
             if let total = metric.total {
                 total.font(.headline.monospacedDigit())
+                    .minimumScaleFactor(0.75)
             }
         }
         .lineLimit(1)
@@ -123,9 +142,11 @@ struct ScheduleSummaryView: View {
 }
 
 public enum ScheduleFormatting {
-    static func calendarDuration(_ seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
-        guard seconds == 0 else { return duration(seconds, locale: locale) }
-        return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale))
+    static func calendarDuration(
+        _ seconds: TimeInterval, width: Duration.UnitsFormatStyle.UnitWidth, locale: Locale
+    ) -> String {
+        guard seconds == 0 else { return duration(seconds, width: width, locale: locale) }
+        return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: width).locale(locale))
     }
 
     public static func duration(

@@ -71,6 +71,7 @@ extension PomodoroEngine {
         pendingUndoCompletion = nil
         heldDeletion = nil
         pendingSessionChange = nil
+        pendingMove = nil
         pendingRestore = RestoredTaskUndoNotice(id: UUID(), restoredAt: currentDate, completed: completed)
         persist()
         return tasks[index]

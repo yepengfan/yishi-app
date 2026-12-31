@@ -1,7 +1,7 @@
 import SwiftUI
 import YishiCore
 
-/// The last completion, restore, correction or deletion on a page that can still be undone.
+/// The last completion, restore, move, correction or deletion on a page that can still be undone.
 struct UndoableAction {
     enum Page { case tasks, queues, schedule }
 
@@ -40,6 +40,16 @@ struct UndoableAction {
                     accessibilityLabel: String(localized: "Undo restoring \(notice.taskTitle)", bundle: .module),
                     identifier: "task-restore-undo", menuName: String(localized: "Restore Task", bundle: .module),
                     expiresAt: notice.expiresAt, completesTask: true, undo: engine.undoTaskRestore
+                )
+            } ?? engine.activeMoveUndo(at: now).map { notice in
+                Self(
+                    id: notice.id,
+                    message: notice.day == .today
+                        ? String(localized: "Moved “\(notice.taskTitle)” to today", bundle: .module)
+                        : String(localized: "Moved “\(notice.taskTitle)” to tomorrow", bundle: .module),
+                    accessibilityLabel: String(localized: "Undo moving \(notice.taskTitle)", bundle: .module),
+                    identifier: "task-move-undo", menuName: notice.day.actionTitle,
+                    expiresAt: notice.expiresAt, undo: engine.undoTaskMove
                 )
             }
         case .queues:

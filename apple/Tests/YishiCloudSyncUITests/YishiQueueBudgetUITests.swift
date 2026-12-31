@@ -9,17 +9,18 @@ final class YishiQueueBudgetUITests: XCTestCase {
     private struct Labels {
         let english: Bool
 
-        var weekly: String { english ? "Weekly" : "按周" }
-        var daily: String { english ? "Daily" : "按天" }
-        var none: String { english ? "None" : "不设" }
+        var weekly: String { english ? "Weekly" : "每周" }
+        var daily: String { english ? "Daily" : "每日" }
+        var none: String { english ? "None" : "无" }
         var noBudget: String { english ? "No budget" : "不设预算" }
         var reading: String { english ? "Reading" : "读书" }
         var podcasts: String { english ? "Audio Podcasts" : "播客精听" }
         var newQueue: String { english ? "New Queue" : "新建队列" }
         var piano: String { english ? "Piano Practice" : "钢琴练习" }
         var newName: String { "A New Queue" }
+        var changedName: String { "Books" }
         var done: String { english ? "Done" : "完成" }
-        var weeklyFocus: String { english ? "This week: 40m" : "本周 40分" }
+        var weeklyFocus: String { english ? "This week: 40m" : "本周 40分钟" }
 
         func openQueue(_ name: String) -> String { english ? "Open queue \(name)" : "打开队列 \(name)" }
     }
@@ -28,7 +29,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         continueAfterFailure = false
         let labels = Labels(english: language == "en")
         let variant = "\(language)-\(dark ? "dark" : "light")"
-        writesOnPages(labels.newName)
+        writesOnPages(labels.newName, labels.changedName)
         let app = launch(language: language, dark: dark)
         defer { app.terminate() }
 
@@ -41,7 +42,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         createUnbudgetedQueue(in: app, labels: labels, variant: variant)
         let created = app.buttons[labels.openQueue(labels.newName)]
         reveal(created, in: app)
-        XCTAssertEqual(created.value as? String, labels.english ? "This week: 0m" : "本周 0分")
+        XCTAssertEqual(created.value as? String, labels.english ? "This week: 0m" : "本周 0分钟")
         capture("\(variant)-created-queue-card", in: app)
 
         let reading = app.buttons[labels.openQueue(labels.reading)]
@@ -91,17 +92,46 @@ final class YishiQueueBudgetUITests: XCTestCase {
         XCTAssertTrue(duration.waitForExistence(timeout: 5))
         XCTAssertFalse(element("queue-no-budget-footer", in: app).exists)
         capture("\(variant)-settings-restored", in: app)
-        closeSettings(in: app, labels: labels)
+        changeNameAndColor(in: app, labels: labels)
         let restoredBudgetProgress = element("queue-detail-budget-progress", in: app).waitForExistence(timeout: 5)
         let removedWeeklyFocus = !weeklyFocus.exists
         capture("\(variant)-detail-budget-restored", in: app)
 
         returnFromDetail(in: app, labels: labels)
-        reveal(reading, in: app)
+        let renamed = app.buttons[labels.openQueue(labels.changedName)]
+        reveal(renamed, in: app)
         capture("\(variant)-queue-card-budget-restored", in: app)
-        XCTAssertEqual(reading.value as? String, savedBudgetProgress)
+        XCTAssertEqual(renamed.value as? String, savedBudgetProgress)
         XCTAssertTrue(restoredBudgetProgress)
         XCTAssertTrue(removedWeeklyFocus)
+    }
+
+    /// An empty name keeps the old one. Done saves the new one.
+    private func changeNameAndColor(in app: XCUIApplication, labels: Labels) {
+        let name = app.textFields["queue-name"].firstMatch
+        let color = app.buttons["queue-color-sage"].firstMatch
+        XCTAssertFalse(color.isSelected)
+        activate(color)
+        XCTAssertTrue(color.isSelected)
+        clear(name, in: app)
+        name.typeText("\n")
+        XCTAssertEqual(name.value as? String, labels.reading)
+        clear(name, in: app)
+        name.typeText(labels.changedName)
+        capture("settings-new-name", in: app)
+        closeSettings(in: app, labels: labels)
+    }
+
+    private func clear(_ field: XCUIElement, in app: XCUIApplication) {
+        #if os(macOS)
+        activate(field)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        #else
+        // A tap at the end puts the insertion point behind the text.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (field.value as? String ?? "").count))
+        #endif
     }
 
     private func openQueueFromItsName(in app: XCUIApplication, labels: Labels) {
@@ -119,7 +149,7 @@ final class YishiQueueBudgetUITests: XCTestCase {
         selectPeriod(labels.none, in: app)
         assertBudgetDisabled(in: app)
         capture("\(variant)-create-none", in: app)
-        let name = app.textFields["queue-create-name"].firstMatch
+        let name = app.textFields["queue-name"].firstMatch
         activate(name)
         name.typeText(labels.newName)
         activate(app.buttons[labels.english ? "Create" : "创建"].firstMatch)
