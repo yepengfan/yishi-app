@@ -33,7 +33,7 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Zero-modal scrollable focus ribbon | Native `GlassEffectContainer`, `.glassEffect(.regular.interactive(), in: Capsule())`, `GeometryReader`, inertial `ScrollView(.horizontal)` with `.scrollEdgeEffectStyle(.soft, for: .horizontal)`, native `.sheet` | `CalendarFocusRibbonView`, `CalendarFilterSheet` |
 | Rotating Focus dial | `Canvas` + `.rotationEffect` + `TimelineView(.animation)` + `DragGesture` + `.accessibilityAdjustableAction` | `FocusDialView`, `FocusDialArtwork` |
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
-| Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
+| Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover`. In compact width it is a sheet as high as its content (`presentationDetents`), which scrolls when it is higher than the screen | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks, Queue, and Settings tabs | `YishiRootView` |
 | Primary navigation (macOS) | Native `NavigationSplitView` with one native sidebar list, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
 | Settings | One grouped `Form` with no second level: `Label`, `Stepper`, `Toggle`, and `DatePicker`. iPhone chooses the end behavior in a `Menu` with an inline `Picker`. macOS adds a numeric `TextField` and a radio-group `Picker` | `SettingsRootView` |
