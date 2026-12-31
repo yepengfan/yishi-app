@@ -345,7 +345,7 @@ struct BudgetedQueueTests {
         #expect(snapshot.selectedQueueItemID == nil)
     }
 
-    @Test("Default clean launch starts with zero mock queues while seed demo provides 8 A-Z queues")
+    @Test("Default clean launch starts with zero mock queues while seed demo provides 8 queues")
     func cleanEmptyLaunchVersusSeedDemo() {
         let cleanEngine = PomodoroEngine(store: InMemoryFocusStore())
         #expect(cleanEngine.queues.isEmpty)
@@ -355,8 +355,6 @@ struct BudgetedQueueTests {
         let seed = FocusSeedData.makeInitialSnapshot(now: now)
         #expect(seed.queues.count == 8)
         let evaluations = BudgetedQueueEngine.evaluateAll(queues: seed.queues, sessions: seed.sessions, now: now)
-        let letters = BudgetedQueueEngine.sections(from: evaluations).map(\.letter)
-        #expect(letters.count == 8)
         #expect(evaluations.contains(where: { $0.isBudgetMet }))
         #expect(evaluations.contains(where: { !$0.isBudgetMet }))
         #expect(evaluations.contains(where: { $0.queue.cadence.isDaily }))

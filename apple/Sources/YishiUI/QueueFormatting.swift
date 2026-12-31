@@ -28,6 +28,21 @@ public enum QueueFormatting {
         return FocusText.budgetProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
     }
 
+    /// The Queue page names the period, because the goal is not repeated there.
+    static func cardStatText(for evaluation: BudgetedQueueEvaluation) -> String {
+        guard evaluation.queue.hasBudget, !evaluation.isBudgetMet else { return cycleStatText(for: evaluation) }
+        let progress = periodProgress(spent: evaluation.cycleSpentMinutes, target: evaluation.cycleTargetMinutes)
+        return evaluation.queue.cadence.isDaily
+            ? String(localized: "Today: \(progress)", bundle: .module)
+            : String(localized: "This week: \(progress)", bundle: .module)
+    }
+
+    /// Below an hour both numbers are minutes, so the unit is written once.
+    private static func periodProgress(spent: Int, target: Int) -> String {
+        guard spent < 60, target < 60 else { return FocusText.budgetProgress(spent: spent, target: target) }
+        return String(localized: "\(spent) / \(compactMinutes(target))", bundle: .module)
+    }
+
     private static func weeklyFocusText(minutes: Int) -> String {
         let (hours, remainder) = minutes.quotientAndRemainder(dividingBy: 60)
         if hours == 0 {

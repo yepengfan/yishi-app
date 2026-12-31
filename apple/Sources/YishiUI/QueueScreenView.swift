@@ -1,11 +1,9 @@
 import SwiftUI
 import YishiCore
 
-/// Budgeted Queue tab featuring unified weekly summary, native Apple Contacts A-Z section index,
-/// low-cognitive-load single-head cards, and 3.5s reversible undo.
+/// The Queue page: the focus time of this week, then one card with the first item for every queue.
 public struct QueueScreenView: View {
     @Bindable private var engine: PomodoroEngine
-    private let calendarController: CalendarTimelineController?
     private let overrideNow: Date?
     private let onOpenQueue: ((UUID) -> Void)?
     private let onLaunchFocus: (TimerTarget) -> Void
@@ -22,14 +20,12 @@ public struct QueueScreenView: View {
 
     public init(
         engine: PomodoroEngine,
-        calendarController: CalendarTimelineController? = nil,
         overrideNow: Date? = nil,
         initialDemoOpenDetail: Bool = false,
         onOpenQueue: ((UUID) -> Void)? = nil,
         onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
-        self.calendarController = calendarController
         self.overrideNow = overrideNow
         self.initialDemoOpenDetail = initialDemoOpenDetail
         self.onOpenQueue = onOpenQueue
@@ -38,20 +34,13 @@ public struct QueueScreenView: View {
 
     public var body: some View {
         let now = overrideNow ?? engine.currentDate
-        let evaluations = engine.queueEvaluations(at: now)
-        let summary = BudgetedQueueEngine.weeklySummary(from: evaluations)
-        let sections = BudgetedQueueEngine.sections(from: evaluations)
-        let freeMinutes = resolvedTodayFreeMinutes(at: now)
+        let evaluations = BudgetedQueueEngine.sortedByName(engine.queueEvaluations(at: now))
 
         Group {
             if evaluations.isEmpty {
                 emptyStateView
             } else {
-                populatedQueueList(
-                    summary: summary,
-                    sections: sections,
-                    todayFreeMinutes: freeMinutes
-                )
+                queueList(evaluations)
             }
         }
         .background(YishiPalette.canvasBackground.ignoresSafeArea())
@@ -101,11 +90,7 @@ public struct QueueScreenView: View {
             .asksTimerQuestionsOverPage(engine: engine)
         }
         .task {
-            let reference = overrideNow ?? engine.currentDate
-            engine.purgeExpiredQueueItemUndo(at: reference)
-            if let calendarController {
-                await calendarController.refreshIfNeeded(for: reference)
-            }
+            engine.purgeExpiredQueueItemUndo(at: overrideNow ?? engine.currentDate)
             #if DEBUG
             if initialDemoOpenDetail && !appliedDemoSheet,
                let reading = engine.queues.first(where: { $0.id == DebugQueueSeedData.readingQueueID }) ?? engine.queues.first {
@@ -169,82 +154,29 @@ public struct QueueScreenView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var listCardInsets: EdgeInsets {
+    private func listInsets(top: CGFloat, bottom: CGFloat) -> EdgeInsets {
         #if os(iOS)
-        EdgeInsets(
-            top: 5,
-            leading: QueueScreenLayout.cardLeadingInset,
-            bottom: 5,
-            trailing: QueueScreenLayout.iOSCardTrailingInset
-        )
+        EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16)
         #else
-        EdgeInsets(
-            top: 5,
-            leading: QueueScreenLayout.macOSCardHorizontalInset,
-            bottom: 5,
-            trailing: QueueScreenLayout.macOSCardHorizontalInset
-        )
+        EdgeInsets(top: top, leading: 20, bottom: bottom, trailing: 20)
         #endif
     }
 
-    private var listSummaryInsets: EdgeInsets {
-        #if os(iOS)
-        EdgeInsets(
-            top: 8,
-            leading: QueueScreenLayout.cardLeadingInset,
-            bottom: 6,
-            trailing: QueueScreenLayout.iOSCardTrailingInset
-        )
-        #else
-        EdgeInsets(
-            top: 10,
-            leading: QueueScreenLayout.macOSCardHorizontalInset,
-            bottom: 6,
-            trailing: QueueScreenLayout.macOSCardHorizontalInset
-        )
-        #endif
-    }
-
-    private func populatedQueueList(
-        summary: WeeklyQueueBudgetSummary,
-        sections: [BudgetedQueueSection],
-        todayFreeMinutes: Int?
-    ) -> some View {
-        List {
-            Section {
-                QueueWeeklySummaryCard(
-                    summary: summary,
-                    todayFreeMinutes: todayFreeMinutes
-                )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(listSummaryInsets)
+    private func queueList(_ evaluations: [BudgetedQueueEvaluation]) -> some View {
+        let summary = BudgetedQueueEngine.weeklySummary(from: evaluations)
+        return List {
+            // Without a time budget there is nothing to measure this week against.
+            if summary != .empty {
+                QueueWeekOverview(summary: summary)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(listInsets(top: 10, bottom: 8))
             }
-
-            #if os(iOS)
-            ForEach(sections) { section in
-                Section {
-                    queueCards(section.evaluations)
-                } header: {
-                    Text(section.letter)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .textCase(nil)
-                        .padding(.leading, 4)
-                }
-                .sectionIndexLabel(section.letter)
-            }
-            #else
-            queueCards(sections.flatMap(\.evaluations))
-            #endif
+            queueCards(evaluations)
         }
         .listStyle(.plain)
         .accessibilityIdentifier("queue-overview")
         .scrollContentBackground(.hidden)
-        #if os(iOS)
-        .listSectionSpacing(.compact)
-        .listSectionIndexVisibility(.visible)
-        #endif
     }
 
     private func queueCards(_ evaluations: [BudgetedQueueEvaluation]) -> some View {
@@ -275,17 +207,8 @@ public struct QueueScreenView: View {
             )
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .listRowInsets(listCardInsets)
+            .listRowInsets(listInsets(top: 5, bottom: 5))
         }
-    }
-
-    private func resolvedTodayFreeMinutes(at now: Date) -> Int? {
-        guard let calendarController,
-              calendarController.authorizationState == .fullAccess else {
-            return nil
-        }
-        let busyEvents = engine.visibleBusyEvents(from: calendarController.events)
-        return BudgetedQueueEngine.todayFreeMinutes(now: now, busyEvents: busyEvents)
     }
 }
 

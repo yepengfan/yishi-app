@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
+@testable import YishiUI
 
 @MainActor
 enum BudgetedQueueBDDSteps {
@@ -95,17 +97,14 @@ enum BudgetedQueueBDDSteps {
             #expect(summary.totalWeeklySpentMinutes == (Int(captures[1]) ?? -1))
         }
 
+        try registry.register("the card of queue \"([^\"]+)\" should read \"([^\"]+)\"") { world, captures in
+            let evaluation = try #require(world.engine.queueEvaluations().first { $0.queue.name == captures[0] })
+            #expect(QueueFormatting.cardStatText(for: evaluation) == captures[1])
+        }
+
         try registry.register("queue \"([^\"]+)\" should have weekly equivalent target (\\d+) minutes") { world, captures in
             let queue = try world.queue(named: captures[0])
             #expect(queue.cadence.weeklyEquivalentMinutes == (Int(captures[1]) ?? -1))
-        }
-
-        try registry.register("the queue A-Z section letters should be \"([^\"]+)\"") { world, captures in
-            let expected = captures[0]
-                .split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-            let actual = world.engine.queueSections().map(\.letter)
-            #expect(actual == expected)
         }
 
         try registry.register(

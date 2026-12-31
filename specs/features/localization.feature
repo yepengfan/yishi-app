@@ -10,7 +10,7 @@ Feature: Localized focus and queue presentation
   Scenario: Chinese queue names keep their original titles in pinyin order
     When I create a weekly queue "课程" with target 30 minutes and first item "算法"
     And I create a weekly queue "钢琴" with target 30 minutes and first item "夜曲"
-    Then the queue index should list "钢琴, 课程" in order
+    Then the Queue page should list "钢琴, 课程"
 
   # YishiFormPlaceholderUITests checks how the native controls present this copy.
   Scenario: New Queue fields have short accessible names and separate prompts in both languages

@@ -2,7 +2,7 @@
 import Foundation
 
 /// Debug-only budgeted queue fixtures for `--seed-demo` launches, previews, and tests.
-/// Covers 8 distinct Contacts A-Z letters (B, D, G, J, K, L, X, Y) across daily/weekly and unmet/met states.
+/// Covers 8 distinct first letters (B, D, G, J, K, L, X, Y) across daily/weekly and unmet/met states.
 public enum DebugQueueSeedData {
     private static let podcastQueueID = UUID(uuidString: "a1000001-0000-0000-0000-000000000001") ?? UUID()
     public static let readingQueueID = UUID(uuidString: "a1000002-0000-0000-0000-000000000002") ?? UUID()

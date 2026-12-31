@@ -7,14 +7,21 @@ Feature: Ordered queues with optional daily or weekly budgets and planning sugge
     Then the weekly queue budget summary should have target 390 minutes and spent 0 minutes
     And queue "英语精听" should have weekly equivalent target 210 minutes
 
-  Scenario: Chinese Pinyin and English queue names group into deterministic Contacts A-Z sections
+  Scenario: Chinese and English queue names share one order by first letter
     Given an empty planning workspace at reference time
     When I create a weekly queue "论文精读" with target 120 minutes and first item "Spanner Paper"
     And I create a weekly queue "读书" with target 180 minutes and first item "DDIA"
     And I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman"
     And I create a weekly queue "Reading Notes" with target 60 minutes and first item "Chapter Summary"
     And I create a weekly queue "100 Days Coding" with target 90 minutes and first item "Day 1"
-    Then the queue A-Z section letters should be "B, D, L, R, #"
+    Then the Queue page should list "播客精听, 读书, 论文精读, Reading Notes, 100 Days Coding"
+
+  Scenario: The Queue page writes the period of a time budget with its progress
+    Given an empty planning workspace at reference time
+    When I create a daily queue "播客精听" with target 25 minutes and first item "Lex Fridman"
+    And I create a weekly queue "读书" with target 180 minutes and first item "DDIA"
+    Then the card of queue "播客精听" should read "Today: 0 / 25m"
+    And the card of queue "读书" should read "This week: 0m / 3h"
 
   Scenario: Finishing a Pomodoro on a queue head item deducts budget without auto-completing the item
     Given an empty planning workspace at reference time

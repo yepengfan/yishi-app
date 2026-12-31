@@ -74,15 +74,6 @@ extension PomodoroEngine {
         )
     }
 
-    public func queueSections(
-        at now: Date? = nil,
-        calendar: Calendar = .current
-    ) -> [BudgetedQueueSection] {
-        BudgetedQueueEngine.sections(
-            from: queueEvaluations(at: now, calendar: calendar)
-        )
-    }
-
     public func weeklyQueueSummary(
         at now: Date? = nil,
         calendar: Calendar = .current

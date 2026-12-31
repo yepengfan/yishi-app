@@ -54,8 +54,5 @@ struct OptionalQueueBudgetTests {
         let summary = BudgetedQueueEngine.weeklySummary(from: evaluations)
         #expect(summary.totalWeeklySpentMinutes == 0)
         #expect(summary.totalWeeklyTargetMinutes == 60)
-        #expect(summary.activeQueueCount == 1)
-        #expect(summary.metQueueCount == 0)
-        #expect(summary.unmetQueueCount == 0)
     }
 }

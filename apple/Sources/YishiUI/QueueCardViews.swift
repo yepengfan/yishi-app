@@ -1,71 +1,52 @@
 import SwiftUI
 import YishiCore
 
-/// Layout constants shared by Queue views and geometry tests.
-public enum QueueScreenLayout {
-    /// Generous trailing clearance on iOS so the native Contacts A-Z section index rail never
-    /// collides with queue card play buttons or budget readouts.
-    public static let iOSCardTrailingInset: CGFloat = 28
-    public static let cardLeadingInset: CGFloat = 16
-    public static let macOSCardHorizontalInset: CGFloat = 20
-}
-
-/// Top unified weekly budget summary card rolling up both weekly and daily queues.
-struct QueueWeeklySummaryCard: View {
+/// Every focus minute of this week in queues with a time budget, on one line with one bar.
+struct QueueWeekOverview: View {
     let summary: WeeklyQueueBudgetSummary
-    let todayFreeMinutes: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Weekly time budget", bundle: .module)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                Spacer(minLength: 8)
-
-                Text(
-                    String(localized: "\(QueueFormatting.compactMinutes(summary.totalWeeklySpentMinutes)) / \(QueueFormatting.compactMinutes(summary.totalWeeklyTargetMinutes))", bundle: .module)
-                )
+        VStack(alignment: .leading, spacing: 8) {
+            QueueStatLine {
+                Text("This Week", bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } stat: {
+                Text(FocusText.budgetProgress(
+                    spent: summary.totalWeeklySpentMinutes, target: summary.totalWeeklyTargetMinutes
+                ))
                 .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.primary)
             }
-
             QueueProgressBar(
                 progress: summary.progress,
                 fillColor: summary.progress >= 1.0 ? YishiPalette.quadrantQ2Accent : YishiPalette.focus,
                 height: 6
             )
-
-            HStack(spacing: 12) {
-                Text("Active: \(summary.activeQueueCount) · Met: \(summary.metQueueCount)", bundle: .module)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-
-                Spacer(minLength: 8)
-
-                if let todayFreeMinutes {
-                    Text("Free today: \(QueueFormatting.compactMinutes(todayFreeMinutes))", bundle: .module)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(YishiPalette.cardSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(YishiPalette.hairline, lineWidth: 1)
-        )
+        .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("queue-week-overview")
     }
 }
 
-/// Low-cognitive-load queue card exposing strictly the single head item plus quiet budget status.
+/// A name with a number at the end of the line. At accessibility text sizes the number gets its own line.
+private struct QueueStatLine<Name: View, Stat: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let name: Name
+    @ViewBuilder let stat: Stat
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        layout {
+            name.frame(maxWidth: .infinity, alignment: .leading)
+            stat.layoutPriority(1)
+        }
+    }
+}
+
+/// A queue with its name, its progress and its first item. The line with the name opens the queue.
 struct QueueCardRow: View {
     let engine: PomodoroEngine
     let evaluation: BudgetedQueueEvaluation
@@ -81,28 +62,13 @@ struct QueueCardRow: View {
         VStack(alignment: .leading, spacing: 10) {
             headerSection(accentColor: accentColor, isMet: isMet)
 
-            if evaluation.queue.hasBudget {
-                VStack(alignment: .leading, spacing: 4) {
-                    QueueProgressBar(
-                        progress: evaluation.cycleProgress,
-                        fillColor: isMet ? YishiPalette.quadrantQ2Accent : accentColor,
-                        height: 4
-                    )
-
-                    if let rollup = QueueFormatting.dailyWeeklyRollupText(for: evaluation) {
-                        Text(rollup)
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            if evaluation.queue.hasBudget, !isMet {
+                QueueProgressBar(progress: evaluation.cycleProgress, fillColor: accentColor, height: 4)
+                    // The number above says the same.
+                    .accessibilityHidden(true)
             }
 
-            Divider()
-                .overlay(YishiPalette.hairline)
-
             headItemSection
-
-            footerSection
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -124,41 +90,33 @@ struct QueueCardRow: View {
                     .fill(accentColor)
                     .frame(width: 8, height: 8)
 
-                Text(evaluation.queue.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                if evaluation.queue.hasBudget {
-                    Text(QueueFormatting.cadencePillText(evaluation.queue.cadence))
-                        .font(.caption2.weight(.medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(YishiPalette.subtleFill, in: Capsule())
-                }
-
-                Spacer(minLength: 6)
-
-                if isMet {
+                QueueStatLine {
+                    Text(evaluation.queue.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                } stat: {
                     HStack(spacing: 3) {
-                        Image(systemName: "checkmark")
-                            .font(.caption2.weight(.bold))
-                        Text(QueueFormatting.cycleStatText(for: evaluation))
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                        if isMet {
+                            Image(systemName: "checkmark")
+                                .font(.caption2.weight(.bold))
+                        }
+                        Text(QueueFormatting.cardStatText(for: evaluation))
+                            .font(.caption.weight(isMet ? .semibold : .medium).monospacedDigit())
                     }
-                    .foregroundStyle(YishiPalette.quadrantQ2Accent)
-                } else {
-                    Text(QueueFormatting.cycleStatText(for: evaluation))
-                        .font(.caption.weight(.medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    .foregroundStyle(isMet ? YishiPalette.quadrantQ2Accent : .secondary)
                 }
+
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Open queue \(evaluation.queue.name)", bundle: .module))
-        .accessibilityValue(QueueFormatting.cycleStatText(for: evaluation))
+        .accessibilityValue(QueueFormatting.cardStatText(for: evaluation))
+        .accessibilityIdentifier("queue-open-\(evaluation.queue.id)")
     }
 
     @ViewBuilder
@@ -188,11 +146,6 @@ struct QueueCardRow: View {
                                 .lineLimit(1)
                         }
 
-                        Text(QueueFormatting.itemSpentLabel(for: head))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-
                         TaskNextStepLine(item: head)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,24 +174,6 @@ struct QueueCardRow: View {
             }
             .buttonStyle(.plain)
         }
-    }
-
-    private var footerSection: some View {
-        Button(action: onOpenDetail) {
-            HStack(spacing: 4) {
-                let backlog = evaluation.queue.backlogCount
-                Text(backlog > 0 ? String(localized: "\(backlog) more items", bundle: .module) : String(localized: "View full queue", bundle: .module))
-                    .font(.caption2.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                Spacer()
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "View the full \(evaluation.queue.name) queue", bundle: .module))
     }
 }
 

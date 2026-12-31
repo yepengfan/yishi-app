@@ -69,9 +69,28 @@ struct QueuePresentationTests {
         #expect(QueueFormatting.dailyWeeklyRollupText(for: weeklyEval) == nil)
     }
 
-    @Test("iOS Queue card trailing inset preserves generous clearance for native A-Z Contacts index rail")
-    func iOSTrailingClearanceExceedsLeadingInset() {
-        #expect(QueueScreenLayout.iOSCardTrailingInset >= 26)
-        #expect(QueueScreenLayout.iOSCardTrailingInset > QueueScreenLayout.cardLeadingInset)
+    @Test("The Queue page names the period and writes the unit once below an hour")
+    func cardStat() {
+        let now = Date(timeIntervalSince1970: 1_765_270_800)
+        func stat(_ cadence: BudgetCadence, hasBudget: Bool = true, minutes: Double) -> String {
+            let item = QueueItem(title: "Item", createdAt: now)
+            let queue = BudgetedQueue(
+                name: "Queue", cadence: cadence, accent: .sage, items: [item], createdAt: now, hasBudget: hasBudget
+            )
+            let session = FocusSession(
+                taskID: item.id, taskTitle: "Item", startedAt: now.addingTimeInterval(-minutes * 60), endedAt: now,
+                plannedSeconds: minutes * 60, actualSeconds: minutes * 60, outcome: .completed, queueID: queue.id,
+                queueItemID: item.id
+            )
+            return QueueFormatting.cardStatText(
+                for: BudgetedQueueEngine.evaluate(queue: queue, sessions: [session], now: now)
+            )
+        }
+        #expect(stat(.daily(targetMinutes: 25), minutes: 0) == "Today: 0 / 25m")
+        #expect(stat(.daily(targetMinutes: 90), minutes: 30) == "Today: 30m / 1h 30m")
+        #expect(stat(.weekly(targetMinutes: 45), minutes: 20) == "This week: 20 / 45m")
+        #expect(stat(.weekly(targetMinutes: 180), minutes: 75) == "This week: 1h 15m / 3h")
+        #expect(stat(.daily(targetMinutes: 25), minutes: 25) == "Daily target met")
+        #expect(stat(.weekly(targetMinutes: 45), hasBudget: false, minutes: 40) == "This week: 40m")
     }
 }
