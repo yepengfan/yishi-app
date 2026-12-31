@@ -8,6 +8,7 @@ enum CalendarTimelineBDDSteps {
         try registerBusyEventSetupSteps(on: registry)
         try registerSpecialEventSetupSteps(on: registry)
         try registerActionSteps(on: registry)
+        try registerShorterTimerSteps(on: registry)
         try registerAssertionSteps(on: registry)
         try registerIntervalAssertion(on: registry)
         try registerDialAssertionSteps(on: registry)
@@ -27,7 +28,7 @@ enum CalendarTimelineBDDSteps {
         }
 
         try registry.register(
-            "a busy (Google|Apple) calendar event \"([^\"]+)\" starting in (\\d+) minutes for (\\d+) minutes"
+            "a busy (Google|Apple) calendar event \"([^\"]+)\" starting in (-?\\d+) minutes for (\\d+) minutes"
         ) { world, captures in
             appendBusyEvent(
                 to: world,
@@ -277,6 +278,33 @@ enum CalendarTimelineBDDSteps {
 
         try registry.register("I aggregate calendar events across providers") { world, _ in
             world.aggregatedEvents = CompositeCalendarAggregator.mergeEvents(world.calendarEvents)
+        }
+    }
+
+    private static func registerShorterTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I shorten the timer as the dial offers") { world, _ in
+            let minutes = try #require(world.lastInspection?.fittingMinutes)
+            let now = world.clock.now()
+            world.engine.selectDuration(minutes: minutes)
+            world.lastInspection = DayTimelineEngine.ribbonInspection(
+                inspectStart: world.lastInspection?.start ?? now,
+                durationSeconds: world.engine.selectedDurationSeconds,
+                now: now,
+                busyEvents: world.engine.visibleBusyEvents(from: world.calendarEvents)
+            )
+        }
+
+        try registry.register("the dial should offer to shorten the timer to (\\d+) minutes") { world, captures in
+            #expect(world.lastInspection?.fittingMinutes == Int(captures[0]))
+        }
+
+        try registry.register("the dial should not offer to shorten the timer") { world, _ in
+            let inspection = try #require(world.lastInspection)
+            #expect(inspection.fittingMinutes == nil)
+        }
+
+        try registry.register("the timer should be set to (\\d+) minutes") { world, captures in
+            #expect(world.engine.selectedDurationMinutes == Int(captures[0]))
         }
     }
 

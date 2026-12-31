@@ -140,6 +140,23 @@
         }
       }
     },
+    "Shorten to %lld min": {
+      "comment": "Button in the focus dial below the name of the meeting in the way. It sets the timer to end before that meeting. Placeholder: number of minutes. Keep it short.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorten to %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩短到 %lld 分钟"
+          }
+        }
+      }
+    },
     "Unchecked": {
       "comment": "Accessibility value for an unchecked task step.",
       "localizations": {

@@ -401,6 +401,12 @@ extension YishiTaskFirstUITests {
         let preset = String(describing: dial.value)
         XCTAssertTrue(preset.contains("25"), preset)
         capture("02 Timer preset", app)
+        let shorten = app.buttons["focus-shorten"]
+        activate(shorten)
+        XCTAssertTrue(shorten.waitForNonExistence(timeout: 5), "The shorter timer ends before the meeting.")
+        XCTAssertNotEqual(String(describing: dial.value), preset)
+        let shortened = String(describing: dial.value)
+        capture("02 Timer shortened", app)
         #if os(iOS)
         let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.26))
         let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.76))
@@ -409,7 +415,7 @@ extension YishiTaskFirstUITests {
         app.typeKey(.leftArrow, modifierFlags: [])
         #endif
         collapse.assertHittable()
-        XCTAssertNotEqual(String(describing: dial.value), preset)
+        XCTAssertNotEqual(String(describing: dial.value), shortened)
         capture("03 Dial adjusted", app)
         collapseTimer(collapse, in: app, swipe: true)
         return preset
