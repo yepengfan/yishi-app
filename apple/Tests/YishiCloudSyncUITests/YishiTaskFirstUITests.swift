@@ -21,11 +21,15 @@ final class YishiTaskFirstUITests: XCTestCase {
         let point = app.buttons["Radar point: \(title)"]
         app.launchArguments = ["-AppleLanguages", "(en)", "-planning.radarExpanded", "YES"]
         app.launch()
+        let radar = app.buttons["planning-radar-switch"].firstMatch
+        XCTAssertTrue(app.staticTexts["No tasks yet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(radar.exists, "The radar waits for the first task.")
         tap(app.buttons["New Task"].firstMatch)
         let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
         tap(titleField)
         titleField.typeText(title)
         tap(app.buttons["task-detail-save"].firstMatch)
+        XCTAssertTrue(radar.waitForExistence(timeout: 5), "The first task brings the radar.")
         XCTAssertTrue(point.waitForExistence(timeout: 5), "The test task should be visible after saving.")
 
         app.terminate()

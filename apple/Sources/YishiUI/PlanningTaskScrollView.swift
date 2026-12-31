@@ -1,25 +1,36 @@
 import SwiftUI
-#if DEBUG
 import YishiCore
-#endif
 
 extension EnvironmentValues {
     @Entry var scheduleTaskToReveal: Binding<UUID?>?
     @Entry var planningReminderPresentation: Binding<PlanningReminderPresentation> = .constant(.init())
 }
 
+/// What Tasks shows without an open task. The radar and the header of the list wait for one.
 struct PlanningEmptyTasks: View {
+    let title: String
     let onAdd: () -> Void
+
+    /// Nil while a task is open.
+    init?(engine: PomodoroEngine, plan: [PlannedTaskEvaluation], onAdd: @escaping () -> Void) {
+        guard plan.isEmpty else { return nil }
+        title = engine.hasCompletedTasks
+            ? String(localized: "All done", bundle: .module)
+            : String(localized: "No tasks yet", bundle: .module)
+        self.onAdd = onAdd
+    }
 
     var body: some View {
         ContentUnavailableView {
-            Label(String(localized: "No tasks yet", bundle: .module), systemImage: "square.grid.2x2")
-        } description: {
-            Text("Add a task to see it on the radar based on its importance and deadline.", bundle: .module)
+            Label(title, systemImage: "square.grid.2x2")
         } actions: {
             Button(String(localized: "New Task", bundle: .module), action: onAdd)
                 .buttonStyle(.borderedProminent)
                 .tint(YishiPalette.focus)
+                #if os(iOS)
+                // Without a description the system puts the button right below the title.
+                .padding(.top, 14)
+                #endif
         }
         .padding(.top, 20)
     }

@@ -1157,23 +1157,6 @@
         }
       }
     },
-    "Add a task to see it on the radar based on its importance and deadline.": {
-      "comment": "Empty task list",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a task to see it on the radar based on its importance and deadline."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加第一个任务后，它会按重要度和截止时间出现在雷达上。"
-          }
-        }
-      }
-    },
     "Add to Queue": {
       "comment": "Queue detail accessibility description",
       "localizations": {
@@ -1238,6 +1221,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "全天"
+          }
+        }
+      }
+    },
+    "All done": {
+      "comment": "Tasks page when every task is completed, above the New Task button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务都做完了"
           }
         }
       }
@@ -3563,7 +3563,7 @@
       }
     },
     "No tasks yet": {
-      "comment": "Planning task list",
+      "comment": "Tasks page of an app without any task, above the New Task button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3574,7 +3574,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有待办事项"
+            "value": "还没有任务"
           }
         }
       }
