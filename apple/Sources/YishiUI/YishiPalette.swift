@@ -28,6 +28,10 @@ struct AnimatedTimerAccent<Content: View>: View, Animatable {
 public enum YishiPalette {
     /// System danger color for overdue timestamps in the menu bar panel.
     public static let overdue = Color.red
+    #if os(macOS)
+    /// A plain button on the Mac does not show its destructive role.
+    static let destructive = Color.red
+    #endif
 
     /// System Health heart accent.
     public static let healthHeart = Color.pink

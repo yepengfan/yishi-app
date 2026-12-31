@@ -9,6 +9,7 @@ import YishiUI
 
 extension YishiAppEntry {
     static func makeScheduleDemoLaunchState(from args: [String]) -> LaunchState {
+        if args.contains("--demo-schedule-forgotten") { return makeForgottenTimerLaunchState(from: args) }
         let markerOverlap = args.contains("--demo-schedule-marker-overlap")
         let reference = Date()
         let now = if args.contains("--demo-schedule-system-event") {
@@ -42,6 +43,49 @@ extension YishiAppEntry {
             demoOpenCalendarSheet: false,
             demoOpenQueueDetail: false,
             demoScrollToCandidates: false
+        )
+    }
+
+    /// 16:45 on a day with a 50-minute timer that has counted since 13:00, or its record.
+    private static func makeForgottenTimerLaunchState(from args: [String]) -> LaunchState {
+        let today = Calendar.current.startOfDay(for: Date())
+        func time(_ minutes: Double) -> Date { today.addingTimeInterval(minutes * 60) }
+        let now = time(1005)
+        var snapshot = FocusSeedData.makeInitialSnapshot(now: now)
+        let tasks = snapshot.tasks
+        snapshot.sessions = [
+            scheduleDemoSession(task: tasks[1], end: time(595), minutes: 25),
+            FocusSession(
+                taskID: tasks[2].id, taskTitle: tasks[2].title, startedAt: time(630), endedAt: time(680),
+                plannedSeconds: 3000, actualSeconds: 3000, outcome: .completed
+            )
+        ]
+        let queue = args.contains("--demo-forgotten-queue")
+        if queue {
+            snapshot.queues = snapshot.queues.filter { $0.id == DebugQueueSeedData.readingQueueID }
+        }
+        let settings = FocusSettings(focusMinutes: 50, endBehavior: .keepCounting)
+        let store = InMemoryFocusStore(initialSnapshot: snapshot)
+        let starting = PomodoroEngine(clock: ManualFocusClock(initialDate: time(780)), store: store, settings: settings)
+        starting.selectDuration(minutes: 50)
+        if queue {
+            starting.launchFocus(onQueueID: DebugQueueSeedData.readingQueueID)
+        } else {
+            starting.launchFocus(on: tasks[0].id)
+        }
+        if args.contains("--demo-forgotten-recorded") {
+            let stopping = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: store, settings: settings)
+            stopping.stopFocusSession()
+        }
+        let clock: any FocusClock = args.contains("--mac-ui-test")
+            ? ManualFocusClock(initialDate: now) : AcceleratedFocusClock(start: now, rate: 1)
+        let engine = PomodoroEngine(clock: clock, store: store, settings: settings)
+        return LaunchState(
+            engine: engine, reminders: nil,
+            calendarController: scheduleDemoCalendar(args: args, now: now, markerOverlap: false), cloudSync: nil,
+            initialTab: args.contains("--demo-tab=schedule") ? .schedule : parseDemoTab(from: args),
+            initialTimerPresented: args.contains("--demo-tab=focus"), demoInspectOffsetMinutes: nil,
+            demoOpenCalendarSheet: false, demoOpenQueueDetail: false, demoScrollToCandidates: false
         )
     }
 

@@ -186,7 +186,7 @@ struct FocusCompletionFlowTests {
             engine.launchFocus(on: hist.id)
             clock.advance(by: TimeInterval(75 * 60))
             engine.tick()
-            _ = engine.logAndCompleteTask()
+            engine.completeFocusedTask()
         }
 
         guard let freshTask = engine.addTask(title: "Baseline estimated task") else {

@@ -70,6 +70,7 @@ extension PomodoroEngine {
         // Only the newest action can be undone.
         pendingUndoCompletion = nil
         heldDeletion = nil
+        pendingSessionChange = nil
         pendingRestore = RestoredTaskUndoNotice(id: UUID(), restoredAt: currentDate, completed: completed)
         persist()
         return tasks[index]

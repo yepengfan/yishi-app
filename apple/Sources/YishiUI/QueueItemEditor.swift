@@ -8,6 +8,7 @@ struct QueueItemSelection: Identifiable {
 }
 
 struct QueueItemEditor: View {
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(UnsavedChanges.self) private var unsavedChanges: UnsavedChanges?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     let engine: PomodoroEngine
@@ -81,7 +82,11 @@ struct QueueItemEditor: View {
             model: stepModel, ownerTitle: trimmedTitle,
             completeLabel: String(localized: "Complete Item", bundle: .module),
             canComplete: !selection.item.isCompleted && !trimmedTitle.isEmpty,
-            onComplete: { submit(completing: true) },
+            onComplete: {
+                questions.askForTime(engine, ending: .queueItem(queueID: selection.queueID, itemID: selection.item.id)) {
+                    submit(completing: true)
+                }
+            },
             content: content
         )
     }

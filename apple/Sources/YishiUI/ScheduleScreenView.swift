@@ -54,6 +54,7 @@ struct ScheduleScreenView: View {
             .focusedSceneValue(\.scheduleCommands, commandActions(endedDay: endedDay))
             #endif
             .toolbar { dayToolbar(day: bounds.start, endedDay: endedDay) }
+            .overlay(alignment: .bottom) { UndoPill(engine: engine, page: .schedule) }
             .modifier(ScheduleCalendarLoading(state: state, range: calendarLoadRange(for: bounds)))
     }
 
@@ -164,7 +165,7 @@ struct ScheduleScreenView: View {
             .sheet(item: $state.detail) { item in
                 NavigationStack {
                     detailContent(item, in: model)
-                        .navigationTitle(item.isEvent ? YishiTab.schedule.title : "")
+                        .navigationTitle(title(of: item))
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             if item.isEvent {
@@ -180,7 +181,8 @@ struct ScheduleScreenView: View {
                             }
                         }
                 }
-                .presentationDetents([.medium, .large])
+                .modifier(ScheduleDetailDetents(isFitted: isRecorded(item)))
+                .asksTimerQuestionsOverPage(engine: engine)
             }
             .sheet(isPresented: $state.showsBreakdown) {
                 NavigationStack {
@@ -195,6 +197,7 @@ struct ScheduleScreenView: View {
                         }
                 }
                 .presentationDetents([.medium, .large])
+                .asksTimerQuestionsOverPage(engine: engine)
             }
         #endif
     }
@@ -360,6 +363,18 @@ struct ScheduleScreenView: View {
         state.detail = nil
     }
 
+    #if os(iOS)
+    private func isRecorded(_ item: ScheduleDetail) -> Bool {
+        guard case .focus(let block) = item else { return false }
+        return engine.sessions.contains { $0.id == block.id }
+    }
+
+    private func title(of item: ScheduleDetail) -> String {
+        if item.isEvent { return YishiTab.schedule.title }
+        return isRecorded(item) ? String(localized: "Timed Session", bundle: .module) : ""
+    }
+    #endif
+
     private func detailContent(_ item: ScheduleDetail, in model: ScheduleDay) -> ScheduleDetailView {
         let refreshed: ScheduleDetail = if case .focus(let block) = item,
                                             let live = model.focus.first(where: { $0.id == block.id }) {
@@ -369,6 +384,7 @@ struct ScheduleScreenView: View {
         }
         return ScheduleDetailView(
             detail: refreshed, engine: engine, loadEventDetails: state.controller.loadScheduleDetails,
+            draft: $state.sessionDraft,
             onOpenTask: { taskID in
                 state.detail = nil
                 onOpenTask(taskID)
@@ -377,3 +393,14 @@ struct ScheduleScreenView: View {
         )
     }
 }
+
+#if os(iOS)
+/// The details of a recorded session set their own height.
+private struct ScheduleDetailDetents: ViewModifier {
+    let isFitted: Bool
+
+    func body(content: Content) -> some View {
+        if isFitted { content } else { content.presentationDetents([.medium, .large]) }
+    }
+}
+#endif

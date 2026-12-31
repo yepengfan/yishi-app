@@ -5,6 +5,7 @@ import YishiCore
 /// rotating dial with meeting arcs, task check circle, effort pips,
 /// and Liquid Glass action controls.
 public struct FocusScreenView: View {
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(TouchFeedback.self) private var touchFeedback: TouchFeedback?
     private static let tickAnchor = Date(timeIntervalSinceReferenceDate: 0)
     #if os(iOS)
@@ -103,6 +104,7 @@ public struct FocusScreenView: View {
                 engine: engine,
                 controller: calendarController
             )
+            .asksTimerQuestionsOverPage(engine: engine)
         }
         .modifier(TaskStepUndoOverlay(engine: engine))
         .confirmTaskStepCompletion(
@@ -110,15 +112,22 @@ public struct FocusScreenView: View {
             isPresented: $confirmingStepCompletion
         ) {
             guard let request = stepCompletion else { return }
-            var completed = false
-            touchFeedback.press(engine) { completed = engine.completeWithDoneSteps(request.target) }
-            guard completed else { return }
-            if case .queueItem = request.target {
-                (onReturnToQueue ?? onReturnToPlanning)?()
-            } else {
-                onReturnToPlanning?()
+            endTimer {
+                var completed = false
+                touchFeedback.press(engine) { completed = engine.completeWithDoneSteps(request.target) }
+                guard completed else { return }
+                if case .queueItem = request.target {
+                    (onReturnToQueue ?? onReturnToPlanning)?()
+                } else {
+                    onReturnToPlanning?()
+                }
             }
         }
+    }
+
+    /// Every button that ends the timer. After a long overrun it asks first how much time to record.
+    private func endTimer(_ action: @escaping () -> Void) {
+        questions.askForTime(engine, namesTask: false, then: action)
     }
 
     @ViewBuilder
@@ -234,8 +243,10 @@ public struct FocusScreenView: View {
                 }
                 HStack(spacing: 10) {
                     Button {
-                        touchFeedback.press(engine) { engine.completeFocusedTask() }
-                        (onReturnToQueue ?? onReturnToPlanning)?()
+                        endTimer {
+                            touchFeedback.press(engine) { engine.completeFocusedTask() }
+                            (onReturnToQueue ?? onReturnToPlanning)?()
+                        }
                     } label: {
                         Image(systemName: "circle")
                             .font(.title3)
@@ -290,8 +301,10 @@ public struct FocusScreenView: View {
                         .accessibilityLabel(String(localized: "Completed \(selectedTask.title)", bundle: .module))
                 } else {
                     Button {
-                        touchFeedback.press(engine) { engine.completeFocusedTask() }
-                        onReturnToPlanning?()
+                        endTimer {
+                            touchFeedback.press(engine) { engine.completeFocusedTask() }
+                            onReturnToPlanning?()
+                        }
                     } label: {
                         Image(systemName: "circle")
                             .font(.title3)
@@ -383,21 +396,22 @@ extension FocusScreenView {
                     stopFocusButton(isQueueTarget: isQueueTarget)
 
                 case .overrun:
-                    secondaryCircleButton(
+                    prominentCircleButton(
                         systemImage: "cup.and.saucer",
                         label: String(
                             localized: "Log and Start a \(FocusText.minutes(engine.settings.breakMinutes)) Break",
                             bundle: .module
                         ),
-                        action: { touchFeedback.press(engine) { engine.logAndStartBreak() } }
+                        tint: accent,
+                        action: { endTimer { touchFeedback.press(engine) { engine.logAndStartBreak() } } }
                     )
-                    completeFocusButton(isQueueTarget: isQueueTarget)
                     secondaryCircleButton(
                         systemImage: "play.fill",
                         label: String(localized: "Log & Continue Focus", bundle: .module),
-                        action: { touchFeedback.press(engine) { engine.logAndContinueFocus() } }
+                        isPlain: true,
+                        action: { endTimer { touchFeedback.press(engine) { engine.logAndContinueFocus() } } }
                     )
-                    .tint(accent)
+                    stopFocusButton(isQueueTarget: isQueueTarget, isPlain: true)
 
                 case .breakTime:
                     secondaryCircleButton(
@@ -426,33 +440,19 @@ extension FocusScreenView {
         .opacity(enabled ? 1.0 : 0.4)
     }
 
-    private func completeFocusButton(isQueueTarget: Bool) -> some View {
-        prominentCircleButton(
-            systemImage: "checkmark",
-            label: isQueueTarget
-                ? String(localized: "Log and Complete Queue Item", bundle: .module)
-                : String(localized: "Log & Complete Task", bundle: .module),
-            action: {
-                touchFeedback.press(engine) { engine.logAndCompleteTask() }
-                if isQueueTarget {
-                    (onReturnToQueue ?? onReturnToPlanning)?()
-                } else {
-                    onReturnToPlanning?()
-                }
-            }
-        )
-    }
-
-    private func stopFocusButton(isQueueTarget: Bool) -> some View {
+    private func stopFocusButton(isQueueTarget: Bool, isPlain: Bool = false) -> some View {
         secondaryCircleButton(
             systemImage: "stop.fill",
             label: String(localized: "End Focus Session", bundle: .module),
+            isPlain: isPlain,
             action: {
-                touchFeedback.press(engine) { engine.stopFocusSession() }
-                if isQueueTarget {
-                    (onReturnToQueue ?? onReturnToPlanning)?()
-                } else {
-                    onReturnToPlanning?()
+                endTimer {
+                    touchFeedback.press(engine) { engine.stopFocusSession() }
+                    if isQueueTarget {
+                        (onReturnToQueue ?? onReturnToPlanning)?()
+                    } else {
+                        onReturnToPlanning?()
+                    }
                 }
             }
         )
@@ -480,16 +480,22 @@ extension FocusScreenView {
     private func secondaryCircleButton(
         systemImage: String,
         label: String,
+        isPlain: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.title2.weight(.medium))
+                .foregroundStyle(isPlain ? AnyShapeStyle(YishiPalette.focus) : AnyShapeStyle(.foreground))
                 .frame(width: 28, height: 28)
                 .padding(10)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
+        #if os(macOS)
+        // Inside a tint the Mac fills a glass button, and it would look as strong as the main one.
+        .tint(isPlain ? nil : YishiPalette.focus)
+        #endif
         .accessibilityLabel(label)
         .accessibilityIdentifier("focus-control-\(systemImage)")
     }

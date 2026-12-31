@@ -313,7 +313,7 @@ struct FocusLiveActivitySnapshotTests {
         #expect(continued?.effortPips.map(\.kind) == [.completed, .active])
 
         // Completing task returns nil
-        _ = engine.logAndCompleteTask()
+        engine.completeFocusedTask()
         #expect(engine.liveActivitySnapshot() == nil)
     }
 }

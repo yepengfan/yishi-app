@@ -142,8 +142,8 @@ struct PomodoroEngineTests {
         #expect(engine.breakContext != nil)
     }
 
-    @Test("Overrun logAndCompleteTask marks task done and advances selection")
-    func overrunLogAndCompleteTask() {
+    @Test("Completing the task in overrun marks task done and advances selection")
+    func completeTaskInOverrun() {
         let (engine, clock) = makeEngine()
         let secondTask = engine.addTask(title: "Second task", estimatedPomodoros: 2, select: false)
         let firstTask = engine.addTask(title: "First task", estimatedPomodoros: 1, select: true)
@@ -153,7 +153,8 @@ struct PomodoroEngineTests {
         clock.advance(by: 27 * 60)
         engine.tick()
 
-        let session = engine.logAndCompleteTask()
+        engine.completeFocusedTask()
+        let session = engine.sessions.last
         #expect(session?.outcome == .completed)
         #expect(session?.actualSeconds == TimeInterval(27 * 60))
         #expect(engine.phase == .ready)

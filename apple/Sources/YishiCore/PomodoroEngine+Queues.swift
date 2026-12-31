@@ -178,7 +178,7 @@ extension PomodoroEngine {
         if pendingQueueItemUndo?.queueID == queueID {
             pendingQueueItemUndo = nil
         }
-        if case .queueItem(queueID, _) = heldDeletion?.notice.target { heldDeletion = nil }
+        if case .item(.queueItem(queueID, _)) = heldDeletion?.notice.target { heldDeletion = nil }
         discardUnavailableBreak()
         persist()
     }
@@ -269,6 +269,7 @@ extension PomodoroEngine {
         let completed = queues[qIdx].items[iIdx]
 
         heldDeletion = nil
+        pendingSessionChange = nil
         pendingQueueItemUndo = CompletedQueueItemUndoNotice(
             queueID: queueID,
             queueName: queues[qIdx].name,
@@ -464,6 +465,7 @@ extension PomodoroEngine {
             queues[qIdx].items[iIdx].isCompleted = true
             queues[qIdx].items[iIdx].completedAt = now
             heldDeletion = nil
+            pendingSessionChange = nil
             pendingQueueItemUndo = CompletedQueueItemUndoNotice(
                 queueID: queueID,
                 queueName: queues[qIdx].name,

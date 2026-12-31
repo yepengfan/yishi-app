@@ -21,6 +21,7 @@ final class ScheduleScreenState {
     var loadedDays: LoadedDays?
     var calendarChanges = 0
     var detail: ScheduleDetail?
+    var sessionDraft: SessionDraft?
     /// Where the timeline was left, so returning to the page shows the same hours.
     /// Nothing displays it, and tracking it would rebuild the page on every scroll frame.
     @ObservationIgnored var timelinePosition: ScheduleTimelinePosition?
@@ -41,9 +42,32 @@ final class ScheduleScreenState {
         let titles = Dictionary(uniqueKeysWithValues: engine.tasks.map { ($0.id, $0.title) })
         return ScheduleDay(
             day: bounds.start, now: now, calendar: calendar, events: events,
-            hiddenCalendarIDs: engine.hiddenCalendarIDs, sessions: engine.sessions, activeSession: engine.activeSession,
+            hiddenCalendarIDs: engine.hiddenCalendarIDs, sessions: sessions(engine.sessions, in: bounds),
+            activeSession: engine.activeSession,
             taskTitles: titles
         )
+    }
+
+    /// The records with the new end from the open details, so the day already shows what will be saved.
+    private func sessions(_ stored: [FocusSession], in bounds: DateInterval) -> [FocusSession] {
+        guard let draft = sessionDraft, let index = stored.firstIndex(where: { $0.id == draft.id }) else { return stored }
+        let changed = stored[index].ending(draft.end)
+        // The details point at the block, so it stays on its day until they close.
+        guard changed.endedAt > bounds.start else { return stored }
+        var sessions = stored
+        sessions[index] = changed
+        return sessions
+    }
+
+    func saveSessionDraft(in engine: PomodoroEngine) {
+        guard let draft = sessionDraft else { return }
+        sessionDraft = nil
+        engine.changeSessionEnd(draft.id, to: draft.end)
+    }
+
+    func closeDetail() {
+        sessionDraft = nil
+        detail = nil
     }
 
     func load(_ range: DateInterval) async {

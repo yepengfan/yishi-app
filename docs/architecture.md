@@ -140,8 +140,9 @@ its configuration. A queue with its budget disabled keeps the saved daily or wee
 cadence and duration alongside a flag in the existing JSON payload. Older clients
 display the saved budget and preserve the flag when patching the server record.
 Each `QueueItem` stores its queue ID, order, title, notes, completion,
-and any carried-over time. A `FocusSession` stores the immutable settled interval, actual
-duration, and task or queue item IDs. Active sessions, selection, dial adjustments,
+and any carried-over time. A `FocusSession` stores the settled interval, actual
+duration, its pauses, and task or queue item IDs. Its end can be corrected later, which
+syncs as a newer edit of the same record. Active sessions, selection, dial adjustments,
 calendar filters, and the in-memory `--seed-demo` store stay on the current device.
 
 The focus length, break length, and end-of-focus behavior sync through
@@ -191,6 +192,9 @@ the device has at that moment. A timed task keeps the time zone in which its rul
 Stopping a paused timer records the block up to the pause, so the Schedule page, Replay Day and the queue
 budget count it when the work happened. A pause that was resumed stays inside the recorded interval.
 
+A session keeps the time span of each such pause in the optional key `pauses`, so a corrected end counts only the
+time that ran before it. Records from before this key keep only the total of their pauses, and earlier versions ignore the key.
+
 The store commits entity-level changes and their pending revisions with each local snapshot.
 CKSyncEngine persists its cursor in the same document and fetches changes incrementally.
 While the app is running, an incremental catch-up checks the private database every 45 seconds
@@ -234,6 +238,11 @@ mark, so position, steps, notes, reminder and focus records were never touched a
 deletion. When the time is over the record leaves the snapshot and becomes a tombstone. The same
 happens at once when another deletion or completion follows, when the iPhone app goes to the
 background, and at the next launch when the app ended in between.
+
+A deleted focus session waits in the same way under its own mark, `sessionDeletionInUndo`.
+
+A corrected session syncs at once. Its undo puts the earlier time back as a newer change, unless the
+session changed again in between.
 
 A restored task does sync at once. Its undo puts back only what the restore changed, which is the
 completion, its time and the place in a repeating series, and syncs as a newer change. A change to

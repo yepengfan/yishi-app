@@ -71,6 +71,11 @@ public final class PomodoroEngine {
     package internal(set) var pendingStepUndo: TaskStepUndoNotice?
     public internal(set) var pendingQueueItemUndo: CompletedQueueItemUndoNotice?
     var heldDeletion: HeldDeletion?
+    public internal(set) var pendingSessionChange: SessionChangeUndoNotice?
+    /// A task that a widget completes, while the app still has to ask how much time to record.
+    package internal(set) var requestedCompletion: TimerTarget?
+    /// What the person chose to record, while the action that ends the timer runs.
+    @ObservationIgnored var chosenRecord: FocusSession?
     public internal(set) var hiddenCalendarIDs: Set<String>
     /// The calendar and time zone the device has now.
     @ObservationIgnored var deviceCalendar: () -> Calendar = { .current }
@@ -285,6 +290,9 @@ public final class PomodoroEngine {
     public func resumeFocus() {
         let now = clock.now()
         guard phase == .paused, var active = activeSession else { return }
+        if let pausedAt = active.lastPausedAt {
+            active.pauses = (active.pauses ?? []) + [FocusPause(startedAt: pausedAt, endedAt: now)]
+        }
         active.lastResumedAt = now
         active.lastPausedAt = nil
         activeSession = active
@@ -329,8 +337,8 @@ public final class PomodoroEngine {
         let target = activeTimerTarget
 
         let previousRecord = sessions.first { $0.id == active.sessionID }
-        let actualSeconds = active.elapsedActiveSeconds(at: now)
-        let recorded = previousRecord ?? active.recorded(endingAt: now, outcome: outcome)
+        let chosen = chosenRecord.flatMap { $0.id == active.sessionID ? $0 : nil }
+        let recorded = previousRecord ?? chosen ?? active.recorded(endingAt: now, outcome: outcome)
 
         if previousRecord == nil { sessions.append(recorded) }
         activeSession = nil
@@ -339,7 +347,7 @@ public final class PomodoroEngine {
             applyQueueSessionCompletion(
                 queueID: qID,
                 itemID: itemID,
-                actualSeconds: previousRecord == nil ? actualSeconds : 0,
+                actualSeconds: previousRecord == nil ? recorded.actualSeconds : 0,
                 markItemCompleted: markTaskCompleted
             )
         } else {
@@ -388,12 +396,6 @@ public final class PomodoroEngine {
     @discardableResult
     public func logAndStartBreak() -> FocusSession? {
         finishSession(outcome: .completed, markTaskCompleted: false, startBreak: true)
-    }
-
-    /// Logs the active session as completed and marks its bound task done.
-    @discardableResult
-    public func logAndCompleteTask() -> FocusSession? {
-        finishSession(outcome: .completed, markTaskCompleted: true, startBreak: false)
     }
 
     /// Logs the overrun session as completed and immediately starts the next focus block.

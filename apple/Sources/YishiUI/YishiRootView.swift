@@ -63,8 +63,7 @@ public struct YishiRootView: View {
     private let initialDemoScrollToCandidates: Bool
 
     @State private var isTimerPresented: Bool
-    @State private var switchQuestion: TimerSwitchQuestion?
-    @State private var confirmingSwitch = false
+    @State private var questions = TimerQuestions()
     @State private var editingTask: TaskItem?
     @State private var showsCompletedTasks = false
     @State private var scheduleTaskToReveal: UUID?
@@ -110,8 +109,10 @@ public struct YishiRootView: View {
     }
 
     public var body: some View {
-        timerSwitchAlert(on: navigator)
+        navigator
+            .asksTimerQuestions(questions, engine: engine)
             .tint(YishiPalette.focus)
+            .modifier(SavesSessionDraft(engine: engine, state: scheduleState))
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { engine.tick() }
             }
@@ -140,6 +141,9 @@ public struct YishiRootView: View {
                     reminderPresentation.pendingReveal = reveal
                 }
             }
+            .onChange(of: engine.requestedCompletion, initial: true) { _, target in
+                if target != nil { askToComplete() }
+            }
             .onChange(of: engine.presentedTimerTarget) { old, new in
                 if old != nil, new == nil, isTimerPresented, engine.timerDraft == nil {
                     collapseTimer()
@@ -160,21 +164,6 @@ public struct YishiRootView: View {
             .storageGate(engine: engine) { link in unsavedChanges.leave { handleDeepLink(link) } }
     }
 
-    private func timerSwitchAlert<Content: View>(on content: Content, inCover: Bool = false) -> some View {
-        let presented = Binding {
-            #if os(iOS)
-            confirmingSwitch && inCover == isTimerPresented
-            #else
-            confirmingSwitch
-            #endif
-        } set: { confirmingSwitch = $0 }
-        return content.timerSwitchAlert(switchQuestion, isPresented: presented) { target in
-            var result = TimerOpenResult.unavailable
-            touchFeedback.press(engine) { result = engine.startTimer(for: target, replacingActive: true) }
-            showTimer(target, result)
-        }
-    }
-
     #if os(iOS)
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     private var showsMiniTimer: Bool { engine.presentedTimerTarget != nil }
@@ -185,7 +174,7 @@ public struct YishiRootView: View {
             .tabBarMinimizeBehavior(isPhone && showsMiniTimer ? .onScrollDown : .never)
             .environment(\.timerZoomNamespace, isPhone ? timerZoomNamespace : nil)
             .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
-                let timer = timerSwitchAlert(on: focusScreen, inCover: true)
+                let timer = focusScreen.asksTimerQuestionsOverPage(engine: engine)
                 if isPhone {
                     timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
                 } else {
@@ -418,8 +407,11 @@ public struct YishiRootView: View {
             #endif
             isTimerPresented = true
         case .requiresConfirmation:
-            switchQuestion = TimerSwitchQuestion(engine: engine, target: target)
-            confirmingSwitch = true
+            questions.askToSwitch(engine, to: target) {
+                var result = TimerOpenResult.unavailable
+                touchFeedback.press(engine) { result = engine.startTimer(for: target, replacingActive: true) }
+                showTimer(target, result)
+            }
         case .unavailable:
             break
         }
@@ -485,6 +477,21 @@ public struct YishiRootView: View {
             returnFromTimer(to: .queue)
         default:
             break
+        }
+    }
+}
+
+private extension YishiRootView {
+    /// A widget completed the running task after a long overrun. The answer decides what is recorded.
+    /// The question opens over whatever is on screen, so nothing that was typed there is lost.
+    func askToComplete() {
+        guard case .task(let id) = engine.takeRequestedCompletion() else { return }
+        #if os(macOS)
+        // A popover lies in front of the window that asks.
+        scheduleState.detail = nil
+        #endif
+        questions.askForTime(engine, ending: .task(id), namesTask: !isTimerPresented) {
+            touchFeedback.press(engine) { engine.completeWidgetTask(id) }
         }
     }
 }

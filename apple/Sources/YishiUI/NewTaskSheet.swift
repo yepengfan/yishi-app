@@ -23,6 +23,7 @@ public struct NewTaskSheet: View {
         }
     }
 
+    @Environment(TimerQuestions.self) private var questions: TimerQuestions?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.calendar) private var calendar
     @Environment(TaskReminderCoordinator.self) private var reminders: TaskReminderCoordinator?
@@ -222,7 +223,7 @@ public struct NewTaskSheet: View {
             model: stepModel, ownerTitle: trimmedTitle,
             completeLabel: String(localized: "Complete Task", bundle: .module),
             canComplete: editingTask?.isCompleted != true && !trimmedTitle.isEmpty,
-            onComplete: { submit(completing: true) },
+            onComplete: completeTask,
             content: content
         )
     }
@@ -306,7 +307,7 @@ public struct NewTaskSheet: View {
             .accessibilityLabel(prompt)
             .accessibilityIdentifier("task-detail-title")
             .focused($titleFocused)
-            .onSubmit(submit)
+            .onSubmit { submit() }
             .onChange(of: title, handleTitleChange)
             #if os(iOS)
             .submitLabel(.done)
@@ -337,7 +338,7 @@ public struct NewTaskSheet: View {
     }
 
     private var saveButton: some View {
-        Button(saveTitle, action: submit)
+        Button(saveTitle) { submit() }
             .disabled(trimmedTitle.isEmpty)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("task-detail-save")
@@ -477,11 +478,12 @@ private extension NewTaskSheet {
         if let onClose { onClose() } else { dismiss() }
     }
 
-    func submit() {
-        submit(completing: false)
+    private func completeTask() {
+        guard let editingTask else { return submit(completing: true) }
+        questions.askForTime(engine, ending: .task(editingTask.id)) { submit(completing: true) }
     }
 
-    func submit(completing: Bool) {
+    func submit(completing: Bool = false) {
         guard !trimmedTitle.isEmpty else { return }
         store(completing: completing)
         close()
