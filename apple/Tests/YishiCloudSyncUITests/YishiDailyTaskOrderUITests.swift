@@ -252,7 +252,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         assertRows([dueToday, overdue, undated])
         capture("\(evidence)-manual-with-restore", in: app)
 
-        addTaskDueToday(newTaskTitle, in: app, language: language)
+        addTaskDueToday(newTaskTitle, in: app)
         assertRows([dueToday, overdue, newTask, undated])
         XCTAssertTrue(newTask.label.contains(language == "en" ? "Today" : unicodeTodayTitle), newTask.label)
         capture("\(evidence)-new-task-appended", in: app)
@@ -304,56 +304,14 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         #endif
     }
 
-    private func addTaskDueToday(_ title: String, in app: XCUIApplication, language: String) {
+    private func addTaskDueToday(_ title: String, in app: XCUIApplication) {
         app.openFullNewTaskForm()
-        let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
-        XCTAssertTrue(due.waitForExistence(timeout: 5))
-        #if os(iOS)
-        due.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        #else
-        activate(due)
-        #endif
-        selectFixtureDate(in: app, language: language)
+        app.choose("Today", "今天")
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
-        #if os(macOS)
-        app.revealTaskEditorControl(field)
-        #endif
         activate(field)
         field.typeText(title)
         XCTAssertEqual(field.value as? String, title)
         activate(app.buttons["task-detail-save"].firstMatch)
-    }
-
-    private func selectFixtureDate(in app: XCUIApplication, language: String) {
-        let picker = app.descendants(matching: .any)["task-due-date"].firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        #if os(iOS)
-        activate(picker)
-        let day = app.datePickers.collectionViews.buttons.matching(NSPredicate(
-            format: "label MATCHES[c] %@", ".*(?:\\b16\\b.*Dec(?:ember)?|Dec(?:ember)?.*\\b16\\b|12月\\s*16日).*"
-        )).firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: 5), app.datePickers.debugDescription)
-        day.tap()
-        if day.isHittable {
-            let toolbar = app.navigationBars.containing(.button, identifier: "task-detail-save").firstMatch
-            XCTAssertTrue(toolbar.exists)
-            toolbar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(day.waitForNonExistence(timeout: 5))
-        }
-        #else
-        app.revealTaskEditorControl(picker)
-        // The left side opens the native calendar. The right side is its stepper.
-        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).click()
-        let calendar = app.dialogs.firstMatch
-        let grid = calendar.datePickers.firstMatch
-        XCTAssertTrue(grid.waitForExistence(timeout: 5), calendar.debugDescription)
-        // December 16 is on the third week row. English starts on Monday and Chinese starts on Sunday.
-        let wednesday = language == "en" ? 0.37 : 0.49
-        grid.coordinate(withNormalizedOffset: CGVector(dx: wednesday, dy: 0.55)).click()
-        let dateInput = calendar.datePickers.element(boundBy: 1)
-        if dateInput.exists { dateInput.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(calendar.waitForNonExistence(timeout: 5))
-        #endif
     }
 
     private func assertHero(_ row: XCUIElement) {

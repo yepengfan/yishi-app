@@ -187,6 +187,10 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         activate(app.buttons["task-add-more"].firstMatch)
         XCTAssertTrue(app.descendants(matching: .any)["task-detail-form"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(title.value as? String, "Call the bank")
+        app.choose("Tomorrow")
+        app.choose("Other Duration", from: "task-add-estimate")
+        XCTAssertTrue(app.descendants(matching: .any)["task-estimate-minutes"].firstMatch.exists)
+        attachPage("en light 05 full form", app)
         activate(cancel)
         activate(app.buttons.matching(NSPredicate(
             format: "identifier == 'leave-editor-discard' OR label == 'Discard'"

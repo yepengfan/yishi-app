@@ -140,6 +140,23 @@
         }
       }
     },
+    "Shorten to %lld min": {
+      "comment": "Button in the focus dial below the name of the meeting in the way. It sets the timer to end before that meeting. Placeholder: number of minutes. Keep it short.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorten to %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩短到 %lld 分钟"
+          }
+        }
+      }
+    },
     "Unchecked": {
       "comment": "Accessibility value for an unchecked task step.",
       "localizations": {
@@ -1123,23 +1140,6 @@
         }
       }
     },
-    "Add a task to see it on the radar based on its importance and deadline.": {
-      "comment": "Empty task list",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a task to see it on the radar based on its importance and deadline."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加第一个任务后，它会按重要度和截止时间出现在雷达上。"
-          }
-        }
-      }
-    },
     "Add to Queue": {
       "comment": "Queue detail accessibility description",
       "localizations": {
@@ -1204,6 +1204,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "全天"
+          }
+        }
+      }
+    },
+    "All done": {
+      "comment": "Tasks page when every task is completed, above the New Task button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务都做完了"
           }
         }
       }
@@ -1293,19 +1310,19 @@
         }
       }
     },
-    "Auto: about %@": {
-      "comment": "Task editor form. Placeholders in English order: compact minutes(baseline minutes)",
+    "Automatic, about %@": {
+      "comment": "Menu item for the estimate of a task in the task form. The app works the time out by itself. %@ is a duration, such as 50m",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto: about %@"
+            "value": "Automatic, about %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动约 %@"
+            "value": "自动，约 %@"
           }
         }
       }
@@ -1837,23 +1854,6 @@
         }
       }
     },
-    "Custom duration": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom duration"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手动耗时"
-          }
-        }
-      }
-    },
     "Custom repeat": {
       "comment": "Read-only summary of a Calendar recurrence with a custom pattern.",
       "localizations": {
@@ -2088,40 +2088,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 截止"
-          }
-        }
-      }
-    },
-    "Due Date": {
-      "comment": "Toggle that enables a due date in the task form.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due Date"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截止日期"
-          }
-        }
-      }
-    },
-    "Due Time": {
-      "comment": "Time-only date picker label in the task due section.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due Time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截止时间"
           }
         }
       }
@@ -2416,23 +2382,6 @@
         }
       }
     },
-    "Est. %@": {
-      "comment": "Remaining effort estimate on the next task card. The placeholder is a localized duration.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Est. %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预估 %@"
-          }
-        }
-      }
-    },
     "Estimate": {
       "comment": "Focus screen",
       "localizations": {
@@ -2446,23 +2395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "预计"
-          }
-        }
-      }
-    },
-    "Estimated duration (optional)": {
-      "comment": "Task editor form",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated duration (optional)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预估耗时（可选 · 覆盖自动基线）"
           }
         }
       }
@@ -3545,7 +3477,7 @@
       }
     },
     "No tasks yet": {
-      "comment": "Planning task list",
+      "comment": "Tasks page of an app without any task, above the New Task button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3556,7 +3488,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有待办事项"
+            "value": "还没有任务"
           }
         }
       }
@@ -3867,6 +3799,40 @@
         }
       }
     },
+    "Other Date…": {
+      "comment": "Menu item for the date of an all-day task. It opens a date picker",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Date…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期…"
+          }
+        }
+      }
+    },
+    "Other Duration…": {
+      "comment": "Menu item for the estimate of a task in the task form. It opens a row where the time can be changed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Duration…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他时长…"
+          }
+        }
+      }
+    },
     "Overdue": {
       "comment": "Planning task metadata",
       "localizations": {
@@ -4084,6 +4050,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "优先顺序 · %lld 项"
+          }
+        }
+      }
+    },
+    "Remind Again in 10 Minutes": {
+      "comment": "Action of a task reminder notification. The same reminder comes again after 10 minutes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind Again in 10 Minutes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 分钟后再提醒"
+          }
+        }
+      }
+    },
+    "task-reminder.due-day": {
+      "comment": "Body of a task reminder notification for a date that is neither today nor tomorrow. Placeholders in English order: short date, time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due %1$@ at %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ 截止"
+          }
+        }
+      }
+    },
+    "task-reminder.due-today": {
+      "comment": "Body of a task reminder notification. Placeholder: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due today at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@ 截止"
+          }
+        }
+      }
+    },
+    "task-reminder.due-tomorrow": {
+      "comment": "Body of a task reminder notification. Placeholder: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due tomorrow at %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天 %@ 截止"
           }
         }
       }
@@ -4339,23 +4373,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出一事 ⌘Q"
-          }
-        }
-      }
-    },
-    "Radar placement: %@": {
-      "comment": "Task editor form. Placeholders in English order: quadrant)",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radar placement: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动落位：%@"
           }
         }
       }
@@ -4951,23 +4968,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "轻点跳列表 · 长按可调整重要度"
-          }
-        }
-      }
-    },
-    "Task Reminder": {
-      "comment": "Local system notification body. The notification title is the user’s task title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Task Reminder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "任务提醒"
           }
         }
       }

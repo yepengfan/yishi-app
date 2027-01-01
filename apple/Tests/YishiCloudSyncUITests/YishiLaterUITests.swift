@@ -188,14 +188,7 @@ final class YishiLaterUITests: XCTestCase {
         let field = app.descendants(matching: .any)["task-detail-title"].firstMatch
         activate(field)
         field.typeText(title)
-        let due = app.descendants(matching: .any)["task-due-toggle"].firstMatch
-        app.revealTaskEditorControl(due)
-        #if os(iOS)
-        due.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        #else
-        activate(due)
-        #endif
-        XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
+        app.choose("Tomorrow", "明天")
         activate(app.buttons["task-detail-save"].firstMatch)
     }
 

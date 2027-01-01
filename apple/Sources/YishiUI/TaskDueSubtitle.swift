@@ -160,3 +160,14 @@ struct TaskDueSubtitle: View {
         PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
     }
 }
+
+extension TaskDueSubtitle {
+    /// The line of an open task on Tasks and in the Mac menu bar.
+    init(evaluation: PlannedTaskEvaluation, now: Date, dots: TaskEffortDots?, showsDay: Bool = true) {
+        self.init(
+            task: evaluation.task, now: now, urgent: evaluation.isUrgent,
+            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, dots: dots,
+            showsDay: showsDay, showsOverdue: evaluation.slackStatus == .overdue
+        )
+    }
+}

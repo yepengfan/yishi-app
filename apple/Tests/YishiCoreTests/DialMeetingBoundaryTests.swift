@@ -75,4 +75,44 @@ struct DialMeetingBoundaryTests {
         )
         #expect(clearSlices.isEmpty)
     }
+
+    private struct Fit: Sendable, CustomTestStringConvertible {
+        let secondsToMeeting: TimeInterval
+        let planned: Int
+        let expected: Int?
+
+        var testDescription: String { "\(secondsToMeeting) seconds before a meeting, \(planned) minutes planned" }
+    }
+
+    @Test("The length that ends before a meeting stays on the dial and below the planned length", arguments: [
+        Fit(secondsToMeeting: 90, planned: 25, expected: 1),
+        Fit(secondsToMeeting: 60, planned: 25, expected: 1),
+        Fit(secondsToMeeting: 59, planned: 25, expected: nil),
+        Fit(secondsToMeeting: 0, planned: 25, expected: nil),
+        Fit(secondsToMeeting: -300, planned: 25, expected: nil),
+        Fit(secondsToMeeting: 29 * 60 + 40, planned: 45, expected: 29),
+        Fit(secondsToMeeting: 25 * 60 - 1, planned: 25, expected: 24),
+        Fit(secondsToMeeting: 25 * 60, planned: 25, expected: nil)
+    ])
+    private func fittingLength(fit: Fit) {
+        let now = makeDate(hour: 13)
+        let start = now.addingTimeInterval(fit.secondsToMeeting)
+        let review = makeEvent(id: "review", title: "Review", start: start, end: start.addingTimeInterval(45 * 60))
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: now, durationSeconds: Double(fit.planned * 60), now: now, busyEvents: [review]
+        )
+        #expect(inspection.fittingMinutes == fit.expected)
+    }
+
+    @Test("A meeting in a window that is over leaves nothing to shorten")
+    func pastWindowHasNoFittingLength() {
+        let standup = makeEvent(
+            id: "standup", title: "Standup", start: makeDate(hour: 12, minute: 40), end: makeDate(hour: 13)
+        )
+        let inspection = DayTimelineEngine.ribbonInspection(
+            inspectStart: makeDate(hour: 12, minute: 30), durationSeconds: 25 * 60,
+            now: makeDate(hour: 13), busyEvents: [standup]
+        )
+        #expect(inspection.fittingMinutes == nil)
+    }
 }

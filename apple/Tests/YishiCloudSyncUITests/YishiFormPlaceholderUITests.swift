@@ -153,6 +153,28 @@ extension XCUIApplication {
         XCTAssertTrue(descendants(matching: .any)["task-detail-form"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    var taskDayMenu: XCUIElement { descendants(matching: .any)["task-add-day"].firstMatch }
+
+    /// Chooses an item of a menu in the full form. The names are the English and the Chinese start of the item.
+    func choose(_ names: String..., from identifier: String = "task-add-day") {
+        let menu = descendants(matching: .any)[identifier].firstMatch
+        revealTaskEditorControl(menu)
+        #if os(macOS)
+        menu.click()
+        let start = names.map { NSPredicate(format: "title BEGINSWITH %@", $0) }
+        let item = menuItems.matching(NSCompoundPredicate(orPredicateWithSubpredicates: start)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 3), debugDescription)
+        item.click()
+        #else
+        menu.tap()
+        let start = names.map { NSPredicate(format: "label BEGINSWITH %@", $0) }
+        let item = collectionViews.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: start)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 3), debugDescription)
+        item.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 3))
+        #endif
+    }
+
     func revealTaskEditorControl(_ control: XCUIElement) {
         let form = descendants(matching: .any)["task-detail-form"].firstMatch
         XCTAssertTrue(form.waitForExistence(timeout: 5))

@@ -156,7 +156,7 @@ public struct YishiMenuBarTimerLabel: View {
     }
 }
 
-private struct YishiMenuBarPanel: View {
+struct YishiMenuBarPanel: View {
     @Environment(\.locale) private var locale
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
@@ -167,17 +167,12 @@ private struct YishiMenuBarPanel: View {
     let readout: MenuBarTimerReadout
 
     @State private var hoveredTask: UUID?
-    @State private var completing: [CompletingRow] = []
+    @State private var struckRows = MenuBarStruckRows()
     @State private var questions = TimerQuestions()
     @FocusState private var focusedButton: TaskButton?
 
     private let supportingText = Color.primary.opacity(0.62)
     private let taskRowHeight: CGFloat = 36
-
-    private struct CompletingRow {
-        let entry: MenuBarDueTask
-        let position: Int
-    }
 
     private enum TaskButton: Hashable {
         case complete(UUID)
@@ -198,20 +193,22 @@ private struct YishiMenuBarPanel: View {
                 VStack(spacing: 0) {
                     switch MenuBarCardState(engine: engine, next: selection.next) {
                     case .empty:
-                        nextCard(nil, calendar: calendar)
+                        nextCard(nil)
                     case .next(let entry):
-                        nextCard(entry, calendar: calendar)
+                        nextCard(entry)
                     case .timer(let phase, let target):
                         YishiMenuBarTimerCard(
                             engine: engine, phase: phase, target: target, readout: readout, questions: questions
                         )
                     }
-                    if !selection.remaining.isEmpty || !completing.isEmpty {
+                    let entries = struckRows.rows(with: selection.remaining, tasks: engine.tasks)
+                    if !entries.isEmpty {
                         Divider().padding(.horizontal, 12)
-                        remainingSection(selection.remaining, todayCount: selection.todayCount, calendar: calendar)
+                        remainingSection(entries, todayCount: selection.todayCount, calendar: calendar)
                     }
                 }
             }
+            UndoPill(engine: engine, page: .tasks, insets: EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
             Divider()
             footer
         }
@@ -221,11 +218,11 @@ private struct YishiMenuBarPanel: View {
         .onDisappear(perform: questions.cancel)
     }
 
-    private func nextCard(_ entry: MenuBarDueTask?, calendar: Calendar) -> some View {
+    private func nextCard(_ entry: MenuBarDueTask?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             caption(String(localized: "Next task", bundle: .module))
             if let entry {
-                nextTask(entry, calendar: calendar)
+                nextTask(entry)
             } else {
                 Text("No tasks due today", bundle: .module)
                     .font(.subheadline)
@@ -238,7 +235,7 @@ private struct YishiMenuBarPanel: View {
         .focusSection()
     }
 
-    private func nextTask(_ entry: MenuBarDueTask, calendar: Calendar) -> some View {
+    private func nextTask(_ entry: MenuBarDueTask) -> some View {
         let task = entry.task
         return HStack(alignment: .top, spacing: 7) {
             Button {
@@ -251,30 +248,20 @@ private struct YishiMenuBarPanel: View {
             .accessibilityLabel(completionLabel(task))
             .accessibilityIdentifier("menu-next-complete")
 
+            let dots = TaskEffortDots(started: engine.effortPips(for: task), diameter: 9, spacing: 5)
             VStack(alignment: .leading, spacing: 5) {
                 Text(task.title)
                     .font(.headline)
                     .lineLimit(2)
                     .frame(minHeight: 24, alignment: .leading)
+                    .accessibilityValue(dots?.effortAccessibilityValue ?? Text(verbatim: ""))
                     .accessibilityIdentifier("menu-next-title")
-                HStack(spacing: 4) {
-                    let minutes = max(1, Int(engine.estimate(for: task).remainingMinutes.rounded(.up)))
-                    if let label = dueLabel(entry, calendar: calendar) {
-                        Text(label)
-                            .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
-                        Text(verbatim: "·").accessibilityHidden(true)
-                    }
-                    Text("Est. \(FocusText.minutes(minutes))", bundle: .module)
-                }
-                .font(.caption)
-                .foregroundStyle(supportingText)
-                .monospacedDigit()
+                TaskDueSubtitle(evaluation: entry.evaluation, now: engine.currentDate, dots: dots)
+                    .font(.caption)
                 TaskNextStepLine(task: task)
                     .accessibilityRepresentation {
                         if let step = task.nextStep { Text(verbatim: TaskStepText.next(step, in: task)) }
                     }
-                TaskEffortDots(pips: engine.effortPips(for: task), diameter: 9, spacing: 5)
-                    .accessibleSummary
             }
             Spacer(minLength: 0)
             let label = startLabel(task)
@@ -285,9 +272,8 @@ private struct YishiMenuBarPanel: View {
         }
     }
 
-    private func remainingSection(_ remaining: [MenuBarDueTask], todayCount: Int, calendar: Calendar) -> some View {
-        let entries = visibleEntries(remaining)
-        return VStack(alignment: .leading, spacing: 4) {
+    private func remainingSection(_ entries: [MenuBarDueTask], todayCount: Int, calendar: Calendar) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "menu-bar.today-count", defaultValue: "Today · \(todayCount)", bundle: .module))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(supportingText)
@@ -297,38 +283,26 @@ private struct YishiMenuBarPanel: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 7)
 
-            if !entries.isEmpty {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(Array(entries.enumerated()), id: \.element.task.id) { index, entry in
-                            taskRow(entry, position: index, calendar: calendar, entries: entries)
-                        }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(entries.enumerated()), id: \.element.task.id) { index, entry in
+                        taskRow(entry, position: index, calendar: calendar, entries: entries)
                     }
-                    .padding(.horizontal, 5)
                 }
-                .frame(height: min(CGFloat(entries.count), 6) * taskRowHeight)
-                .defaultScrollAnchor(.top)
+                .padding(.horizontal, 5)
             }
+            .frame(height: min(CGFloat(entries.count), 6) * taskRowHeight)
+            .defaultScrollAnchor(.top)
         }
         .padding(.bottom, 6)
         .focusSection()
-    }
-
-    private func visibleEntries(_ remaining: [MenuBarDueTask]) -> [MenuBarDueTask] {
-        var entries = remaining
-        for row in completing.sorted(by: { $0.position < $1.position }) where !entries.contains(where: {
-            $0.task.id == row.entry.task.id
-        }) {
-            entries.insert(row.entry, at: min(row.position, entries.count))
-        }
-        return entries
     }
 
     private func taskRow(
         _ entry: MenuBarDueTask, position: Int, calendar: Calendar, entries: [MenuBarDueTask]
     ) -> some View {
         let task = entry.task
-        let isCompleting = completing.contains { $0.entry.task.id == task.id }
+        let isCompleting = struckRows.contains(task.id, tasks: engine.tasks)
         let isHighlighted = hoveredTask == task.id || focusedButton?.taskID == task.id
 
         return HStack(spacing: 5) {
@@ -371,8 +345,7 @@ private struct YishiMenuBarPanel: View {
                     if let label = dueLabel(entry, calendar: calendar) {
                         Text(label)
                             .monospacedDigit()
-                            .lineLimit(1)
-                            .foregroundStyle(entry.isOverdue ? YishiPalette.overdue : supportingText)
+                            .foregroundStyle(entry.isOverdue ? YishiPalette.focus : supportingText)
                     }
                     if let recurrence = task.recurrence {
                         Image(systemName: "repeat")
@@ -381,6 +354,8 @@ private struct YishiMenuBarPanel: View {
                     }
                 }
                 .font(.caption)
+                // A long title ends in an ellipsis. The day and the time are never cut.
+                .fixedSize()
             }
         }
         .padding(.horizontal, 5)
@@ -444,11 +419,8 @@ private struct YishiMenuBarPanel: View {
 
     private func finish(_ entry: MenuBarDueTask, position: Int?) {
         guard engine.completeTask(entry.task.id) != nil else { return }
-        if let notice = engine.pendingUndoCompletion, notice.taskID == entry.task.id {
-            engine.dismissPendingUndoCompletion(id: notice.id)
-        }
         guard let position else { return }
-        completing.append(CompletingRow(entry: entry, position: position))
+        struckRows.add(entry, at: position)
         Task {
             do {
                 try await Task.sleep(for: .milliseconds(950))
@@ -456,7 +428,7 @@ private struct YishiMenuBarPanel: View {
                 return
             }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                completing.removeAll { $0.entry.task.id == entry.task.id }
+                struckRows.remove(entry.task.id)
             }
         }
     }
@@ -476,7 +448,7 @@ private struct YishiMenuBarPanel: View {
         case .up, .down:
             let candidates = direction == .up ? rows[..<position].reversed().map(\.task.id)
                 : rows.dropFirst(position + 1).map(\.task.id)
-            if let target = candidates.first(where: { candidate in !completing.contains { $0.entry.task.id == candidate } }) {
+            if let target = candidates.first(where: { !struckRows.contains($0, tasks: engine.tasks) }) {
                 focusedButton = .complete(target)
             }
         default: break

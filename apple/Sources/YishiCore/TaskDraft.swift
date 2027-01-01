@@ -47,10 +47,10 @@ public struct TaskDraft: Equatable, Sendable {
         userOverrideMinutes: nil, notes: "", repeatRule: TaskRepeatRule(.never), steps: []
     )
 
-    /// The time picker has whole minutes.
-    public static func dueDate(day: Date, time: Date, calendar: Calendar) -> Date? {
-        let time = calendar.dateComponents([.hour, .minute], from: time)
-        return calendar.date(bySettingHour: time.hour ?? 18, minute: time.minute ?? 0, second: 0, of: day)
+    /// The time picker has whole minutes. A day without a time gets 18:00.
+    public static func dueDate(day: Date, time: Date?, calendar: Calendar) -> Date? {
+        let time = time.map { calendar.dateComponents([.hour, .minute], from: $0) }
+        return calendar.date(bySettingHour: time?.hour ?? 18, minute: time?.minute ?? 0, second: 0, of: day)
     }
 
     public static func singleLine(_ title: String) -> String {

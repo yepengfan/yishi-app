@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum TaskWidgetBDDSteps {
@@ -8,6 +9,15 @@ enum TaskWidgetBDDSteps {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
+    }
+
+    private static func sideCounts(in world: YishiBDDWorld) -> [String] {
+        let snapshot = world.engine.taskWidgetSnapshot()
+        return ["en", "zh-Hans"].map(Locale.init(identifier:)).flatMap { locale in
+            [true, false].map {
+                PlanningFormatting.urgencyCount(snapshot.taskCount(isUrgent: $0), isUrgent: $0, locale: locale)
+            }
+        }
     }
 
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -43,6 +53,17 @@ enum TaskWidgetBDDSteps {
                 #expect((actual?.visible.count ?? 0) == min(expected.count, 4))
                 #expect(visibleIDs.isSubset(of: Set(expected.map(\.id))))
             }
+        }
+        let sides = #"the quadrant widget says "([^"]+)" and "([^"]+)" in English and "([^"]+)" and "([^"]+)" in Chinese"#
+        try registry.register(sides) { world, captures in
+            #expect(sideCounts(in: world) == captures)
+        }
+        try registry.register("both numbers are the same as below the radar") { world, _ in
+            let plan = world.engine.rankedPlan()
+            let radar = ["en", "zh-Hans"].map(Locale.init(identifier:)).flatMap { locale in
+                [true, false].map { PlanningFormatting.urgencyCount(plan, isUrgent: $0, locale: locale) }
+            }
+            #expect(sideCounts(in: world) == radar)
         }
         try registry.register("a task due today in the widget") { world, _ in
             world.engine.addTask(

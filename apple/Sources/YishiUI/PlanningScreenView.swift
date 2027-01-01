@@ -21,7 +21,7 @@ public struct PlanningScreenView: View {
     @State private var showingNewTaskSheet: Bool = false
     private let externalEditingTask: Binding<TaskItem?>?
     @State private var localEditingTask: TaskItem?
-    @State private var inspectingQueueID: UUID?
+    @State private var inspectedQueue: QueueSheetIdentifier?
     @State private var pendingQueueTimer: TimerTarget?
     @State private var groupingDate: Date
     @State private var scrollTarget: PlanningScrollTarget?
@@ -73,7 +73,7 @@ public struct PlanningScreenView: View {
             if let reveal = reminderPresentation.wrappedValue.pendingReveal { showReminderTasks(reveal.taskIDs) }
         }
         .sheet(isPresented: $showingNewTaskSheet) {
-            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+            QuickAddSheet(engine: engine, onSaved: taskAdded)
                 .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
@@ -85,7 +85,7 @@ public struct PlanningScreenView: View {
                 .asksTimerQuestionsOverPage(engine: engine)
         }
         #endif
-        .sheet(item: queueSheetBinding, onDismiss: launchPendingQueueTimer) { selection in
+        .sheet(item: $inspectedQueue, onDismiss: launchPendingQueueTimer) { selection in
             QueueDetailSheet(
                 engine: engine,
                 queueID: selection.id,
@@ -176,14 +176,16 @@ public struct PlanningScreenView: View {
         let spacing: CGFloat = 16
         let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
         HStack(alignment: .top, spacing: spacing) {
-            PlanningRadarView(plot: radarPlot(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false))
-                .frame(width: radarWidth)
-                .frame(maxHeight: .infinity)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("planning-radar")
-                #if DEBUG
-                .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
-                #endif
+            if !plan.isEmpty {
+                PlanningRadarView(plot: radarPlot(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false))
+                    .frame(width: radarWidth)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("planning-radar")
+                    #if DEBUG
+                    .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
+                    #endif
+            }
 
             list
                 .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups) }
@@ -213,10 +215,12 @@ public struct PlanningScreenView: View {
     }
 
     #if os(iOS)
+    @ViewBuilder
     private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
-        PlanningPhoneRadar(plot: radarPlot(plan: plan, nextID: nextID, now: now, isCompact: true))
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
+        if !plan.isEmpty {
+            PlanningPhoneRadar(plot: radarPlot(plan: plan, nextID: nextID, now: now, isCompact: true))
+                .padding(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
+        }
     }
     #endif
 
@@ -268,11 +272,11 @@ public struct PlanningScreenView: View {
                     .id(evaluation.id)
                     .planningListRow(spacing: place.isLast ? 8 : 0)
             }
-            if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true }.planningListRow() }
+            PlanningEmptyTasks(engine: engine, plan: plan) { showingNewTaskSheet = true }?.planningListRow()
         } footer: {
             PlanningQueueCandidateSection(
                 engine: engine, calendarController: calendarController, now: now,
-                onInspectQueue: { inspectingQueueID = $0 }, onLaunchFocus: onLaunchFocus
+                onInspectQueue: { inspectedQueue = QueueSheetIdentifier(id: $0) }, onLaunchFocus: onLaunchFocus
             )
             TasksSubpageLinks(
                 laterCount: groups.later.count, hasCompletedTasks: engine.hasCompletedTasks,
@@ -367,7 +371,7 @@ private extension PlanningScreenView {
     /// opens the Later page lights up for the others.
     func showReminderTasks(_ ids: [UUID]) {
         showingNewTaskSheet = false
-        inspectingQueueID = nil
+        inspectedQueue = nil
         let later = ids.filter(isTaskInLater)
         let first = ids.first { id in !later.contains(id) && engine.incompleteTasks.contains { $0.id == id } }
         let opensLater = first == nil && !later.isEmpty
@@ -381,7 +385,7 @@ private extension PlanningScreenView {
     /// Shows one task from Schedule or a link.
     func showTask(_ id: UUID) {
         showingNewTaskSheet = false
-        inspectingQueueID = nil
+        inspectedQueue = nil
         guard !isTaskInLater(id) else { return open(.later, showing: [id]) }
         if subpage.wrappedValue != nil { open(nil) }
         engine.inspectPlanningTask(id)
@@ -556,12 +560,5 @@ private extension PlanningScreenView {
         guard let target = pendingQueueTimer else { return }
         pendingQueueTimer = nil
         onLaunchFocus(target)
-    }
-
-    var queueSheetBinding: Binding<QueueSheetIdentifier?> {
-        Binding(
-            get: { inspectingQueueID.map(QueueSheetIdentifier.init) },
-            set: { inspectingQueueID = $0?.id }
-        )
     }
 }

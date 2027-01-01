@@ -17,7 +17,7 @@ struct TaskRecurrenceEditor: View {
                 Text(preset.localizedTitle).tag(preset)
             }
         } label: {
-            Text("Repeat", bundle: .module)
+            TaskFormLabel(title: Text("Repeat", bundle: .module), symbol: "repeat")
         }
         .pickerStyle(.menu)
         .accessibilityIdentifier("task-repeat-picker")
@@ -38,20 +38,23 @@ struct TaskRecurrenceEditor: View {
                     Text(frequency.localizedTitle).tag(frequency)
                 }
             } label: {
-                Text("Frequency", bundle: .module)
+                TaskFormLabel(title: Text("Frequency", bundle: .module))
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("task-repeat-frequency")
 
-            Stepper(value: $rule.interval, in: 1...999) {
-                LabeledContent {
-                    Text(rule.frequency.intervalValue(rule.interval, locale: locale))
-                        .monospacedDigit()
-                } label: {
-                    Text("Every", bundle: .module)
+            LabeledContent {
+                let value = rule.frequency.intervalValue(rule.interval, locale: locale)
+                HStack {
+                    Text(value).monospacedDigit().accessibilityHidden(true)
+                    Stepper(value: $rule.interval, in: 1...999) { Text("Every", bundle: .module) }
+                        .labelsHidden()
+                        .accessibilityValue(value)
+                        .accessibilityIdentifier("task-repeat-interval")
                 }
+            } label: {
+                TaskFormLabel(title: Text("Every", bundle: .module))
             }
-            .accessibilityIdentifier("task-repeat-interval")
 
             if rule.frequency == .week {
                 weekdayControls
@@ -73,7 +76,7 @@ struct TaskRecurrenceEditor: View {
                 }
             }
         } label: {
-            Text("Days of the Week", bundle: .module)
+            TaskFormLabel(title: Text("Days of the Week", bundle: .module))
         }
     }
 
@@ -113,7 +116,7 @@ struct TaskRecurrenceEditor: View {
                 Text("On the last day", bundle: .module).tag(MonthlyChoice.lastDay)
                 Text("On the…", bundle: .module).tag(MonthlyChoice.nth)
             } label: {
-                Text("Monthly Pattern", bundle: .module)
+                TaskFormLabel(title: Text("Monthly Pattern", bundle: .module))
             }
             .pickerStyle(.menu)
             .monospacedDigit()
@@ -147,14 +150,14 @@ struct TaskRecurrenceEditor: View {
                     Text(TaskRepeatFormatting.ordinal(value, locale: locale)).tag(value)
                 }
             } label: {
-                Text("Week of the Month", bundle: .module)
+                TaskFormLabel(title: Text("Week of the Month", bundle: .module))
             }
             Picker(selection: Binding(get: { day }, set: { rule.monthPattern = .nthWeekday(ordinal, $0) })) {
                 ForEach(TaskRepeatFormatting.weekdays(calendar: calendar), id: \.self) { value in
                     Text(TaskRepeatFormatting.weekday(value, locale: locale, style: .wide)).tag(value)
                 }
             } label: {
-                Text("Day of the Week", bundle: .module)
+                TaskFormLabel(title: Text("Day of the Week", bundle: .module))
             }
         }
         .pickerStyle(.menu)
@@ -166,14 +169,14 @@ struct TaskRecurrenceEditor: View {
                 Text("Never", bundle: .module).tag(false)
                 Text("On Date", bundle: .module).tag(true)
             } label: {
-                Text("End Repeat", bundle: .module)
+                TaskFormLabel(title: Text("End Repeat", bundle: .module))
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("task-repeat-end")
 
             if rule.endDate != nil {
                 DatePicker(selection: endDay, displayedComponents: .date) {
-                    Text("End Date", bundle: .module)
+                    TaskFormLabel(title: Text("End Date", bundle: .module))
                 }
                 .monospacedDigit()
                 .accessibilityIdentifier("task-repeat-end-date")

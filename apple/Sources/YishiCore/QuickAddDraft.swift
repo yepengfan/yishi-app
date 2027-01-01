@@ -2,10 +2,6 @@ import Foundation
 
 /// What the small New Task sheet holds: a title and three choices.
 public struct QuickAddDraft: Equatable, Sendable {
-    public enum Day: Hashable, Sendable, CaseIterable {
-        case none, today, tomorrow, nextMonday, other
-    }
-
     /// Where the list will show the task, and why.
     public struct Place: Equatable, Sendable {
         public enum Section: Sendable { case undated, today, later }
@@ -17,48 +13,14 @@ public struct QuickAddDraft: Equatable, Sendable {
     }
 
     public var title = ""
-    public var day = Day.none
-    /// The date and time of `Day.other`.
-    public var otherDate: Date
-    public var importance = TaskImportancePreset.important
+    public var due = DueChoice()
+    public var importanceScore = TaskImportancePreset.important.score
     /// `nil` leaves the estimate to the app.
     public var minutes: Int?
 
-    public init(now: Date, calendar: Calendar) {
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
-        otherDate = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
-    }
+    public init() {}
 
     public var trimmedTitle: String { TaskDraft.singleLine(title) }
-
-    public var isDueAllDay: Bool { day != .none && day != .other }
-
-    public var reminder: TaskReminder? {
-        switch day {
-        case .none: nil
-        case .today, .tomorrow, .nextMonday: .dayAtNine
-        case .other: .atTime
-        }
-    }
-
-    /// The chosen day as the calendar shows it.
-    public func dueDay(now: Date, calendar: Calendar) -> Date? {
-        let today = calendar.startOfDay(for: now)
-        return switch day {
-        case .none: nil
-        case .today: today
-        case .tomorrow: calendar.date(byAdding: .day, value: 1, to: today)
-        case .nextMonday:
-            calendar.nextDate(after: today, matching: DateComponents(hour: 0, weekday: 2), matchingPolicy: .nextTime)
-        case .other: otherDate
-        }
-    }
-
-    public func deadline(now: Date, calendar: Calendar) -> Date? {
-        dueDay(now: now, calendar: calendar).map {
-            isDueAllDay ? TaskItem.encodedAllDayDeadline(for: $0, calendar: calendar) : $0
-        }
-    }
 }
 
 extension PomodoroEngine {
@@ -66,9 +28,9 @@ extension PomodoroEngine {
     @discardableResult
     public func addTask(_ draft: QuickAddDraft, calendar: Calendar) -> TaskItem? {
         addTask(
-            title: draft.trimmedTitle, importanceScore: draft.importance.score,
-            deadline: draft.deadline(now: currentDate, calendar: calendar), isDueAllDay: draft.isDueAllDay,
-            reminder: draft.reminder, userOverrideMinutes: draft.minutes, select: false, calendar: calendar
+            title: draft.trimmedTitle, importanceScore: draft.importanceScore,
+            deadline: draft.due.deadline(calendar: calendar), isDueAllDay: draft.due.isAllDay,
+            reminder: draft.due.defaultReminder, userOverrideMinutes: draft.minutes, select: false, calendar: calendar
         )
     }
 
@@ -77,8 +39,8 @@ extension PomodoroEngine {
         guard !draft.trimmedTitle.isEmpty else { return nil }
         let now = currentDate
         let task = TaskItem(
-            title: draft.trimmedTitle, importanceScore: draft.importance.score,
-            deadline: draft.deadline(now: now, calendar: calendar), isDueAllDay: draft.isDueAllDay,
+            title: draft.trimmedTitle, importanceScore: draft.importanceScore,
+            deadline: draft.due.deadline(calendar: calendar), isDueAllDay: draft.due.isAllDay,
             userOverrideMinutes: draft.minutes, createdAt: now
         )
         let estimate = estimate(for: task)
