@@ -54,6 +54,14 @@ struct DayReplayTextTests {
         #expect(two.scene(at: 1440).contains("2 focus sessions"))
     }
 
+    /// English in Australia writes "35 min.", with a full stop of its own.
+    @Test(arguments: [("en_AU", "Focused for 35 min. 1 focus"), ("en_US", "Focused for 35 min. 1 focus")])
+    func theSpokenSummaryHasOneFullStop(locale: String, start: String) throws {
+        var text = try text([(600...635, 35)])
+        text.locale = Locale(identifier: locale)
+        #expect(text.scene(at: 1440).hasPrefix(start), "\(text.scene(at: 1440))")
+    }
+
     @Test func theSpokenSceneNamesTheTimeAndTheTask() throws {
         let text = try text([(600...640, 25)], meeting: 840...900)
         #expect(text.scene(at: 610) == "\(text.clock(at: 610)), focusing at the desk: Draft")

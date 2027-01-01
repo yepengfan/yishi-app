@@ -4,8 +4,11 @@ import YishiCore
 /// Words of the replay page for one minute.
 struct DayReplayText {
     let replay: DayReplay
+    var locale = Locale.autoupdatingCurrent
 
     private func string(_ resource: String.LocalizationValue) -> String { String(localized: resource, bundle: .module) }
+
+    private func duration(_ seconds: TimeInterval) -> String { ScheduleFormatting.duration(seconds, locale: locale) }
 
     func clock(at minute: Double) -> String {
         // The clock turns over with the picture, not with the rounding of a fraction of a second.
@@ -16,7 +19,7 @@ struct DayReplayText {
 
     func title(at minute: Double) -> String {
         guard !isFinished(at: minute) else {
-            return string("Focused for \(ScheduleFormatting.duration(replay.totals.focusSeconds))")
+            return string("Focused for \(duration(replay.totals.focusSeconds))")
         }
         let span = replay.span(at: minute)
         switch span.kind {
@@ -45,14 +48,18 @@ struct DayReplayText {
     private var summary: String {
         let totals = replay.totals
         var parts = [string("\(totals.focusCount) focus sessions")]
-        if totals.meetingSeconds > 0 { parts.append(string("Meetings \(ScheduleFormatting.duration(totals.meetingSeconds))")) }
-        if totals.sleepSeconds > 0 { parts.append(string("Sleep \(ScheduleFormatting.duration(totals.sleepSeconds))")) }
+        if totals.meetingSeconds > 0 { parts.append(string("Meetings \(duration(totals.meetingSeconds))")) }
+        if totals.sleepSeconds > 0 { parts.append(string("Sleep \(duration(totals.sleepSeconds))")) }
         return parts.joined(separator: " · ")
     }
 
     /// One spoken sentence for the picture.
     func scene(at minute: Double) -> String {
-        guard !isFinished(at: minute) else { return "\(title(at: minute)). \(summary)" }
+        guard !isFinished(at: minute) else {
+            let title = title(at: minute)
+            // A short unit can end with a full stop, as "35 min." does in Australia.
+            return "\(title)\(title.hasSuffix(".") ? "" : ".") \(summary)"
+        }
         let span = replay.span(at: minute), time = clock(at: minute), title = span.title ?? ""
         switch span.kind {
         case .focus: return string("\(time), focusing at the desk: \(title)")
