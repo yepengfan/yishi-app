@@ -191,6 +191,29 @@ struct WidgetLeavingTests {
         #expect(try today(engine, 1_203.9) == checked.map { $0 == "B" ? "✓B" : $0 })
     }
 
+    /// The task worked on before the last one takes the first place, but only when the checked row has left.
+    @Test func theTaskWorkedOnBeforeMovesUpOnceTheLastOneHasLeft() throws {
+        let engine = PomodoroEngine(clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting))
+        for (index, title) in ["A", "B", "C"].enumerated() {
+            engine.addTask(title: title, deadline: start.addingTimeInterval(Double(5 + index) * 3_600))
+        }
+        for (index, title) in ["B", "C"].enumerated() {
+            engine.startWidgetTask(try id(title, in: engine))
+            clock.set(start.addingTimeInterval(Double(index + 1) * 600))
+            engine.stopFocusSession()
+        }
+        #expect(try today(engine, 1_200) == ["C", "A", "B"])
+        try complete("C", in: engine, at: 1_200)
+        for seconds in [1_200, 1_202.9] { #expect(try today(engine, seconds) == ["✓C", "A", "B"]) }
+        for seconds in [1_203.0, 1_300] { #expect(try today(engine, seconds) == ["B", "A"]) }
+        let snapshot = try entry(engine, 1_203), left = start.addingTimeInterval(1_203)
+        #expect(snapshot.todayMoves(at: left, limit: 3, calendar: calendar) == [try id("B", in: engine): left])
+
+        // The second tap takes the completion back, and everything stays where it was.
+        engine.undoWidgetCompletion(try id("C", in: engine))
+        for seconds in [1_202.0, 1_203, 1_300] { #expect(try today(engine, seconds) == ["C", "A", "B"]) }
+    }
+
     @Test func theTaskToResumeDidNotMoveWhenTheRowBelowItLeft() throws {
         let engine = PomodoroEngine(clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting))
         for (index, title) in ["A", "B"].enumerated() {

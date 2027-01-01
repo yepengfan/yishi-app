@@ -37,19 +37,23 @@ final class YishiResumeFirstUITests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "task-details-\(resumedID)").count, 1)
         capture("\(evidence)-stopped", in: app)
 
-        activate(app.buttons["task-test-advance-day"].firstMatch)
-        assertHero(primaryID, in: app)
-        assertHeading(language == "en" ? "Today · 1" : "今天 · 1 项", in: app)
+        advanceDay(in: app)
+        assertHero(resumedID, in: app)
+        assertHeading(language == "en" ? "Today · 2" : "今天 · 2 项", in: app)
         capture("\(evidence)-next-day", in: app)
 
-        _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-urgent"])
+        _ = launch(language: language, dark: dark, arguments: [
+            "--demo-resume-two-visits", "--demo-resume-stopped", "--demo-resume-urgent",
+        ])
         assertHero(resumedID, in: app)
         assertOrder([resumedID, otherID, primaryID], in: app)
         capture("\(evidence)-urgent", in: app)
 
         activate(app.buttons["task-complete-\(resumedID)"].firstMatch)
         XCTAssertTrue(row(resumedID, in: app).waitForNonExistence(timeout: 5))
-        assertHero(otherID, in: app)
+        // The task timed before it comes first, also ahead of the urgent one.
+        assertHero(primaryID, in: app)
+        assertOrder([primaryID, otherID], in: app)
         capture("\(evidence)-completed", in: app)
 
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-no-today"])
@@ -71,9 +75,9 @@ final class YishiResumeFirstUITests: XCTestCase {
         assertHero(resumedID, in: app)
         assertHeading("今天 · 2 项", in: app)
         capture("\(evidence)-stopped", in: app)
-        activate(app.buttons["task-test-advance-day"].firstMatch)
-        assertHero(primaryID, in: app)
-        assertHeading("今天 · 1 项", in: app)
+        advanceDay(in: app)
+        assertHero(resumedID, in: app)
+        assertHeading("今天 · 2 项", in: app)
         capture("\(evidence)-next-day", in: app)
 
         _ = launch(language: language, dark: dark, arguments: ["--demo-resume-stopped", "--demo-resume-urgent"])
@@ -186,6 +190,13 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func row(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons["task-details-\(id)"].firstMatch
+    }
+
+    /// The order stays the same, so the date of the other task shows that the next day has come.
+    private func advanceDay(in app: XCUIApplication) {
+        let due = row(primaryID, in: app).label
+        activate(app.buttons["task-test-advance-day"].firstMatch)
+        XCTAssertTrue(becomesTrue(within: 5) { row(primaryID, in: app).label != due }, due)
     }
 
     private func assertOrder(_ ids: [String], in app: XCUIApplication) {

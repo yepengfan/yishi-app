@@ -36,14 +36,14 @@ public struct PlanningTaskGroups: Sendable {
     public init(tasks: [TaskItem], now: Date, calendar: Calendar, timeZone: TimeZone) {
         var calendar = calendar
         calendar.timeZone = timeZone
-        self.init(tasks: tasks, now: now, calendar: calendar, resumeTaskID: nil)
+        self.init(tasks: tasks, now: now, calendar: calendar, taskStops: [])
     }
 
-    init(tasks: [TaskItem], now: Date, calendar: Calendar, resumeTaskID: UUID?) {
+    init(tasks: [TaskItem], now: Date, calendar: Calendar, taskStops: [ResumeTaskStop]) {
         let groups = Self.partition(
             tasks.filter(\.isOpenForPlanning), now: now, calendar: calendar,
             deadline: { $0.displayDeadline(calendar: calendar) }, position: \.dailyOrderPosition
-        ).prioritizingResume(resumeTaskID)
+        ).prioritizingResume(after: taskStops, calendar: calendar)
         today = groups.today
         undated = groups.undated
         later = groups.later

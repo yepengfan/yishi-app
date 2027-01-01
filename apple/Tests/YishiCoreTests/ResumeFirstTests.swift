@@ -12,7 +12,7 @@ struct ResumeFirstTests {
 
     private let morning = Date(timeIntervalSince1970: 1_767_603_600)
 
-    @Test func sharedProjectionsFollowTheNewestSyncedTaskStopAndClearAfterCompletion() throws {
+    @Test func sharedProjectionsFollowTheNewestSyncedTaskStopAlsoAfterCompletion() throws {
         let primary = TaskItem(title: "Primary", importanceScore: 0.9)
         let older = TaskItem(title: "Older", importanceScore: 0.4)
         let newest = TaskItem(title: "Newest", importanceScore: 0.2)
@@ -29,8 +29,8 @@ struct ResumeFirstTests {
 
         engine.completeTask(newest.id)
         let remaining = engine.planningTaskGroups(for: engine.rankedPlan(), at: morning, calendar: calendar)
-        #expect(remaining.undated.map(\.id) == [primary.id, older.id])
-        #expect(engine.menuBarTaskSelection(calendar: calendar).next == nil)
+        #expect(remaining.undated.map(\.id) == [older.id, primary.id])
+        #expect(engine.menuBarTaskSelection(calendar: calendar).next?.task.id == older.id)
     }
 
     @Test func draggingAResumedDueTaskBackToItsAutomaticSlotStillEstablishesManualOrder() throws {
@@ -61,9 +61,55 @@ struct ResumeFirstTests {
         #expect(widget.taskGroups(at: morning, calendar: calendar).undated.first?.id == first.id)
         let finished = morning.addingTimeInterval(60)
         #expect(widget.taskGroups(at: finished, calendar: calendar).undated.first?.id == timed.id)
-        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: finished))
-        #expect(widget.recalculated(at: tomorrow, calendar: calendar).taskGroups(at: tomorrow, calendar: calendar)
-            .undated.first?.id == first.id)
+        for days in [1, 7] {
+            let later = try #require(calendar.date(byAdding: .day, value: days, to: finished))
+            #expect(widget.recalculated(at: later, calendar: calendar).taskGroups(at: later, calendar: calendar)
+                .undated.first?.id == timed.id)
+        }
+    }
+
+    @Test func aTimeZoneChangeKeepsTheLastTaskFirst() throws {
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: morning), store: InMemoryFocusStore())
+        _ = try #require(engine.addTask(title: "First", importanceScore: 0.9))
+        let timed = try #require(engine.addTask(title: "Timed", importanceScore: 0.2))
+        engine.sessions = [stopped(timed, before: 60)]
+        let widget = try widgetRoundTrip(engine)
+        // The same moment is on the day before, and already on the next one.
+        for hours in [-12, 14] {
+            var calendar = calendar
+            calendar.timeZone = try #require(TimeZone(secondsFromGMT: hours * 3_600))
+            let app = engine.planningTaskGroups(for: engine.rankedPlan(), at: morning, calendar: calendar)
+            #expect(app.main.first?.id == timed.id)
+            #expect(widget.taskGroups(at: morning, calendar: calendar).main.first?.id == timed.id)
+        }
+    }
+
+    /// Every view that draws asks for the order again, so a long history must cost only once after a change.
+    @Test func aLongHistoryIsReadBackToTheLastWorkDayOnly() throws {
+        let task = TaskItem(title: "Daily"), other = TaskItem(title: "Other")
+        let sessions = (0..<20_000).map { stopped($0.isMultiple(of: 2) ? task : other, before: Double($0) * 4 * 3_600 + 60) }
+        let engine = PomodoroEngine(
+            clock: ManualFocusClock(initialDate: morning),
+            store: InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: [task, other], sessions: sessions))
+        )
+        let stops = engine.recentTaskStops(at: morning, calendar: calendar)
+        #expect(stops.map(\.taskID) == [task.id, other.id, task.id])
+        let all = engine.planningHistory.taskStops(at: morning, excluding: nil, calendar: calendar)
+        #expect(all.reduce(0) { count, _ in count + 1 } == sessions.count)
+    }
+
+    @Test func sessionsInAnyStoredOrderGiveTheLastTask() throws {
+        let old = TaskItem(title: "Old"), last = TaskItem(title: "Last")
+        let day: TimeInterval = 86_400
+        let sessions = [stopped(last, before: 3 * day), stopped(old, before: 9 * day), stopped(old, before: 4 * day)]
+        for order in [sessions, sessions.reversed()] {
+            let engine = PomodoroEngine(
+                clock: ManualFocusClock(initialDate: morning),
+                store: InMemoryFocusStore(initialSnapshot: FocusStoreSnapshot(tasks: [old, last], sessions: order))
+            )
+            let groups = engine.planningTaskGroups(for: engine.rankedPlan(), at: morning, calendar: calendar)
+            #expect(groups.main.first?.id == last.id)
+        }
     }
 
     @Test func timedTaskStaysFirstWhenAnotherTaskEntersTheUrgencyGuardRail() throws {

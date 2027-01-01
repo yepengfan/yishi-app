@@ -1,14 +1,19 @@
 import Foundation
 
-/// The recorded focus and the learned estimate, read once and shared by the ranking, the estimates and the effort dots.
+/// The recorded focus and the learned estimate, read once and shared by the ranking, the
+/// estimates, the effort dots and the task that stands first.
 struct PlanningHistory: Sendable {
     /// Each task's sessions, in stored order.
     private let sessionsByTask: [UUID: [FocusSession]]
+    /// The blocks on tasks that recorded any time, the latest end last. Blocks on queue items are not in it.
+    let taskBlocks: [FocusSession]
     private let sampleCount: Int
     private let learned: (p50: Int, p80: Int)?
 
     init(tasks: [TaskItem], sessions: [FocusSession]) {
         sessionsByTask = Dictionary(grouping: sessions, by: \.taskID)
+        taskBlocks = sessions.filter { $0.queueID == nil && $0.actualSeconds > 0 }
+            .sorted { ($0.endedAt, $0.id.uuidString) < ($1.endedAt, $1.id.uuidString) }
         let samples = DurationEstimator.samples(from: tasks, sessionsByTask: sessionsByTask)
         sampleCount = samples.count
         learned = DurationEstimator.learnedMinutes(from: samples)

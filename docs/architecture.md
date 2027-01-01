@@ -173,11 +173,16 @@ then appends unpositioned due-today and overdue tasks in automatic order. Reorde
 every task in the group so the existing timestamp and revision merge settles concurrent edits.
 Restoring automatic order clears that day's positions. This uses the existing CloudKit schema.
 
-The resume recommendation derives from the most recent task visit in existing sync history and
-applies to the device’s current calendar day. A visit is a run of blocks on one task that day, and it
-counts only with at least one minute of focus in total, so a wrong tap changes nothing. The Tasks page, Up Next widgets and
-Mac menu bar use the same placement rule. The widget snapshot also carries the scheduled focus
-end and its current task position so a timeline refresh can reflect the stop while the app sleeps.
+The task that stands first derives from the task visits in existing sync history. A visit is a run of
+blocks on one task on one day, and it counts only with at least one minute of focus in total, so a
+wrong tap changes nothing. `PlanningListGroups.prioritizingResume(after:calendar:)` is the one rule
+for the Tasks page, the widgets and the Mac menu bar. It leaves out visits to tasks that are in Later,
+takes the calendar day of the newest visit left, and picks that day's newest visit to a task in the
+main list. Visits to completed and deleted tasks count for the day, so the rule never looks at an
+earlier one. `PlanningHistory` sorts the blocks once after each change, and each reading stops at the
+start of that day. The widget snapshot carries the same visits, so its timeline applies the rule on
+later days too, when a task leaves Later. It also carries the scheduled focus end and its current task
+position, so a timeline refresh can reflect the stop while the app sleeps.
 
 The snapshot also holds the last 48 hours of focus sessions and the active session. The Today widget
 projects them with `ScheduleDay`, the model behind the Schedule page, so its blocks and totals match

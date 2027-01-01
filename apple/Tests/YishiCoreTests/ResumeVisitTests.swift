@@ -36,11 +36,12 @@ struct ResumeVisitTests {
 
     @Test func focusFromYesterdayDoesNotMakeAShortBlockCount() throws {
         let tasks = try undatedPair()
-        work(on: tasks[1], for: 25 * 60)
+        work(on: tasks[1], for: 30)
         clock.advance(by: 24 * 3_600)
+        work(on: tasks[1], for: 30)
         try expectFirst(tasks[0])
-        work(on: tasks[1], for: 2)
-        try expectFirst(tasks[0])
+        work(on: tasks[1], for: 30)
+        try expectFirst(tasks[1])
     }
 
     private func undatedPair() throws -> [TaskItem] {
