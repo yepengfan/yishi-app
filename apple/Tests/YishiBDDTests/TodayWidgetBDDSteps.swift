@@ -102,6 +102,10 @@ enum TodayWidgetBDDSteps {
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
             world.engine.completeWidgetTask(try #require(tasks.open.first).id, calendar: calendar)
         }
+        try registry.register("I complete the second Today task from the widget") { world, _ in
+            let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
+            world.engine.completeWidgetTask(try #require(tasks.open.dropFirst().first).id, calendar: calendar)
+        }
         try registry.register("the Today widget lists only the other two in order") { world, _ in
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
             let page = world.engine.planningTaskGroups(
@@ -172,13 +176,20 @@ enum TodayWidgetBDDSteps {
             #expect(tasks.open.map(\.title) == titles)
             #expect(tasks.doneCount == 0)
         }
-        try registry.register("I tap the same place right after the finished task has left") { world, _ in
-            world.clock.advance(by: 3.4)
-            let now = world.clock.now()
-            let snapshot = world.engine.taskWidgetSnapshot()
-            let first = try #require(widgetTasks(world, at: now).rows.first)
-            let moves = snapshot.todayMoves(at: now, limit: 3, isCentered: true, calendar: calendar)
-            world.engine.completeWidgetTask(first.id, movedAt: moves[first.id])
+        for place in ["same place", "first task"] {
+            try registry.register("I tap the \(place) right after the finished task has left") { world, _ in
+                world.clock.advance(by: 3.4)
+                let now = world.clock.now()
+                let snapshot = world.engine.taskWidgetSnapshot()
+                let first = try #require(widgetTasks(world, at: now).rows.first)
+                let moves = snapshot.todayMoves(at: now, limit: 3, calendar: calendar)
+                world.engine.completeWidgetTask(first.id, movedAt: moves[first.id])
+            }
+        }
+        try registry.register("the Today widget shows \"(\\w+)\" as finished and \"(\\w+)\" as open") { world, titles in
+            let rows = widgetTasks(world, at: world.clock.now()).rows
+            #expect(rows.map(\.title) == titles)
+            #expect(rows.map(\.isDone) == [true, false])
         }
         try registry.register("for 3 seconds the Today widget shows \"(\\w+)\" as finished") { world, titles in
             for seconds in [0, 2.9] {
