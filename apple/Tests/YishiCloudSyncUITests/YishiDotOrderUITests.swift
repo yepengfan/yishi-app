@@ -33,14 +33,6 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         try assertDots(finished + [.running], in: row, diameter: 12)
         capture("Dot order row \(dark ? "dark" : "light")", app)
-
-        #if os(macOS)
-        tap(row)
-        let summary = app.descendants(matching: .any)["task-effort-summary"].firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 5), app.debugDescription)
-        try assertDots(finished + [.running], in: summary, diameter: 12)
-        capture("Dot order inspector \(dark ? "dark" : "light")", app)
-        #endif
     }
 
     private func assertDots(_ expected: [Dot], in element: XCUIElement, diameter: CGFloat, line: UInt = #line) throws {

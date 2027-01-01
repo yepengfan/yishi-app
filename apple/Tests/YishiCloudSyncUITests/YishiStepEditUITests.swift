@@ -108,6 +108,7 @@ extension YishiTaskFirstUITests {
         let row = stepRow(title, in: app)
         show(row, in: app)
         #if os(macOS)
+        scrollAboveActionBar(row, in: app)
         row.click()
         app.typeKey(.delete, modifierFlags: [])
         #else
@@ -120,10 +121,23 @@ extension YishiTaskFirstUITests {
     private func addStep(_ title: String, in app: XCUIApplication) {
         let add = app.descendants(matching: .any)["task-step-add"].firstMatch
         show(add, in: app)
+        #if os(macOS)
+        scrollAboveActionBar(add, in: app)
+        #endif
         tap(add)
         add.typeText("\(title)\n")
         XCTAssertTrue(stepRow(title, in: app).waitForExistence(timeout: 5), app.debugDescription)
     }
+
+    #if os(macOS)
+    /// The form scrolls below the buttons of the editor. A control there has a position, but a click lands on the bar.
+    private func scrollAboveActionBar(_ element: XCUIElement, in app: XCUIApplication) {
+        let bar = app.buttons["task-detail-save"].firstMatch
+        let form = app.scrollViews.containing(.textField, identifier: "task-step-add").firstMatch
+        for _ in 0..<8 where element.frame.maxY > bar.frame.minY - 12 { form.scroll(byDeltaX: 0, deltaY: -60) }
+        XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY - 12, "\(element)")
+    }
+    #endif
 
     private func clearStepTitle(in app: XCUIApplication) {
         let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
