@@ -41,7 +41,8 @@ struct DayReplayScreen: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #else
-            .background { escapeButton }
+            .background { cancelButton }
+            .background { EscapeKeyReader { dismiss() } }
             .background { WindowVisibilityReader(isVisible: $isWindowVisible) }
             #endif
             // Keyed on the end of the day, which every play, seek and step moves. A wake a moment early sleeps for
@@ -279,7 +280,8 @@ struct DayReplayScreen: View {
     }
 
     #if os(macOS)
-    private var escapeButton: some View {
+    /// Command-Period, the other cancel key of the Mac.
+    private var cancelButton: some View {
         Button(String(localized: "Back", bundle: .module)) { dismiss() }
             .keyboardShortcut(.cancelAction)
             .opacity(0)

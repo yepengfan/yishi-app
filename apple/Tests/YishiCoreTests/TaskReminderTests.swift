@@ -153,6 +153,31 @@ struct TaskReminderTests {
         #expect(split.cancel == edited.map(\.id))
     }
 
+    @Test("A delivered reminder survives a new title, and nothing that ends or moves the reminder")
+    func deliveredReminderFollowsItsTasks() throws {
+        let due = try date(2026, 3, 8, 9)
+        let task = TaskItem(title: "Report", deadline: due, reminder: .atTime)
+        let other = TaskItem(title: "Slides", deadline: due, reminder: .atTime)
+        let before = due.addingTimeInterval(-60)
+        func current(_ tasks: [TaskItem], for delivered: [TaskItem]) throws -> Bool {
+            let request = try #require(TaskReminderRequest.desired(for: delivered, after: before, calendar: calendar).first)
+            return request.hasCurrentMember(in: Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) }), calendar: calendar)
+        }
+        func edited(_ change: (inout TaskItem) -> Void) -> TaskItem {
+            var copy = task
+            change(&copy)
+            return copy
+        }
+        let renamed = edited { $0.title = "Final report" }
+        #expect(try current([renamed], for: [task]))
+        #expect(try current([renamed], for: [task, other]))
+        #expect(try !current([], for: [task]))
+        #expect(try !current([edited { $0.isCompleted = true }], for: [task]))
+        #expect(try !current([edited { $0.deadline = due.addingTimeInterval(3600) }], for: [task]))
+        #expect(try !current([edited { $0.reminder = .oneHourBefore }], for: [task]))
+        #expect(try !current([edited { $0.reminder = nil }], for: [task]))
+    }
+
     @Test @MainActor func recurringOccurrencesJoinTheirOwnMinuteAfterRelaunch() throws {
         let due = try date(2026, 3, 8, 9)
         let tomorrow = try date(2026, 3, 9, 9)

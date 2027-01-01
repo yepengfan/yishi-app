@@ -9,6 +9,7 @@ final class CloudSyncBDDWorld {
     var mac = FocusStoreSnapshot()
     var phoneReplica = SyncReplica(legacy: FocusStoreSnapshot())
     var macReplica = SyncReplica(legacy: FocusStoreSnapshot())
+    var phoneReminder: TaskReminderRequest?
 
     func exchange() {
         let phoneChanges = phoneReplica.pending
@@ -56,6 +57,17 @@ enum CloudSyncBDDSteps {
         try registry.register(#"neither device has the task"#) { world, _ in
             #expect(world.sync.phone.tasks.isEmpty)
             #expect(world.sync.mac.tasks.isEmpty)
+        }
+        try registry.register(#"the phone delivered the reminder of a task named "([^"]+)""#) { world, captures in
+            let task = TaskItem(title: captures[0], deadline: now, reminder: .atTime, createdAt: now)
+            world.sync.phone = FocusStoreSnapshot(tasks: [task])
+            world.sync.phoneReplica = SyncReplica(legacy: world.sync.phone)
+            world.sync.phoneReminder = TaskReminderRequest.desired(for: [task], after: now.addingTimeInterval(-60)).first
+        }
+        try registry.register("the phone keeps the delivered reminder") { world, _ in
+            let reminder = try #require(world.sync.phoneReminder), task = try #require(world.sync.phone.tasks.first)
+            #expect(task.title != reminder.members.first?.title)
+            #expect(reminder.hasCurrentMember(in: [task.id: task]))
         }
         try registerQueueSteps(on: registry)
     }

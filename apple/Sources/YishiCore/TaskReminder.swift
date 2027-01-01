@@ -191,9 +191,11 @@ public struct TaskReminderRequest: Equatable, Sendable {
         return Self(members: [member.postponed(until: now.addingTimeInterval(Self.postponement).wholeSecond)])
     }
 
+    /// The title does not count. A delivered notice keeps the old one, because a new title would also move the notice to
+    /// the top as if it had just arrived.
     public func hasCurrentMember(in tasks: [UUID: TaskItem], calendar: Calendar = .current) -> Bool {
         members.contains { member in
-            guard let task = tasks[member.taskID], task.title == member.title else { return false }
+            guard let task = tasks[member.taskID] else { return false }
             return Member(task, calendar: calendar)?.asksForSameReminder(as: member) == true
         }
     }

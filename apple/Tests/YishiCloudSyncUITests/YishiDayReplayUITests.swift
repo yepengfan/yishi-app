@@ -68,7 +68,6 @@ final class YishiDayReplayUITests: XCTestCase {
         XCTAssertTrue(wait(for: play, label: chinese ? "播放" : "Play", timeout: 3))
         #if os(macOS)
         exerciseKeyboard(in: app, play: play, chinese: chinese)
-        settle(1) // In one run an Escape a fifth of a second after Space did nothing.
         app.typeKey(.escape, modifierFlags: [])
         #else
         app.navigationBars.buttons.element(boundBy: 0).tap()

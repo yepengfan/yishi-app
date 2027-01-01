@@ -67,3 +67,10 @@ Feature: Same-minute task reminders
     And the device reminds me of "Expenses" in 10 minutes
     When I complete the task "Database" before its reminder
     Then the device reminds me of "Expenses" in 10 minutes
+
+  Scenario: A new title keeps the delivered reminder
+    Given "Expenses" was reminded a minute ago
+    When I rename the task "Expenses" to "Travel expenses"
+    Then its delivered reminder stays
+    When I move the deadline of "Travel expenses" to tomorrow
+    Then its delivered reminder is removed

@@ -1140,23 +1140,6 @@
         }
       }
     },
-    "Add a task in Plan": {
-      "comment": "Focus screen. Focus screen accessibility description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a task in Plan"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去规划页添加任务"
-          }
-        }
-      }
-    },
     "Add to Queue": {
       "comment": "Queue detail accessibility description",
       "localizations": {
@@ -2893,6 +2876,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "前往日期"
+          }
+        }
+      }
+    },
+    "Go to Tasks to add a task": {
+      "comment": "Focus screen. Focus screen accessibility description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Tasks to add a task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去任务页添加任务"
           }
         }
       }

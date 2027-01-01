@@ -45,6 +45,7 @@ enum TaskReminderBDDSteps {
             #expect(changes.cancel == [pending.id])
             #expect(changes.schedule.first?.members.map(\.title) == names)
         }
+        try registerDeliveredSteps(on: registry)
         try registerPostponingSteps(on: registry)
         try registerDueTextSteps(on: registry)
     }
@@ -139,6 +140,34 @@ enum TaskReminderBDDSteps {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
+    }
+
+    private static func registerDeliveredSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#""([^"]+)" was reminded a minute ago"#) { world, names in
+            let due = world.clock.now().addingTimeInterval(60)
+            _ = try #require(world.engine.addTask(title: names[0], deadline: due, reminder: .atTime))
+            world.pendingTaskReminders = desired(in: world)
+            world.clock.advance(by: 120)
+        }
+        try registry.register(#"I rename the task "([^"]+)" to "([^"]+)""#) { world, names in
+            let task = try world.task(titled: names[0])
+            world.engine.updateTask(
+                task.id, title: names[1], importanceScore: task.importanceScore, deadline: task.deadline,
+                userOverrideMinutes: nil, reminder: task.reminder
+            )
+        }
+        try registry.register(#"I move the deadline of "([^"]+)" to tomorrow"#) { world, names in
+            let task = try world.task(titled: names[0])
+            world.engine.updateTask(
+                task.id, title: task.title, importanceScore: task.importanceScore,
+                deadline: task.deadline?.addingTimeInterval(86_400), userOverrideMinutes: nil, reminder: task.reminder
+            )
+        }
+        try registry.register(#"its delivered reminder (stays|is removed)"#) { world, captures in
+            let reminder = try #require(world.pendingTaskReminders.first)
+            let tasks = Dictionary(uniqueKeysWithValues: world.engine.tasks.map { ($0.id, $0) })
+            #expect(reminder.hasCurrentMember(in: tasks) == (captures[0] == "stays"))
+        }
     }
 
     private static func desired(in world: YishiBDDWorld) -> [TaskReminderRequest] {

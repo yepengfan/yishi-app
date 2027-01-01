@@ -80,6 +80,8 @@
 		A10000040000000000000902 /* YishiTodayWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000902 /* YishiTodayWidgetUITests.swift */; };
 		A10000040000000000000903 /* YishiScheduleMidnightUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000903 /* YishiScheduleMidnightUITests.swift */; };
 		A10000040000000000000904 /* YishiSchedulePositionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000904 /* YishiSchedulePositionUITests.swift */; };
+		A10000040000000000000F01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000F01 /* PrivacyInfo.xcprivacy */; };
+		A10000040000000000000F02 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000F02 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -181,6 +183,8 @@
 		A10000030000000000000902 /* YishiTodayWidgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiTodayWidgetUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000903 /* YishiScheduleMidnightUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiScheduleMidnightUITests.swift; sourceTree = SOURCE_ROOT; };
 		A10000030000000000000904 /* YishiSchedulePositionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/YishiCloudSyncUITests/YishiSchedulePositionUITests.swift; sourceTree = SOURCE_ROOT; };
+		A10000030000000000000F01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A10000030000000000000F02 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -278,6 +282,7 @@
 				A10000030000000000000D21 /* YishiStorageSupport.swift */,
 				A10000030000000000000009 /* AppIcon.icon */,
 				A1000003000000000000000A /* AppIconDev.icon */,
+				A10000030000000000000F01 /* PrivacyInfo.xcprivacy */,
 				A10000030000000000000003 /* Assets.xcassets */,
 				A10000030000000000000004 /* Info.plist */,
 				A10000030000000000000033 /* iOS/Info.plist */,
@@ -302,6 +307,7 @@
 				A10000030000000000000013 /* InfoPlist.xcstrings */,
 				A10000030000000000000006 /* YishiWidgetsBundle.swift */,
 				A10000030000000000000134 /* WidgetIntents.xcstrings */,
+				A10000030000000000000F02 /* PrivacyInfo.xcprivacy */,
 				A10000030000000000000007 /* FocusLiveActivityWidget.swift */,
 				A10000030000000000000008 /* Info.plist */,
 			);
@@ -437,6 +443,7 @@
 				A10000040000000000000031 /* macOS/InfoPlist.xcstrings in Resources */,
 				A1000004000000000000000C /* AppIcon.icon in Resources */,
 				A1000004000000000000000D /* AppIconDev.icon in Resources */,
+				A10000040000000000000F01 /* PrivacyInfo.xcprivacy in Resources */,
 				A10000040000000000000002 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -446,6 +453,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000040000000000000139 /* WidgetIntents.xcstrings in Resources */,
+				A10000040000000000000F02 /* PrivacyInfo.xcprivacy in Resources */,
 				A10000040000000000000014 /* Dev/InfoPlist.xcstrings in Resources */,
 				A10000040000000000000013 /* InfoPlist.xcstrings in Resources */,
 			);
