@@ -161,6 +161,52 @@ struct WidgetLeavingTests {
         #expect(engine.incompleteTasks.count == 3)
     }
 
+    /// A task without a date stands first in Today after its timer has stopped.
+    @Test(arguments: ["A", "U"], [false, true])
+    func theTaskToResumeKeepsItsPlace(completed: String, isTiming: Bool) throws {
+        let engine = PomodoroEngine(clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting))
+        for (index, title) in ["A", "B"].enumerated() {
+            engine.addTask(title: title, deadline: start.addingTimeInterval(Double(6 + index) * 3_600))
+        }
+        engine.addTask(title: "U")
+        engine.startWidgetTask(try id("U", in: engine))
+        clock.set(start.addingTimeInterval(600))
+        engine.stopFocusSession()
+        if isTiming { engine.startWidgetTask(try id(completed, in: engine)) }
+        func next(_ seconds: Double) throws -> [String] {
+            try entry(engine, seconds)
+                .nextTasks(at: start.addingTimeInterval(seconds), calendar: calendar, includingDone: true).map(\.title)
+        }
+        #expect(try today(engine, 1_200) == ["U", "A", "B"])
+        #expect(try next(1_200) == ["U", "A", "B"])
+
+        try complete(completed, in: engine, at: 1_200)
+        let checked = ["U", "A", "B"].map { $0 == completed ? "✓\($0)" : $0 }
+        for seconds in [1_200, 1_202.9] {
+            #expect(try today(engine, seconds) == checked)
+            #expect(try next(seconds) == ["U", "A", "B"])
+        }
+        // A second row joins with everything still in its place.
+        try complete("B", in: engine, at: 1_201)
+        #expect(try today(engine, 1_203.9) == checked.map { $0 == "B" ? "✓B" : $0 })
+    }
+
+    @Test func theTaskToResumeDidNotMoveWhenTheRowBelowItLeft() throws {
+        let engine = PomodoroEngine(clock: clock, store: store, settings: FocusSettings(endBehavior: .keepCounting))
+        for (index, title) in ["A", "B"].enumerated() {
+            engine.addTask(title: title, deadline: start.addingTimeInterval(Double(6 + index) * 3_600))
+        }
+        engine.addTask(title: "U")
+        engine.startWidgetTask(try id("U", in: engine))
+        clock.set(start.addingTimeInterval(600))
+        engine.stopFocusSession()
+        try complete("A", in: engine, at: 1_200)
+        let snapshot = try entry(engine, 1_203), left = start.addingTimeInterval(1_203)
+        let moved = [try id("B", in: engine): left]
+        #expect(snapshot.todayMoves(at: left, limit: 3, calendar: calendar) == moved)
+        #expect(snapshot.nextMoves(at: left, calendar: calendar) == moved)
+    }
+
     @Test func theCheckMarkHidesTheNextDateOfARepeatingTask() throws {
         let engine = engine("B")
         engine.addTask(
