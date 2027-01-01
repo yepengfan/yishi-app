@@ -83,12 +83,14 @@ extension PomodoroEngine {
         return restored
     }
 
-    public func previousOccurrenceMinutes(for task: TaskItem) -> [Double] {
+    /// The whole minutes of the last three completed occurrences, oldest first. Empty when none of them has any.
+    public func previousOccurrenceMinutes(for task: TaskItem) -> [Int] {
         guard let seriesID = task.recurrenceSeriesID else { return [] }
         let occurrences = completedTasksSortedByRecency.filter {
             $0.id != task.id && $0.recurrenceSeriesID == seriesID
         }
-        return occurrences.reversed().map { actualMinutes(for: $0.id) }
+        let minutes = occurrences.prefix(3).reversed().map { Int(actualMinutes(for: $0.id).rounded()) }
+        return minutes.allSatisfy { $0 == 0 } ? [] : minutes
     }
 }
 

@@ -13,15 +13,14 @@ struct TaskReminderReveal: Equatable {
 @MainActor
 @Observable
 public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDelegate {
-    private nonisolated static let categoryID = "yishi.task-reminder"
-    private nonisolated static let mergedCategoryID = "yishi.task-reminder.merged"
+    nonisolated static let categoryID = "yishi.task-reminder"
+    nonisolated static let mergedCategoryID = "yishi.task-reminder.merged"
     private nonisolated static let breakCategoryID = TimerAlertRequest.Kind.breakEnd.rawValue
     private nonisolated static let startID = "yishi.reminder.start"
+    private nonisolated static let postponeID = "yishi.reminder.postpone"
     private nonisolated static let completeID = "yishi.reminder.complete"
-    private nonisolated static let taskIDKey = "taskID"
-    private nonisolated static let fireDateKey = "fireDate"
-    private nonisolated static let deliveryDateKey = "deliveryDate"
-    private nonisolated static let membersKey = "members"
+    nonisolated static let taskIDKey = "taskID"
+    nonisolated static let fireDateKey = "fireDate"
     private static let logger = Logger(subsystem: "com.yepengfan.yishi", category: "Storage")
     private static let permissionRequestedKey = "taskReminderPermissionRequested"
 
@@ -51,12 +50,16 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
             title: String(localized: "Start Timer", bundle: .module),
             options: [.foreground]
         )
+        let postpone = UNNotificationAction(
+            identifier: Self.postponeID,
+            title: String(localized: "Remind Again in 10 Minutes", bundle: .module)
+        )
         let complete = UNNotificationAction(
             identifier: Self.completeID,
             title: String(localized: "Mark Complete", bundle: .module)
         )
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.categoryID, actions: [start, complete], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.categoryID, actions: [start, postpone, complete], intentIdentifiers: []),
             UNNotificationCategory(identifier: Self.mergedCategoryID, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: Self.breakCategoryID, actions: [], intentIdentifiers: [])
         ])
@@ -282,59 +285,6 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         }
     }
 
-    nonisolated static func notification(for request: TaskReminderRequest) throws -> UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.sound = .default
-        if let member = request.members.first, request.members.count == 1 {
-            content.title = member.title
-            content.body = String(localized: "Task Reminder", bundle: .module)
-            content.categoryIdentifier = categoryID
-            content.userInfo = [taskIDKey: member.taskID.uuidString, fireDateKey: member.fireDate.timeIntervalSinceReferenceDate]
-        } else {
-            let count = request.members.count
-            let language = Bundle.module.preferredLocalizations.first ?? "en"
-            content.title = String(localized: "\(count) tasks due", bundle: .module)
-            content.body = request.members.map(\.title).formatted(.list(type: .and, width: .standard).locale(
-                Locale(identifier: language)
-            ))
-            content.categoryIdentifier = mergedCategoryID
-            content.userInfo = [membersKey: try PropertyListEncoder().encode(request.members)]
-        }
-        content.userInfo[deliveryDateKey] = request.fireDate.timeIntervalSinceReferenceDate
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = .gmt
-        let components = utc.dateComponents([.timeZone, .year, .month, .day, .hour, .minute, .second], from: request.fireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        return UNNotificationRequest(identifier: request.id, content: content, trigger: trigger)
-    }
-
-    private nonisolated static func currentReminderRequest(
-        _ request: TaskReminderRequest, matching pending: UNNotificationRequest
-    ) -> TaskReminderRequest? {
-        guard request.id == pending.identifier,
-              let current = try? notification(for: request),
-              pending.content.title == current.content.title, pending.content.body == current.content.body else { return nil }
-        return request
-    }
-
-    private nonisolated static func reminderRequest(_ request: UNNotificationRequest) -> TaskReminderRequest? {
-        let deliveryDate = (request.content.userInfo[deliveryDateKey] as? Double).map(Date.init(timeIntervalSinceReferenceDate:))
-        if request.content.categoryIdentifier == mergedCategoryID {
-            guard let encoded = request.content.userInfo[membersKey] as? Data,
-                  let members = try? PropertyListDecoder().decode([TaskReminderRequest.Member].self, from: encoded) else {
-                return nil
-            }
-            return TaskReminderRequest(mergedMembers: members, deliveryDate: deliveryDate)
-        }
-        guard request.content.categoryIdentifier == categoryID,
-              let id = (request.content.userInfo[taskIDKey] as? String).flatMap(UUID.init(uuidString:)),
-              let seconds = request.content.userInfo[fireDateKey] as? Double else { return nil }
-        return TaskReminderRequest(
-            taskID: id, title: request.content.title, fireDate: Date(timeIntervalSinceReferenceDate: seconds),
-            deliveryDate: deliveryDate
-        )
-    }
-
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
@@ -373,7 +323,8 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
         Task { @MainActor in
             // UIKit can update background snapshots when the notification callback finishes.
             defer { completionHandler() }
-            // Opening a task waits for the data. Any other action has no effect while the file is closed.
+            // Opening a task waits for the data, and postponing does not need it. Any other action has no effect while
+            // the file is closed.
             if !engine.openStorage(), action == Self.completeID || breakID != nil {
                 Self.logger.notice("A reminder action had no effect because the data file cannot be opened yet")
                 return
@@ -383,13 +334,28 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
                 if engine.breakContext?.sessionID == breakID { requestToOpenBreak = breakID }
                 return
             }
-            if let request {
+            if let request, action == Self.postponeID {
+                await postpone(request)
+            } else if let request {
                 routeTaskReminderResponse(request, action: action)
                 if action == Self.completeID {
                     if let updateAfterCompletion { await updateAfterCompletion() } else { await finishReconciliation() }
                 }
             }
         }
+    }
+
+    /// The new request replaces the reminder at once, so it comes even if the system ends the app right after this.
+    /// The pending request is the only record of it. Each reconciliation keeps it until its task changes.
+    private func postpone(_ request: TaskReminderRequest) async {
+        let tasks = engine.storageStatus.isReady ? engine.tasks : nil
+        guard let postponed = request.postponed(at: engine.currentDate, tasks: tasks) else { return }
+        do {
+            try await center.add(Self.notification(for: postponed))
+        } catch {
+            Self.logger.error("A reminder could not be postponed: \(error.localizedDescription, privacy: .public)")
+        }
+        await finishReconciliation()
     }
 
     private func routeTaskReminderResponse(_ request: TaskReminderRequest, action: String) {
@@ -423,7 +389,11 @@ public final class TaskReminderCoordinator: NSObject, UNUserNotificationCenterDe
     ) {
         if let request = Self.reminderRequest(notification) {
             center.removeDeliveredNotifications(withIdentifiers: [notification.identifier])
-            routeTaskReminderResponse(request, action: action)
+            if action == Self.postponeID {
+                Task { await postpone(request) }
+            } else {
+                routeTaskReminderResponse(request, action: action)
+            }
         }
     }
     #endif

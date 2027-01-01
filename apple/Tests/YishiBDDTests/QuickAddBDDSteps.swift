@@ -13,17 +13,18 @@ enum QuickAddBDDSteps {
 
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registry.register(#"I type "([^"]*)" in the small New Task sheet"#) { world, captures in
-            var draft = QuickAddDraft(now: world.clock.now(), calendar: calendar)
+            var draft = QuickAddDraft()
             draft.title = captures[0]
             world.quickAddDraft = draft
         }
         try registry.register("I choose (today|tomorrow|next Monday) and an estimate of ([0-9]+) minutes") { world, captures in
-            world.quickAddDraft?.day = ["today": .today, "tomorrow": .tomorrow][captures[0]] ?? .nextMonday
+            let day: DueChoice.Day = ["today": .today, "tomorrow": .tomorrow][captures[0]] ?? .nextMonday
+            world.quickAddDraft?.due.choose(day, now: world.clock.now(), calendar: calendar)
             world.quickAddDraft?.minutes = Int(captures[1])
         }
         try registry.register("I choose a time one hour ago") { world, _ in
-            world.quickAddDraft?.day = .other
-            world.quickAddDraft?.otherDate = world.clock.now().addingTimeInterval(-3_600)
+            world.quickAddDraft?.due.choose(.other, now: world.clock.now(), calendar: calendar)
+            world.quickAddDraft?.due.date = world.clock.now().addingTimeInterval(-3_600)
         }
         try registry.register(#"the sheet says "([^"]+)" in English and "([^"]+)" in Chinese"#) { world, captures in
             let place = try #require(try place(in: world))

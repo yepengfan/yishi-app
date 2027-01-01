@@ -18,41 +18,6 @@
         }
       }
     },
-    "%@, %lld tasks": {
-      "comment": "VoiceOver quadrant heading with a label (Q1 through Q4) and number of open tasks.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@, %lld task"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@, %lld tasks"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@，%lld 件任务"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld focus sessions": {
       "comment": "Today widget headline. The number of focus sessions completed today; the number is shown in large type.",
       "localizations": {

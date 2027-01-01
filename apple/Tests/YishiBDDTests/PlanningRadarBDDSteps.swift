@@ -6,6 +6,12 @@ import YishiCore
 @MainActor
 enum PlanningRadarBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"Tasks shows "([^"]+)" and no radar"#) { world, captures in
+            #expect(PlanningEmptyTasks(engine: world.engine, plan: world.engine.rankedPlan()) {}?.title == captures[0])
+        }
+        try registry.register("Tasks shows the radar") { world, _ in
+            #expect(PlanningEmptyTasks(engine: world.engine, plan: world.engine.rankedPlan()) {} == nil)
+        }
         let languages = #" says "([^"]+)" in English and "([^"]+)" in Chinese"#
         try registry.register(#"the open radar counts "([^"]+)" in English and "([^"]+)" in Chinese"#) { world, captures in
             let plan = world.engine.rankedPlan(at: world.clock.now())

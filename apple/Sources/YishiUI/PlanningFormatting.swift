@@ -41,6 +41,34 @@ public enum PlanningFormatting {
         return FocusText.time(date, calendar: calendar)
     }
 
+    /// The chosen date on the button of the date menu.
+    static func dueValue(of due: DueChoice, now: Date, calendar: Calendar, locale: Locale) -> String {
+        guard let date = due.date else {
+            let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+            return String(localized: LocalizedStringResource("No date", locale: locale, bundle: bundle))
+        }
+        let day = taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
+        return due.isAllDay ? day : "\(day) \(taskTimeLabel(date, calendar: calendar, locale: locale))"
+    }
+
+    /// An item of the date menu. A day shows the time that the task keeps there.
+    static func dueOption(_ day: DueChoice.Day, of due: DueChoice, now: Date, calendar: Calendar, locale: Locale) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let title = switch day {
+        case .none: LocalizedStringResource("No date", locale: locale, bundle: bundle)
+        case .today: LocalizedStringResource("Today", locale: locale, bundle: bundle)
+        case .tomorrow: LocalizedStringResource("Tomorrow", locale: locale, bundle: bundle)
+        case .nextMonday: LocalizedStringResource("Next Monday", locale: locale, bundle: bundle)
+        case .other where due.date != nil && due.isAllDay:
+            LocalizedStringResource("Other Date…", locale: locale, bundle: bundle)
+        case .other: LocalizedStringResource("Other Date and Time…", locale: locale, bundle: bundle)
+        }
+        guard !due.isAllDay, let date = due.date(choosing: day, now: now, calendar: calendar) else {
+            return String(localized: title)
+        }
+        return "\(String(localized: title)) \(taskTimeLabel(date, calendar: calendar, locale: locale))"
+    }
+
     static func deadlineLabel(for task: TaskItem, relativeTo now: Date) -> String {
         let calendar = Calendar.current
         guard let deadline = task.effectiveDeadline(calendar: calendar),
@@ -119,18 +147,18 @@ public enum PlanningFormatting {
             : LocalizedStringResource("On track", locale: locale, bundle: bundle))
     }
 
-    static func quadrantPreviewLabel(
-        for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent
-    ) -> String {
-        "\(quadrant.rawValue) · \(urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale))"
-    }
-
-    /// What VoiceOver says for the place and color of a task on the radar and in the list.
-    static func priorityLabel(for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent) -> String {
+    /// The word for one row of the radar.
+    public static func importanceLabel(isImportant: Bool, locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let importance = String(localized: quadrant.isImportant
+        return String(localized: isImportant
             ? LocalizedStringResource("Important", locale: locale, bundle: bundle)
             : LocalizedStringResource("Normal", locale: locale, bundle: bundle))
+    }
+
+    /// What VoiceOver says for the place and color of a task on the radar, in the list and in the widget.
+    public static func priorityLabel(for quadrant: EisenhowerQuadrant, locale: Locale = .autoupdatingCurrent) -> String {
+        let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
+        let importance = importanceLabel(isImportant: quadrant.isImportant, locale: locale)
         let urgency = urgencyLabel(isUrgent: quadrant.isUrgent, locale: locale)
         return String(localized: LocalizedStringResource("\(importance), \(urgency)", locale: locale, bundle: bundle))
     }
@@ -161,12 +189,15 @@ public enum PlanningFormatting {
         ))
     }
 
-    /// The word and number of one side of the radar on iPad and Mac.
     static func urgencyCount(
         _ evaluations: [PlannedTaskEvaluation], isUrgent: Bool, locale: Locale = .autoupdatingCurrent
     ) -> String {
+        urgencyCount(evaluations.count { $0.isUrgent == isUrgent }, isUrgent: isUrgent, locale: locale)
+    }
+
+    /// The word and number of one side of the radar on iPad and Mac and in the quadrant widget.
+    public static func urgencyCount(_ count: Int, isUrgent: Bool, locale: Locale = .autoupdatingCurrent) -> String {
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
-        let count = evaluations.count { $0.isUrgent == isUrgent }
         return String(localized: isUrgent
             ? LocalizedStringResource("Urgent \(count)", locale: locale, bundle: bundle)
             : LocalizedStringResource("On track \(count)", locale: locale, bundle: bundle))

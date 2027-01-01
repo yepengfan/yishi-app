@@ -46,6 +46,100 @@ enum TaskReminderBDDSteps {
             #expect(changes.schedule.first?.members.map(\.title) == names)
         }
         try registerDeliveredSteps(on: registry)
+        try registerPostponingSteps(on: registry)
+        try registerDueTextSteps(on: registry)
+    }
+
+    private static func registerPostponingSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"the reminder of "([^"]+)" has just arrived"#) { world, names in
+            _ = try #require(world.engine.addTask(
+                title: names[0], deadline: world.clock.now().addingTimeInterval(60), reminder: .atTime
+            ))
+            world.pendingTaskReminders = desired(in: world)
+            world.clock.advance(by: 60)
+        }
+        try registry.register(#""([^"]+)" has a reminder in (\d+) minutes"#) { world, captures in
+            let due = world.clock.now().addingTimeInterval(Double(captures[1]).map { $0 * 60 } ?? 0)
+            _ = try #require(world.engine.addTask(title: captures[0], deadline: due, reminder: .atTime))
+        }
+        try registry.register(#"I ask for the reminder of "([^"]+)" again in 10 minutes"#) { world, names in
+            let task = try world.task(titled: names[0])
+            let arrived = try #require(world.pendingTaskReminders.first { $0.taskID == task.id })
+            let again = arrived.postponed(at: world.clock.now(), tasks: world.engine.tasks)
+            // The device holds the new request, and the app reads it back after a restart.
+            world.pendingTaskReminders = try [#require(again)]
+        }
+        try registry.register(#"I wait (\d+) minutes for the reminder"#) { world, captures in
+            world.clock.advance(by: Double(captures[0]).map { $0 * 60 } ?? 0)
+        }
+        try registry.register(#"the device reminds me of "([^"]+)" in (\d+) minutes"#) { world, captures in
+            let task = try world.task(titled: captures[0])
+            let requests = desired(in: world)
+            let request = try #require(requests.first { $0.members.contains { $0.taskID == task.id } })
+            #expect(request.fireDate.timeIntervalSince(world.clock.now()) == Double(captures[1]).map { $0 * 60 })
+            world.pendingTaskReminders = requests
+        }
+        try registry.register(#"no reminder of "([^"]+)" comes in the next hour"#) { world, _ in
+            let end = world.clock.now().addingTimeInterval(3600)
+            #expect(desired(in: world).allSatisfy { $0.fireDate > end })
+        }
+        try registry.register(#"I delete the task with the reminder "([^"]+)""#) { world, names in
+            world.engine.deleteTask(try world.task(titled: names[0]).id)
+        }
+        try registry.register(#""([^"]+)" is due next week instead"#) { world, names in
+            try change(names[0], in: world) { ($0.deadline?.addingTimeInterval(7 * 86_400), $0.reminder) }
+        }
+        try registry.register(#"I turn off the reminder of "([^"]+)""#) { world, names in
+            try change(names[0], in: world) { ($0.deadline, nil) }
+        }
+    }
+
+    private static func change(
+        _ title: String, in world: YishiBDDWorld, to values: (TaskItem) -> (deadline: Date?, reminder: TaskReminder?)
+    ) throws {
+        let task = try world.task(titled: title)
+        let (deadline, reminder) = values(task)
+        world.engine.updateTask(
+            task.id, title: task.title, importanceScore: task.importanceScore, deadline: deadline,
+            userOverrideMinutes: nil, reminder: reminder
+        )
+    }
+
+    private static func registerDueTextSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#""([^"]+)" is due today at (\d+):(\d+)"#) { world, captures in
+            let due = day.addingTimeInterval(Double((Int(captures[1]) ?? 0) * 3600 + (Int(captures[2]) ?? 0) * 60))
+            _ = try #require(world.engine.addTask(title: captures[0], deadline: due))
+        }
+        try registry.register(#""([^"]+)" is due all day today"#) { world, names in
+            let due = TaskItem.encodedAllDayDeadline(for: day, calendar: calendar)
+            _ = try #require(world.engine.addTask(title: names[0], deadline: due, isDueAllDay: true))
+        }
+        let says = #"a reminder of "([^"]+)" at (\d+):(\d+) (yesterday|today|tomorrow) says "#
+            + #""([^"]+)" in English and "([^"]+)" in Chinese"#
+        try registry.register(says) { world, captures in
+            let offset = ["yesterday": -1, "today": 0, "tomorrow": 1][captures[3]] ?? 0
+            let minutes = offset * 1440 + (Int(captures[1]) ?? 0) * 60 + (Int(captures[2]) ?? 0)
+            let task = try world.task(titled: captures[0])
+            let due = TaskReminderRequest.Due(date: try #require(task.deadline), isAllDay: task.isDueAllDay)
+            for (language, locale, text) in [("en", "en_GB", captures[4]), ("zh-Hans", "zh_CN", captures[5])] {
+                let url = try #require(Bundle.module.url(forResource: language, withExtension: "lproj"))
+                var calendar = calendar
+                calendar.locale = Locale(identifier: locale)
+                let body = TaskReminderCoordinator.dueText(
+                    for: due, on: day.addingTimeInterval(Double(minutes * 60)), calendar: calendar,
+                    bundle: try #require(Bundle(url: url))
+                )
+                #expect(body == text)
+            }
+        }
+    }
+
+    /// 1 January 2027.
+    private static let day = Date(timeIntervalSince1970: 1_798_761_600)
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
     }
 
     private static func registerDeliveredSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
@@ -77,6 +171,8 @@ enum TaskReminderBDDSteps {
     }
 
     private static func desired(in world: YishiBDDWorld) -> [TaskReminderRequest] {
-        TaskReminderRequest.desired(for: world.engine.tasks, after: world.clock.now())
+        TaskReminderRequest.desired(
+            for: world.engine.tasks, after: world.clock.now(), pending: world.pendingTaskReminders
+        )
     }
 }

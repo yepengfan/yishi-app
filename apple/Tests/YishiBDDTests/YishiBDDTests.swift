@@ -36,6 +36,7 @@ final class YishiBDDWorld {
     var lastDialSnap: DialSnapResult?
     var lastStepCheckAskedToComplete = false
     var quickAddDraft: QuickAddDraft?
+    var taskTiming = TaskTiming()
     var openedTask: TaskItem?
     var openedQueueItem: QueueItem?
     let touchFeedback = TouchFeedback()
@@ -187,6 +188,7 @@ struct YishiBDDTests {
         try TouchFeedbackBDDSteps.register(on: registry)
         try TaskRankingBDDSteps.register(on: registry)
         try QuickAddBDDSteps.register(on: registry)
+        try TaskFormBDDSteps.register(on: registry)
         try DailyTaskOrderBDDSteps.register(on: registry)
         try ResumeFirstBDDSteps.register(on: registry)
         try FocusLiveActivityBDDSteps.register(on: registry)

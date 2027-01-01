@@ -14,7 +14,7 @@ extension YishiTaskFirstUITests {
         tap(detail)
         let save = app.buttons["task-detail-save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 5))
-        let due = app.descendants(matching: .any)["task-due-date"].firstMatch
+        let due = app.taskDayMenu
         let today = due.value as? String
 
         detail.rightClick()

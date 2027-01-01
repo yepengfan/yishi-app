@@ -21,11 +21,15 @@ final class YishiTaskFirstUITests: XCTestCase {
         let point = app.buttons["Radar point: \(title)"]
         app.launchArguments = ["-AppleLanguages", "(en)", "-planning.radarExpanded", "YES"]
         app.launch()
+        let radar = app.buttons["planning-radar-switch"].firstMatch
+        XCTAssertTrue(app.staticTexts["No tasks yet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(radar.exists, "The radar waits for the first task.")
         tap(app.buttons["New Task"].firstMatch)
         let titleField = app.descendants(matching: .any)["task-detail-title"].firstMatch
         tap(titleField)
         titleField.typeText(title)
         tap(app.buttons["task-detail-save"].firstMatch)
+        XCTAssertTrue(radar.waitForExistence(timeout: 5), "The first task brings the radar.")
         XCTAssertTrue(point.waitForExistence(timeout: 5), "The test task should be visible after saving.")
 
         app.terminate()
@@ -134,7 +138,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         continueAfterFailure = false
         let app = launchRadar(language: "en", dark: false)
         tap(app.buttons["task-details-\(report)"])
-        toggle(app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch)
+        app.choose("All day")
         tap(app.buttons["task-detail-save"].firstMatch)
         respondToPermissionPrompt()
         #if os(macOS)
@@ -335,23 +339,17 @@ extension YishiTaskFirstUITests {
         let details = app.buttons["task-details-\(nextTask)"]
         show(details, in: app)
         activate(details)
-        let hasDueDate = app.descendants(matching: .any).matching(identifier: "task-due-toggle").firstMatch
-        app.revealTaskEditorControl(hasDueDate)
-        // Removing the timed due date clears its time. A new due date starts as all-day.
-        toggle(hasDueDate)
-        let datePicker = app.descendants(matching: .any).matching(identifier: "task-due-date").firstMatch
-        XCTAssertTrue(datePicker.waitForNonExistence(timeout: 3))
-        app.revealTaskEditorControl(hasDueDate)
-        toggle(hasDueDate)
-        XCTAssertTrue(datePicker.waitForExistence(timeout: 3))
-        let hasTime = app.descendants(matching: .any).matching(identifier: "task-time-toggle").firstMatch
-        let timePicker = app.descendants(matching: .any).matching(identifier: "task-due-time").firstMatch
-        XCTAssertTrue(timePicker.waitForNonExistence(timeout: 3), hasTime.debugDescription)
-        capture("10 All-day details", app)
-        app.revealTaskEditorControl(hasTime)
-        toggle(hasTime)
-        XCTAssertTrue(timePicker.waitForExistence(timeout: 3), hasTime.debugDescription)
         let picker = app.descendants(matching: .any).matching(identifier: "task-reminder-picker").firstMatch
+        // Without a date the task loses its time and its reminder. A new date starts as all-day.
+        app.choose("No date", "不设日期")
+        XCTAssertTrue(picker.waitForNonExistence(timeout: 3))
+        app.choose("Today", "今天")
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        XCTAssertTrue(["Today", "今天"].contains(app.taskDayMenu.value as? String))
+        capture("10 All-day details", app)
+        app.choose("All day", "全天")
+        let hasTime = NSPredicate(format: "value BEGINSWITH 'Today 6:00' OR value == '今天 18:00'")
+        XCTAssertTrue(hasTime.evaluate(with: app.taskDayMenu), app.taskDayMenu.debugDescription)
         app.revealTaskEditorControl(picker)
         tap(picker)
         capture("11 Timed reminder choices", app)
@@ -401,6 +399,12 @@ extension YishiTaskFirstUITests {
         let preset = String(describing: dial.value)
         XCTAssertTrue(preset.contains("25"), preset)
         capture("02 Timer preset", app)
+        let shorten = app.buttons["focus-shorten"]
+        activate(shorten)
+        XCTAssertTrue(shorten.waitForNonExistence(timeout: 5), "The shorter timer ends before the meeting.")
+        XCTAssertNotEqual(String(describing: dial.value), preset)
+        let shortened = String(describing: dial.value)
+        capture("02 Timer shortened", app)
         #if os(iOS)
         let start = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.26))
         let end = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.76))
@@ -409,7 +413,7 @@ extension YishiTaskFirstUITests {
         app.typeKey(.leftArrow, modifierFlags: [])
         #endif
         collapse.assertHittable()
-        XCTAssertNotEqual(String(describing: dial.value), preset)
+        XCTAssertNotEqual(String(describing: dial.value), shortened)
         capture("03 Dial adjusted", app)
         collapseTimer(collapse, in: app, swipe: true)
         return preset
@@ -482,20 +486,6 @@ extension YishiTaskFirstUITests {
     func tap(_ element: XCUIElement) {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         activate(element)
-    }
-
-    private func toggle(_ element: XCUIElement) {
-        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
-        #if os(iOS)
-        let control = element.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            element.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5)).tap()
-        }
-        #else
-        activate(element)
-        #endif
     }
 
     func activate(_ element: XCUIElement) {

@@ -126,13 +126,11 @@ struct PlanningTaskRow: View {
     }
 
     private func details(at date: Date, accent: Color?) -> some View {
-        let pips = engine.effortPips(for: evaluation.task, at: date)
         let diameter = min(dotDiameter, 20)
-        let dots = pips.hasStarted
-            ? TaskEffortDots(
-                pips: pips, activeInk: accent ?? YishiPalette.focus, diameter: diameter, spacing: diameter * 0.45
-            )
-            : nil
+        let dots = TaskEffortDots(
+            started: engine.effortPips(for: evaluation.task, at: date),
+            activeInk: accent ?? YishiPalette.focus, diameter: diameter, spacing: diameter * 0.45
+        )
         return Button(action: onTap) {
             VStack(alignment: .leading, spacing: 3) {
                 VStack(alignment: .leading, spacing: InProgressMark.titleSpacing) {
@@ -145,9 +143,7 @@ struct PlanningTaskRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 TaskDueSubtitle(
-                    task: evaluation.task, now: date, urgent: evaluation.isUrgent,
-                    estimatedMinutes: evaluation.estimate.activeEstimateMinutes, dots: dots,
-                    showsCalendarDate: showsCalendarDate, showsOverdue: evaluation.slackStatus == .overdue
+                    evaluation: evaluation, now: date, dots: dots, showsCalendarDate: showsCalendarDate
                 )
                 .font(.caption2)
                 TaskNextStepLine(task: evaluation.task)

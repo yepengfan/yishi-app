@@ -55,7 +55,7 @@ public struct PlanningScreenView: View {
         // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
         .onDisappear(perform: dismissReminderHighlights)
         .sheet(isPresented: $showingNewTaskSheet) {
-            QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
+            QuickAddSheet(engine: engine, onSaved: taskAdded)
                 .asksTimerQuestionsOverPage(engine: engine)
         }
         #if os(macOS)
@@ -158,14 +158,16 @@ public struct PlanningScreenView: View {
         let spacing: CGFloat = 16
         let radarWidth = max(0, width - 2 * padding - spacing) * 0.44
         HStack(alignment: .top, spacing: spacing) {
-            PlanningRadarView(plot: radarPlot(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false))
-                .frame(width: radarWidth)
-                .frame(maxHeight: .infinity)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("planning-radar")
-                #if DEBUG
-                .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
-                #endif
+            if !plan.isEmpty {
+                PlanningRadarView(plot: radarPlot(plan: plan, nextID: groups.main.first?.id, now: now, isCompact: false))
+                    .frame(width: radarWidth)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("planning-radar")
+                    #if DEBUG
+                    .anchorPreference(key: PlanningColumnBounds.self, value: .bounds) { [.radar: $0] }
+                    #endif
+            }
 
             list
                 .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups: groups) }
@@ -195,10 +197,12 @@ public struct PlanningScreenView: View {
     }
 
     #if os(iOS)
+    @ViewBuilder
     private func compactPlanningRadar(plan: [PlannedTaskEvaluation], nextID: UUID?, now: Date) -> some View {
-        PlanningPhoneRadar(plot: radarPlot(plan: plan, nextID: nextID, now: now, isCompact: true))
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
+        if !plan.isEmpty {
+            PlanningPhoneRadar(plot: radarPlot(plan: plan, nextID: nextID, now: now, isCompact: true))
+                .padding(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
+        }
     }
     #endif
 
@@ -263,7 +267,7 @@ public struct PlanningScreenView: View {
             PlanningPriorityRows(engine: engine, groups: groups) { evaluation, place, reorder in
                 taskRow(for: evaluation, now: now, isNext: evaluation.id == groups.nextID, place: place, reorder: reorder)
             }
-            if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true }.planningListRow() }
+            PlanningEmptyTasks(engine: engine, plan: plan) { showingNewTaskSheet = true }?.planningListRow()
         } footer: {
             PlanningQueueCandidateSection(
                 engine: engine, calendarController: calendarController, now: now,

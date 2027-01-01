@@ -32,6 +32,12 @@ Feature: Recurring tasks and notes
     And I delete the open successor
     Then the original remains in Completed and no successor is open
 
+  Scenario: The form shows the time of earlier occurrences only when there is some
+    Given a daily task whose occurrences took 20, 0 and 15 minutes
+    Then the form shows "20, 0, 15" as its previous occurrences
+    Given a daily task whose occurrences took 0, 0 and 0 minutes
+    Then the form shows "" as its previous occurrences
+
   Scenario: A daily task is due every day after a move west
     Given a daily all-day task made in "Australia/Brisbane" by a person who is now in "Asia/Shanghai"
     Then completing it at 22:00 on ten days in a row leaves no day without it

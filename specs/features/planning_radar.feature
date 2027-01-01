@@ -1,5 +1,19 @@
 Feature: Label-free 2D quadrant slack radar and anti-slip Next ranking
 
+  Scenario: The radar waits for the first task
+    Given an empty planning workspace at reference time
+    Then Tasks shows "No tasks yet" and no radar
+    When I add a task titled "Read DDIA Chapter 7" with title only
+    Then Tasks shows the radar
+
+  Scenario: The radar leaves with the last open task
+    Given an empty planning workspace at reference time
+    When I add a task titled "Read DDIA Chapter 7" with title only
+    And I complete task "Read DDIA Chapter 7" from the Tasks list
+    Then Tasks shows "All done" and no radar
+    When I use the task completion undo banner
+    Then Tasks shows the radar
+
   Scenario: Adding a task with title only places it calmly in Q2 using default prior
     Given an empty planning workspace at reference time
     When I add a task titled "Read DDIA Chapter 7" with title only

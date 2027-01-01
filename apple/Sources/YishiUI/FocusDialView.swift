@@ -95,49 +95,79 @@ struct FocusDialView: View {
                 arcs: isBreak ? [] : arcs,
                 accent: accent
             )
-            .accessibilityHidden(true)
+            .accessibilityRepresentation {
+                if isReady {
+                    let minutes = Binding(
+                        get: { Double(engine.selectedDurationMinutes) },
+                        set: { step(by: Int($0) - engine.selectedDurationMinutes) }
+                    )
+                    let limits = Double(PomodoroEngine.minFocusDurationMinutes)...Double(PomodoroEngine.maxFocusDurationMinutes)
+                    Slider(value: minutes, in: limits, step: 1) {
+                        Text("Focus Duration", bundle: .module)
+                    }
+                    .accessibilityValue(inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes))
+                    .accessibilityIdentifier("focus-dial")
+                } else if currentPhase == .breakOver {
+                    Text("Break over", bundle: .module)
+                        .accessibilityIdentifier("focus-break-over")
+                } else {
+                    let value = info.isEmpty ? face.timeText : String(localized: "\(face.timeText), \(info)", bundle: .module)
+                    Text(value)
+                        .accessibilityLabel(currentPhase == .breakTime
+                            ? String(localized: "Break", bundle: .module)
+                            : String(localized: "Focus Timer", bundle: .module))
+                        .accessibilityValue(value)
+                        .accessibilityIdentifier("focus-time")
+                }
+            }
 
             VStack(spacing: 3) {
-                Text(face.timeText)
-                    .font(.system(size: 56, weight: .light))
-                    .monospacedDigit()
-                    .foregroundStyle(face.isOverrun ? YishiPalette.overrun : .primary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Text(info.isEmpty ? " " : info)
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(infoColor(face: face, hasActiveSession: active != nil))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                VStack(spacing: 3) {
+                    Text(face.timeText)
+                        .font(.system(size: 56, weight: .light))
+                        .monospacedDigit()
+                        .foregroundStyle(face.isOverrun ? YishiPalette.overrun : .primary)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text(info.isEmpty ? " " : info)
+                        .font(.caption.weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(infoColor(face: face, hasActiveSession: active != nil))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .accessibilityHidden(true)
+                if currentPhase == .ready, let minutes = inspection.fittingMinutes {
+                    shortenButton(to: minutes)
+                }
             }
             .frame(width: FocusDialArtwork.infoWidth)
         }
-        .accessibilityRepresentation {
-            if isReady {
-                let minutes = Binding(
-                    get: { Double(engine.selectedDurationMinutes) },
-                    set: { step(by: Int($0) - engine.selectedDurationMinutes) }
-                )
-                let limits = Double(PomodoroEngine.minFocusDurationMinutes)...Double(PomodoroEngine.maxFocusDurationMinutes)
-                Slider(value: minutes, in: limits, step: 1) {
-                    Text("Focus Duration", bundle: .module)
-                }
-                .accessibilityValue(inspection.infoLine.accessibilityValue(minutes: engine.selectedDurationMinutes))
-                .accessibilityIdentifier("focus-dial")
-            } else if currentPhase == .breakOver {
-                Text("Break over", bundle: .module)
-                    .accessibilityIdentifier("focus-break-over")
-            } else {
-                let value = info.isEmpty ? face.timeText : String(localized: "\(face.timeText), \(info)", bundle: .module)
-                Text(value)
-                    .accessibilityLabel(currentPhase == .breakTime
-                        ? String(localized: "Break", bundle: .module)
-                        : String(localized: "Focus Timer", bundle: .module))
-                    .accessibilityValue(value)
-                    .accessibilityIdentifier("focus-time")
-            }
+    }
+
+    /// Ends the timer before the first meeting in the way. Play without this button keeps the length on the dial.
+    private func shortenButton(to minutes: Int) -> some View {
+        Button {
+            #if os(macOS)
+            scrollMinutes = nil
+            #endif
+            setDuration(minutes, snapped: true)
+        } label: {
+            Text("Shorten to \(minutes) min", bundle: .module)
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .tint(YishiPalette.focus)
+        // The room inside the ticks is fixed. A long press shows the text large at the accessibility sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer()
+        .padding(.top, 5)
+        .accessibilityIdentifier("focus-shorten")
     }
 
     private func idleInfo(for phase: PomodoroPhase) -> String {
