@@ -40,6 +40,26 @@ struct TaskNotesField: View {
     }
 }
 
+/// The name of a reminder or repeat row in the task form. A row without a symbol lines up with the others.
+struct TaskFormLabel: View {
+    let title: Text
+    var symbol: String?
+
+    var body: some View {
+        Label {
+            title
+        } icon: {
+            Image(systemName: symbol ?? "repeat")
+                .foregroundStyle(.secondary)
+                .opacity(symbol == nil ? 0 : 1)
+        }
+        #if os(macOS)
+        // A Mac form does not line up the titles behind symbols of different widths.
+        .labelReservedIconWidth(16)
+        #endif
+    }
+}
+
 /// Packs native buttons at their intrinsic widths, wrapping at the available form width.
 struct DurationChipLayout: Layout {
     let spacing: CGFloat

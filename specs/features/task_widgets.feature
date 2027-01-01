@@ -5,6 +5,11 @@ Feature: Task widgets
     And the widget keeps the radar's quadrant membership and counts
     And the widget groups overdue and undated tasks in the main list and tomorrow's task under Later
 
+  Scenario: The quadrant widget counts the two sides with the words of the radar
+    Given widget tasks with different priority, due dates and quadrants
+    Then the quadrant widget says "Urgent 1" and "On track 2" in English and "紧急 1" and "从容 2" in Chinese
+    And both numbers are the same as below the radar
+
   Scenario: Completing from a widget updates the completed list and the daily gauge
     Given a task due today in the widget
     When I complete that task from the widget

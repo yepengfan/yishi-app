@@ -39,6 +39,8 @@ public struct RibbonInspection: Equatable, Sendable {
     public let infoLine: InfoLine
     public let overlapSlices: [DateInterval]
     public let showsReturnToNow: Bool
+    /// The whole minutes before the first meeting in the way, or nil when no shorter timer avoids it.
+    public let fittingMinutes: Int?
 
     public var start: Date { window.start }
 }
@@ -69,8 +71,19 @@ extension DayTimelineEngine {
             window: window,
             infoLine: infoLine,
             overlapSlices: conflictOverlapIntervals(in: window, busyEvents: filtered),
-            showsReturnToNow: away
+            showsReturnToNow: away,
+            fittingMinutes: infoLine.isConflict ? fittingMinutes(in: window, busyEvents: filtered) : nil
         )
+    }
+
+    private static func fittingMinutes(in window: DateInterval, busyEvents: [CalendarEvent]) -> Int? {
+        let start = busyEvents
+            .filter { $0.startDate < window.end && $0.endDate > window.start }
+            .map(\.startDate)
+            .min()
+        guard let start else { return nil }
+        let minutes = Int((start.timeIntervalSince(window.start) / 60).rounded(.down))
+        return minutes >= PomodoroEngine.minFocusDurationMinutes ? minutes : nil
     }
 
     private static func largestOverlapMeeting(in window: DateInterval, busyEvents: [CalendarEvent]) -> CalendarEvent? {

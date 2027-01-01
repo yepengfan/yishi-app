@@ -225,8 +225,9 @@ private struct MenuBarSmokeTest {
         }
     }
 
+    /// The timer card has a summary of its own. On the next card the title reads the dots.
     private static func verifyEffort(_ expected: String, in panel: AXUIElement) throws {
-        let summary = try element("task-effort-summary", in: panel)
+        let summary = try find("task-effort-summary", in: panel) ?? element("menu-next-title", in: panel)
         let effort = attribute(summary, kAXValueAttribute) as? String ?? title(summary)
         try require(effort.contains(expected), "Expected \(expected) in effort summary: \(effort)")
     }
@@ -275,6 +276,19 @@ private struct MenuBarSmokeTest {
 
         try require(!title(complete).isEmpty, "Missing completion accessibility label")
         try press(complete)
+        let undo = try await wait("completion Undo", timeout: .seconds(2)) {
+            panelWindow(app).flatMap { find("task-completion-undo", in: $0) }
+        }
+        try await screenshot(app: running, dark: true, output: screenshots.appending(path: "en-dark-undo.png"))
+        try press(undo)
+        let restored = try await wait("Undo brings the row back") {
+            guard let panel = panelWindow(app), let row = find(completeID, in: panel),
+                  find("task-completion-undo", in: panel) == nil,
+                  attribute(row, kAXEnabledAttribute) as? Bool == true else { return nil as AXUIElement? }
+            return row
+        }
+        print("Undo in the panel brings a completed task back")
+        try press(restored)
         _ = try await wait("completion checkmark row") {
             guard let panel = panelWindow(app), let row = find(completeID, in: panel),
                   attribute(row, kAXEnabledAttribute) as? Bool == false else { return nil as AXUIElement? }

@@ -187,6 +187,11 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             .mapValues { QuadrantBucket(visible: Array($0.prefix(max(0, limit))), total: $0.count) }
     }
 
+    /// The number of tasks on one side of the radar's guard line.
+    public func taskCount(isUrgent: Bool) -> Int {
+        tasks.count { $0.quadrant.isUrgent == isUrgent }
+    }
+
     public func focus(at date: Date) -> Focus? {
         guard let focus, date < (focus.endsAt ?? .distantFuture) else { return nil }
         return focus

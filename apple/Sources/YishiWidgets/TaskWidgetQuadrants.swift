@@ -4,7 +4,10 @@ import YishiCore
 import YishiUI
 
 struct TaskWidgetQuadrants: View {
+    @Environment(\.locale) private var locale
     let buckets: [EisenhowerQuadrant: TaskWidgetSnapshot.QuadrantBucket]
+    let urgentCount: Int
+    let onTrackCount: Int
     let nextID: UUID?
     let focusID: UUID?
     let canStart: Bool
@@ -12,29 +15,44 @@ struct TaskWidgetQuadrants: View {
     let usesColor: Bool
 
     var body: some View {
-        GeometryReader { geometry in
-            let spacing: CGFloat = 5
-            let width = max(0, (geometry.size.width - spacing) / 2)
-            let height = max(0, (geometry.size.height - spacing) / 2)
-            VStack(spacing: spacing) {
-                ForEach([EisenhowerQuadrant.q1, .q3], id: \.self) { quadrant in
-                    HStack(spacing: spacing) {
-                        cell(quadrant).frame(width: width, height: height)
-                        cell(quadrant == .q1 ? .q2 : .q4).frame(width: width, height: height)
-                    }
+        VStack(spacing: isCompact ? 3 : 5) {
+            Grid(horizontalSpacing: 5, verticalSpacing: 5) {
+                GridRow {
+                    cell(.q1)
+                    cell(.q2)
+                }
+                GridRow {
+                    cell(.q3)
+                    cell(.q4)
                 }
             }
+            HStack(spacing: 8) {
+                sideCount(urgentCount, isUrgent: true)
+                Spacer(minLength: 0)
+                sideCount(onTrackCount, isUrgent: false)
+            }
+            .padding(.horizontal, 4)
         }
+    }
+
+    private func sideCount(_ count: Int, isUrgent: Bool) -> some View {
+        Text(verbatim: PlanningFormatting.urgencyCount(count, isUrgent: isUrgent, locale: locale))
+            .font(.caption2.weight(.semibold).monospacedDigit())
+            .foregroundStyle(usesColor ? YishiPalette.quadrantAccent(for: isUrgent ? .q1 : .q2) : .secondary)
+            .lineLimit(1)
     }
 
     private func cell(_ quadrant: EisenhowerQuadrant) -> some View {
         let bucket = buckets[quadrant]
         let tasks = bucket?.visible ?? []
-        let destination = TaskWidgetLink.tasks()
         return VStack(alignment: .leading, spacing: 1) {
-            if let destination {
-                Link(destination: destination) { header(quadrant, count: bucket?.total ?? 0) }
-                    .buttonStyle(.plain)
+            if !isCompact {
+                // The right cells keep the empty line, so the rows of both sides stay level.
+                Text(verbatim: PlanningFormatting.importanceLabel(isImportant: quadrant.isImportant, locale: locale))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .opacity(quadrant.isUrgent ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             if tasks.isEmpty {
                 Text(verbatim: "-")
@@ -45,7 +63,7 @@ struct TaskWidgetQuadrants: View {
             }
             ForEach(tasks) { task in
                 TaskWidgetRow(
-                    task: task, destination: destination, focused: focusID == task.id, isNext: nextID == task.id,
+                    task: task, destination: TaskWidgetLink.tasks(), focused: focusID == task.id, isNext: nextID == task.id,
                     allowStart: canStart, showsQuadrant: false, compact: true, usesColor: usesColor
                 )
             }
@@ -58,27 +76,15 @@ struct TaskWidgetQuadrants: View {
                     .padding(.leading, 4)
                     .lineLimit(1)
             }
-            Spacer(minLength: 0)
         }
         .padding(isCompact ? 5 : 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isCompact ? .leading : .topLeading)
         .background {
             RoundedRectangle(cornerRadius: 10)
                 .fill(tileFill(quadrant, usesColor: usesColor))
         }
-    }
-
-    private func header(_ quadrant: EisenhowerQuadrant, count: Int) -> some View {
-        HStack(spacing: 4) {
-            Text(verbatim: quadrant.rawValue)
-            Spacer(minLength: 0)
-            Text(count, format: .number).monospacedDigit()
-        }
-        .font(.caption2.weight(.semibold))
-        .foregroundStyle(usesColor ? YishiPalette.quadrantAccent(for: quadrant) : .secondary)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(quadrant.rawValue), \(count) tasks", bundle: .module))
-        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: PlanningFormatting.priorityLabel(for: quadrant, locale: locale)))
     }
 }
 

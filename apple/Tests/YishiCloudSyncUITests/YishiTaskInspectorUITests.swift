@@ -261,8 +261,9 @@ extension YishiTaskFirstUITests {
         #endif
         expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
-        let title = "Recurring test report"
-        let notes = "Bring the agenda\nAttach the notes"
+        // The page check reads a line that is half under the title bar wrong, so it must not be English here.
+        let title = chinese ? "重复的测试报告" : "Recurring test report"
+        let notes = chinese ? "带上议程\n附上笔记" : "Bring the agenda\nAttach the notes"
         writesOnPages(title, notes)
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch
@@ -341,7 +342,7 @@ extension YishiTaskFirstUITests {
 
     func selectDailyRecurrence(chinese: Bool, in app: XCUIApplication) {
         selectRepeatOption(chinese ? "每天" : "Daily", from: "task-repeat-picker", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
+        XCTAssertNotEqual(app.taskDayMenu.value as? String, chinese ? "不设日期" : "No date", "A repeat needs a date.")
     }
 
     func restoreAndDeleteRecurringTasks(

@@ -11,6 +11,7 @@ struct PlanningVisibleTaskGroups {
     let later: [PlannedTaskEvaluation]
     let hasManualTodayOrder: Bool
 
+    var isEmpty: Bool { main.isEmpty && later.isEmpty }
     var nextID: UUID? { today.first?.id ?? undated.first?.id }
 
     /// The first task has a card of its own. All others share one.
@@ -43,6 +44,10 @@ struct PlanningPriorityHeader: View {
     }
 
     var body: some View {
+        if !groups.isEmpty { header }
+    }
+
+    private var header: some View {
         HStack(spacing: 8) {
             Text(title, bundle: .module)
                 .font(.caption.weight(.semibold).monospacedDigit())

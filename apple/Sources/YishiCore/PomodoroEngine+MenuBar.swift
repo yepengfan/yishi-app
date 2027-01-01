@@ -1,9 +1,11 @@
 import Foundation
 
 public struct MenuBarDueTask: Equatable, Sendable {
-    public let task: TaskItem
+    public let evaluation: PlannedTaskEvaluation
     public let dueDate: Date?
     public let isOverdue: Bool
+
+    public var task: TaskItem { evaluation.task }
 }
 
 public struct MenuBarTaskSelection: Sendable {
@@ -15,17 +17,17 @@ public struct MenuBarTaskSelection: Sendable {
 extension PomodoroEngine {
     public func menuBarTaskSelection(calendar: Calendar) -> MenuBarTaskSelection {
         let now = currentDate
-        let groups = planningTaskGroups(for: rankedPlan(at: now), at: now, calendar: calendar)
-        let today = calendar.startOfDay(for: now)
-        let rows = groups.today.map { menuBarEntry(for: $0, today: today, calendar: calendar) }
+        let plan = rankedPlan(at: now)
+        let groups = planningTaskGroups(for: plan, at: now, calendar: calendar)
+        let rows = menuBarEntries(for: groups.today, in: plan, at: now, calendar: calendar)
         guard phase == .ready else {
             return MenuBarTaskSelection(
                 next: nil, remaining: rows.filter { presentedTimerTarget != .task($0.task.id) }, todayCount: rows.count
             )
         }
-        let next = rows.first ?? groups.resumeTask.map { menuBarEntry(for: $0, today: today, calendar: calendar) }
+        let resumed = menuBarEntries(for: groups.resumeTask.map { [$0] } ?? [], in: plan, at: now, calendar: calendar)
         return MenuBarTaskSelection(
-            next: next,
+            next: rows.first ?? resumed.first,
             remaining: Array(rows.dropFirst()),
             todayCount: rows.count
         )
@@ -33,14 +35,22 @@ extension PomodoroEngine {
 
     public func menuBarDueTasks(calendar: Calendar) -> [MenuBarDueTask] {
         let now = currentDate
-        let groups = planningTaskGroups(for: rankedPlan(at: now), at: now, calendar: calendar)
-        let today = calendar.startOfDay(for: now)
-        return groups.today.map { menuBarEntry(for: $0, today: today, calendar: calendar) }
+        let plan = rankedPlan(at: now)
+        let groups = planningTaskGroups(for: plan, at: now, calendar: calendar)
+        return menuBarEntries(for: groups.today, in: plan, at: now, calendar: calendar)
     }
 
-    private func menuBarEntry(for task: TaskItem, today: Date, calendar: Calendar) -> MenuBarDueTask {
-        let dueDate = task.displayDeadline(calendar: calendar)
-        return MenuBarDueTask(task: task, dueDate: dueDate, isOverdue: dueDate.map { $0 < today } ?? false)
+    private func menuBarEntries(
+        for tasks: [TaskItem], in plan: [PlannedTaskEvaluation], at now: Date, calendar: Calendar
+    ) -> [MenuBarDueTask] {
+        let evaluations = Dictionary(uniqueKeysWithValues: plan.map { ($0.id, $0) })
+        let today = calendar.startOfDay(for: now)
+        return tasks.compactMap { evaluations[$0.id] }.map { evaluation in
+            let dueDate = evaluation.task.displayDeadline(calendar: calendar)
+            return MenuBarDueTask(
+                evaluation: evaluation, dueDate: dueDate, isOverdue: dueDate.map { $0 < today } ?? false
+            )
+        }
     }
 
     @discardableResult

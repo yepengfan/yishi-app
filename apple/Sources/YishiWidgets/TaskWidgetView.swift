@@ -228,6 +228,7 @@ public struct TaskWidgetView: View {
             let limit = layout == .quadrantsLarge ? 4 : 1
             TaskWidgetQuadrants(
                 buckets: snapshot.quadrantBuckets(at: date, calendar: calendar, limit: limit),
+                urgentCount: snapshot.taskCount(isUrgent: true), onTrackCount: snapshot.taskCount(isUrgent: false),
                 nextID: nextTasks.first?.id, focusID: focus?.taskID, canStart: canStart,
                 isCompact: limit == 1, usesColor: usesColor
             )

@@ -156,3 +156,14 @@ struct TaskDueSubtitle: View {
         )
     }
 }
+
+extension TaskDueSubtitle {
+    /// The line of an open task on Tasks and in the Mac menu bar.
+    init(evaluation: PlannedTaskEvaluation, now: Date, dots: TaskEffortDots?, showsCalendarDate: Bool = false) {
+        self.init(
+            task: evaluation.task, now: now, urgent: evaluation.isUrgent,
+            estimatedMinutes: evaluation.estimate.activeEstimateMinutes, dots: dots,
+            showsCalendarDate: showsCalendarDate, showsOverdue: evaluation.slackStatus == .overdue
+        )
+    }
+}

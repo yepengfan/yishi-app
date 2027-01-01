@@ -77,8 +77,9 @@ final class YishiMergedReminderUITests: XCTestCase {
         let alert = deliveredNotification(containing: reminderTitles[2], inBackground: false)
         alert.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).press(forDuration: 1)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        XCTAssertTrue(element(containing: "Task Reminder", in: springboard).exists)
+        XCTAssertTrue(element(containing: "Due today at", in: springboard).exists)
         XCTAssertTrue(springboard.buttons["Start Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(springboard.buttons["Remind Again in 10 Minutes"].exists)
         XCTAssertTrue(springboard.buttons["Mark Complete"].exists)
         capture("single-expanded")
     }
@@ -122,8 +123,10 @@ final class YishiMergedReminderUITests: XCTestCase {
         )
         XCTAssertTrue(element(containing: expectedList, in: springboard).waitForExistence(timeout: 3))
         XCTAssertFalse(springboard.buttons["Start Timer"].exists)
+        XCTAssertFalse(springboard.buttons["Remind Again in 10 Minutes"].exists)
         XCTAssertFalse(springboard.buttons["Mark Complete"].exists)
         XCTAssertFalse(springboard.buttons["开始计时"].exists)
+        XCTAssertFalse(springboard.buttons["10 分钟后再提醒"].exists)
         XCTAssertFalse(springboard.buttons["标记完成"].exists)
         capture("merged-expanded")
         let open = springboard.buttons["Open"].firstMatch
@@ -225,6 +228,7 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         )
         XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-category"]), "yishi.task-reminder.merged")
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.start"].exists)
+        XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.postpone"].exists)
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
         open.click()
@@ -268,8 +272,9 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         let body = app.staticTexts["delivered-reminder-body"]
         XCTAssertTrue(start.waitForExistence(timeout: 35))
         XCTAssertTrue(complete.exists)
+        XCTAssertTrue(app.buttons["delivered-reminder-yishi.reminder.postpone"].exists)
         XCTAssertEqual(displayedText(title), "Finalize DynamoDB single-table design")
-        XCTAssertEqual(displayedText(body), "Task Reminder")
+        XCTAssertTrue(displayedText(body).hasPrefix("Due today at"), displayedText(body))
         XCTAssertEqual(displayedText(app.staticTexts["delivered-reminder-category"]), "yishi.task-reminder")
         start.click()
         let collapse = app.buttons["collapse-timer"]

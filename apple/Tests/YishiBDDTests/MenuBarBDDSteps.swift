@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import YishiCore
+@testable import YishiUI
 
 @MainActor
 enum MenuBarBDDSteps {
@@ -50,7 +51,21 @@ enum MenuBarBDDSteps {
             let task = try world.task(titled: captures[0])
             #expect(world.engine.startMenuBarTimer(for: task.id, replacingActive: true) == .opened)
         }
+        try registerNextCardTimeSteps(on: registry)
         try registerTimerSteps(on: registry)
+    }
+
+    private static func registerNextCardTimeSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("the next card writes \"([^\"]+)\"") { world, captures in
+            let evaluation = try #require(world.engine.menuBarTaskSelection(calendar: calendar).next?.evaluation)
+            #expect(TaskEffortDots(started: world.engine.effortPips(for: evaluation.task)) == nil)
+            let minutes = evaluation.estimate.activeEstimateMinutes
+            #expect(PlanningFormatting.durationLabel(minutes: minutes) == captures[0])
+        }
+        try registry.register("the next card shows only the effort dots") { world, _ in
+            let evaluation = try #require(world.engine.menuBarTaskSelection(calendar: calendar).next?.evaluation)
+            #expect(TaskEffortDots(started: world.engine.effortPips(for: evaluation.task)) != nil)
+        }
     }
 
     private static func registerTimerSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

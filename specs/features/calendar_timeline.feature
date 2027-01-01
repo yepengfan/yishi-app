@@ -34,6 +34,25 @@ Feature: Zero-modal timeline ribbon, frameless ghost block, and rotating Focus d
     And the return to Now button should be hidden
     And the ghost block should have 1 conflict overlap slice totaling 10 minutes
 
+  Scenario: The dial offers to end the timer before the first meeting in the way
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Standup" starting in 11 minutes for 5 minutes
+    And a busy Google calendar event "Product Architecture Review" starting in 20 minutes for 45 minutes
+    When I evaluate the timeline window at Now for 45 minutes
+    Then the dial info line should say "Meeting conflict · Product Architecture Review"
+    And the dial should offer to shorten the timer to 11 minutes
+    When I shorten the timer as the dial offers
+    Then the timer should be set to 11 minutes
+    And the dial should not offer to shorten the timer
+    And the ghost block should have 0 conflict overlap slices
+
+  Scenario: The dial has no shorter length to offer while a meeting is running
+    Given an empty calendar timeline workspace at reference time
+    And a busy Google calendar event "Standup" starting in -5 minutes for 15 minutes
+    When I evaluate the timeline window at Now for 25 minutes
+    Then the dial info line should say "Meeting conflict · Standup"
+    And the dial should not offer to shorten the timer
+
   Scenario: Scrolling away from Now shows the inspected conflict and a return button
     Given an empty calendar timeline workspace at reference time
     And a busy Google calendar event "Afternoon Sync" starting in 120 minutes for 30 minutes

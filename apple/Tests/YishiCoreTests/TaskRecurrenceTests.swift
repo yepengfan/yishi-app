@@ -155,6 +155,29 @@ struct TaskRecurrenceTests {
         #expect(engine.incompleteTasks.contains { $0.id == next.id && $0.recurrence != nil })
     }
 
+    @Test func previousOccurrencesAreTheLastThreeAndNothingWhenNoneHasTime() throws {
+        let clock = ManualFocusClock(initialDate: try date("2026-12-16T07:00:00Z"))
+        let engine = PomodoroEngine(clock: clock, store: InMemoryFocusStore())
+        var task = try #require(engine.addTask(title: "Report", repeatRule: TaskRepeatRule(.daily), calendar: calendar))
+        func complete(afterSeconds seconds: TimeInterval) throws -> [Int] {
+            if seconds > 0 {
+                engine.launchFocus(on: task.id)
+                clock.advance(by: seconds)
+            }
+            _ = engine.completeTask(task.id)
+            task = try #require(engine.incompleteTasks.first)
+            return engine.previousOccurrenceMinutes(for: task)
+        }
+        #expect(engine.previousOccurrenceMinutes(for: task) == [])
+        #expect(try complete(afterSeconds: 0) == [])
+        // The form would say 0 minutes for this one too.
+        #expect(try complete(afterSeconds: 20) == [])
+        #expect(try complete(afterSeconds: 600) == [0, 0, 10])
+        #expect(try complete(afterSeconds: 0) == [0, 10, 0])
+        #expect(try complete(afterSeconds: 0) == [10, 0, 0])
+        #expect(try complete(afterSeconds: 0) == [])
+    }
+
     @Test func repeatEnablesDueDateAndEditingItReanchors() throws {
         let now = try date("2026-12-16T07:00:00Z")
         let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
