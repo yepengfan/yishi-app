@@ -40,6 +40,11 @@ enum PlanningLaterBDDSteps {
         try registry.register("I use the task completion undo banner") { world, _ in
             _ = world.engine.undoTaskCompletion()
         }
+        try registry.register("the list of Tasks has (a|no) header") { world, captures in
+            let plan = world.engine.rankedPlan(at: world.clock.now())
+            let visible = PlanningVisibleTaskGroups(groups(in: world), evaluations: plan)
+            #expect(visible.hasHeader == (captures[0] == "a"))
+        }
         try registerPageSteps(on: registry)
     }
 

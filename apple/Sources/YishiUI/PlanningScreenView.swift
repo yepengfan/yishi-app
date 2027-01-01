@@ -188,7 +188,7 @@ public struct PlanningScreenView: View {
             }
 
             list
-                .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups) }
+                .modifier(PlanningListHeaderBar(header: listHeader(groups)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("planning-list")
@@ -204,11 +204,7 @@ public struct PlanningScreenView: View {
             VStack(spacing: 10) {
                 compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
 
-                list.safeAreaBar(edge: .top, spacing: 10) {
-                    listHeader(groups)
-                        // Rows scroll under the header. The screen's own background keeps them from showing through.
-                        .background(YishiPalette.canvasBackground)
-                }
+                list.modifier(PlanningListHeaderBar(header: listHeader(groups)))
             }
         }
         #endif
@@ -246,7 +242,7 @@ public struct PlanningScreenView: View {
         )
     }
 
-    private func listHeader(_ groups: PlanningVisibleTaskGroups) -> some View {
+    private func listHeader(_ groups: PlanningVisibleTaskGroups) -> PlanningListHeader {
         PlanningListHeader(engine: engine, groups: groups) { dismissRadarInspection(scrollTo: .top) }
     }
 

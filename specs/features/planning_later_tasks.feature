@@ -32,6 +32,17 @@ Feature: Future tasks in the Tasks tab
     And the Later days read "明天; 2027年1月4日 周一; 2027年1月17日 周日; 2028年1月3日 周一" in "zh_CN"
     And the Later page lists "Book the check-up; Write the packing list; Prepare the demo; Write the yearly goals; Renew the passport"
 
+  Scenario: The list of Tasks has no header while every task is for a later day
+    Given it is 2027-01-01 10:45
+    And "Prepare the demo" is due on 2027-01-04 09:30
+    Then the list of Tasks has no header
+    When I add a task titled "Read DDIA Chapter 7" with title only
+    Then the list of Tasks has a header
+    When I complete task "Read DDIA Chapter 7" from the Tasks list
+    Then the list of Tasks has no header
+    When I move to today "Prepare the demo" on the Later page
+    Then the list of Tasks has a header
+
   Scenario: Search on the Later page finds a title without its case and accents
     Given it is 2027-01-01 10:45
     And "Reserve a table at Café Rossi" is due on 2027-01-04 18:00

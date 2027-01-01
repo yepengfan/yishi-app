@@ -6,6 +6,7 @@ import XCTest
 final class YishiLaterUITests: XCTestCase {
     private let repeating = "11111111-1111-1111-1111-111111111111"
     private let future = "22222222-2222-2222-2222-222222222222"
+    private let undated = "33333333-3333-3333-3333-333333333333"
     private let wholeDay = "A0000000-0000-4000-8000-000000000000"
     private let morning = "A0000000-0000-4000-8000-000000000001"
     private let lease = "A0000000-0000-4000-8000-000000000011"
@@ -133,6 +134,20 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertTrue(original.waitForNonExistence(timeout: 5))
         app.reachTasksSubpage(link)
         XCTAssertEqual(link.label, "Later · 3", "The next of the series is due tomorrow.")
+
+        // With later tasks only, nothing stands under a header, so Tasks has none.
+        let header = app.staticTexts["task-priority-title"].firstMatch
+        XCTAssertTrue(header.exists)
+        activate(app.buttons["task-complete-\(undated)"].firstMatch)
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5))
+        attachPage("en-light later tasks only", app)
+        let dot = app.descendants(matching: .any)["radar-task-\(future)"].firstMatch
+        let callout = app.buttons["radar-callout-\(future)"].firstMatch
+        activate(dot)
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Back to Next"].exists)
+        activate(dot)
+        XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
 
         activate(app.buttons["task-test-advance-day"].firstMatch)
         XCTAssertTrue(becomesTrue(within: 5) { link.exists && link.label == "Later · 1" })
