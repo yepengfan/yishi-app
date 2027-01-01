@@ -139,6 +139,11 @@ extension YishiAppEntry {
         if args.contains("--demo-resume-manual") {
             engine.setTodayTaskOrder([tasks[2].id, primary.id])
         }
+        if args.contains("--demo-resume-two-visits") {
+            engine.startMenuBarTimer(for: primary.id)
+            clock.advance(by: 5 * 60)
+            engine.stopFocusSession()
+        }
         if args.contains("--demo-resume-running") || args.contains("--demo-resume-stopped") {
             engine.startMenuBarTimer(for: resumed.id)
             clock.advance(by: 8 * 60)

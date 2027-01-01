@@ -1,39 +1,64 @@
 import Foundation
 
-/// The end of the last visit to a task that counts as work, derived from the existing synced sessions.
+/// The end of a visit to a task that counts as work, derived from the existing synced sessions.
 struct ResumeTaskStop: Codable, Equatable, Sendable {
     /// Whole seconds of focus a visit needs, in total over its blocks.
     static let minimumVisitSeconds: TimeInterval = 60
 
     let taskID: UUID
     let endedAt: Date
+}
 
-    init(taskID: UUID, endedAt: Date) {
-        self.taskID = taskID
-        self.endedAt = endedAt
-    }
-
-    /// A visit is a run of blocks on one task today. A shorter visit, such as a wrong tap, changes nothing.
-    init?(sessions: [FocusSession], excluding activeSessionID: UUID?, at now: Date, calendar: Calendar) {
-        let today = calendar.startOfDay(for: now)
-        let blocks = sessions.filter { session in
-            session.endedAt >= today && session.endedAt <= now && session.id != activeSessionID
-                && session.queueID == nil && session.actualSeconds > 0
-        }.sorted { ($0.endedAt, $0.id.uuidString) > ($1.endedAt, $1.id.uuidString) }
-
-        var visit: (last: FocusSession, seconds: TimeInterval)?
-        for block in blocks {
-            let isSameVisit = visit?.last.taskID == block.taskID
-            visit = (isSameVisit ? visit?.last ?? block : block, (isSameVisit ? visit?.seconds ?? 0 : 0) + block.actualSeconds)
-            if let visit, visit.seconds.rounded() >= Self.minimumVisitSeconds {
-                self.init(taskID: visit.last.taskID, endedAt: visit.last.endedAt)
-                return
+extension PlanningHistory {
+    /// The visits from the newest back. A visit is a run of blocks on one task on one day. A shorter visit, such as a
+    /// wrong tap, changes nothing. Reads only as far back as the caller asks.
+    func taskStops(
+        at now: Date, excluding activeSessionID: UUID?, calendar: Calendar
+    ) -> some Sequence<ResumeTaskStop> {
+        sequence(state: taskBlocks[...]) { blocks in
+            while let last = blocks.popLast() {
+                guard last.endedAt <= now, last.id != activeSessionID else { continue }
+                var seconds = last.actualSeconds
+                while let block = blocks.last, block.taskID == last.taskID,
+                      calendar.isDate(block.endedAt, inSameDayAs: last.endedAt) {
+                    if block.id != activeSessionID { seconds += block.actualSeconds }
+                    blocks.removeLast()
+                }
+                if seconds.rounded() >= ResumeTaskStop.minimumVisitSeconds {
+                    return ResumeTaskStop(taskID: last.taskID, endedAt: last.endedAt)
+                }
             }
+            return nil
         }
-        return nil
     }
+}
 
-    func taskID(on date: Date, calendar: Calendar) -> UUID? {
-        endedAt <= date && calendar.isDate(endedAt, inSameDayAs: date) ? taskID : nil
+extension PlanningListGroups where Item: Identifiable, Item.ID == UUID {
+    /// The one rule for the task that stands first: of the last work day, the task of this list with the newest visit.
+    ///
+    /// A completed or deleted task counts for that day. A task in Later does not, so it hides no other task.
+    /// - Parameter stops: The visits, the newest first.
+    func prioritizingResume(after stops: [ResumeTaskStop], calendar: Calendar) -> Self {
+        let laterIDs = Set(later.map(\.id)), mainIDs = Set(main.map(\.id))
+        let counted = stops.filter { !laterIDs.contains($0.taskID) }
+        guard let lastWorkDay = counted.first?.endedAt else { return self }
+        return prioritizingResume(counted.first {
+            mainIDs.contains($0.taskID) && calendar.isDate($0.endedAt, inSameDayAs: lastWorkDay)
+        }?.taskID)
+    }
+}
+
+extension PomodoroEngine {
+    /// The visits that can decide which task stands first, now or in a widget on a later day: back to the start of the
+    /// last work day. Those to tasks in Later are among them, because they count once their day arrives.
+    func recentTaskStops(at now: Date, calendar: Calendar) -> [ResumeTaskStop] {
+        var stops: [ResumeTaskStop] = []
+        var lastWorkDay: Date?
+        for stop in planningHistory.taskStops(at: now, excluding: activeSession?.sessionID, calendar: calendar) {
+            if let lastWorkDay, !calendar.isDate(stop.endedAt, inSameDayAs: lastWorkDay) { break }
+            stops.append(stop)
+            if lastWorkDay == nil, !isTaskInLater(stop.taskID, at: now, calendar: calendar) { lastWorkDay = stop.endedAt }
+        }
+        return stops
     }
 }

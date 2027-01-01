@@ -90,9 +90,9 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
     public let completionDates: [Date]
     public let focus: Focus?
     public let breakEndsAt: Date?
-    var lastTaskStop: ResumeTaskStop?
     var scheduledTaskStop: ResumeTaskStop?
     // Optional so a file written by an earlier version still loads after an update.
+    var taskStops: [ResumeTaskStop]?
     var focusRecord: FocusRecord?
     /// Tasks completed in a widget that still have a row. `tasks` never holds them.
     var leaving: TaskWidgetLeaving?
@@ -125,9 +125,6 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         if includingDone, let leaving, leaving.shows(at: date) {
             return leaving.arranged(partition(leaving.adding(to: tasks), at: date, calendar: calendar))
         }
-        let nextStop = scheduledTaskStop.flatMap { stop in
-            stop.endedAt <= date && stop.endedAt >= (lastTaskStop?.endedAt ?? .distantPast) ? stop : nil
-        } ?? lastTaskStop
         var ordered = tasks
         if let active = focus(at: date), let slot = active.priorityIndex, slot >= 0,
            let index = ordered.firstIndex(where: { $0.id == active.taskID }), index != slot {
@@ -135,7 +132,14 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
             ordered.insert(task, at: min(slot, ordered.count))
         }
         return partition(ordered, at: date, calendar: calendar)
-            .prioritizingResume(nextStop?.taskID(on: date, calendar: calendar))
+            .prioritizingResume(after: stops(at: date), calendar: calendar)
+    }
+
+    /// The visits from the newest back, with the one that ends by itself before `date`.
+    private func stops(at date: Date) -> [ResumeTaskStop] {
+        let stops = taskStops ?? []
+        guard let scheduled = scheduledTaskStop, scheduled.endedAt <= date else { return stops }
+        return stops.filter { $0.endedAt > scheduled.endedAt } + [scheduled] + stops.filter { $0.endedAt <= scheduled.endedAt }
     }
 
     private func partition(_ items: [TaskWidgetItem], at date: Date, calendar: Calendar) -> PlanningListGroups<TaskWidgetItem> {
@@ -153,7 +157,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
                 TaskWidgetItem(evaluation: $0.evaluation, effort: $0.item.effort, checklist: $0.item.checklist)
             },
             completionDates: completionDates, focus: focus, breakEndsAt: breakEndsAt,
-            lastTaskStop: lastTaskStop, scheduledTaskStop: scheduledTaskStop,
+            scheduledTaskStop: scheduledTaskStop, taskStops: taskStops,
             focusRecord: focusRecord, leaving: leaving?.mapTasks { $0.recalculated(at: date, calendar: calendar) }
         )
     }
@@ -170,8 +174,7 @@ public struct TaskWidgetSnapshot: Codable, Equatable, Sendable {
         return Self(
             tasks: tasks.map { $0.withoutTimePosition() }, completionDates: completionDates, focus: focus,
             breakEndsAt: breakEndsAt,
-            lastTaskStop: lastTaskStop.flatMap { $0.taskID(on: date, calendar: calendar) == nil ? nil : $0 },
-            scheduledTaskStop: scheduledTaskStop,
+            scheduledTaskStop: scheduledTaskStop, taskStops: taskStops,
             focusRecord: focusRecord.map { record in
                 FocusRecord(
                     sessions: record.sessions.filter { $0.endedAt > cutoff }, active: record.active,
@@ -251,13 +254,11 @@ extension PomodoroEngine {
         return TaskWidgetSnapshot(
             tasks: items, completionDates: completedTasksSortedByRecency.compactMap(\.completedAt), focus: focus,
             breakEndsAt: (projection.rest ?? scheduledBreak).map { systemDate(for: $0.endsAt) },
-            lastTaskStop: ResumeTaskStop(
-                sessions: sessions, excluding: activeSession?.sessionID, at: now, calendar: calendar
-            ),
             scheduledTaskStop: scheduledBreak.flatMap { rest in
                 guard case .task(let id) = rest.target else { return nil }
                 return ResumeTaskStop(taskID: id, endedAt: systemDate(for: rest.startedAt))
             },
+            taskStops: recentTaskStops(at: now, calendar: calendar),
             focusRecord: widgetFocusRecord, leaving: leavingWidgetTasks(at: now)
         )
     }
