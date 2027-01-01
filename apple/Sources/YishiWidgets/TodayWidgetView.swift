@@ -45,7 +45,6 @@ public struct TodayWidgetView: View {
                 Divider()
                 taskList(snapshot.todayTasks(at: date, calendar: calendar), limit: 3, metrics: metrics)
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                    .frame(maxHeight: .infinity)
             }
         case .large:
             let tasks = snapshot.todayTasks(at: date, calendar: calendar)
@@ -66,7 +65,6 @@ public struct TodayWidgetView: View {
                 Divider()
                 taskList(tasks, limit: 4, metrics: metrics)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(maxHeight: .infinity, alignment: tasks.open.isEmpty ? .center : .top)
             }
         }
     }
@@ -120,35 +118,40 @@ public struct TodayWidgetView: View {
         }
     }
 
-    @ViewBuilder
+    /// Rows start at the top, so a short list stays where a long one begins. Only a day without rows uses the middle.
     private func taskList(_ tasks: TodayWidgetTasks, limit: Int, metrics: TodayWidgetMetrics) -> some View {
-        if let allDone = tasks.allDone {
-            TodayWidgetAllDoneView(allDone: allDone, usesColor: usesColor)
-        } else if tasks.open.isEmpty {
-            Text("No tasks today", bundle: .module)
-                .font(TodayWidgetFont.detail)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-        } else {
-            // Larger text sizes show fewer whole rows instead of clipping the last one.
-            ViewThatFits(in: .vertical) {
-                ForEach((1...limit).reversed(), id: \.self) { count in
-                    rows(tasks.open.prefix(count), metrics: metrics)
+        Group {
+            if let allDone = tasks.allDone {
+                TodayWidgetAllDoneView(allDone: allDone, usesColor: usesColor)
+            } else if tasks.rows.isEmpty {
+                Text("No tasks today", bundle: .module)
+                    .font(TodayWidgetFont.detail)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            } else {
+                // Larger text sizes show fewer whole rows instead of clipping the last one.
+                ViewThatFits(in: .vertical) {
+                    ForEach((1...limit).reversed(), id: \.self) { count in
+                        rows(tasks.rows.prefix(count), metrics: metrics)
+                    }
                 }
+                .padding(.top, metrics.listInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.widgetRowMoves, snapshot.todayMoves(at: date, limit: limit, calendar: calendar))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxHeight: .infinity, alignment: tasks.rows.isEmpty ? .center : .top)
     }
 
-    private func rows(_ open: ArraySlice<TaskWidgetItem>, metrics: TodayWidgetMetrics) -> some View {
+    private func rows(_ tasks: ArraySlice<TaskWidgetItem>, metrics: TodayWidgetMetrics) -> some View {
         let isCompact = layout == .medium
         let focusID = snapshot.focus(at: date)?.taskID
         let canStart = !isCompact && snapshot.canStart(at: date)
         return VStack(alignment: .leading, spacing: metrics.rowSpacing) {
-            ForEach(open) { task in
+            ForEach(tasks) { task in
                 TodayWidgetTaskRow(
                     task: task, focusing: focusID == task.id, isCompact: isCompact,
-                    play: canStart ? (task.id == open.first?.id ? .filled : .outlined) : nil, usesColor: usesColor
+                    play: canStart ? (task.id == tasks.first?.id ? .filled : .outlined) : nil, usesColor: usesColor
                 )
                 .frame(minHeight: metrics.rowHeight)
             }
@@ -164,6 +167,8 @@ struct TodayWidgetMetrics {
     let rowSpacing: CGFloat
     /// Rows keep their place when a timer starts and the play buttons go away.
     let rowHeight: CGFloat
+    /// The first title of the medium size stands on the line of "Today", which is smaller on iPhone and iPad.
+    let listInset: CGFloat
 
     init(layout: TodayWidgetLayout, height: CGFloat) {
         let isShort = height < (layout == .large ? 300 : 120)
@@ -172,6 +177,11 @@ struct TodayWidgetMetrics {
         sectionSpacing = isShort ? 7 : 12
         rowSpacing = isShort ? 2 : (layout == .large ? 12 : 10)
         rowHeight = layout == .large ? 32 : 28
+        #if os(macOS)
+        listInset = 0
+        #else
+        listInset = layout == .medium ? -2 : 0
+        #endif
     }
 }
 

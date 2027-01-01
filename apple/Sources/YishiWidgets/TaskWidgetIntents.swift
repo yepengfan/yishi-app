@@ -28,6 +28,15 @@ public final class TaskWidgetActions {
         await didRun()
     }
 
+    func undoCompletion(_ id: UUID) async {
+        guard isStorageOpen() else { return }
+        engine.undoWidgetCompletion(id)
+        await didRun()
+    }
+
+    /// The tap was meant for the row that stood in this place a moment before.
+    func ignoresTap(onRowMovedAt movedAt: Date?) -> Bool { engine.ignoresWidgetTap(onRowMovedAt: movedAt) }
+
     /// The app has to ask how much of a forgotten timer to record.
     func asksInApp(_ id: UUID, displayedStepID: UUID?) -> Bool {
         isStorageOpen() && engine.asksBeforeCompletingWidgetTask(id, displayedStepID: displayedStepID)
@@ -92,20 +101,28 @@ struct CompleteWidgetTaskIntent: AppIntent {
 
     @Parameter(title: LocalizedStringResource("Task", table: "WidgetIntents")) var taskID: String
     @Parameter(title: LocalizedStringResource("Step", table: "WidgetIntents")) var stepID: String?
+    @Parameter(title: LocalizedStringResource("Undo completion", table: "WidgetIntents"), default: false) var takesBack: Bool
+    @Parameter(title: LocalizedStringResource("Row moved at", table: "WidgetIntents")) var movedAt: Date?
     @Dependency private var actions: TaskWidgetActions
 
     init() {}
 
-    init(taskID: UUID, stepID: UUID?) {
-        self.taskID = taskID.uuidString
-        self.stepID = stepID?.uuidString
+    /// - Parameter movedAt: The time the row came to its place, if that was a moment ago.
+    init(task: TaskWidgetItem, movedAt: Date?) {
+        taskID = task.id.uuidString
+        stepID = task.isDone ? nil : task.checklist?.next?.id.uuidString
+        takesBack = task.isDone
+        self.movedAt = movedAt
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
         let displayedStepID = stepID.flatMap(UUID.init(uuidString:))
-        if let id = UUID(uuidString: taskID), stepID == nil || displayedStepID != nil {
-            if actions.asksInApp(id, displayedStepID: displayedStepID) {
+        if let id = UUID(uuidString: taskID), stepID == nil || displayedStepID != nil,
+           !actions.ignoresTap(onRowMovedAt: movedAt) {
+            if takesBack {
+                await actions.undoCompletion(id)
+            } else if actions.asksInApp(id, displayedStepID: displayedStepID) {
                 try await continueInForeground(alwaysConfirm: false)
                 actions.askInApp(id)
             } else {

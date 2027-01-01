@@ -24,11 +24,18 @@ struct TodayWidgetTestHost: View {
 
     let engine: PomodoroEngine
     @State private var page = 0
+    @State private var isLater = false
 
     var body: some View {
         if Self.mode == "live" {
             VStack(spacing: 12) {
-                widget(.large, snapshot: engine.taskWidgetSnapshot(), date: engine.currentDate)
+                // The test turns to the next entry of the timeline itself, so a slow run cannot miss the check mark.
+                widget(
+                    .large, snapshot: engine.taskWidgetSnapshot(),
+                    date: engine.currentDate.addingTimeInterval(isLater ? 5 : 0)
+                )
+                Button("Later") { isLater = true }
+                    .accessibilityIdentifier("today-widget-later")
                 Text(verbatim: engine.activeSession.map { "\($0.taskTitle) \(Int($0.plannedSeconds))" } ?? "Ready")
                     .accessibilityIdentifier("today-widget-timer")
             }

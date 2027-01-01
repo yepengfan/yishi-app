@@ -195,7 +195,7 @@ struct TaskWidgetTests {
         let engine = PomodoroEngine(clock: clock, store: store)
         let midnight = try #require(calendar.dateInterval(of: .day, for: clock.now())).end
         let done = try #require(engine.addTask(title: "Done"))
-        engine.completeWidgetTask(done.id)
+        engine.completeTask(done.id)
         engine.addTask(title: "Overdue", deadline: midnight.addingTimeInterval(-86_401))
         engine.addTask(title: "Timed", deadline: midnight.addingTimeInterval(-60))
         engine.addTask(

@@ -61,7 +61,8 @@ final class YishiTaskWidgetUITests: XCTestCase {
         let completed = app.staticTexts.matching(identifier: "widget-completed-tasks")
             .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", title, title)).firstMatch
         XCTAssertTrue(completed.waitForExistence(timeout: 8))
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        // The next task comes up when the completed one has left.
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
         XCTAssertEqual(textValue(timedTask), "Ready")
         XCTAssertNotEqual(textValue(history), oldHistory)
 
@@ -83,10 +84,10 @@ final class YishiTaskWidgetUITests: XCTestCase {
             app.launchEnvironment["YISHI_WIDGET_RENDER_DIRECTORY"] = renders.path
             app.launchEnvironment["YISHI_WIDGET_RENDER_LANGUAGE"] = language
             app.launch()
-            let written = matchingText("widget-render-result", in: app, equalTo: "80")
+            let written = matchingText("widget-render-result", in: app, equalTo: "104")
             XCTAssertTrue(written.waitForExistence(timeout: 25), textValue(app.staticTexts["widget-render-result"]))
             let files = try FileManager.default.contentsOfDirectory(at: renders, includingPropertiesForKeys: nil)
-            XCTAssertEqual(files.count, 80)
+            XCTAssertEqual(files.count, 104)
             XCTAssertTrue(try files.allSatisfy { try Data(contentsOf: $0).count > 500 })
             try assertNextUpAlignment(in: renders)
             app.terminate()

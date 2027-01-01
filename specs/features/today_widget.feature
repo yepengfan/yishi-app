@@ -28,9 +28,49 @@ Feature: Today widget
     And the Today widget shows 1 of 3 tasks done
     And the Today widget does not say all done
 
+  Scenario: A finished task keeps its place for three seconds before it leaves
+    Given three tasks due today in a manual order
+    When I complete the first Today task from the widget
+    Then for 3 seconds the Today widget shows "Third" as finished above "First" and "Second"
+    And after 3 seconds the Today widget shows "First" and "Second"
+    And the Today widget is scheduled to refresh after 3 seconds
+    And the Today widget shows 1 of 3 tasks done
+
+  Scenario: Several finished tasks leave together three seconds after the last tap
+    Given three tasks due today in a manual order
+    When I complete the first Today task from the widget
+    And I complete the next Today task from the widget 2 seconds later
+    Then for 3 seconds the Today widget shows "Third" and "First" as finished above "Second"
+    And after 3 seconds the Today widget shows only "Second"
+
+  Scenario: A second tap takes the completion back
+    Given three tasks due today in a manual order
+    When I complete the first Today task from the widget
+    And I tap the finished task in the widget again
+    Then the Today widget shows "Third", "First" and "Second" with nothing finished
+
+  Scenario: A tap that comes too late does not finish the task that moved up
+    Given three tasks due today in a manual order
+    When I complete the first Today task from the widget
+    And I tap the same place right after the finished task has left
+    Then the Today widget lists only the other two in order
+
+  Scenario: The first task keeps its place when the one below it leaves
+    Given three tasks due today in a manual order
+    When I complete the second Today task from the widget
+    And I tap the first task right after the finished task has left
+    Then the Today widget shows "Third" as finished and "Second" as open
+
+  Scenario: The last finished task stays for three seconds before the picture takes its place
+    Given a task due today in the widget
+    When I complete that task from the widget
+    Then for 3 seconds the Today widget shows "Report" as finished
+    And after 3 seconds the Today widget says all done
+
   Scenario: The last finished task gives the list's place to a picture that follows the clock
     Given a task due today in the widget
     When I complete that task from the widget
+    And the finished task has left the widget
     Then from 0:00 to 4:59 the Today widget says all done with the night picture
     And from 5:00 to 11:59 the Today widget says all done with the morning picture
     And from 12:00 to 16:59 the Today widget says all done with the afternoon picture
@@ -42,6 +82,7 @@ Feature: Today widget
     Given a task due today in the widget
     And a task due tomorrow in the widget
     When I complete that task from the widget
+    And the finished task has left the widget
     And I start the task due tomorrow from the widget
     Then the Today widget says all done without an invitation to rest
     When that timer stops
