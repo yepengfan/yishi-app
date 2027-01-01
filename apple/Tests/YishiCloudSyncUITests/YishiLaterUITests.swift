@@ -42,10 +42,44 @@ final class YishiLaterUITests: XCTestCase {
 
         completeAndMove(row, in: app)
         XCTAssertEqual(row.frame.minY, top.minY, accuracy: 1)
+        useTimer(on: row, in: app)
         app.goBackToTasks()
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
         XCTAssertEqual(link.label, "Later · 15")
+    }
+
+    /// A timer that was opened on the page goes back to it, whether it is put away, stopped or its task is completed.
+    private func useTimer(on row: XCUIElement, in app: XCUIApplication) {
+        let timer = app.buttons["task-timer-\(wholeDay)"].firstMatch
+        let page = app.descendants(matching: .any)["later-tasks-scroll"].firstMatch
+        activate(timer)
+        activate(app.buttons["focus-control-play.fill"].firstMatch)
+        activate(app.buttons["collapse-timer"].firstMatch)
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The timer was put away.")
+        XCTAssertTrue(row.exists)
+        #if os(macOS)
+        activate(timer)
+        #else
+        activate(app.buttons["mini-timer-open"].firstMatch)
+        #endif
+        activate(app.buttons["focus-control-stop.fill"].firstMatch)
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The timer was stopped.")
+        XCTAssertTrue(row.exists)
+        attachPage("en-light after the timer", app)
+        activate(timer)
+        let complete = app.buttons["focus-complete"].firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
+        #if os(macOS)
+        // XCTest does not resolve the hit point of this circle before it clicks.
+        complete.click()
+        #else
+        complete.tap()
+        #endif
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The task was completed.")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        app.buttons["task-completion-undo"].firstMatch.pressCompletionUndo()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
     /// Both can be undone, and the row comes back to its place.
