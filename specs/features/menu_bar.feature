@@ -70,8 +70,9 @@ Feature: macOS menu bar tasks
 
   Scenario: Completing a task in the menu can be undone
     Given a menu with overdue, timed, all-day and later tasks
+    And I set the Tasks Today order to "Morning, Overdue, All day, Afternoon"
     When I mark "Morning" complete in the menu
     Then the menu lists "Overdue, All day, Afternoon" in order
     And the undo message reads "Completed “Morning”" in English
     When I use the task completion undo banner
-    Then the menu lists "Overdue, Morning, All day, Afternoon" in order
+    Then the menu lists "Morning, Overdue, All day, Afternoon" in order
