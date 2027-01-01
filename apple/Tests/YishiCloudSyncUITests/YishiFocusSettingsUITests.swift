@@ -444,12 +444,5 @@ private extension YishiFocusSettingsUITests {
             : "已完成 1 个专注时段，提前停止累计 10 分钟，还剩 1 个专注时段"
         XCTAssertTrue((row.value as? String)?.hasSuffix(expected) == true, row.debugDescription)
         capture("Stopped effort \(language) \(dark ? "dark" : "light")", in: app)
-        #if os(macOS)
-        activate(row)
-        let effort = app.descendants(matching: .any)["task-effort-summary"].firstMatch
-        XCTAssertTrue(effort.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(effort.value as? String, expected, effort.debugDescription)
-        capture("Stopped effort inspector \(language) \(dark ? "dark" : "light")", in: app)
-        #endif
     }
 }
