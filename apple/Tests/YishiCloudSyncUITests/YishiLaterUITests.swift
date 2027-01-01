@@ -136,7 +136,7 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertEqual(link.label, "Later · 3", "The next of the series is due tomorrow.")
 
         // With later tasks only, nothing stands under a header, so Tasks has none.
-        let header = app.staticTexts["task-priority-title"].firstMatch
+        let header = app.descendants(matching: .any)["task-priority-header"].firstMatch
         XCTAssertTrue(header.exists)
         activate(app.buttons["task-complete-\(undated)"].firstMatch)
         XCTAssertTrue(header.waitForNonExistence(timeout: 5))
