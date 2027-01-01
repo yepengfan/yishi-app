@@ -16,11 +16,11 @@ struct MacTasksStack<Tasks: View, Subpage: View, Editor: View>: View {
     @ViewBuilder let editor: (TaskItem) -> Editor
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: openPages) {
             tasks
                 .environment(\.isCoveredByPage, showsSubpage)
                 .inspector(isPresented: presentsEditor(onSubpage: false)) { inspector }
-                .navigationDestination(isPresented: $showsSubpage) {
+                .navigationDestination(for: OpenPage.self) { _ in
                     subpage
                         .inspector(isPresented: presentsEditor(onSubpage: true)) { inspector }
                         // The system's button removes the page and its editor before the app can ask about changes.
@@ -28,6 +28,14 @@ struct MacTasksStack<Tasks: View, Subpage: View, Editor: View>: View {
                         .toolbar { MacBackButton(to: .tasks, identifier: "tasks-back") { showsSubpage = false } }
                 }
         }
+    }
+
+    private enum OpenPage { case subpage }
+
+    /// The timer takes the place of the whole window, so the stack is new when it closes. A new stack keeps a page that
+    /// is in its path. It closes one that only `isPresented` asks for.
+    private var openPages: Binding<[OpenPage]> {
+        Binding { showsSubpage ? [.subpage] : [] } set: { showsSubpage = !$0.isEmpty }
     }
 
     private func presentsEditor(onSubpage: Bool) -> Binding<Bool> {
