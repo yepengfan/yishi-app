@@ -251,7 +251,7 @@ public struct FocusScreenView: View {
                         Image(systemName: "circle")
                             .font(.title3)
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 28)
+                            .frame(minWidth: 28, minHeight: 28)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -297,7 +297,7 @@ public struct FocusScreenView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
+                        .frame(minWidth: 28, minHeight: 28)
                         .accessibilityLabel(String(localized: "Completed \(selectedTask.title)", bundle: .module))
                 } else {
                     Button {
@@ -309,7 +309,7 @@ public struct FocusScreenView: View {
                         Image(systemName: "circle")
                             .font(.title3)
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 28)
+                            .frame(minWidth: 28, minHeight: 28)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -326,14 +326,14 @@ public struct FocusScreenView: View {
             Button {
                 onReturnToPlanning?()
             } label: {
-                Text("Add a task in Plan", bundle: .module)
+                Text("Go to Tasks to add a task", bundle: .module)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .tint(nil as Color?)
-            .accessibilityLabel(String(localized: "Add a task in Plan", bundle: .module))
+            .accessibilityLabel(String(localized: "Go to Tasks to add a task", bundle: .module))
         }
     }
 

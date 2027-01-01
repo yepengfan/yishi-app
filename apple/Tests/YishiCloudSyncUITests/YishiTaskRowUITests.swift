@@ -355,6 +355,21 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(mini.isHittable)
     }
 
+    /// A sheet of full height needs a pull of half a screen, so a slow swipe from its middle did not close it.
+    func testEffortSheetClosesWithAShortSwipeFromItsMiddle() {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-morning"])
+        tap(app.buttons["task-timer-\(report)"].firstMatch)
+        tap(app.buttons["Task effort"].firstMatch)
+        let sessions = app.staticTexts["Sessions"].firstMatch
+        XCTAssertTrue(sessions.waitForExistence(timeout: 5))
+        let middle = sessions.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(
+            forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 100)),
+            withVelocity: .slow, thenHoldForDuration: 0
+        )
+        XCTAssertTrue(sessions.waitForNonExistence(timeout: 3), app.debugDescription)
+    }
+
     /// The first tick of the countdown must not take the page away from the finger.
     func testTimerCollapseRightAfterStart() {
         // The first start on a new device asks about notifications, over the page.
