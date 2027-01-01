@@ -4,7 +4,7 @@ import YishiCore
 /// Planning screen combining the label-free 2D quadrant slack radar with the ranked Next list.
 public struct PlanningScreenView: View {
     @Environment(TimerQuestions.self) var questions: TimerQuestions?
-    @Environment(\.scheduleTaskToReveal) private var scheduleTaskToReveal
+    @Environment(\.taskToReveal) private var taskToReveal
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -23,13 +23,14 @@ public struct PlanningScreenView: View {
     @State private var localEditingTask: TaskItem?
     @State private var inspectingQueueID: UUID?
     @State private var pendingQueueTimer: TimerTarget?
-    @AppStorage("planning.laterExpanded") private var isLaterExpanded = false
     @State private var groupingDate: Date
     @State private var scrollTarget: PlanningScrollTarget?
     @State private var taskSelectedInRadar: UUID?
+    /// Lights up the row that opens the Later page.
     @State private var laterHighlight: UUID?
+    @State private var laterReveal: TaskReveal?
     @State private var addedTaskID: UUID?
-    private let showsCompleted: Binding<Bool>
+    private let subpage: Binding<TasksSubpage?>
 
     public init(
         engine: PomodoroEngine,
@@ -37,7 +38,7 @@ public struct PlanningScreenView: View {
         overrideNow: Date? = nil,
         initialDemoScrollToCandidates: Bool = false,
         editingTask: Binding<TaskItem?>? = nil,
-        showsCompleted: Binding<Bool> = .constant(false),
+        subpage: Binding<TasksSubpage?> = .constant(nil),
         onLaunchFocus: @escaping (TimerTarget) -> Void
     ) {
         self.engine = engine
@@ -45,7 +46,7 @@ public struct PlanningScreenView: View {
         self.overrideNow = overrideNow
         self.initialDemoScrollToCandidates = initialDemoScrollToCandidates
         self.externalEditingTask = editingTask
-        self.showsCompleted = showsCompleted
+        self.subpage = subpage
         self.onLaunchFocus = onLaunchFocus
         _groupingDate = State(initialValue: engine.currentDate)
     }
@@ -54,6 +55,23 @@ public struct PlanningScreenView: View {
         stack
         // A Mac reports once that the first page of a new stack disappeared, so this stays outside.
         .onDisappear(perform: dismissReminderHighlights)
+        // These stay outside too. They may have to open or close the page over the list.
+        .onAppear {
+            if initialDemoScrollToCandidates {
+                scrollTarget = .candidates
+            } else if let id = engine.inspectedTaskID {
+                revealTask(id)
+            }
+        }
+        // An app that comes back from the background calls these twice, so they read what is still waiting.
+        .onChange(of: taskToReveal?.wrappedValue, initial: true) { _, _ in
+            guard let id = taskToReveal?.wrappedValue else { return }
+            taskToReveal?.wrappedValue = nil
+            showTask(id)
+        }
+        .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
+            if let reveal = reminderPresentation.wrappedValue.pendingReveal { showReminderTasks(reveal.taskIDs) }
+        }
         .sheet(isPresented: $showingNewTaskSheet) {
             QuickAddSheet(engine: engine, calendar: groupingCalendar, onSaved: taskAdded)
                 .asksTimerQuestionsOverPage(engine: engine)
@@ -78,15 +96,15 @@ public struct PlanningScreenView: View {
         }
     }
 
-    /// The sheets stay outside, so they open over the Completed page too.
+    /// The sheets stay outside, so they open over the Later and the Completed page too.
     @ViewBuilder private var stack: some View {
         #if os(macOS)
         MacTasksStack(
-            showsCompleted: completedPresented, task: taskToEdit.wrappedValue, showsEditor: editingTaskPresented,
-            tasks: tasksPage, completed: completedPage, editor: { taskEditor($0, embedded: true) }
+            showsSubpage: subpagePresented, task: taskToEdit.wrappedValue, showsEditor: editingTaskPresented,
+            tasks: tasksPage, subpage: openSubpage, editor: { taskEditor($0, embedded: true) }
         )
         #else
-        tasksPage.navigationDestination(isPresented: completedPresented) { completedPage }
+        tasksPage.navigationDestination(isPresented: subpagePresented) { openSubpage }
         #endif
     }
 
@@ -168,7 +186,7 @@ public struct PlanningScreenView: View {
                 #endif
 
             list
-                .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups: groups) }
+                .safeAreaBar(edge: .top, spacing: 10) { listHeader(groups) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("planning-list")
@@ -185,7 +203,7 @@ public struct PlanningScreenView: View {
                 compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
 
                 list.safeAreaBar(edge: .top, spacing: 10) {
-                    listHeader(groups: groups)
+                    listHeader(groups)
                         // Rows scroll under the header. The screen's own background keeps them from showing through.
                         .background(YishiPalette.canvasBackground)
                 }
@@ -209,7 +227,7 @@ public struct PlanningScreenView: View {
             evaluations: plan, nextTaskID: nextID, selectedTaskID: engine.inspectedTaskID, now: now, isCompact: isCompact,
             actions: PlanningRadarActions(
                 onSelectTask: selectRadarTask,
-                onActivateCallout: revealTask,
+                onActivateCallout: openRadarTask,
                 onDismissCallout: { dismissRadarInspection() },
                 onClearSelection: { dismissRadarInspection(scrollTo: .top) },
                 onCommitImportance: { taskID, newScore in
@@ -224,23 +242,8 @@ public struct PlanningScreenView: View {
         )
     }
 
-    private func listHeader(groups: PlanningVisibleTaskGroups) -> some View {
-        VStack(spacing: 10) {
-            DataNoticeRow(engine: engine)
-                #if os(iOS)
-                .padding(.horizontal, 16)
-                #else
-                .padding(.trailing, 4)
-                #endif
-            PlanningPriorityHeader(
-                groups: groups,
-                engine: engine,
-                onBackToNext: { dismissRadarInspection(scrollTo: .top) }
-            )
-            #if os(iOS)
-            .padding(.horizontal, 20)
-            #endif
-        }
+    private func listHeader(_ groups: PlanningVisibleTaskGroups) -> some View {
+        PlanningListHeader(engine: engine, groups: groups) { dismissRadarInspection(scrollTo: .top) }
     }
 
     private func taskScrollList(
@@ -254,7 +257,7 @@ public struct PlanningScreenView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: 10) {
                     compactPlanningRadar(plan: plan, nextID: groups.main.first?.id, now: now)
-                    listHeader(groups: groups)
+                    listHeader(groups)
                 }
                 .padding(.bottom, 10)
             }
@@ -262,6 +265,8 @@ public struct PlanningScreenView: View {
         } rows: {
             PlanningPriorityRows(engine: engine, groups: groups) { evaluation, place, reorder in
                 taskRow(for: evaluation, now: now, isNext: evaluation.id == groups.nextID, place: place, reorder: reorder)
+                    .id(evaluation.id)
+                    .planningListRow(spacing: place.isLast ? 8 : 0)
             }
             if plan.isEmpty { PlanningEmptyTasks { showingNewTaskSheet = true }.planningListRow() }
         } footer: {
@@ -269,42 +274,20 @@ public struct PlanningScreenView: View {
                 engine: engine, calendarController: calendarController, now: now,
                 onInspectQueue: { inspectingQueueID = $0 }, onLaunchFocus: onLaunchFocus
             )
-            if !groups.later.isEmpty {
-                PlanningLaterDisclosure(
-                    count: groups.later.count, isExpanded: $isLaterExpanded, isHighlighted: laterHighlight != nil
-                ) {
-                    ForEach(Array(groups.later.enumerated()), id: \.element.id) { index, evaluation in
-                        let place = PlanningRowPlace(index: index, count: groups.later.count)
-                        taskRow(for: evaluation, now: now, place: place, isLater: true)
-                            .reportsLaterRowPosition(scrollTarget == .laterTask(evaluation.id))
-                    }
-                }
-            }
-            if engine.hasCompletedTasks {
-                CompletedTasksLink {
-                    dismissRadarInspection()
-                    completedPresented.wrappedValue = true
-                }
-                .planningListRow()
+            TasksSubpageLinks(
+                laterCount: groups.later.count, hasCompletedTasks: engine.hasCompletedTasks,
+                isLaterHighlighted: laterHighlight != nil
+            ) { page in
+                // The tasks of a reminder that are due later are still lit there.
+                let marked = reminderPresentation.wrappedValue.highlightedTaskIDs
+                open(page, showing: page == .later ? groups.later.map(\.id).filter(marked.contains) : [])
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // The Completed page shows its own.
-            if !showsCompleted.wrappedValue {
-                UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: undoInsets)
+            // The Later and the Completed page show their own.
+            if subpage.wrappedValue == nil {
+                UndoPill(engine: engine, page: .tasks, overrideNow: overrideNow, insets: UndoPill.taskListInsets)
             }
-        }
-        .onAppear {
-            if initialDemoScrollToCandidates {
-                scrollTarget = .candidates
-            } else if let id = engine.inspectedTaskID {
-                revealTask(id)
-            }
-        }
-        .onChange(of: scheduleTaskToReveal?.wrappedValue, initial: true) { _, target in
-            guard let target else { return }
-            scheduleTaskToReveal?.wrappedValue = nil
-            revealScheduleTask(target)
         }
         .onChange(of: engine.inspectedTaskID) { _, target in
             let isRadarSelection = target == taskSelectedInRadar
@@ -312,30 +295,35 @@ public struct PlanningScreenView: View {
             guard scrollTarget == nil, !isRadarSelection, let target else { return }
             revealTask(target)
         }
-        .onChange(of: reminderPresentation.wrappedValue.pendingReveal, initial: true) { _, _ in
-            guard let reveal = reminderPresentation.wrappedValue.takeReveal() else { return }
-            showReminderTasks(reveal, main: groups.main, later: groups.later)
-        }
     }
 
-    /// Going to the Completed page or back leaves the editor that a Mac shows beside the page.
-    private var completedPresented: Binding<Bool> {
-        Binding { showsCompleted.wrappedValue } set: { isPresented in
-            unsavedChanges.leave {
-                dismissReminderHighlights()
-                taskToEdit.wrappedValue = nil
-                showsCompleted.wrappedValue = isPresented
+    private var subpagePresented: Binding<Bool> {
+        Binding { subpage.wrappedValue != nil } set: { if !$0 { open(nil) } }
+    }
+
+    private var openSubpage: some View {
+        TasksSubpageFrame(page: subpage.wrappedValue, engine: engine, content: content)
+    }
+
+    @ViewBuilder
+    private func content(of page: TasksSubpage, search: Binding<TaskSearch>) -> some View {
+        switch page {
+        case .later:
+            TaskDaysPage(
+                page: .later, engine: engine, search: search, reveal: laterReveal, days: engine.laterTaskDays
+            ) { task, place, now, _ in
+                taskRow(for: task, now: now, place: place, isLater: true)
             }
+            .clearing($laterReveal, after: 3)
+        case .completed:
+            CompletedTasksPage(
+                engine: engine,
+                search: search,
+                onRestore: { id in withAnimation(.easeInOut(duration: 0.2)) { _ = engine.restoreTask(id) } },
+                onInspect: { id in engine.tasks.first { $0.id == id }.map(openTaskDetails) },
+                onDelete: { id in removeTask(id) { engine.deleteTask(id) } }
+            )
         }
-    }
-
-    private var completedPage: some View {
-        CompletedTasksPage(
-            engine: engine,
-            onRestore: { id in withAnimation(.easeInOut(duration: 0.2)) { _ = engine.restoreTask(id) } },
-            onInspect: { id in engine.tasks.first { $0.id == id }.map(openTaskDetails) },
-            onDelete: { id in removeTask(id) { engine.deleteTask(id) } }
-        )
     }
 
     private func taskRow(
@@ -345,8 +333,8 @@ public struct PlanningScreenView: View {
         let moveDay: TaskMoveDay = isLater ? .today : .tomorrow
         return PlanningTaskRow(
             engine: engine, evaluation: evaluation, now: now, isNext: isNext, place: place,
-            showsCalendarDate: isLater, moveDay: moveDay, reorder: reorder,
-            isHighlighted: evaluation.id == addedTaskID
+            showsDay: !isLater, moveDay: moveDay, reorder: reorder,
+            isHighlighted: evaluation.id == addedTaskID || laterReveal?.taskIDs.contains(evaluation.id) == true
                 || reminderPresentation.wrappedValue.highlightedTaskIDs.contains(evaluation.id),
             onTap: { openTaskDetails(evaluation.task) },
             onComplete: { completeTask(evaluation.id) },
@@ -358,29 +346,50 @@ public struct PlanningScreenView: View {
             // The task page asks and ends a series. A row deletes only the occurrence it shows.
             onDelete: { removeTask(evaluation.id) { engine.deleteTaskOccurrence(evaluation.id) } }
         )
-        .id(evaluation.id)
-        .planningListRow(spacing: place.isLast ? 8 : 0)
     }
 }
 
 private extension PlanningScreenView {
-    var undoInsets: EdgeInsets {
-        #if os(iOS)
-        EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
-        #else
-        EdgeInsets(top: 0, leading: 4, bottom: 10, trailing: 4)
-        #endif
-    }
-
     var taskToEdit: Binding<TaskItem?> { externalEditingTask ?? $localEditingTask }
 
-    func showReminderTasks(_ reveal: TaskReminderReveal, main: [PlannedTaskEvaluation], later: [PlannedTaskEvaluation]) {
+    /// Opens or closes a page over Tasks. The editor that a Mac shows beside a page belongs to it and goes with it.
+    func open(_ page: TasksSubpage?, showing ids: [UUID] = []) {
+        unsavedChanges.leave {
+            dismissReminderHighlights()
+            dismissRadarInspection()
+            taskToEdit.wrappedValue = nil
+            laterReveal = ids.isEmpty ? nil : TaskReveal(taskIDs: ids)
+            subpage.wrappedValue = page
+        }
+    }
+
+    /// Shows the tasks of a reminder where they stand. When some are for today, Tasks shows those, and the row that
+    /// opens the Later page lights up for the others.
+    func showReminderTasks(_ ids: [UUID]) {
         showingNewTaskSheet = false
         inspectingQueueID = nil
-        let visible = Set((main + later).map(\.id))
-        let highlighted = Set(reveal.taskIDs)
-        if later.contains(where: { highlighted.contains($0.id) }) { isLaterExpanded = true }
-        if let first = reveal.taskIDs.first(where: visible.contains) { revealTask(first) }
+        let later = ids.filter(isTaskInLater)
+        let first = ids.first { id in !later.contains(id) && engine.incompleteTasks.contains { $0.id == id } }
+        let opensLater = first == nil && !later.isEmpty
+        open(opensLater ? .later : nil, showing: opensLater ? later : [])
+        _ = reminderPresentation.wrappedValue.takeReveal()
+        guard let first else { return dismissReminderHighlights() }
+        revealTask(first)
+        if !later.isEmpty { laterHighlight = UUID() }
+    }
+
+    /// Shows one task from Schedule or a link.
+    func showTask(_ id: UUID) {
+        showingNewTaskSheet = false
+        inspectingQueueID = nil
+        guard !isTaskInLater(id) else { return open(.later, showing: [id]) }
+        if subpage.wrappedValue != nil { open(nil) }
+        engine.inspectPlanningTask(id)
+        if engine.inspectedTaskID != nil {
+            revealTask(id)
+        } else if let completed = engine.tasks.first(where: { $0.id == id }) {
+            openTaskDetails(completed)
+        }
     }
 
     func startNewTask() {
@@ -401,9 +410,7 @@ private extension PlanningScreenView {
     }
 
     func isTaskInLater(_ id: UUID) -> Bool {
-        !PlanningTaskGroups(
-            tasks: engine.tasks.filter { $0.id == id }, now: overrideNow ?? groupingDate, calendar: calendar, timeZone: timeZone
-        ).later.isEmpty
+        engine.isTaskInLater(id, at: overrideNow ?? engine.currentDate, calendar: groupingCalendar)
     }
 
     func selectRadarTask(_ id: UUID) {
@@ -419,9 +426,19 @@ private extension PlanningScreenView {
         }
     }
 
+    /// A tap on the name in the radar. A name that hides dots goes away, unless the task has its row on the Later page.
+    func openRadarTask(_ id: UUID, hidesDots: Bool) {
+        if isTaskInLater(id) {
+            open(.later, showing: [id])
+        } else if hidesDots {
+            dismissRadarInspection()
+        } else {
+            revealTask(id)
+        }
+    }
+
     func dismissRadarInspection(scrollTo destination: PlanningScrollTarget? = nil) {
-        let target = PlanningScrollTarget.afterUserInteraction(pending: scrollTarget, scrollingTo: destination)
-        if target != scrollTarget { scrollTarget = target }
+        if let destination { scrollTarget = destination }
         guard engine.inspectedTaskID != nil else { return }
         withAnimation(.easeInOut(duration: 0.18)) {
             engine.clearPlanningInspection()
@@ -431,37 +448,31 @@ private extension PlanningScreenView {
     func dismissReminderHighlights() {
         guard !reminderPresentation.wrappedValue.highlightedTaskIDs.isEmpty else { return }
         reminderPresentation.wrappedValue.dismissHighlights()
-        if scrollTarget?.isTaskReveal == true { scrollTarget = nil }
     }
 
     /// At accessibility text sizes the radar is part of the list, so scrolling to a row would hide the new callout.
     func revealRadarSelection(_ id: UUID) {
-        guard !dynamicTypeSize.isAccessibilitySize || isTaskInLater(id) else { return }
+        guard !dynamicTypeSize.isAccessibilitySize else { return }
         revealTask(id)
     }
 
+    /// Scrolls to the row of a task. A later task has its row on the Later page, and nothing opens that page by itself.
     func revealTask(_ id: UUID) {
-        let isLater = isTaskInLater(id)
-        if isLater {
-            isLaterExpanded = true
-        }
-        scrollTarget = isLater ? .laterTask(id) : .task(id)
+        guard isTaskInLater(id) else { return scrollTarget = .task(id) }
+        guard subpage.wrappedValue == .later else { return }
+        engine.clearPlanningInspection()
+        laterReveal = TaskReveal(taskIDs: [id])
     }
 
-    private func revealScheduleTask(_ id: UUID) {
-        guard let task = engine.tasks.first(where: { $0.id == id }) else { return }
-        if task.isCompleted || task.completedAt != nil {
-            engine.clearPlanningInspection()
-            openTaskDetails(task)
-        } else {
-            engine.inspectPlanningTask(id)
-            revealTask(id)
-        }
+    func revealLaterLink() {
+        laterHighlight = UUID()
+        scrollTarget = .later
     }
 
     /// The new row shows itself for a moment and leaves nothing selected.
     func taskAdded(_ id: UUID) {
-        showsCompleted.wrappedValue = false
+        subpage.wrappedValue = nil
+        guard !isTaskInLater(id) else { return revealLaterLink() }
         addedTaskID = id
         revealTask(id)
     }
@@ -469,13 +480,18 @@ private extension PlanningScreenView {
     func taskSaved(_ id: UUID) {
         // A completed task has no row in Tasks.
         guard engine.tasks.contains(where: { $0.id == id && !$0.isCompleted }) else { return }
-        if isTaskInLater(id) {
+        switch (isTaskInLater(id), subpage.wrappedValue) {
+        case (true, .later):
+            revealTask(id)
+        case (true, _):
             engine.clearPlanningInspection()
-            laterHighlight = UUID()
-            scrollTarget = .later
-        } else {
+            revealLaterLink()
+        case (false, nil):
             engine.inspectPlanningTask(id)
             scrollTarget = .task(id)
+        case (false, _):
+            // The row leaves the page, and Tasks keeps its place below.
+            break
         }
     }
 
@@ -483,6 +499,8 @@ private extension PlanningScreenView {
         dismissReminderHighlights()
         dismissRadarInspection()
         withAnimation(.easeInOut(duration: 0.2)) { engine.moveTask(id, to: day, calendar: groupingCalendar) }
+        // The list stays where it is, so the row of the Later page lights up only where it stands.
+        if day == .tomorrow { laterHighlight = UUID() }
     }
 
     #if os(macOS)

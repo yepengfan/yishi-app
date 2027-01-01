@@ -9,7 +9,8 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let place: PlanningRowPlace
-    let showsCalendarDate: Bool
+    /// Off where the day stands above the row.
+    let showsDay: Bool
     let moveDay: TaskMoveDay
     var reorder = PlanningRowReorder.none
     var isHighlighted = false
@@ -147,7 +148,7 @@ struct PlanningTaskRow: View {
                 TaskDueSubtitle(
                     task: evaluation.task, now: date, urgent: evaluation.isUrgent,
                     estimatedMinutes: evaluation.estimate.activeEstimateMinutes, dots: dots,
-                    showsCalendarDate: showsCalendarDate, showsOverdue: evaluation.slackStatus == .overdue
+                    showsDay: showsDay, showsOverdue: evaluation.slackStatus == .overdue
                 )
                 .font(.caption2)
                 TaskNextStepLine(task: evaluation.task)

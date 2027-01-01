@@ -39,47 +39,11 @@ struct PlanningTaskScrollView<Header: View, Rows: View, Footer: View>: View {
             .onChange(of: target, initial: true) { _, target in
                 guard let target else { return }
                 withAnimation(.easeInOut(duration: 0.25)) {
-                    switch target {
-                    case .task(let id), .laterTask(let id): proxy.scrollTo(id, anchor: .center)
-                    default: proxy.scrollTo(target, anchor: target.anchor)
-                    }
+                    target.scroll(proxy)
                 }
                 self.target = nil
             }
         }
-    }
-}
-
-/// A disclosure whose label and rows are separate list rows, so the list can scroll to each of them.
-struct PlanningDisclosureRows<Rows: View>: View {
-    @Binding var isExpanded: Bool
-    var id: PlanningScrollTarget?
-    let label: PlanningDisclosureLabel
-    @ViewBuilder let rows: () -> Rows
-
-    var body: some View {
-        Button {
-            withAnimation { isExpanded.toggle() }
-        } label: {
-            HStack(spacing: 6) {
-                label
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .accessibilityHidden(true)
-            }
-            .padding(.trailing, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(isExpanded
-            ? Text("Expanded", bundle: .module)
-            : Text("Collapsed", bundle: .module))
-        .id(id)
-        .planningListRow(spacing: isExpanded ? 4 : 8)
-
-        if isExpanded { rows() }
     }
 }
 #endif

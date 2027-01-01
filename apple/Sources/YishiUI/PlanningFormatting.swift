@@ -72,8 +72,8 @@ public enum PlanningFormatting {
         String(localized: "About \(FocusText.compactMinutes(max(1, minutes)))", bundle: .module)
     }
 
-    /// The title of a group on the Completed page.
-    static func completedDayTitle(_ day: Date, relativeTo now: Date, calendar: Calendar) -> String {
+    /// The title of a day on the Later and the Completed page.
+    static func dayTitle(_ day: Date, relativeTo now: Date, calendar: Calendar) -> String {
         let locale = calendar.locale ?? .autoupdatingCurrent
         let bundle = LocalizedStringResource.BundleDescription.atURL(Bundle.module.bundleURL)
         if calendar.isDate(day, inSameDayAs: now) {
@@ -81,6 +81,9 @@ public enum PlanningFormatting {
         }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: yesterday) {
             return String(localized: LocalizedStringResource("Yesterday", locale: locale, bundle: bundle))
+        }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(day, inSameDayAs: tomorrow) {
+            return String(localized: LocalizedStringResource("Tomorrow", locale: locale, bundle: bundle))
         }
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             .month(.abbreviated).day().weekday(.abbreviated)

@@ -65,8 +65,8 @@ public struct YishiRootView: View {
     @State private var isTimerPresented: Bool
     @State private var questions = TimerQuestions()
     @State private var editingTask: TaskItem?
-    @State private var showsCompletedTasks = false
-    @State private var scheduleTaskToReveal: UUID?
+    @State private var tasksSubpage: TasksSubpage?
+    @State private var taskToReveal: UUID?
     @State private var scheduleState: ScheduleScreenState
     @State private var reminderPresentation = PlanningReminderPresentation()
     @State private var unsavedChanges = UnsavedChanges()
@@ -135,9 +135,7 @@ public struct YishiRootView: View {
             .onChange(of: reminders?.requestToReveal, initial: true) { _, _ in
                 guard let reveal = reminders?.takeRevealRequest() else { return }
                 unsavedChanges.leave {
-                    returnFromTimer(to: .tasks)
-                    editingTask = nil
-                    engine.clearPlanningInspection()
+                    returnFromTimer(to: .tasks, closesSubpage: false)
                     reminderPresentation.pendingReveal = reveal
                 }
             }
@@ -221,9 +219,10 @@ public struct YishiRootView: View {
     #else
     private var navigator: some View {
         macNavigationContent
-            .onChange(of: destination) { _, _ in
+            .onChange(of: destination) { old, _ in
                 editingTask = nil
-                showsCompletedTasks = false
+                // Tasks can open one of its pages as soon as it appears.
+                if old == .planning { tasksSubpage = nil }
                 scheduleState.replayedDay = nil
             }
             .onChange(of: isTimerPresented) { _, presented in
@@ -296,14 +295,14 @@ public struct YishiRootView: View {
         }
     }
 
-    /// A second click on the selected row returns Schedule to today, and Tasks from its Completed page.
+    /// A second click on the selected row returns Schedule to today, and Tasks from its Later or Completed page.
     private func chooseAgain(_ tab: YishiTab) {
         guard tab == .tasks else { return scheduleState.chooseSchedule(whileShowing: true) }
-        if showsCompletedTasks { unsavedChanges.leave { (editingTask, showsCompletedTasks) = (nil, false) } }
+        if tasksSubpage != nil { unsavedChanges.leave { (editingTask, tasksSubpage) = (nil, nil) } }
     }
 
     private var scheduleInspector: some View {
-        ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openScheduledTask, state: scheduleState)
+        ScheduleScreenView(engine: engine, rendersInspector: true, onOpenTask: openTask, state: scheduleState)
             .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
             .toolbar {
                 if scheduleState.replayedDay == nil {
@@ -328,12 +327,12 @@ public struct YishiRootView: View {
     #endif
 
     private var schedule: some View {
-        ScheduleScreenView(engine: engine, rendersInspector: false, onOpenTask: openScheduledTask, state: scheduleState)
+        ScheduleScreenView(engine: engine, rendersInspector: false, onOpenTask: openTask, state: scheduleState)
     }
 
-    private func openScheduledTask(_ taskID: UUID) {
-        scheduleTaskToReveal = taskID
-        returnFromTimer(to: .tasks)
+    private func openTask(_ taskID: UUID) {
+        taskToReveal = taskID
+        returnFromTimer(to: .tasks, closesSubpage: false)
     }
 
     private var planning: some View {
@@ -342,11 +341,11 @@ public struct YishiRootView: View {
             calendarController: calendarController,
             initialDemoScrollToCandidates: initialDemoScrollToCandidates,
             editingTask: $editingTask,
-            showsCompleted: $showsCompletedTasks,
+            subpage: $tasksSubpage,
             onLaunchFocus: requestTimer
         )
         .environment(\.planningReminderPresentation, $reminderPresentation)
-        .environment(\.scheduleTaskToReveal, $scheduleTaskToReveal)
+        .environment(\.taskToReveal, $taskToReveal)
     }
 
     private var queues: some View {
@@ -371,7 +370,8 @@ public struct YishiRootView: View {
             engine: engine,
             calendarController: calendarController,
             onCollapse: collapseTimer,
-            onReturnToPlanning: { returnFromTimer(to: .tasks) },
+            // A timer that was started on the Later page returns there.
+            onReturnToPlanning: { returnFromTimer(to: .tasks, closesSubpage: tasksSubpage != .later) },
             onReturnToQueue: { returnFromTimer(to: .queue) },
             initialDemoInspectOffsetMinutes: initialDemoInspectOffsetMinutes,
             initialDemoOpenCalendarSheet: initialDemoOpenCalendarSheet
@@ -429,10 +429,10 @@ public struct YishiRootView: View {
         isTimerPresented = false
     }
 
-    private func returnFromTimer(to tab: YishiTab) {
+    private func returnFromTimer(to tab: YishiTab, closesSubpage: Bool = true) {
         collapseTimer()
-        // The detail beside the Completed page goes with it.
-        if tab == .tasks, showsCompletedTasks { (editingTask, showsCompletedTasks) = (nil, false) }
+        // The detail beside the Later or the Completed page goes with it.
+        if tab == .tasks, closesSubpage, tasksSubpage != nil { (editingTask, tasksSubpage) = (nil, nil) }
         #if os(macOS)
         destination = tab.sidebarDestination
         #else
@@ -448,12 +448,7 @@ public struct YishiRootView: View {
             return
         }
         if url.host == "tasks", let id = UUID(uuidString: url.lastPathComponent) {
-            if engine.tasks.contains(where: { $0.id == id && $0.isCompleted }) {
-                openScheduledTask(id)
-                return
-            }
-            returnFromTimer(to: .tasks)
-            engine.inspectPlanningTask(id)
+            openTask(id)
             return
         }
         #if os(macOS)

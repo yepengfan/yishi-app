@@ -86,6 +86,28 @@ struct PlanningPriorityHeader: View {
     }
 }
 
+/// What stays above the rows of Tasks: a notice about the data, and the header.
+struct PlanningListHeader: View {
+    let engine: PomodoroEngine
+    let groups: PlanningVisibleTaskGroups
+    let onBackToNext: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            DataNoticeRow(engine: engine)
+                #if os(iOS)
+                .padding(.horizontal, 16)
+                #else
+                .padding(.trailing, 4)
+                #endif
+            PlanningPriorityHeader(groups: groups, engine: engine, onBackToNext: onBackToNext)
+                #if os(iOS)
+                .padding(.horizontal, 20)
+                #endif
+        }
+    }
+}
+
 struct PlanningPriorityRows<Row: View>: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone

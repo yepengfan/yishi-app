@@ -139,7 +139,15 @@ struct UndoPill: View {
     let engine: PomodoroEngine
     let page: UndoableAction.Page
     var overrideNow: Date?
-    var insets = EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+    var insets = pageInsets
+
+    private static let pageInsets = EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+    #if os(iOS)
+    static let taskListInsets = pageInsets
+    #else
+    /// The list on Tasks stands inside the padding of its page.
+    static let taskListInsets = EdgeInsets(top: 0, leading: 4, bottom: 10, trailing: 4)
+    #endif
 
     private var now: Date { overrideNow ?? engine.currentDate }
 

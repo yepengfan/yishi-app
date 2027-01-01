@@ -26,6 +26,7 @@ final class YishiBDDWorld {
     var pendingTaskReminders: [TaskReminderRequest] = []
     var pendingTimerAlerts: [String: TimerAlertRequest] = [:]
     var originalRecurringTaskID: UUID?
+    var laterSearch = ""
     var lastLoupeEvaluation: LoupeWindowEvaluation?
     var lastInspection: RibbonInspection?
     var returnButtonVisible = false

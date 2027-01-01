@@ -8,7 +8,8 @@ struct TaskDueSubtitle: View {
     let estimatedMinutes: Int
     /// The progress of a started task, which takes the place of the estimate.
     var dots: TaskEffortDots?
-    var showsCalendarDate = false
+    /// Off where the day stands above the row, so a whole-day task shows no date at all.
+    var showsDay = true
     var showsOverdue = false
 
     @Environment(\.calendar) private var calendar
@@ -26,7 +27,7 @@ struct TaskDueSubtitle: View {
                     repeatingFallback(date, label: label)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            } else if let date = task.displayDeadline(calendar: calendar) {
+            } else if showsDue, let date = task.displayDeadline(calendar: calendar) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 4) {
                         dueDate(date)
@@ -46,6 +47,9 @@ struct TaskDueSubtitle: View {
         .monospacedDigit()
         .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// Without its day a whole-day task has only its reminder to show.
+    private var showsDue: Bool { showsDay || !task.isDueAllDay || task.reminder != nil }
 
     private var separator: some View {
         Text("·").fixedSize().accessibilityHidden(true)
@@ -78,8 +82,10 @@ struct TaskDueSubtitle: View {
         _ date: Date, label: String, showsLabel: Bool, compactEstimate: Bool, showsSeparators: Bool = true
     ) -> some View {
         HStack(spacing: showsLabel || !showsSeparators ? 4 : 2) {
-            dueDate(date)
-            if showsSeparators { separator }
+            if showsDue {
+                dueDate(date)
+                if showsSeparators { separator }
+            }
             repeatLabel(label, showsLabel: showsLabel)
             effort(showsSeparator: showsSeparators, compact: compactEstimate)
         }
@@ -101,9 +107,9 @@ struct TaskDueSubtitle: View {
                 .minimumScaleFactor(0.8)
         } else {
             VStack(alignment: .leading, spacing: 2) {
-                flexibleDueDate(date)
+                if showsDue { flexibleDueDate(date) }
                 HStack(spacing: 4) {
-                    if dots == nil { separator }
+                    if dots == nil, showsDue { separator }
                     repeatLabel(label, showsLabel: false)
                     effort(showsSeparator: true)
                 }
@@ -137,7 +143,7 @@ struct TaskDueSubtitle: View {
             if showsOverdue {
                 Text("Overdue", bundle: .module)
             }
-            Text(dayLabel(date))
+            if showsDay { Text(dayLabel(date)) }
             if !task.isDueAllDay {
                 Text(PlanningFormatting.taskTimeLabel(date, calendar: calendar, locale: locale))
                     .fixedSize(horizontal: true, vertical: false)
@@ -151,8 +157,6 @@ struct TaskDueSubtitle: View {
     }
 
     private func dayLabel(_ date: Date) -> String {
-        PlanningFormatting.taskDayLabel(
-            date, relativeTo: now, calendar: calendar, locale: locale, showsCalendarDate: showsCalendarDate
-        )
+        PlanningFormatting.taskDayLabel(date, relativeTo: now, calendar: calendar, locale: locale)
     }
 }

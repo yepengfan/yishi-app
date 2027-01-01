@@ -73,11 +73,9 @@ final class YishiRadarUITests: YishiStepTestCase {
     }
 
     func testScrollingListDismissesCallout() {
-        let app = launch(longList: true)
-        activate(dot(future, in: app))
-        let callout = app.buttons["radar-callout-\(future)"]
-        XCTAssertTrue(callout.waitForExistence(timeout: 2))
-        let row = app.buttons["task-details-\(future)"]
+        let app = launch(extraArguments: ["--demo-undated-tasks=12"])
+        let callout = inspectFirstDot(in: app)
+        let row = app.buttons["task-details-\(first)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let visible = NSPredicate { _, _ in row.isHittable && row.isSelected }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
@@ -85,11 +83,11 @@ final class YishiRadarUITests: YishiStepTestCase {
         let list = app.taskPlanningList
         let originalY = row.frame.minY
         #if os(macOS)
-        list.scroll(byDeltaX: 0, deltaY: 380)
+        list.scroll(byDeltaX: 0, deltaY: -380)
         #else
-        list.swipeDown()
+        list.swipeUp()
         #endif
-        XCTAssertTrue(!row.isHittable || row.frame.minY > originalY + 20, "The list should move.")
+        XCTAssertTrue(!row.exists || !row.isHittable || row.frame.minY < originalY - 20, "The list should move.")
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
     }
 
@@ -188,17 +186,16 @@ final class YishiRadarUITests: YishiStepTestCase {
     }
 
     private func launch(
-        language: String = "en", dark: Bool = false, longList: Bool = false, radarFixture: String? = nil,
+        language: String = "en", dark: Bool = false, radarFixture: String? = nil,
         extraArguments: [String] = []
     ) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
+            "--seed-demo", "--demo-later", "-planning.radarExpanded", "YES",
             dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ]
-        if longList { app.launchArguments.append("--demo-later-long-list") }
         if let radarFixture { app.launchArguments.append(radarFixture) }
         app.launchArguments += extraArguments
         #if os(macOS)

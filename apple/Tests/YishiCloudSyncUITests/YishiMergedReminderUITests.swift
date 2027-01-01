@@ -7,36 +7,29 @@ private let reminderTitles = [
     "Prepare the offline test cases for duration estimates"
 ]
 
+/// The tasks of today stay lit while Tasks is in front. The Later page then shows the third one lit.
 @MainActor
-private func assertLaterReminderStaysHighlighted(in app: XCUIApplication, row: XCUIElement) {
-    let list = app.taskPlanningList
-    let laterLabel = NSPredicate(format: "label BEGINSWITH %@", "Later · ")
+private func assertLaterPageShowsReminder(in app: XCUIApplication, today: XCUIElement, later: XCUIElement) {
+    let link = app.buttons["tasks-later"].firstMatch
+    app.reachTasksSubpage(link)
+    XCTAssertFalse(later.exists)
+    for _ in 0..<3 {
+        #if os(macOS)
+        app.taskPlanningList.scroll(byDeltaX: 0, deltaY: 420)
+        #else
+        app.taskPlanningList.swipeDown()
+        #endif
+    }
+    XCTAssertTrue(today.isSelected, "Browsing Tasks cleared the reminder highlight")
+    app.reachTasksSubpage(link)
     #if os(macOS)
-    let later = app.disclosureTriangles.matching(laterLabel).firstMatch
-    list.scroll(byDeltaX: 0, deltaY: -420)
-    for _ in 0..<3 where !later.isHittable(in: list) { list.scroll(byDeltaX: 0, deltaY: -300) }
+    link.click()
     #else
-    let later = app.buttons.matching(laterLabel).firstMatch
-    list.swipeUp()
-    for _ in 0..<3 where !later.isHittable { list.swipeUp() }
+    link.tap()
     #endif
-    later.assertHittable("Scroll to the Later disclosure")
-    XCTAssertTrue(row.waitForExistence(timeout: 5), "The reminder should have expanded Later")
-    XCTAssertTrue(row.isSelected, "Browsing Tasks cleared the reminder highlight")
-    #if os(macOS)
-    let toggle = later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6))
-    toggle.click()
-    #else
-    later.tap()
-    #endif
-    XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-    #if os(macOS)
-    toggle.click()
-    #else
-    later.tap()
-    #endif
-    XCTAssertTrue(row.waitForExistence(timeout: 5))
-    XCTAssertTrue(row.isSelected, "Toggling Later cleared the reminder highlight")
+    XCTAssertTrue(becomesTrue(within: 5) { later.exists && later.isSelected }, "The Later page must light up its task")
+    app.goBackToTasks()
+    XCTAssertTrue(app.buttons["task-new"].firstMatch.waitForExistence(timeout: 5))
 }
 #endif
 
@@ -48,21 +41,13 @@ final class YishiMergedReminderUITests: XCTestCase {
         let app = verifyMerged(language: "en", dark: false, browsing: true)
         // The rest does not depend on each other, so one failure must not hide another.
         continueAfterFailure = true
-        assertLaterReminderStaysHighlighted(in: app, row: reminderRow(titled: reminderTitles[2], in: app))
-        for _ in 0..<3 { app.taskPlanningList.swipeDown() }
         let first = reminderRow(titled: reminderTitles[0], in: app)
-        XCTAssertTrue(first.isSelected, "Browsing Tasks cleared the highlight of the first reminder")
-        first.tap()
-        let cancel = app.buttons["task-detail-cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.tap()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
-        for title in reminderTitles {
+        assertLaterPageShowsReminder(in: app, today: first, later: reminderRow(titled: reminderTitles[2], in: app))
+        for _ in 0..<3 { app.taskPlanningList.swipeDown() }
+        for title in reminderTitles.prefix(2) {
             let row = reminderRow(titled: title, in: app)
-            // The last one is in Later, below the first screen.
-            for _ in 0..<4 where !row.exists { app.taskPlanningList.swipeUp() }
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            XCTAssertFalse(row.isSelected, "Reminder highlight remained after editing a task")
+            XCTAssertFalse(row.isSelected, "Reminder highlight remained after opening the Later page")
         }
     }
 
@@ -228,7 +213,10 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         XCTAssertFalse(app.buttons["delivered-reminder-yishi.reminder.complete"].exists)
 
         open.click()
-        let rows = reminderTitles.map { reminderRow(titled: $0, in: app) }
+        // The third task is due later, so the row of the Later page lights up for it.
+        let later = app.buttons["tasks-later"].firstMatch
+        XCTAssertTrue(becomesTrue(within: 8) { later.exists && later.isSelected })
+        let rows = reminderTitles.prefix(2).map { reminderRow(titled: $0, in: app) }
         // The checks from here on do not depend on each other.
         continueAfterFailure = true
         for (title, row) in zip(reminderTitles, rows) {
@@ -237,7 +225,7 @@ final class YishiMacMergedReminderUITests: XCTestCase {
             XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
         }
         capture("mac-merged-tasks", screenshot: app.mainTestWindow.screenshot())
-        assertLaterReminderStaysHighlighted(in: app, row: rows[2])
+        assertLaterPageShowsReminder(in: app, today: rows[0], later: reminderRow(titled: reminderTitles[2], in: app))
 
         let settings = app.descendants(matching: .any)["sidebar-settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))

@@ -10,14 +10,6 @@ public struct CompletedTask: Identifiable, Equatable, Sendable {
     public let actualMinutes: Int
 }
 
-/// The tasks completed on one day, the newest first.
-public struct CompletedTaskDay: Identifiable, Equatable, Sendable {
-    public let day: Date
-    public internal(set) var tasks: [CompletedTask]
-
-    public var id: Date { day }
-}
-
 /// A restored task that can still go back to the completed ones.
 public struct RestoredTaskUndoNotice: Equatable, Identifiable, Sendable {
     public let id: UUID
@@ -32,27 +24,17 @@ public struct RestoredTaskUndoNotice: Equatable, Identifiable, Sendable {
 extension PomodoroEngine {
     public var hasCompletedTasks: Bool { tasks.contains { $0.isCompleted || $0.completedAt != nil } }
 
-    /// The completed tasks whose title contains the search text, by day. Goes over the sessions once for all rows.
-    public func completedTaskDays(matching search: String = "", calendar: Calendar) -> [CompletedTaskDay] {
-        let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The completed tasks whose title contains the search text, by day, the newest first. Goes over the sessions once
+    /// for all rows.
+    public func completedTaskDays(matching search: String = "", calendar: Calendar) -> [TaskDay<CompletedTask>] {
         let seconds = sessions.reduce(into: [UUID: Double]()) { $0[$1.taskID, default: 0] += $1.actualSeconds }
-        var days: [CompletedTaskDay] = []
-        var interval: DateInterval?
-        for task in completedTasksSortedByRecency where search.isEmpty || task.title.localizedStandardContains(search) {
-            let date = task.completedAt ?? task.createdAt
+        return TaskDay.group(completedTasksSortedByRecency.filter { $0.matches(search: search) }.map { task in
             let row = CompletedTask(
                 id: task.id, title: task.title, completedAt: task.completedAt,
                 actualMinutes: Int((seconds[task.id, default: 0] / 60).rounded())
             )
-            // An interval contains its end, which is already the next day.
-            if let interval, !days.isEmpty, date >= interval.start, date < interval.end {
-                days[days.count - 1].tasks.append(row)
-            } else {
-                interval = calendar.dateInterval(of: .day, for: date)
-                days.append(CompletedTaskDay(day: interval?.start ?? date, tasks: [row]))
-            }
-        }
-        return days
+            return (row, task.completedAt ?? task.createdAt)
+        }, calendar: calendar)
     }
 
     /// Restores a completed task back to the active radar and Next ranking while keeping its logged focus history.

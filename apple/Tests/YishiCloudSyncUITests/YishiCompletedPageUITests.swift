@@ -1,18 +1,55 @@
 import XCTest
 
 #if DEBUG
+/// The Later and the Completed page.
 @MainActor
 extension XCUIApplication {
-    /// Presses the system back button of the Completed page.
-    func goBackFromCompletedTasks() {
+    /// Presses the back button of the page.
+    func goBackToTasks() {
         #if os(macOS)
-        let back = mainTestWindow.toolbars.buttons["completed-back"].firstMatch
+        let back = mainTestWindow.toolbars.buttons["tasks-back"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), debugDescription)
         back.click()
         #else
         let back = navigationBars.buttons["BackButton"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), debugDescription)
         back.tap()
+        #endif
+    }
+
+    /// Scrolls Tasks to the end, where the rows of both pages are.
+    func reachTasksSubpage(_ link: XCUIElement) {
+        let list = taskPlanningList
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        for _ in 0..<5 {
+            #if os(macOS)
+            list.scroll(byDeltaX: 0, deltaY: -300)
+            #else
+            list.swipeUp()
+            #endif
+        }
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        link.assertHittable()
+    }
+
+    func searchTasks(_ text: String) {
+        let field = searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        #if os(macOS)
+        field.click()
+        #else
+        field.tap()
+        #endif
+        field.typeText(text)
+    }
+
+    func endTaskSearch() {
+        #if os(macOS)
+        typeKey(.escape, modifierFlags: [])
+        #else
+        let close = navigationBars.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel', '关闭', '取消'}")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
         #endif
     }
 }
@@ -23,14 +60,11 @@ final class YishiCompletedPageUITests: XCTestCase {
     private let newest = "C0000000-0000-4000-8000-000000000000"
     private let second = "C0000000-0000-4000-8000-000000000001"
     private let café = "C0000000-0000-4000-8000-000000000006"
-    private let future = "22222222-2222-2222-2222-222222222222"
 
     func testFlowEnglishLight() {
         let app = launch(language: "en", dark: false)
         let link = app.buttons["tasks-completed"].firstMatch
-        let later = later(in: app)
-        activate(later, at: laterTitle)
-        reach(link, in: app)
+        app.reachTasksSubpage(link)
         let place = link.frame
         attachPage("en-light tasks", app)
         activate(link)
@@ -44,12 +78,12 @@ final class YishiCompletedPageUITests: XCTestCase {
         assertDay("Yesterday", in: app)
         attachPage("en-light completed", app)
 
-        search("CAFE", in: app)
+        app.searchTasks("CAFE")
         let found = app.buttons["completed-details-\(café)"].firstMatch
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         XCTAssertTrue(found.exists)
         attachPage("en-light search", app)
-        endSearch(in: app)
+        app.endTaskSearch()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         restoreAndDelete(row, in: app)
@@ -61,17 +95,16 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(row)
         let form = app.descendants(matching: .any)["task-detail-form"].firstMatch
         XCTAssertTrue(form.waitForExistence(timeout: 5))
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         XCTAssertTrue(form.waitForNonExistence(timeout: 5))
         #else
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         #endif
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
-        XCTAssertTrue(app.buttons["task-details-\(future)"].firstMatch.exists, "Later must stay open.")
         openFromSchedule(in: app, link: link)
         #if os(iOS)
-        reach(link, in: app)
+        app.reachTasksSubpage(link)
         activate(link)
         activate(row)
         let sheet = app.descendants(matching: .any)["task-detail-form"].firstMatch
@@ -94,7 +127,7 @@ final class YishiCompletedPageUITests: XCTestCase {
     func testPagesChineseDark() {
         let app = launch(language: "zh-Hans", dark: true)
         let link = app.buttons["tasks-completed"].firstMatch
-        reach(link, in: app)
+        app.reachTasksSubpage(link)
         XCTAssertEqual(link.label, "已完成")
         attachPage("zh-dark tasks", app)
         activate(link)
@@ -105,7 +138,7 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(app.buttons["task-restore-\(second)"].firstMatch)
         XCTAssertTrue(app.buttons["task-restore-undo"].firstMatch.waitForExistence(timeout: 2))
         attachPage("zh-dark restored", app)
-        search("发票", in: app)
+        app.searchTasks("发票")
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         writesOnPages("发票")
         attachPage("zh-dark nothing found", app)
@@ -163,19 +196,19 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(link)
         addToTitle(" draft", of: row, in: app)
 
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         attachPage("en-light leaving changes", app)
         keepEditing(title, beside: row, in: app)
         app.taskSidebarRow.click()
         keepEditing(title, beside: row, in: app)
 
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         answer("Discard Changes", in: app)
         activate(link)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertFalse(row.label.contains("draft"), row.label)
         addToTitle(" draft", of: row, in: app)
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         answer("Save", in: app)
         activate(link)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -272,55 +305,11 @@ final class YishiCompletedPageUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
     }
 
-    private func search(_ text: String, in app: XCUIApplication) {
-        let field = app.searchFields.firstMatch
-        activate(field)
-        field.typeText(text)
-    }
-
-    private func endSearch(in app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(.escape, modifierFlags: [])
-        #else
-        let close = app.navigationBars.buttons["Close"].firstMatch
-        activate(close.exists ? close : app.navigationBars.buttons["Cancel"].firstMatch)
-        #endif
-    }
-
-    private func later(in app: XCUIApplication) -> XCUIElement {
-        let label = NSPredicate(format: "label BEGINSWITH %@", "Later · ")
-        #if os(macOS)
-        return app.disclosureTriangles.matching(label).firstMatch
-        #else
-        return app.buttons.matching(label).firstMatch
-        #endif
-    }
-
-    #if os(macOS)
-    private let laterTitle = CGVector(dx: 26, dy: 6)
-    #else
-    private let laterTitle = CGVector(dx: 20, dy: 16)
-    #endif
-
-    private func reach(_ element: XCUIElement, in app: XCUIApplication) {
-        let list = app.taskPlanningList
-        XCTAssertTrue(list.waitForExistence(timeout: 5))
-        for _ in 0..<5 {
-            #if os(macOS)
-            list.scroll(byDeltaX: 0, deltaY: -300)
-            #else
-            list.swipeUp()
-            #endif
-        }
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        element.assertHittable()
-    }
-
     private func launch(language: String, dark: Bool, windowWidth: Int? = nil) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", "--demo-later-long-list", "--demo-completed=40",
+            "--seed-demo", "--demo-later", "--demo-later-tasks=6", "--demo-completed=40",
             dark ? "--demo-dark" : "--demo-light",
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
         ]
@@ -334,13 +323,12 @@ final class YishiCompletedPageUITests: XCTestCase {
         return app
     }
 
-    private func activate(_ element: XCUIElement, at offset: CGVector? = nil) {
+    private func activate(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
-        let target = offset.map { element.coordinate(withNormalizedOffset: .zero).withOffset($0) }
         #if os(macOS)
-        if let target { target.click() } else { element.click() }
+        element.click()
         #else
-        if let target { target.tap() } else { element.tap() }
+        element.tap()
         #endif
     }
 }

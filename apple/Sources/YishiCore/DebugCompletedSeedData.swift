@@ -2,20 +2,23 @@
 import Foundation
 
 /// Debug-only completed tasks for `--demo-completed=N`: two of today and four on every day before it.
+/// `--demo-later-tasks=N` adds tasks for later days: four on every day from tomorrow, the first without a time.
+/// `--demo-undated-tasks=N` adds tasks without a date.
 extension FocusSeedData {
     private static let argument = "--demo-completed="
+    private static let laterArgument = "--demo-later-tasks="
+    private static let undatedArgument = "--demo-undated-tasks="
 
     /// Puts the completed tasks of the argument in the place of those in the snapshot.
     public static func seedCompletedHistory(
         in snapshot: inout FocusStoreSnapshot, now: Date, calendar: Calendar, arguments: [String]
     ) {
-        guard let count = arguments.first(where: { $0.hasPrefix(argument) }).flatMap({ Int($0.dropFirst(argument.count)) })
-        else { return }
+        guard let count = count(of: argument, in: arguments) else { return }
         snapshot.tasks.removeAll(where: \.isCompleted)
         let titles = historyTitles
         let minutes = [50, 0, 10, 75, 0, 35, 0, 100, 0, 25]
         let times = [(20, 15), (16, 40), (11, 25), (10, 0)]
-        for index in 0..<max(0, count) {
+        for index in 0..<count {
             let (day, slot) = index < 2 ? (0, index + 2) : ((index - 2) / 4 + 1, (index - 2) % 4)
             guard let date = calendar.date(byAdding: .day, value: -day, to: now),
                   let end = calendar.date(bySettingHour: times[slot].0, minute: times[slot].1, second: 0, of: date)
@@ -32,6 +35,36 @@ extension FocusSeedData {
                 endedAt: end, plannedSeconds: seconds, actualSeconds: seconds, outcome: .completed
             ))
         }
+    }
+
+    public static func seedOpenTasks(
+        in snapshot: inout FocusStoreSnapshot, now: Date, calendar: Calendar, arguments: [String]
+    ) {
+        let titles = historyTitles
+        snapshot.tasks += (0..<(count(of: undatedArgument, in: arguments) ?? 0)).map { index in
+            TaskItem(id: historyID("b", index), title: titles[index % titles.count], createdAt: now)
+        }
+        for index in 0..<(count(of: laterArgument, in: arguments) ?? 0) {
+            let (day, slot) = (index / 4 + 1, index % 4)
+            guard let date = calendar.date(byAdding: .day, value: day, to: now),
+                  let deadline = calendar.date(bySettingHour: [0, 9, 14, 20][slot], minute: 30, second: 0, of: date)
+            else { continue }
+            var task = TaskItem(
+                id: historyID("a", index), title: titles[index % titles.count], deadline: deadline,
+                userOverrideMinutes: 25 * (slot + 1), createdAt: now
+            )
+            // The second task has a title that takes more than two lines.
+            if index == 1 { task.title = titles.prefix(4).joined(separator: ", ") }
+            if slot == 0 {
+                task.deadline = TaskItem.encodedAllDayDeadline(for: date, calendar: calendar)
+                task.isDueAllDay = true
+            }
+            snapshot.tasks.append(task)
+        }
+    }
+
+    private static func count(of argument: String, in arguments: [String]) -> Int? {
+        arguments.first { $0.hasPrefix(argument) }.flatMap { Int($0.dropFirst(argument.count)) }.map { max(0, $0) }
     }
 
     private static var historyTitles: [String] {

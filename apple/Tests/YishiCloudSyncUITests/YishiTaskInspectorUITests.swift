@@ -299,9 +299,11 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
 
-        expandLaterForSuccessor(chinese: chinese, in: app)
+        let later = app.buttons["tasks-later"].firstMatch
+        reachRecurrenceControl(later, in: app)
+        tap(later)
         let successor = recurrenceDetails(titled: title, in: app)
-        reachRecurrenceControl(successor, in: app)
+        XCTAssertTrue(successor.waitForExistence(timeout: 5))
         XCTAssertNotEqual(successor.identifier, "task-details-\(originalID)")
         captureRecurrenceList(successor, height: shortSubtitleHeight, chinese: chinese, name: name, in: app)
         #if os(macOS)
@@ -348,23 +350,28 @@ extension YishiTaskFirstUITests {
         originalID: String, successorID: String, chinese: Bool, undo: XCUIElement, in app: XCUIApplication
     ) {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        app.goBackToTasks()
         let completed = app.buttons["tasks-completed"].firstMatch
         reachRecurrenceControl(completed, in: app)
         tap(completed)
         // The task was completed last, so it is the first row.
         tap(app.buttons["task-restore-\(originalID)"].firstMatch)
-        app.goBackFromCompletedTasks()
+        app.goBackToTasks()
         let restored = app.buttons["task-details-\(originalID)"]
         reachRecurrenceControl(restored, in: app, towardTop: true)
 
+        let later = app.buttons["tasks-later"].firstMatch
+        reachRecurrenceControl(later, in: app)
+        tap(later)
         let repeating = app.buttons[successorID]
-        reachRecurrenceControl(repeating, in: app)
+        XCTAssertTrue(repeating.waitForExistence(timeout: 5))
         askToDelete(repeating, in: app)
         let confirm = app.buttons.matching(NSPredicate(
             format: "identifier == %@ OR label == %@", "task-confirm-delete", chinese ? "删除" : "Delete"
         )).firstMatch
         tap(confirm)
         XCTAssertTrue(repeating.waitForNonExistence(timeout: 5))
+        app.goBackToTasks()
         reachRecurrenceControl(restored, in: app, towardTop: true)
     }
 
@@ -374,23 +381,6 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
         undo.pressCompletionUndo()
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
-    }
-
-    func expandLaterForSuccessor(chinese: Bool, in app: XCUIApplication) {
-        let label = NSPredicate(format: "label BEGINSWITH %@", chinese ? "稍后 · " : "Later · ")
-        #if os(macOS)
-        let later = app.disclosureTriangles.matching(label).firstMatch
-        reachRecurrenceControl(later, in: app)
-        if (later.value as? Int) == 0 {
-            later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-        }
-        #else
-        let later = app.buttons.matching(label).firstMatch
-        reachRecurrenceControl(later, in: app)
-        // The list builds only rows near the viewport, so ask the disclosure instead of looking for the row.
-        if (later.value as? String) == (chinese ? "已展开" : "Expanded") { return }
-        later.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
-        #endif
     }
 
     func captureRecurrenceList(_ task: XCUIElement, height: CGFloat, chinese: Bool, name: String, in app: XCUIApplication) {
@@ -406,7 +396,7 @@ extension YishiTaskFirstUITests {
         let window = app.mainTestWindow
         resize(window, to: 700)
         XCTAssertEqual(window.frame.width, 780, accuracy: 2)
-        reachRecurrenceControl(task, in: app)
+        task.assertHittable()
         XCTAssertTrue(task.label.contains(chinese ? "每周" : "Weekly on"))
         captureRecurrence("Recurring minimum-width list \(name)", app)
         XCTAssertLessThanOrEqual(task.frame.height, height + 1, "The subtitle should stay on one line at minimum width.")

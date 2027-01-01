@@ -4,7 +4,7 @@ import YishiCore
 /// What a tap or a drag on the radar does.
 struct PlanningRadarActions {
     let onSelectTask: (UUID) -> Void
-    let onActivateCallout: (UUID) -> Void
+    let onActivateCallout: (_ id: UUID, _ hidesDots: Bool) -> Void
     let onDismissCallout: () -> Void
     let onClearSelection: () -> Void
     let onCommitImportance: (UUID, Double) -> Void
@@ -339,7 +339,7 @@ private extension PlanningRadarPlot {
                 evaluation: selected,
                 importance: importance(for: selected),
                 now: now, width: width, placement: placement, isPreview: draggingTaskID != nil,
-                onActivate: { if isFallback { actions.onDismissCallout() } else { actions.onActivateCallout(selected.id) } },
+                onActivate: { actions.onActivateCallout(selected.id, isFallback) },
                 onMeasure: { calloutMeasurement = CalloutMeasurement(taskID: selected.id, size: $0) }
             )
             .id(selected.id)

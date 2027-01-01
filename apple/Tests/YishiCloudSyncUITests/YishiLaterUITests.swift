@@ -1,110 +1,180 @@
 import XCTest
 
 #if DEBUG
+/// The demo clock stands at noon on December 16, 2026. The later tasks of the demo have four on every day.
 @MainActor
 final class YishiLaterUITests: XCTestCase {
     private let repeating = "11111111-1111-1111-1111-111111111111"
     private let future = "22222222-2222-2222-2222-222222222222"
+    private let wholeDay = "A0000000-0000-4000-8000-000000000000"
+    private let morning = "A0000000-0000-4000-8000-000000000001"
+    private let lease = "A0000000-0000-4000-8000-000000000011"
 
+    func testPageFlowEnglishLight() {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-later-tasks=14", "--demo-completed=8"])
+        let link = app.buttons["tasks-later"].firstMatch
+        app.reachTasksSubpage(link)
+        XCTAssertEqual(link.label, "Later · 15")
+        XCTAssertGreaterThan(app.buttons["tasks-completed"].firstMatch.frame.minY, link.frame.minY)
+        let place = link.frame
+        attachPage("en-light tasks", app)
+        activate(link)
+
+        // The nearest day comes first, and in it a task without a time.
+        let row = app.buttons["task-details-\(wholeDay)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let top = row.frame
+        XCTAssertLessThan(top.minY, app.buttons["task-details-\(morning)"].firstMatch.frame.minY)
+        let page = app.descendants(matching: .any)["later-tasks-scroll"].firstMatch
+        for day in ["Tomorrow", "Fri, Dec 18"] {
+            let named = NSPredicate(format: "label == %@ OR value == %@", day, day)
+            XCTAssertTrue(page.descendants(matching: .any).matching(named).firstMatch.exists, day)
+        }
+        attachPage("en-light later", app)
+
+        app.searchTasks("LEASE")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["task-details-\(lease)"].firstMatch.exists)
+        attachPage("en-light search", app)
+        app.endTaskSearch()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        completeAndMove(row, in: app)
+        XCTAssertEqual(row.frame.minY, top.minY, accuracy: 1)
+        app.goBackToTasks()
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        XCTAssertEqual(link.frame.minY, place.minY, accuracy: 1, "Tasks must stay where it was.")
+        XCTAssertEqual(link.label, "Later · 15")
+    }
+
+    /// Both can be undone, and the row comes back to its place.
+    private func completeAndMove(_ row: XCUIElement, in app: XCUIApplication) {
+        activate(app.buttons["task-complete-\(wholeDay)"].firstMatch)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        attachPage("en-light completed", app)
+        #if os(macOS)
+        app.typeKey("z", modifierFlags: .command)
+        #else
+        app.buttons["task-completion-undo"].firstMatch.pressCompletionUndo()
+        #endif
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        #if os(macOS)
+        row.rightClick()
+        let today = app.menuItems.matching(NSPredicate(format: "title == 'Move to Today'")).firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 5), app.debugDescription)
+        #else
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)),
+            withVelocity: .default, thenHoldForDuration: 0.1
+        )
+        let today = app.buttons["Today"].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        attachPage("en-light swiped", app, allowing: .cutText)
+        #endif
+        activate(today)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        attachPage("en-light moved", app)
+        app.buttons["task-move-undo"].firstMatch.pressCompletionUndo()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    /// The last task leaves an empty page, and nothing leads back by itself.
+    func testPagesChineseDark() {
+        let app = launch(language: "zh-Hans", dark: true, arguments: ["--demo-completed=8"])
+        let link = app.buttons["tasks-later"].firstMatch
+        app.reachTasksSubpage(link)
+        XCTAssertEqual(link.label, "稍后 · 1 项")
+        attachPage("zh-dark tasks", app)
+        activate(link)
+        let row = app.buttons["task-details-\(future)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        attachPage("zh-dark later", app)
+        app.searchTasks("发票")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        writesOnPages("发票")
+        attachPage("zh-dark nothing found", app)
+        app.endTaskSearch()
+        activate(app.buttons["task-complete-\(future)"].firstMatch)
+        XCTAssertTrue(app.staticTexts["没有稍后的任务"].firstMatch.waitForExistence(timeout: 5))
+        attachPage("zh-dark empty", app)
+        app.goBackToTasks()
+        XCTAssertTrue(app.buttons["tasks-completed"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(link.exists, "Without later tasks Tasks has no row for them.")
+    }
+
+    /// Nothing leads away from Tasks by itself. The row of the page says what came to it.
     func testFutureTaskFlow() {
-        let app = launch(language: "en", dark: false, clockControl: true)
+        let app = launch(language: "en", dark: false, arguments: ["--demo-later-clock-control"])
         let original = app.buttons["task-details-\(repeating)"]
-        let futureRow = app.buttons["task-details-\(future)"]
-        let later = disclosure(in: app)
-        XCTAssertTrue(later.waitForExistence(timeout: 5))
-        XCTAssertFalse(futureRow.exists, "The initial Later section should be folded.")
-        let radar = app.descendants(matching: .any)["radar-task-\(future)"].firstMatch
-        activate(radar)
-        XCTAssertTrue(futureRow.waitForExistence(timeout: 5))
-        futureRow.assertHittable()
-        XCTAssertTrue(futureRow.isSelected)
-        toggleDisclosure(later)
-        XCTAssertTrue(futureRow.waitForNonExistence(timeout: 5))
-        activate(radar)
-        XCTAssertTrue(futureRow.waitForExistence(timeout: 5))
-        futureRow.assertHittable()
-        XCTAssertTrue(futureRow.isSelected)
-        toggleDisclosure(later)
-        XCTAssertTrue(futureRow.waitForNonExistence(timeout: 5))
+        let link = app.buttons["tasks-later"].firstMatch
+        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        app.reachTasksSubpage(link)
+        XCTAssertEqual(link.label, "Later · 1")
 
-        let title = "Tomorrow's report"
-        createTaskDueTomorrow(title, in: app)
-        let created = details(titled: title, in: app)
-        XCTAssertTrue(created.waitForExistence(timeout: 5), "A new task opens Later and shows its row.")
-        created.assertHittable()
-        XCTAssertTrue(futureRow.exists)
+        createTaskDueTomorrow("Tomorrow's report", in: app)
+        XCTAssertTrue(becomesTrue(within: 5) { link.exists && link.label == "Later · 2" })
+        XCTAssertTrue(link.isSelected, "The row of the page lights up for the new task.")
+        link.assertHittable()
 
-        let recurringTitle = "Finalize DynamoDB single-table design"
-        let successor = details(titled: recurringTitle, in: app)
         let complete = app.buttons["task-complete-\(repeating)"]
         let undo = app.buttons["task-completion-undo"]
-        makeVisible(complete, in: app, towardTop: true)
+        for _ in 0..<4 where !(complete.exists && complete.isHittable) {
+            #if os(macOS)
+            app.taskPlanningList.scroll(byDeltaX: 0, deltaY: 380)
+            #else
+            app.taskPlanningList.swipeDown()
+            #endif
+        }
         activate(complete)
         undo.pressCompletionUndo()
         XCTAssertTrue(original.waitForExistence(timeout: 3))
         activate(complete)
-        XCTAssertTrue(successor.waitForExistence(timeout: 5))
-        XCTAssertNotEqual(successor.identifier, "task-details-\(repeating)")
+        XCTAssertTrue(original.waitForNonExistence(timeout: 5))
+        app.reachTasksSubpage(link)
+        XCTAssertEqual(link.label, "Later · 3", "The next of the series is due tomorrow.")
 
-        makeVisible(later, in: app)
-        toggleDisclosure(later)
-        XCTAssertTrue(successor.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(created.exists)
         activate(app.buttons["task-test-advance-day"].firstMatch)
+        XCTAssertTrue(becomesTrue(within: 5) { link.exists && link.label == "Later · 1" })
+        let successor = details(titled: "Finalize DynamoDB single-table design", in: app)
+        for _ in 0..<4 where !successor.exists {
+            #if os(macOS)
+            app.taskPlanningList.scroll(byDeltaX: 0, deltaY: 380)
+            #else
+            app.taskPlanningList.swipeDown()
+            #endif
+        }
         XCTAssertTrue(successor.waitForExistence(timeout: 5), "The successor should return at midnight, before its due time.")
-        XCTAssertTrue(created.exists)
-        XCTAssertFalse(futureRow.exists)
     }
 
-    func testEnglishLight() { captureLater(language: "en", dark: false) }
-    func testChineseDark() { captureLater(language: "zh-Hans", dark: true) }
-
-    func testRadarScrollsToTheSelectedRowInLongLaterSection() {
-        let app = launch(language: "en", dark: false, arguments: ["--demo-later-long-list"])
-        let radar = app.descendants(matching: .any)["radar-task-\(future)"].firstMatch
-        let row = app.buttons["task-details-\(future)"]
+    /// A dot shows its name on Tasks. A tap on the name opens the page at the row.
+    func testRadarOpensThePageAtTheTask() {
+        let app = launch(language: "en", dark: false, arguments: ["--demo-later-tasks=40"])
+        let row = app.buttons["task-details-\(future)"].firstMatch
+        activate(app.descendants(matching: .any)["radar-task-\(future)"].firstMatch)
+        let callout = app.buttons["radar-callout-\(future)"].firstMatch
+        XCTAssertTrue(callout.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["task-new"].firstMatch.exists)
         XCTAssertFalse(row.exists)
-        activate(radar)
-        let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-        if result != .completed { attachPage("radar-scroll-failure", app) }
-        XCTAssertEqual(result, .completed, row.exists ? "Selected: \(row.isSelected); frame: \(row.frame)" : "Row missing")
+        activate(callout)
+        let page = app.descendants(matching: .any)["later-tasks-scroll"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.isSelected)
+        row.assertHittable()
+        XCTAssertEqual(row.frame.midY, page.frame.midY, accuracy: page.frame.height * 0.2)
+        attachPage("en-light opened from the radar", app)
+        app.goBackToTasks()
+        XCTAssertTrue(app.buttons["task-new"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(callout.exists)
     }
 
-    private func captureLater(language: String, dark: Bool) {
-        let app = launch(language: language, dark: dark)
-        let header = disclosure(in: app)
-        let futureRow = app.buttons["task-details-\(future)"]
-        let label = language == "en" ? "Later · 1" : "稍后 · 1 项"
-        makeVisible(header, in: app)
-        XCTAssertEqual(header.label, label)
-        XCTAssertFalse(futureRow.exists)
-        attachPage("\(language)-\(dark ? "dark" : "light")-folded", app)
-        toggleDisclosure(header)
-        makeVisible(futureRow, in: app)
-
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "--demo-later-reset" }
-        #if os(macOS)
-        app.relaunchMacUITest()
-        #else
-        app.launch()
-        #endif
-        makeVisible(futureRow, in: app)
-        attachPage("\(language)-\(dark ? "dark" : "light")-expanded", app)
-    }
-
-    private func launch(
-        language: String, dark: Bool, clockControl: Bool = false, arguments: [String] = []
-    ) -> XCUIApplication {
+    private func launch(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "--seed-demo", "--demo-later", "--demo-later-reset", "-planning.radarExpanded", "YES",
-            dark ? "--demo-dark" : "--demo-light",
-            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_AU" : "zh_CN",
+            "--seed-demo", "--demo-later", "-planning.radarExpanded", "YES", dark ? "--demo-dark" : "--demo-light",
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "zh_CN",
         ] + arguments
-        if clockControl { app.launchArguments.append("--demo-later-clock-control") }
         #if os(macOS)
         app.launchMacUITest()
         #else
@@ -126,26 +196,7 @@ final class YishiLaterUITests: XCTestCase {
         activate(due)
         #endif
         XCTAssertTrue(app.descendants(matching: .any)["task-due-date"].firstMatch.exists)
-        let save = app.buttons["task-detail-save"].firstMatch
-        activate(save)
-    }
-
-    private func disclosure(in app: XCUIApplication) -> XCUIElement {
-        let label = NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Later · ", "稍后 · ")
-        #if os(macOS)
-        return app.disclosureTriangles.matching(label).firstMatch
-        #else
-        return app.buttons.matching(label).firstMatch
-        #endif
-    }
-
-    private func toggleDisclosure(_ element: XCUIElement) {
-        XCTAssertTrue(element.exists)
-        #if os(macOS)
-        element.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-        #else
-        element.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: 16)).tap()
-        #endif
+        activate(app.buttons["task-detail-save"].firstMatch)
     }
 
     private func details(titled title: String, in app: XCUIApplication) -> XCUIElement {
@@ -156,32 +207,11 @@ final class YishiLaterUITests: XCTestCase {
     private func activate(_ element: XCUIElement) {
         XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), "Missing \(element)")
         #if os(macOS)
-        XCUIApplication().activate()
         element.assertHittable()
         element.click()
         #else
         element.tap()
         #endif
     }
-
-    private func makeVisible(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
-        #if os(macOS)
-        let scroll = app.taskPlanningList
-        if element.isHittable(in: scroll) { return }
-        if scroll.exists { scroll.scroll(byDeltaX: 0, deltaY: towardTop ? 380 : -380) }
-        #else
-        if element.exists && element.isHittable { return }
-        let form = app.collectionViews["task-detail-form"].firstMatch
-        let list = app.taskPlanningList
-        let scroll = form.exists && form.isHittable ? form : list
-        for _ in 0..<4 {
-            if towardTop { scroll.swipeDown() } else { scroll.swipeUp() }
-            if element.exists && element.isHittable { return }
-        }
-        #endif
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
-        element.assertHittable()
-    }
-
 }
 #endif
