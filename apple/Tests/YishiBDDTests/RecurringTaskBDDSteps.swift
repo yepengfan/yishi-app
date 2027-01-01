@@ -71,6 +71,27 @@ enum RecurringTaskBDDSteps {
             #expect(world.engine.completedTasks.map(\.id) == [world.originalRecurringTaskID])
         }
         try registerMoveSteps(on: registry)
+        try registerPreviousOccurrenceSteps(on: registry)
+    }
+
+    private static func registerPreviousOccurrenceSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(#"a daily task whose occurrences took (\d+), (\d+) and (\d+) minutes"#) { world, captures in
+            let rule = TaskRepeatRule(.daily)
+            var task = try #require(world.engine.addTask(title: "Report", repeatRule: rule, calendar: calendar))
+            for minutes in captures.compactMap(Double.init) {
+                if minutes > 0 {
+                    world.engine.launchFocus(on: task.id)
+                    world.clock.advance(by: minutes * 60)
+                }
+                _ = world.engine.completeTask(task.id)
+                task = try #require(world.engine.incompleteTasks.first { $0.recurrencePredecessorID == task.id })
+            }
+            world.originalRecurringTaskID = task.id
+        }
+        try registry.register(#"the form shows "([^"]*)" as its previous occurrences"#) { world, captures in
+            let task = try #require(world.engine.incompleteTasks.first { $0.id == world.originalRecurringTaskID })
+            #expect(world.engine.previousOccurrenceMinutes(for: task).map(String.init).joined(separator: ", ") == captures[0])
+        }
     }
 
     private static func registerMoveSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {

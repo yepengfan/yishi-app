@@ -350,10 +350,10 @@ private extension NewTaskSheet {
     @ViewBuilder
     var previousOccurrences: some View {
         if let task = editingTask {
-            let values = engine.previousOccurrenceMinutes(for: task).suffix(3)
+            let values = engine.previousOccurrenceMinutes(for: task)
             if !values.isEmpty {
                 LabeledContent {
-                    Text(values.map { FocusText.compactMinutes(Int($0.rounded())) }.joined(separator: "  "))
+                    Text(values.map { FocusText.compactMinutes($0) }.joined(separator: "  "))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 } label: {
