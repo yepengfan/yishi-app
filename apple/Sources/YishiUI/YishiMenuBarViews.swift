@@ -345,7 +345,6 @@ struct YishiMenuBarPanel: View {
                     if let label = dueLabel(entry, calendar: calendar) {
                         Text(label)
                             .monospacedDigit()
-                            .lineLimit(1)
                             .foregroundStyle(entry.isOverdue ? YishiPalette.focus : supportingText)
                     }
                     if let recurrence = task.recurrence {
@@ -355,6 +354,8 @@ struct YishiMenuBarPanel: View {
                     }
                 }
                 .font(.caption)
+                // A long title ends in an ellipsis. The day and the time are never cut.
+                .fixedSize()
             }
         }
         .padding(.horizontal, 5)
