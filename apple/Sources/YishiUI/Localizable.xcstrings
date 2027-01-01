@@ -1685,7 +1685,7 @@
       }
     },
     "Completed": {
-      "comment": "Planning task metadata",
+      "comment": "Title of the Completed page and of the row in Tasks that opens it. Also Planning task metadata",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3067,8 +3067,25 @@
         }
       }
     },
+    "Later": {
+      "comment": "Title of the page with the tasks that are due after today, and of the row in Tasks that opens it",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        }
+      }
+    },
     "Later · %lld": {
-      "comment": "The disclosure for future tasks in the Tasks list.",
+      "comment": "The section of later tasks in the Up Next widget, and what VoiceOver says for the row in Tasks that opens the Later page.",
       "localizations": {
         "en": {
           "variations": {
@@ -3095,41 +3112,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "稍后 · %lld 项"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Later · %lld, recently updated": {
-      "comment": "Accessibility label for the highlighted Later disclosure after saving a future task.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Later · %lld, recently updated"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Later · %lld, recently updated"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "稍后 · %lld 项，刚刚更新"
                 }
               }
             }
@@ -6976,6 +6958,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有完成的任务"
+          }
+        }
+      }
+    },
+    "No later tasks": {
+      "comment": "Empty state of the Later page.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No later tasks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有稍后的任务"
           }
         }
       }

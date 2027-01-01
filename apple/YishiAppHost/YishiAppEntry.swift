@@ -127,9 +127,6 @@ struct YishiAppEntry: App {
             return makeScheduleDemoLaunchState(from: args)
         }
         if args.contains("--demo-later") || args.contains("--demo-today-order") || args.contains("--demo-resume-first") {
-            if args.contains("--demo-later-reset"), !args.contains("--mac-ui-test") {
-                UserDefaults.standard.removeObject(forKey: "planning.laterExpanded")
-            }
             return makePlanningDemoLaunchState(from: args)
         }
         let mode = Bundle.main.object(forInfoDictionaryKey: "YishiSeedDemo") as? String
@@ -180,6 +177,7 @@ struct YishiAppEntry: App {
                 : laterDemoTasks(seeded, now: now, calendar: calendar, args: args)
             var snapshot = FocusStoreSnapshot(tasks: tasks, selectedTaskID: tasks.first?.id)
             FocusSeedData.seedCompletedHistory(in: &snapshot, now: now, calendar: calendar, arguments: args)
+            FocusSeedData.seedOpenTasks(in: &snapshot, now: now, calendar: calendar, arguments: args)
             let store = InMemoryFocusStore(initialSnapshot: snapshot)
             engine = PomodoroEngine(clock: clock, store: store)
         }

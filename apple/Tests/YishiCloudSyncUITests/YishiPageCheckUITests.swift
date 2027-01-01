@@ -115,8 +115,6 @@ extension XCTestCase {
         guard var image, let snapshot = try? page.snapshot() else {
             return XCTFail("Could not read the page \(name).")
         }
-        let texts = isChinese ? PageCheck.texts(in: snapshot, window: snapshot.frame) : []
-        if isChinese { XCTAssertFalse(texts.isEmpty, "The page \(name) has no text.") }
         var size = snapshot.frame.size
         #if os(iOS)
         let keyboard = app.keyboards.firstMatch
@@ -126,7 +124,12 @@ extension XCTestCase {
             image = image.cropping(to: area) ?? image
             size.height = height
         }
+        #endif
+        // The button for the next keyboard stands outside the keyboard and names it in English.
         let pageFrame = CGRect(origin: snapshot.frame.origin, size: size)
+        let texts = isChinese ? PageCheck.texts(in: snapshot, window: pageFrame) : []
+        if isChinese { XCTAssertFalse(texts.isEmpty, "The page \(name) has no text.") }
+        #if os(iOS)
         let statusBar = isChinese ? PageCheck.statusBar : .zero
         #endif
         PageReport.shared.add(for: self, name: name) { [image, size] reader, titles in

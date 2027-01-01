@@ -56,8 +56,7 @@ extension YishiTaskFirstUITests {
 
     #if os(iOS)
     func testLongPriorityListRemainsScrollable() {
-        let app = launchShortPriorityList(language: "en", dark: false)
-        tap(app.buttons["Later · 4"])
+        let app = launchRadar(language: "en", dark: false)
         let list = app.taskPlanningList
         let card = app.descendants(matching: .any)["task-row-\(report)"].firstMatch
         let timer = app.buttons["task-timer-\(report)"]
@@ -70,8 +69,6 @@ extension YishiTaskFirstUITests {
         scrollPriorityList(list, points: 34)
         capture("Running long priority list at top edge", app)
         XCTAssertLessThan(card.frame.minY, initialTop - 8)
-        scrollPriorityList(list, points: -180)
-        tap(app.buttons["Later · 4"])
     }
 
     func testTodayHeaderCoversScrolledRowsEnglishLight() throws { try checkTodayHeader(language: "en", dark: false) }
@@ -166,27 +163,15 @@ extension YishiTaskFirstUITests {
     #endif
 
     /// Seed deadlines count from launch, so the radar tests start at 10:00 to keep every task they hold in Today.
-    /// Later in the evening the receipts task is due tomorrow, and choosing a tier for a Later dot reveals its row.
+    /// Later in the evening the receipts task is due tomorrow.
     func launchRadar(language: String, dark: Bool, arguments: [String] = []) -> XCUIApplication {
         launch(language: language, dark: dark, arguments: ["--demo-morning", "-planning.radarExpanded", "YES"] + arguments)
     }
 
     private func launchShortPriorityList(language: String, dark: Bool) -> XCUIApplication {
-        let app = launch(language: language, dark: dark, arguments: [
+        launch(language: language, dark: dark, arguments: [
             "--demo-settings", "--demo-short-priority-list", "--demo-morning", "-planning.radarExpanded", "YES",
         ])
-        let laterTask = app.buttons["task-details-22222222-2222-2222-2222-222222222222"]
-        if laterTask.exists {
-            let label = language == "en" ? "Later · 4" : "稍后 · 4 项"
-            #if os(iOS)
-            tap(app.buttons[label])
-            #else
-            let disclosure = app.disclosureTriangles[label]
-            disclosure.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 26, dy: 6)).click()
-            #endif
-            XCTAssertTrue(laterTask.waitForNonExistence(timeout: 5))
-        }
-        return app
     }
 
     private func scrollPriorityList(_ list: XCUIElement, points: CGFloat) {

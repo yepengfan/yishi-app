@@ -224,14 +224,6 @@ extension YishiAppEntry {
             beside.importanceScore = repeating.importanceScore
             tasks += [above, beside]
         }
-        if args.contains("--demo-later-long-list") {
-            tasks += seeded[3...8].map { task in
-                var task = task
-                task.deadline = calendar.date(byAdding: .day, value: 1, to: now)
-                task.importanceScore = TaskImportancePreset.important.score
-                return task
-            }
-        }
         return tasks
     }
 
@@ -473,7 +465,8 @@ extension YishiAppEntry {
             task.deadline = calendar.date(byAdding: .day, value: 1, to: deadline)
             return task
         }
-        snapshot.tasks = [task] + later + snapshot.tasks.filter(\.isCompleted)
+        // Without completed tasks the list fits above a running timer on every iPhone that runs the tests.
+        snapshot.tasks = [task] + later
         snapshot.sessions.removeAll { $0.taskID == task.id }
         for block in 1...4 {
             let started = now.addingTimeInterval(-Double(block) * 3_600)

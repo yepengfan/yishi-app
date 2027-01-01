@@ -9,7 +9,8 @@ struct PlanningTaskRow: View {
     let now: Date
     let isNext: Bool
     let place: PlanningRowPlace
-    let showsCalendarDate: Bool
+    /// Off where the day stands above the row.
+    let showsDay: Bool
     let moveDay: TaskMoveDay
     var reorder = PlanningRowReorder.none
     var isHighlighted = false
@@ -143,7 +144,7 @@ struct PlanningTaskRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 TaskDueSubtitle(
-                    evaluation: evaluation, now: date, dots: dots, showsCalendarDate: showsCalendarDate
+                    evaluation: evaluation, now: date, dots: dots, showsDay: showsDay
                 )
                 .font(.caption2)
                 TaskNextStepLine(task: evaluation.task)

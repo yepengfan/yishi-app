@@ -83,14 +83,15 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
         app.buttons["task-deletion-undo"].firstMatch.pressCompletionUndo()
         XCTAssertTrue(task.waitForExistence(timeout: 3))
 
-        activate(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "稍后 · ")).firstMatch)
+        activate(app.buttons["tasks-later"].firstMatch)
         XCTAssertTrue(later.waitForExistence(timeout: 3))
         swipe(later, to: 0.3)
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         attachPage("later-row-swiped", app, allowing: .cutText)
         activate(app.buttons["今天"].firstMatch)
         XCTAssertTrue(app.buttons["task-move-undo"].firstMatch.waitForExistence(timeout: 2))
-        capture("later-row-moved-to-today", in: app)
+        attachPage("later-row-moved-to-today", app)
+        app.goBackToTasks()
         // The move keeps 12:00, which has just passed, so the task ranks before the one of 15:00.
         assertRows([later, task])
     }

@@ -71,5 +71,31 @@ struct PlanningScreenLayoutTests {
             #expect(viewport.contains(frame))
         }
     }
+
+    @Test("With later tasks only, the card starts level with the radar, and a data notice still shows")
+    func laterTasksAlone() throws {
+        #expect(try roomAboveList(hasUndatedTask: true, hasNotice: false) > 10)
+        #expect(try roomAboveList(hasUndatedTask: false, hasNotice: false) == 0)
+        #expect(try roomAboveList(hasUndatedTask: false, hasNotice: true) > 50)
+    }
+
+    private func roomAboveList(hasUndatedTask: Bool, hasNotice: Bool) throws -> CGFloat {
+        let suite = "PlanningScreenLayoutTests.\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let sync = SyncMonitor(defaults: try #require(UserDefaults(suiteName: suite)))
+        if hasNotice { sync.accountFound(isSame: false) }
+        let now = Date(timeIntervalSince1970: 1_765_171_200)
+        let engine = PomodoroEngine(clock: ManualFocusClock(initialDate: now), store: InMemoryFocusStore())
+        engine.addTask(title: "Later", deadline: now.addingTimeInterval(3 * 86_400))
+        if hasUndatedTask { engine.addTask(title: "No date") }
+        let page = PlanningScreenView(engine: engine, overrideNow: now, onLaunchFocus: { _ in })
+        let controller = NSHostingController(rootView: page.environment(sync).frame(width: 622, height: 640))
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 622, height: 640), styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.contentViewController = controller
+        controller.view.layoutSubtreeIfNeeded()
+        return try #require(nativeScrollView(in: controller.view)).contentInsets.top
+    }
 }
 #endif

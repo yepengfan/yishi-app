@@ -29,7 +29,7 @@ enum CompletedTaskBDDSteps {
         ))
     }
 
-    private static func days(in world: YishiBDDWorld) -> [CompletedTaskDay] {
+    private static func days(in world: YishiBDDWorld) -> [TaskDay<CompletedTask>] {
         world.engine.completedTaskDays(matching: world.completed.query, calendar: calendar("en_US"))
     }
 
@@ -53,7 +53,7 @@ enum CompletedTaskBDDSteps {
         }
         try registry.register(#"the Completed days read "([^"]+)" in "([^"]+)""#) { world, captures in
             let titles = days(in: world).map {
-                PlanningFormatting.completedDayTitle($0.day, relativeTo: world.clock.now(), calendar: calendar(captures[1]))
+                PlanningFormatting.dayTitle($0.day, relativeTo: world.clock.now(), calendar: calendar(captures[1]))
             }
             #expect(titles.joined(separator: "; ") == captures[0])
         }

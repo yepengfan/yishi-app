@@ -11,7 +11,8 @@ struct PlanningVisibleTaskGroups {
     let later: [PlannedTaskEvaluation]
     let hasManualTodayOrder: Bool
 
-    var isEmpty: Bool { main.isEmpty && later.isEmpty }
+    /// Later tasks have their own page, so without others there is nothing to head.
+    var hasHeader: Bool { !main.isEmpty }
     var nextID: UUID? { today.first?.id ?? undated.first?.id }
 
     /// The first task has a card of its own. All others share one.
@@ -44,7 +45,7 @@ struct PlanningPriorityHeader: View {
     }
 
     var body: some View {
-        if !groups.isEmpty { header }
+        if groups.hasHeader { header }
     }
 
     private var header: some View {
@@ -88,6 +89,53 @@ struct PlanningPriorityHeader: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-priority-header")
+    }
+}
+
+/// What stays above the rows of Tasks: a notice about the data, and the header. Without both it takes no room.
+struct PlanningListHeader: View {
+    @Environment(SyncMonitor.self) private var sync: SyncMonitor?
+
+    let engine: PomodoroEngine
+    let groups: PlanningVisibleTaskGroups
+    let onBackToNext: () -> Void
+
+    var body: some View {
+        if isShown(sync: sync) {
+            VStack(spacing: 10) {
+                DataNoticeRow(engine: engine)
+                    #if os(iOS)
+                    .padding(.horizontal, 16)
+                    #else
+                    .padding(.trailing, 4)
+                    #endif
+                PlanningPriorityHeader(groups: groups, engine: engine, onBackToNext: onBackToNext)
+                    #if os(iOS)
+                    .padding(.horizontal, 20)
+                    #endif
+            }
+        }
+    }
+
+    fileprivate func isShown(sync: SyncMonitor?) -> Bool {
+        groups.hasHeader || DataNotice(storage: engine.storageStatus, sync: sync) != nil
+    }
+}
+
+/// Keeps the header above the list while its rows scroll.
+struct PlanningListHeaderBar: ViewModifier {
+    @Environment(SyncMonitor.self) private var sync: SyncMonitor?
+
+    let header: PlanningListHeader
+
+    func body(content: Content) -> some View {
+        content.safeAreaBar(edge: .top, spacing: header.isShown(sync: sync) ? 10 : 0) {
+            header
+                #if os(iOS)
+                // Rows scroll under the header. The screen's own background keeps them from showing through.
+                .background(YishiPalette.canvasBackground)
+                #endif
+        }
     }
 }
 
