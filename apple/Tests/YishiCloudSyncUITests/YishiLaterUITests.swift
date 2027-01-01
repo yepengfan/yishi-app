@@ -140,7 +140,6 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertTrue(header.exists)
         activate(app.buttons["task-complete-\(undated)"].firstMatch)
         XCTAssertTrue(header.waitForNonExistence(timeout: 5))
-        attachPage("en-light later tasks only", app)
         let dot = app.descendants(matching: .any)["radar-task-\(future)"].firstMatch
         let callout = app.buttons["radar-callout-\(future)"].firstMatch
         activate(dot)
@@ -148,6 +147,7 @@ final class YishiLaterUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Back to Next"].exists)
         activate(dot)
         XCTAssertTrue(callout.waitForNonExistence(timeout: 2))
+        attachPage("en-light later tasks only", app)
 
         activate(app.buttons["task-test-advance-day"].firstMatch)
         XCTAssertTrue(becomesTrue(within: 5) { link.exists && link.label == "Later · 1" })
