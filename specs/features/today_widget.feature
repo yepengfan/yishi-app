@@ -55,6 +55,12 @@ Feature: Today widget
     And I tap the same place right after the finished task has left
     Then the Today widget lists only the other two in order
 
+  Scenario: The first task keeps its place when the one below it leaves
+    Given three tasks due today in a manual order
+    When I complete the second Today task from the widget
+    And I tap the first task right after the finished task has left
+    Then the Today widget shows "Third" as finished and "Second" as open
+
   Scenario: The last finished task stays for three seconds before the picture takes its place
     Given a task due today in the widget
     When I complete that task from the widget

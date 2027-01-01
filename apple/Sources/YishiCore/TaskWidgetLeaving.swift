@@ -86,11 +86,10 @@ extension TaskWidgetSnapshot {
         return places(leavesAt).filter { before[$0] != $1 }.mapValues { _ in leavesAt }
     }
 
-    /// - Parameter isCentered: Whether a shorter list moves all of its rows.
-    public func todayMoves(at date: Date, limit: Int, isCentered: Bool, calendar: Calendar) -> [UUID: Date] {
+    public func todayMoves(at date: Date, limit: Int, calendar: Calendar) -> [UUID: Date] {
         moves(at: date) { date in
             let rows = todayTasks(at: date, calendar: calendar).rows.prefix(limit)
-            return Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($1.id, [$0, isCentered ? rows.count : 0]) })
+            return Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($1.id, $0) })
         }
     }
 

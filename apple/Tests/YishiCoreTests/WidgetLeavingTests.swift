@@ -262,20 +262,16 @@ struct WidgetLeavingTests {
         let engine = engine("A", "B", "C", "D")
         try complete("B", in: engine, at: 0)
         let left = start.addingTimeInterval(3)
-        func moved(_ seconds: Double, limit: Int = 4, isCentered: Bool = false) throws -> Set<String> {
+        func moved(_ seconds: Double, limit: Int = 4) throws -> Set<String> {
             let snapshot = try entry(engine, seconds)
-            let moves = snapshot.todayMoves(
-                at: start.addingTimeInterval(seconds), limit: limit, isCentered: isCentered, calendar: calendar
-            )
+            let moves = snapshot.todayMoves(at: start.addingTimeInterval(seconds), limit: limit, calendar: calendar)
             #expect(moves.values.allSatisfy { $0 == left })
             return Set(try moves.keys.map { id in try #require(engine.tasks.first { $0.id == id }).title })
         }
         #expect(try moved(2.9).isEmpty)
         #expect(try moved(3) == ["C", "D"])
-        // A new last row stands where another one stood. The list is as long as before, so the first row did not move.
-        #expect(try moved(3, limit: 3, isCentered: true) == ["C", "D"])
-        // A shorter list in the middle of the widget moves as a whole.
-        #expect(try moved(3, limit: 4, isCentered: true) == ["A", "C", "D"])
+        // A new last row stands where another one stood. The first row never moves.
+        #expect(try moved(3, limit: 3) == ["C", "D"])
     }
 
     @Test func otherWidgetsNoticeMovedRowsToo() throws {
