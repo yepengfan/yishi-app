@@ -16,8 +16,11 @@ struct TaskWidgetLeaving: Codable, Equatable, Sendable {
 
     let rows: [Row]
     let leavesAt: Date
-    /// The list as it was before the first of these taps.
+    /// The list as the widgets showed it at the last of these taps.
     let order: [UUID]
+    /// The task that stood first because its timer had stopped. A completion can end another timer, and then the
+    /// snapshot names that one.
+    let resumeID: UUID?
 
     func shows(at date: Date) -> Bool { date < leavesAt }
 
@@ -27,7 +30,8 @@ struct TaskWidgetLeaving: Codable, Equatable, Sendable {
         return tasks.filter { !hidden.contains($0.id) } + rows.map(\.task)
     }
 
-    func arranged(_ groups: PlanningListGroups<TaskWidgetItem>) -> PlanningListGroups<TaskWidgetItem> {
+    func arranged(_ items: PlanningListGroups<TaskWidgetItem>) -> PlanningListGroups<TaskWidgetItem> {
+        let groups = items.prioritizingResume(resumeID)
         let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         func sorted(_ items: [TaskWidgetItem]) -> [TaskWidgetItem] {
             items.enumerated()
@@ -47,7 +51,10 @@ struct TaskWidgetLeaving: Codable, Equatable, Sendable {
     }
 
     func mapTasks(_ change: (TaskWidgetItem) -> TaskWidgetItem) -> Self {
-        Self(rows: rows.map { Row(task: change($0.task), successorID: $0.successorID) }, leavesAt: leavesAt, order: order)
+        Self(
+            rows: rows.map { Row(task: change($0.task), successorID: $0.successorID) },
+            leavesAt: leavesAt, order: order, resumeID: resumeID
+        )
     }
 }
 
@@ -56,13 +63,15 @@ struct WidgetCompletions {
     private(set) var notices: [CompletedTaskUndoNotice] = []
     private(set) var leavesAt = Date.distantPast
     private(set) var order: [UUID] = []
+    private(set) var resumeID: UUID?
     /// The task whose completion runs now. The save inside it already has to include the row.
     private var runningID: UUID?
 
     /// - Parameter shown: The list that the widgets show at the time of the tap.
-    mutating func begin(_ id: UUID, at date: Date, shown: [UUID]) {
+    mutating func begin(_ id: UUID, at date: Date, shown: PlanningListGroups<TaskWidgetItem>) {
         if date >= leavesAt { notices = [] }
-        order = shown
+        order = (shown.main + shown.later).map(\.id)
+        resumeID = shown.resumeTask?.id
         runningID = id
     }
 
@@ -128,7 +137,8 @@ extension PomodoroEngine {
             )
         }
         return TaskWidgetLeaving(
-            rows: rows, leavesAt: widgetCompletions.leavesAt, order: widgetCompletions.order
+            rows: rows, leavesAt: widgetCompletions.leavesAt, order: widgetCompletions.order,
+            resumeID: widgetCompletions.resumeID
         ).current(at: now)
     }
 
@@ -153,8 +163,8 @@ extension PomodoroEngine {
             return
         }
         let now = currentDate
-        let shown = taskWidgetSnapshot(calendar: calendar).nextTasks(at: now, calendar: calendar, includingDone: true)
-        widgetCompletions.begin(id, at: now, shown: shown.map(\.id))
+        let shown = taskWidgetSnapshot(calendar: calendar).taskGroups(at: now, calendar: calendar, includingDone: true)
+        widgetCompletions.begin(id, at: now, shown: shown)
         defer { widgetCompletions.end() }
         let completed = task.hasDoneAllSteps ? completeTaskWithDoneSteps(id) : completeTask(id)
         guard completed != nil, let undo = pendingUndoCompletion, undo.taskID == id else { return }
