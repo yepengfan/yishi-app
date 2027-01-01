@@ -652,6 +652,23 @@
         }
       }
     },
+    "Undo completion of %@": {
+      "comment": "VoiceOver label for the checked circle of a task that the widget completed a moment ago. A second tap opens the task again. Value is the task title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo completion of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销完成“%@”"
+          }
+        }
+      }
+    },
     "focus": {
       "comment": "Unit below the number of focus sessions in the Lock Screen circle. Must stay very short.",
       "localizations": {

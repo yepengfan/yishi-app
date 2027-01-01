@@ -71,10 +71,12 @@ struct TaskWidgetTestHost: ViewModifier {
 
     private var widgetTestBody: some View {
         VStack(spacing: 14) {
-            TaskWidgetView(layout: .nextSmall, snapshot: engine.taskWidgetSnapshot(), date: engine.currentDate)
-                .padding(15)
-                .frame(width: 164, height: 164)
-                .background(.background, in: .rect(cornerRadius: 22))
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                TaskWidgetView(layout: .nextSmall, snapshot: engine.taskWidgetSnapshot(), date: engine.currentDate)
+            }
+            .padding(15)
+            .frame(width: 164, height: 164)
+            .background(.background, in: .rect(cornerRadius: 22))
             Text(verbatim: engine.activeSession?.taskTitle ?? "Ready")
                 .accessibilityIdentifier("widget-timed-task")
             Text(verbatim: engine.activeSession.map { String(Int($0.plannedSeconds)) } ?? "")
@@ -195,7 +197,7 @@ private extension TaskWidgetTestHost {
             title: "Daily reading", deadline: today, isDueAllDay: true,
             repeatRule: TaskRepeatRule(.daily), calendar: calendar
         ) else { throw CocoaError(.fileWriteUnknown) }
-        engine.completeWidgetTask(original.id)
+        engine.completeTask(original.id)
         guard engine.incompleteTasks.contains(where: { task in
             task.recurrencePredecessorID == original.id
                 && task.displayDeadline(calendar: calendar).map { calendar.isDate($0, inSameDayAs: tomorrow) } == true
@@ -296,8 +298,15 @@ private extension TaskWidgetTestHost {
         if let task = normal.nextTasks(at: date, calendar: calendar).first {
             renderEngine.startWidgetTask(task.id)
         }
-        let states = [("normal", normal), ("timing", renderEngine.taskWidgetSnapshot()), ("empty", .empty)]
-        var count = 0
+        let timing = renderEngine.taskWidgetSnapshot()
+        var count = try await renderSparseNextUp(from: renderEngine, at: date, locale: locale, to: directory)
+        if let task = normal.nextTasks(at: date, calendar: calendar).first {
+            if let step = task.checklist?.next { renderEngine.completeWidgetTask(task.id, displayedStepID: step.id) }
+            renderEngine.completeWidgetTask(task.id)
+        }
+        let states = [
+            ("normal", normal), ("timing", timing), ("done", renderEngine.taskWidgetSnapshot()), ("empty", .empty)
+        ]
         for (state, snapshot) in states {
             for appearance in Appearance.allCases {
                 for layout in TaskWidgetLayout.allCases {
@@ -310,7 +319,7 @@ private extension TaskWidgetTestHost {
                 }
             }
         }
-        return count + (try await renderSparseNextUp(from: renderEngine, at: date, locale: locale, to: directory))
+        return count
     }
 
     func renderSparseNextUp(

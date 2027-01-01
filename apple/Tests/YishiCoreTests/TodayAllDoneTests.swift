@@ -31,7 +31,7 @@ struct TodayAllDoneTests {
         if open { engine.addTask(title: "Open", deadline: hour(20)) }
         engine.addTask(title: "Tomorrow", deadline: hour(30))
         engine.addTask(title: "Undated")
-        engine.completeWidgetTask(done.id)
+        engine.completeTask(done.id)
         return engine
     }
 

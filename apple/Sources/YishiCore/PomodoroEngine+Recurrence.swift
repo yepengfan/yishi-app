@@ -38,10 +38,12 @@ extension PomodoroEngine {
         pendingSessionChange = nil
         pendingRestore = nil
         pendingMove = nil
-        pendingUndoCompletion = CompletedTaskUndoNotice(
+        let notice = CompletedTaskUndoNotice(
             taskID: task.id, taskTitle: task.title, completedAt: completedAt,
             recurrence: task.recurrence, successor: successor
         )
+        pendingUndoCompletion = notice
+        widgetCompletions.add(notice)
     }
 
     /// Older builds keep the rule on completion. Use the recorded completion instant and the zone of the rule, so that
@@ -66,8 +68,12 @@ extension PomodoroEngine {
 
     @discardableResult
     public func undoTaskCompletion() -> TaskItem? {
-        guard let notice = activeUndoCompletion(),
-              let index = tasks.firstIndex(where: { $0.id == notice.taskID && $0.isCompleted }) else { return nil }
+        activeUndoCompletion().flatMap(undoCompletion)
+    }
+
+    /// The app and the widgets take a completion back with the same steps.
+    func undoCompletion(_ notice: CompletedTaskUndoNotice) -> TaskItem? {
+        guard let index = tasks.firstIndex(where: { $0.id == notice.taskID && $0.isCompleted }) else { return nil }
         if let nextID = notice.nextTaskID, let next = tasks.first(where: { $0.id == nextID }) {
             guard !next.isCompleted, activeSession?.taskID != nextID, timerDraft?.target != .task(nextID),
                   !sessions.contains(where: { $0.taskID == nextID }) else { return nil }
@@ -78,7 +84,7 @@ extension PomodoroEngine {
         let restored = tasks[index]
         tasks.removeAll { $0.id == notice.nextTaskID }
         if selectedTaskID == nil || selectedTaskID == notice.nextTaskID { selectedTaskID = restored.id }
-        pendingUndoCompletion = nil
+        if pendingUndoCompletion?.id == notice.id { pendingUndoCompletion = nil }
         persist()
         return restored
     }

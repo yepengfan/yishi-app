@@ -26,6 +26,7 @@ struct TodayWidgetTaskRow: View {
                 TodayWidgetProgressLabel(font: TodayWidgetFont.detail, usesColor: usesColor)
             } else if let play {
                 TodayWidgetPlayButton(task: task, style: play, usesColor: usesColor)
+                    .hiddenInPlace(task.isDone)
             }
         }
     }
@@ -103,10 +104,11 @@ private struct TodayWidgetTaskLabel: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: task.title)
                 .font(TodayWidgetFont.title.weight(.semibold))
+                .widgetTaskTitle(isDone: task.isDone)
                 .lineLimit(1)
                 .privacySensitive()
             HStack(spacing: 6) {
-                TaskWidgetEffort(effort: task.effort, focusing: focusing, usesColor: usesColor, diameter: 8)
+                TaskWidgetEffort(task: task, focusing: focusing, usesColor: usesColor, diameter: 8)
                     .layoutPriority(1)
                 // The circle checks one step at a time, so its result has to be visible.
                 if let checklist = task.checklist {

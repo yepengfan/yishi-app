@@ -77,6 +77,7 @@ public final class PomodoroEngine {
     package internal(set) var requestedCompletion: TimerTarget?
     /// What the person chose to record, while the action that ends the timer runs.
     @ObservationIgnored var chosenRecord: FocusSession?
+    @ObservationIgnored var widgetCompletions = WidgetCompletions()
     public internal(set) var hiddenCalendarIDs: Set<String>
     /// The calendar and time zone the device has now.
     @ObservationIgnored var deviceCalendar: () -> Calendar = { .current }

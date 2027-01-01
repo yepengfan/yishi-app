@@ -7,7 +7,16 @@ import YishiCore
 struct TodayWidgetFixture {
     enum State: String, CaseIterable {
         case normal, running, overtime, stepsAndMore, longTitles, early, notStarted, empty, firstSession, twelveSessions
-        case allDone, allDoneRunning
+        case allDone, allDoneRunning, justDone, lastJustDone
+
+        /// The hour of the timer that still runs in the picture.
+        fileprivate var lastStart: Double? {
+            switch self {
+            case .running, .longTitles: 13.25
+            case .overtime: 12.75
+            default: nil
+            }
+        }
     }
 
     struct Titles: Codable {
@@ -119,8 +128,8 @@ struct TodayWidgetFixture {
         case .twelveSessions:
             // The widest headline: two digits before the longer plural.
             for index in 0..<12 { focus(index % 3, from: 7 + Double(index), minutes: 25) }
-        case .allDone, .allDoneRunning:
-            Self.finish(ids, in: engine, clock: clock, day: day, thenRunsTomorrow: state == .allDoneRunning)
+        case .allDone, .allDoneRunning, .lastJustDone:
+            Self.finish(ids, in: engine, clock: clock, day: day, state: state)
         default:
             if state == .early { focus(0, from: 4 + 2.0 / 3, minutes: 25) }
             focus(0, from: 8.5, minutes: 25)
@@ -129,23 +138,19 @@ struct TodayWidgetFixture {
             focus(3, from: 11 + 1.0 / 6, minutes: 25)
             focus(3, from: 11 + 2.0 / 3, minutes: 35)
             engine.completeWidgetTask(ids[3])
-            switch state {
-            case .running, .longTitles:
-                clock.set(time(13.25))
+            if let start = state.lastStart {
+                clock.set(time(start))
                 engine.startWidgetTask(ids[0])
-            case .overtime:
-                clock.set(time(12.75))
-                engine.startWidgetTask(ids[0])
-            default: break
             }
             clock.set(time(13.45))
+            if state == .justDone { engine.completeWidgetTask(ids[1], calendar: calendar) }
         }
         date = clock.now()
         snapshot = engine.taskWidgetSnapshot()
     }
 
     private static func finish(
-        _ ids: [UUID], in engine: PomodoroEngine, clock: ManualFocusClock, day: Date, thenRunsTomorrow: Bool
+        _ ids: [UUID], in engine: PomodoroEngine, clock: ManualFocusClock, day: Date, state: State
     ) {
         for (index, id) in ids.enumerated() {
             clock.set(day.addingTimeInterval((9 + 2 * Double(index)) * 3_600))
@@ -153,8 +158,9 @@ struct TodayWidgetFixture {
             clock.advance(by: 1_500)
             engine.completeWidgetTask(id)
         }
+        if state == .lastJustDone { return }
         clock.set(day.addingTimeInterval(18.6 * 3_600))
-        guard thenRunsTomorrow,
+        guard state == .allDoneRunning,
               let task = engine.addTask(title: "Tomorrow", deadline: day.addingTimeInterval(36 * 3_600)) else { return }
         clock.set(day.addingTimeInterval(21.2 * 3_600))
         engine.startWidgetTask(task.id)

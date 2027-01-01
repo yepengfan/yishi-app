@@ -13,6 +13,8 @@ enum TodayWidgetBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerStripSteps(on: registry)
         try registerTaskSteps(on: registry)
+        try registerLeavingSteps(on: registry)
+        try registerSecondTapSteps(on: registry)
         try registerAllDoneSteps(on: registry)
         try registerDaySteps(on: registry)
         try registerLockScreenSteps(on: registry)
@@ -98,7 +100,7 @@ enum TodayWidgetBDDSteps {
         }
         try registry.register("I complete the first Today task from the widget") { world, _ in
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
-            world.engine.completeWidgetTask(try #require(tasks.open.first).id)
+            world.engine.completeWidgetTask(try #require(tasks.open.first).id, calendar: calendar)
         }
         try registry.register("the Today widget lists only the other two in order") { world, _ in
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
@@ -112,6 +114,85 @@ enum TodayWidgetBDDSteps {
             let tasks = world.engine.taskWidgetSnapshot().todayTasks(at: world.clock.now(), calendar: calendar)
             #expect(tasks.doneCount == 1)
             #expect(tasks.total == 3)
+        }
+    }
+
+    private static func registerLeavingSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register(
+            "for 3 seconds the Today widget shows \"(\\w+)\" as finished above \"(\\w+)\" and \"(\\w+)\""
+        ) { world, titles in
+            for seconds in [0, 2.9] {
+                let rows = widgetTasks(world, at: world.clock.now().addingTimeInterval(seconds)).rows
+                #expect(rows.map(\.title) == titles)
+                #expect(rows.map(\.isDone) == [true, false, false])
+            }
+        }
+        try registry.register("after 3 seconds the Today widget shows \"(\\w+)\" and \"(\\w+)\"") { world, titles in
+            let rows = widgetTasks(world, at: world.clock.now().addingTimeInterval(3)).rows
+            #expect(rows.map(\.title) == titles)
+            #expect(rows.allSatisfy { !$0.isDone })
+        }
+        try registry.register("I complete the next Today task from the widget 2 seconds later") { world, _ in
+            world.clock.advance(by: 2)
+            let open = widgetTasks(world, at: world.clock.now()).open
+            world.engine.completeWidgetTask(try #require(open.first).id, calendar: calendar)
+        }
+        try registry.register(
+            "for 3 seconds the Today widget shows \"(\\w+)\" and \"(\\w+)\" as finished above \"(\\w+)\""
+        ) { world, titles in
+            for seconds in [0, 2.9] {
+                let rows = widgetTasks(world, at: world.clock.now().addingTimeInterval(seconds)).rows
+                #expect(rows.map(\.title) == titles)
+                #expect(rows.map(\.isDone) == [true, true, false])
+            }
+        }
+        try registry.register("after 3 seconds the Today widget shows only \"(\\w+)\"") { world, titles in
+            #expect(widgetTasks(world, at: world.clock.now().addingTimeInterval(3)).rows.map(\.title) == titles)
+        }
+        try registry.register("the Today widget is scheduled to refresh after 3 seconds") { world, _ in
+            let now = world.clock.now()
+            let dates = world.engine.taskWidgetSnapshot().todaySchedule(after: now, calendar: calendar).dates
+            #expect(dates.first == now.addingTimeInterval(3))
+        }
+    }
+
+    private static func registerSecondTapSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        try registry.register("I tap the finished task in the widget again") { world, _ in
+            world.clock.advance(by: 2)
+            let rows = world.engine.taskWidgetSnapshot()
+                .nextTasks(at: world.clock.now(), calendar: calendar, includingDone: true)
+            let finished = try #require(rows.first { $0.isDone })
+            world.engine.undoWidgetCompletion(finished.id)
+        }
+        try registry.register(
+            "the Today widget shows \"(\\w+)\", \"(\\w+)\" and \"(\\w+)\" with nothing finished"
+        ) { world, titles in
+            let tasks = widgetTasks(world, at: world.clock.now())
+            #expect(tasks.rows.map(\.title) == titles)
+            #expect(tasks.open.map(\.title) == titles)
+            #expect(tasks.doneCount == 0)
+        }
+        try registry.register("I tap the same place right after the finished task has left") { world, _ in
+            world.clock.advance(by: 3.4)
+            let now = world.clock.now()
+            let snapshot = world.engine.taskWidgetSnapshot()
+            let first = try #require(widgetTasks(world, at: now).rows.first)
+            let moves = snapshot.todayMoves(at: now, limit: 3, isCentered: true, calendar: calendar)
+            world.engine.completeWidgetTask(first.id, movedAt: moves[first.id])
+        }
+        try registry.register("for 3 seconds the Today widget shows \"(\\w+)\" as finished") { world, titles in
+            for seconds in [0, 2.9] {
+                let tasks = widgetTasks(world, at: world.clock.now().addingTimeInterval(seconds))
+                #expect(tasks.rows.map(\.title) == titles)
+                #expect(tasks.rows.allSatisfy { $0.isDone })
+                #expect(tasks.allDone == nil)
+            }
+        }
+        try registry.register("the finished task has left the widget") { world, _ in world.clock.advance(by: 5) }
+        try registry.register("after 3 seconds the Today widget says all done") { world, _ in
+            let tasks = widgetTasks(world, at: world.clock.now().addingTimeInterval(3))
+            #expect(tasks.rows.isEmpty)
+            #expect(tasks.allDone != nil)
         }
     }
 
