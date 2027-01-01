@@ -125,7 +125,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 
 - **Effort pips**: represent task progress graphically in the Focus capsule, task rows, the menu bar panel, and Live Activity.
   - Order: finished blocks, completed and interrupted, in the order they happened, then the active block, then the remaining estimate. `EffortPip` in `YishiCore` holds this rule for every place that shows the dots.
-  - Completed block: a solid circle in `YishiPalette.focus` in the Focus capsule, task rows, and the inspector.
+  - Completed block: a solid circle in `YishiPalette.focus` in the Focus capsule, task rows, and the menu bar panel.
   - Interrupted block: each recorded interruption of at least one minute gets a terracotta outlined circle. Its sector fills clockwise from 12 o'clock for the fraction of a standard 25-minute block, capped at 99.9%.
   - Active block: an outlined circle in the timer accent, with a sector filled by elapsed active time divided by the planned block duration. The fill freezes on pause and caps at one full circle in overrun.
   - Remaining estimate: dashed circles, with one slot deducted for each displayed block. Interrupted and remaining circles use the same outline weight.
