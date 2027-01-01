@@ -33,7 +33,7 @@ Build exclusively with official Apple-native iOS/iPadOS 27+ and macOS 26+ SwiftU
 | Zero-modal scrollable focus ribbon | Native `GlassEffectContainer`, `.glassEffect(.regular.interactive(), in: Capsule())`, `GeometryReader`, inertial `ScrollView(.horizontal)` with `.scrollEdgeEffectStyle(.soft, for: .horizontal)`, native `.sheet` | `CalendarFocusRibbonView`, `CalendarFilterSheet` |
 | Rotating Focus dial | `Canvas` + `.rotationEffect` + `TimelineView(.animation)` + `DragGesture` + `.accessibilityAdjustableAction` | `FocusDialView`, `FocusDialArtwork` |
 | Focus action controls | `GlassEffectContainer` + `.buttonStyle(.glassProminent)` / `.buttonStyle(.glass)` + `.buttonBorderShape(.circle)` | `FocusScreenView`, `CalendarFocusRibbonView` |
-| Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover` | `FocusScreenView` |
+| Focus effort details | Native `Button` + `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` + `.popover`. In compact width it is a sheet as high as its content (`presentationDetents`), which scrolls when it is higher than the screen | `FocusScreenView` |
 | Primary navigation (iOS) | Native Liquid Glass `TabView` with Tasks, Queue, and Settings tabs | `YishiRootView` |
 | Primary navigation (macOS) | Native `NavigationSplitView` with one native sidebar list, a pinned Settings row, and a `CommandGroup` for Command-comma | `MacSidebarNavigation` |
 | Settings | One grouped `Form` with no second level: `Label`, `Stepper`, `Toggle`, and `DatePicker`. iPhone chooses the end behavior in a `Menu` with an inline `Picker`. macOS adds a numeric `TextField` and a radio-group `Picker` | `SettingsRootView` |
@@ -140,7 +140,7 @@ When the user chooses Keep counting, focus continues uninterrupted into flow ove
 
 ## 5. Label-Free 2D Quadrant Slack Radar & Anti-Slip List
 
-The Planning ("规划") screen replaces cluttered quadrant boxes and manual urgency switches with a calm, label-free 2D radar paired with an independently scrollable prioritized task list:
+The Tasks ("任务") screen replaces cluttered quadrant boxes and manual urgency switches with a calm, label-free 2D radar paired with an independently scrollable prioritized task list:
 
 - **100% label-free dots at rest**: every active task renders as a clean circle on both iOS and macOS with zero resting text labels. The first task uses Matte Terracotta (`YishiPalette.quadrantQ1Accent`) with a subtle halo regardless of quadrant; other dots match their quadrant's Palette A semantic accent (Q1 Terracotta, Q2 Muted Sage Green, Q3 Warm Sand Amber, Q4 Neutral Mist Gray).
 - **Palette A 4-quadrant semantic tiles**: all four quadrants render as crisp `cornerRadius: 11` rounded tiles separated by a 3pt breathing gap around the horizontal midline and 37% vertical dashed guard line, with 重要 (Important) and 普通 (Normal) as micro-labels in the left corners at ~68% opacity. Q1 to Q4 name the quadrants in code and in this document, never on the Tasks page. 紧急 and 从容 carry their number of tasks, below the plot on iPad and Mac and above it on iPhone. The page shows no text on how to use the radar; VoiceOver gives it as the hint of each dot.

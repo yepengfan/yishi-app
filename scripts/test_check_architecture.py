@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import plistlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -114,6 +115,34 @@ class CheckArchitectureTests(unittest.TestCase):
             self.assertTrue(any(":10:" in v and ".sRGBLinear" in v for v in violations))
             self.assertTrue(any(":11:" in v and "NSColor.orange" in v for v in violations))
             self.assertTrue(any(":12:" in v and "UIColor.blue" in v for v in violations))
+
+    def test_privacy_manifests_name_the_required_reason_apis_of_their_bundle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "apple/Sources/YishiCore/Kept.swift", "// UserDefaults\nlet kept = UserDefaults.standard\n")
+            self._write(root, "apple/Sources/YishiSync/Age.swift", "let age = ProcessInfo.processInfo.systemUptime\n")
+            self._write(root, "apple/Sources/YishiSync/Calls.swift", "let state = restart(1), size = status(2)\n")
+            violations = check_architecture.check_privacy_manifests(root)
+            self.assertEqual(len(violations), 3)
+            self.assertIn("Kept.swift:2: 'UserDefaults'", violations[0])
+
+            def declare(bundle: str, *entries: tuple[str, list[str]]) -> None:
+                types = [
+                    {"NSPrivacyAccessedAPIType": f"NSPrivacyAccessedAPICategory{name}", "NSPrivacyAccessedAPITypeReasons": why}
+                    for name, why in entries
+                ]
+                content = plistlib.dumps({"NSPrivacyAccessedAPITypes": types}).decode()
+                self._write(root, f"apple/{bundle}/PrivacyInfo.xcprivacy", content)
+
+            declare("YishiAppHost", ("UserDefaults", ["CA92.1"]), ("SystemBootTime", []))
+            declare("YishiWidgetsExtension", ("UserDefaults", ["CA92.1"]))
+            violations = check_architecture.check_privacy_manifests(root)
+            self.assertEqual(len(violations), 1, "A category without a reason does not count.")
+            self.assertIn("NSPrivacyAccessedAPICategorySystemBootTime", violations[0])
+
+            # The widget extension does not link YishiSync, so only the app has to name it.
+            declare("YishiAppHost", ("UserDefaults", ["CA92.1"]), ("SystemBootTime", ["35F9.1"]))
+            self.assertEqual(check_architecture.check_privacy_manifests(root), [])
 
     def test_em_dash_ban_checks_target_extensions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
