@@ -104,6 +104,22 @@ struct WidgetLeavingTests {
             == start.addingTimeInterval(3))
     }
 
+    @Test func theCountsBelowTheQuadrantsChangeAtOnce() throws {
+        let engine = engine("A", "B")
+        func counts(_ seconds: Double) throws -> [Int] {
+            let snapshot = try entry(engine, seconds)
+            let tile = snapshot.quadrantBuckets(
+                at: start.addingTimeInterval(seconds), calendar: calendar, limit: 1
+            ).values.reduce(0) { $0 + $1.total }
+            return [snapshot.taskCount(isUrgent: true) + snapshot.taskCount(isUrgent: false), tile]
+        }
+        #expect(try counts(0) == [2, 2])
+        try complete("A", in: engine, at: 0)
+        // The tile still counts the checked row, so "1 more" stays and the row does not shift.
+        #expect(try counts(0) == [1, 2])
+        #expect(try counts(3) == [1, 1])
+    }
+
     @Test func theTimelineIsShortWhileARowIsLeaving() throws {
         let engine = engine("A", "B")
         let whole = engine.taskWidgetSnapshot(calendar: calendar).todaySchedule(after: start, calendar: calendar)
