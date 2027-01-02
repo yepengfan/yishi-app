@@ -74,6 +74,7 @@ The Focus screen is a quiet execution surface, not a dashboard.
   - Tapping the stop square (`stop.fill` / `■`) ends the current Pomodoro session and persists its elapsed duration without completing the task, returning directly to the Planning tab with that just-focused task highlighted.
 - **Long titles**. The timer page shows the task title on up to three lines, with the check circle beside the first line. The dial keeps its size and place while there is room below it.
 - **Switching timers**. While a timer runs or is paused, Play on another task or queue item asks whether to switch and says how many minutes will be recorded. End and Start records the current block and starts the other timer at once, with the length the dial would have shown. Without a running timer, and during a break, Play opens the dial.
+- **Swipe down on iPhone**. A swipe down closes the timer page with the same result as the button at the top left. The page follows the finger. iOS does not begin when a swipe starts fast, and then the page closes when the finger lifts (`MissedSwipeDown`).
 - **Space on Mac**. Space starts, pauses, and continues the timer on the timer page.
 - **No `+` prefix on flow overrun digits**: display elapsed overrun time as clean `MM:SS` on Focus. Compact and Live Activity readouts use `H:MM:SS` after an hour.
 

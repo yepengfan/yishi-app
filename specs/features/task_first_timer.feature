@@ -10,6 +10,23 @@ Feature: Task-first timers and reminders
     When I open the timer from the "Report" row
     Then the dial shows 25 minutes and has not started
 
+  # iOS does not begin to close the page when the first movement of a swipe is large.
+  # testFastSwipeDownClosesTheTimer makes that swipe on the iPhone.
+  Scenario: A fast swipe down closes the timer page like its button
+    Given a task named "Report" with 80 estimated minutes and 28 minutes already recorded
+    When I open the timer from the "Report" row
+    And I swipe the timer page down 227 points at 1400 points per second
+    Then the timer page closes
+    And there is no timer draft or active session and only the earlier session is recorded
+    When I open the timer from the "Report" row
+    And I start the timer and collapse it after 120 seconds
+    And I reopen it from the mini timer
+    And I swipe the timer page down 40 points at 400 points per second
+    Then the timer page stays open
+    When I swipe the timer page down 227 points at 1400 points per second
+    Then the timer page closes
+    And the mini timer still shows 23 minutes left for "Report"
+
   Scenario: The mini timer stays available when the running timer collapses
     Given a task named "Algorithm" with no estimate
     When I open the timer from the "Algorithm" row

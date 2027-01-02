@@ -42,6 +42,7 @@ final class YishiBDDWorld {
     var openedQueueItem: QueueItem?
     let touchFeedback = TouchFeedback()
     var effortPopover: EffortPopover?
+    var timerPageIsOpen = true
     let sync = CloudSyncBDDWorld()
     let dataSafety = DataSafetyBDDWorld()
     let completed = CompletedTaskBDDWorld()
