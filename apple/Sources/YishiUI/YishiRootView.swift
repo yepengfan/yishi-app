@@ -174,7 +174,9 @@ public struct YishiRootView: View {
             .fullScreenCover(isPresented: $isTimerPresented, onDismiss: engine.discardUnstartedTimer) {
                 let timer = focusScreen.asksTimerQuestionsOverPage(engine: engine)
                 if isPhone {
-                    timer.navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
+                    timer
+                        .closesOnMissedSwipeDown(collapseTimer)
+                        .navigationTransition(.zoom(sourceID: timerZoomSource, in: timerZoomNamespace))
                 } else {
                     timer
                 }

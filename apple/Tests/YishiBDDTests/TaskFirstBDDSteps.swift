@@ -9,6 +9,7 @@ import YishiSync
 enum TaskFirstBDDSteps {
     static func register(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
         try registerTimerSteps(on: registry)
+        try registerSwipeSteps(on: registry)
         try registerSwitchSteps(on: registry)
         try registerMiniTimerSteps(on: registry)
         try registerDotOrderSteps(on: registry)
@@ -111,6 +112,22 @@ enum TaskFirstBDDSteps {
             let pips = world.engine.effortPips(for: task)
             let minutes = try #require(Double(captures[1]))
             #expect(pips.map(\.kind) == [.completed, .partial(actualSeconds: minutes * 60), .remaining])
+        }
+    }
+
+    private static func registerSwipeSteps(on registry: GherkinStepRegistry<YishiBDDWorld>) throws {
+        let swipeStep = "I swipe the timer page down ([0-9]+) points at ([0-9]+) points per second"
+        try registry.register(swipeStep) { world, captures in
+            let distance = try #require(Double(captures[0])), speed = try #require(Double(captures[1]))
+            var swipe = MissedSwipeDown(from: .zero, at: 0)
+            for share in [0.25, 0.5, 0.75, 1] {
+                swipe.move(to: CGPoint(x: 0, y: distance * share), at: distance * share / speed)
+            }
+            world.timerPageIsOpen = !swipe.closesPage
+            if swipe.closesPage { world.engine.discardUnstartedTimer() }
+        }
+        try registry.register("the timer page (closes|stays open)") { world, captures in
+            #expect(world.timerPageIsOpen == (captures[0] == "stays open"))
         }
     }
 
