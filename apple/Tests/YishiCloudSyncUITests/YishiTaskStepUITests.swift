@@ -70,12 +70,12 @@ extension YishiTaskFirstUITests {
         if language == "en" {
             tap(current)
             app.buttons["task-step-undo"].pressCompletionUndo()
-            XCTAssertTrue(current.label.contains("Draft"))
+            XCTAssertTrue(waitForLabel(of: current, containing: "Draft"), current.label)
             XCTAssertTrue(pause.exists)
         }
         capture("Task steps timer", app)
         tap(current)
-        XCTAssertTrue(current.label.contains("Proofread"))
+        XCTAssertTrue(waitForLabel(of: current, containing: "Proofread"), current.label)
         tap(current)
 
         let confirmation = language == "en" ? "All steps done" : "步骤都做完了"
