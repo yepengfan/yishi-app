@@ -152,11 +152,10 @@ final class YishiScheduleUITests: XCTestCase {
         let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
         let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         lower.press(forDuration: 0.1, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0)
-        let collapsed = NSPredicate { _, _ in
+        XCTAssertTrue(becomesTrue(within: 5) {
             tab.isHittable && timer.isHittable && abs(tab.frame.midY - timer.frame.midY) < 20
-        }
-        let expectation = XCTNSPredicateExpectation(predicate: collapsed, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+        })
+        timer.waitUntilStill()
         capture("06 Timer accessory with minimized tab bar", app)
     }
     #endif
@@ -192,11 +191,8 @@ final class YishiScheduleUITests: XCTestCase {
                 .weekday(.abbreviated).month(.abbreviated).day()
         )
         let subtitle = app.buttons.matching(identifier: "schedule-date").firstMatch
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            subtitle.exists && (subtitle.label == label || subtitle.value as? String == label)
-        }, object: nil)
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [changed], timeout: 4), .completed,
+        XCTAssertTrue(
+            becomesTrue(within: 4) { subtitle.exists && (subtitle.label == label || subtitle.value as? String == label) },
             "Expected selected date \(label), observed \(subtitle.debugDescription)."
         )
     }
@@ -301,12 +297,11 @@ final class YishiScheduleUITests: XCTestCase {
         assertDate(in: app, language: language, day: date(offset: 2))
         let summary = element("schedule-calendar-summary", in: app)
         let expected = language == "en" ? #"(?<![0-9])0\s*minutes$"# : #"(?<![0-9])0\s*分钟$"#
-        let noCalendarTime = NSPredicate { _, _ in
+        let hasNoCalendarTime = {
             summary.exists && [summary.label, summary.value as? String ?? ""]
                 .contains { $0.range(of: expected, options: .regularExpression) != nil }
         }
-        let expectation = XCTNSPredicateExpectation(predicate: noCalendarTime, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed, summary.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 4, hasNoCalendarTime), summary.debugDescription)
         capture("08 No calendar events", app)
         #if os(macOS)
         assertMacToolbar(in: app, inspectorOpen: false)
@@ -392,9 +387,7 @@ final class YishiScheduleUITests: XCTestCase {
     }
 
     private func waitForSelection(of element: XCUIElement) {
-        let selected = NSPredicate { _, _ in element.exists && element.isSelected }
-        let expectation = XCTNSPredicateExpectation(predicate: selected, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 4), .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { element.exists && element.isSelected })
     }
 
     func activate(_ element: XCUIElement) {
@@ -423,10 +416,8 @@ extension YishiScheduleUITests {
             .withOffset(CGVector(dx: 0, dy: mediumTop - app.frame.minY - 6))
         let destination = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
         grabber.press(forDuration: 0.08, thenDragTo: destination, withVelocity: .fast, thenHoldForDuration: 0)
-        let expanded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            close.frame.minY < mediumTop - 80
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 4), .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { close.frame.minY < mediumTop - 80 })
+        close.waitUntilStill()
         capture("13 Read-only calendar event expanded", app)
     }
 }

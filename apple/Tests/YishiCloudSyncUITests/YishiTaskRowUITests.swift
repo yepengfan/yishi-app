@@ -67,7 +67,9 @@ extension YishiTaskFirstUITests {
         let effort = app.buttons["Task effort"].firstMatch
         let breakOver = app.descendants(matching: .any)["focus-break-over"].firstMatch
         tap(app.buttons["task-timer-\(id)"])
-        XCTAssertTrue((app.sliders["focus-dial"].firstMatch.value as? String)?.hasPrefix("2 min") == true)
+        let dial = app.sliders["focus-dial"].firstMatch
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        XCTAssertTrue((dial.value as? String)?.hasPrefix("2 min") == true)
         XCTAssertEqual(effort.value as? String, "0 completed")
         tap(play)
         XCTAssertTrue(breakOver.waitForExistence(timeout: 36))
@@ -93,15 +95,16 @@ extension YishiTaskFirstUITests {
         XCTContext.runActivity(named: "Suspended at break end: \(stateAtBreakEnd == .runningBackgroundSuspended)") { _ in }
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        app.letZoomEnd()
 
-        let showsBreakOver = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value == %@", "Break over. Remaining time: 0 seconds"),
-            object: mini
+        XCTAssertTrue(
+            becomesTrue(within: 36) { mini.exists && mini.value as? String == "Break over. Remaining time: 0 seconds" },
+            app.debugDescription
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [showsBreakOver], timeout: 36), .completed, app.debugDescription)
         show(row, in: app)
         capture("Foreground before reopening the timer", app)
         tap(mini)
+        XCTAssertTrue(effort.waitForExistence(timeout: 5))
         XCTAssertEqual(effort.value as? String, "2 completed")
     }
 
@@ -135,6 +138,7 @@ extension YishiTaskFirstUITests {
         XCTAssertFalse(timer.exists)
         capture("Cold launch after first recorded block", app)
         tap(mini)
+        XCTAssertTrue(effort.waitForExistence(timeout: 5))
         XCTAssertEqual(effort.value as? String, "1 completed")
         tap(play)
         XCUIDevice.shared.press(.home)
@@ -153,6 +157,7 @@ extension YishiTaskFirstUITests {
         XCTAssertFalse(timer.exists)
         capture("Cold launch after second block elapsed", app)
         tap(mini)
+        XCTAssertTrue(effort.waitForExistence(timeout: 5))
         XCTAssertEqual(effort.value as? String, "2 completed")
     }
 
@@ -224,13 +229,7 @@ extension YishiTaskFirstUITests {
         respondToPermissionPrompt()
         let recurring = app.buttons["task-details-\(report)"]
         show(recurring, in: app)
-        let list = app.taskPlanningList
-        let tabBarTop = app.tabBars.firstMatch.frame.minY
-        for _ in 0..<3 where recurring.frame.maxY > tabBarTop {
-            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
-            let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.38))
-            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
+        app.revealInTaskList(recurring)
         XCTAssertTrue(recurring.label.contains("Weekly"))
         XCTAssertTrue(recurring.label.contains("Reminder"))
         capture(screenshotName, app)
@@ -272,11 +271,11 @@ extension YishiTaskFirstUITests {
         let expandedY = selectedTab.frame.midY
         XCTAssertGreaterThan(expandedY - mini.frame.midY, 28)
         scrollTasks(in: app, towardEnd: true)
-        let inline = NSPredicate { _, _ in
+        let isInline = {
             selectedTab.isHittable && mini.isHittable && abs(selectedTab.frame.midY - mini.frame.midY) < 20
         }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: inline, object: nil)], timeout: 5),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 5, isInline))
+        mini.waitUntilStill()
     }
 
     func assertTabBarMinimizes(in app: XCUIApplication, mini: XCUIElement, collapse: XCUIElement) {
@@ -292,11 +291,10 @@ extension YishiTaskFirstUITests {
         tap(selectedTab)
         let queue = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Queue", "队列"])).firstMatch
         let settings = bar.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "设置"])).firstMatch
-        let expanded = NSPredicate { _, _ in
+        let isExpanded = {
             selectedTab.frame.midY - mini.frame.midY > 28 && queue.isHittable && settings.isHittable
         }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: nil)], timeout: 5),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 5, isExpanded))
     }
 
     func scrollTasks(in app: XCUIApplication, towardEnd: Bool) {

@@ -83,12 +83,11 @@ final class YishiFocusSettingsUITests: XCTestCase {
 
     private func assertSettingsRowVisible(_ settings: XCUIElement, in window: XCUIElement) {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        let pinned = NSPredicate { _, _ in
+        let isPinned = {
             let gap = window.frame.maxY - settings.frame.maxY
             return (0...34).contains(gap) && settings.descendants(matching: .any)["sidebar-settings"].firstMatch.isHittable
         }
-        let expectation = XCTNSPredicateExpectation(predicate: pinned, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, settings.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 5, isPinned), settings.debugDescription)
     }
 
     func testCommandCommaKeepsTasksReachableFromSettings() {
@@ -417,9 +416,7 @@ private extension YishiFocusSettingsUITests {
     }
 
     private func assertSwitch(_ value: String, on toggle: XCUIElement) {
-        let predicate = NSPredicate { _, _ in String(describing: toggle.value ?? "") == value }
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, toggle.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 5) { String(describing: toggle.value ?? "") == value }, toggle.debugDescription)
     }
 
     private func flipSwitch(_ toggle: XCUIElement) {

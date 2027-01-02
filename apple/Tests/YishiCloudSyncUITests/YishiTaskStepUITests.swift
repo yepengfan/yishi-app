@@ -64,18 +64,18 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["focus-control-play.fill"])
         respondToPermissionPrompt()
         let pause = app.buttons["focus-control-pause.fill"]
-        XCTAssertTrue(pause.exists)
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
         if language == "en" {
             tap(current)
             app.buttons["task-step-undo"].pressCompletionUndo()
-            XCTAssertTrue(current.label.contains("Draft"))
+            XCTAssertTrue(waitForLabel(of: current, containing: "Draft"), current.label)
             XCTAssertTrue(pause.exists)
         }
         capture("Task steps timer", app)
         tap(current)
-        XCTAssertTrue(current.label.contains("Proofread"))
+        XCTAssertTrue(waitForLabel(of: current, containing: "Proofread"), current.label)
         tap(current)
 
         let confirmation = language == "en" ? "All steps done" : "步骤都做完了"
@@ -132,14 +132,7 @@ extension YishiTaskFirstUITests {
         #if os(macOS)
         row.doubleClick()
         #else
-        let keyboard = app.keyboards.firstMatch
-        if keyboard.exists, row.frame.maxY > keyboard.frame.minY - 64 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46))
-            start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -136)),
-                withVelocity: .slow, thenHoldForDuration: 0.15
-            )
-        }
+        app.revealTaskEditorControl(row)
         row.tap()
         #endif
         let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
@@ -161,13 +154,11 @@ extension YishiTaskFirstUITests {
     }
 
     private func waitForFieldValue(_ field: XCUIElement, _ value: String) -> Bool {
-        let matches = NSPredicate(format: "value == %@", value)
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: field)], timeout: 5) == .completed
+        becomesTrue(within: 5) { field.exists && field.value as? String == value }
     }
 
     private func isChecked(_ toggle: XCUIElement) -> Bool {
         // iOS reports the spoken state and macOS reports a number.
-        let checked = NSPredicate { _, _ in ["Checked", "已勾选", "1"].contains(toggle.value.map { "\($0)" } ?? "") }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: checked, object: nil)], timeout: 3) == .completed
+        becomesTrue(within: 3) { ["Checked", "已勾选", "1"].contains(toggle.value.map { "\($0)" } ?? "") }
     }
 }

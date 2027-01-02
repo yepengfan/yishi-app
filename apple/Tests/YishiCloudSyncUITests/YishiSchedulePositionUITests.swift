@@ -163,11 +163,10 @@ final class YishiSchedulePositionUITests: XCTestCase {
         let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.68))
         let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3))
         lower.press(forDuration: 0.1, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0)
-        let minimized = NSPredicate { _, _ in self.tabBarIsMinimized(in: app) }
         let timer = app.buttons["mini-timer-open"].firstMatch
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: minimized, object: nil)], timeout: 5),
-                       .completed, "Scrolling down should shrink the tab bar beside the mini timer. "
-                           + "Tab \(scheduleChoice(in: app).frame), timer \(timer.exists ? "\(timer.frame)" : "missing")")
+        XCTAssertTrue(becomesTrue(within: 5) { tabBarIsMinimized(in: app) },
+                      "Scrolling down should shrink the tab bar beside the mini timer. "
+                          + "Tab \(scheduleChoice(in: app).frame), timer \(timer.exists ? "\(timer.frame)" : "missing")")
         let shown = try scheduleTopHour(in: app)
         chooseScheduleAgain(in: app)
         XCTAssertEqual(waitForScheduleDate(in: app, toLeave: tomorrow), today)
@@ -304,19 +303,17 @@ final class YishiSchedulePositionUITests: XCTestCase {
         let running = app.buttons["schedule-focus-running"].firstMatch
         let now = app.descendants(matching: .any)["schedule-now-line"].firstMatch
         let scroll = app.scrollViews["schedule-scroll"].firstMatch
-        let landed = NSPredicate { _, _ in
+        let hasLanded = {
             running.exists && running.isHittable && now.exists && scroll.frame.contains(now.frame.midPoint)
         }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: landed, object: nil)], timeout: 5),
-                       .completed, "The timeline should show the hours around now \(name).")
+        XCTAssertTrue(becomesTrue(within: 5, hasLanded), "The timeline should show the hours around now \(name).")
         assertHourLabelsClearHeader(in: app, near: running)
         XCTAssertNotEqual(try? scheduleTopHour(in: app).identifier, row.identifier, name)
     }
 
     private func waitUntilHittable(_ element: XCUIElement) {
-        let ready = NSPredicate { _, _ in element.exists && element.isHittable }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 5),
-                       .completed, element.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 5) { element.exists && element.isHittable }, element.debugDescription)
+        element.waitUntilStill()
     }
 }
 
@@ -412,9 +409,8 @@ extension XCTestCase {
         guard tabBarIsMinimized(in: app) else { return }
         let day = scheduleDate(in: app)
         scheduleChoice(in: app).tap()
-        let expanded = NSPredicate { _, _ in !self.tabBarIsMinimized(in: app) }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: nil)], timeout: 5),
-                       .completed, "The tab bar should show its tabs.", file: file, line: line)
+        XCTAssertTrue(becomesTrue(within: 5) { !tabBarIsMinimized(in: app) },
+                      "The tab bar should show its tabs.", file: file, line: line)
         XCTAssertEqual(scheduleDate(in: app), day, "Showing the tabs keeps the day.", file: file, line: line)
     }
     #endif
@@ -432,17 +428,15 @@ extension XCTestCase {
         in app: XCUIApplication, toLeave day: String, file: StaticString = #filePath, line: UInt = #line
     ) -> String {
         let title = app.buttons.matching(identifier: "schedule-date").firstMatch
-        let changed = NSPredicate { _, _ in title.exists && (title.value as? String ?? title.label) != day }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5),
-                       .completed, "The Schedule day should change from \(day).", file: file, line: line)
+        XCTAssertTrue(becomesTrue(within: 5) { title.exists && (title.value as? String ?? title.label) != day },
+                      "The Schedule day should change from \(day).", file: file, line: line)
         return title.value as? String ?? title.label
     }
 
     /// After a landing, the first hour label below the pinned header is whole.
     func assertHourLabelsClearHeader(in app: XCUIApplication, near block: XCUIElement) {
-        let ready = NSPredicate { _, _ in block.exists && block.isHittable }
-        let expectation = XCTNSPredicateExpectation(predicate: ready, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { block.exists && block.isHittable })
+        block.waitUntilStill()
 
         let viewport = app.scrollViews["schedule-scroll"].firstMatch.frame
         let columnHeader = app.descendants(matching: .any).matching(identifier: "schedule-calendar-summary").firstMatch

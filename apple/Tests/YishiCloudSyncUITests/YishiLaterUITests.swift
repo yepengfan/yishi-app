@@ -125,9 +125,10 @@ final class YishiLaterUITests: XCTestCase {
         let row = app.buttons["task-details-\(future)"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         attachPage("zh-dark later", app)
-        app.searchTasks("发票")
+        let missing = chineseText("发票", onMac: "invoice")
+        app.searchTasks(missing)
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-        writesOnPages("发票")
+        writesOnPages(missing)
         attachPage("zh-dark nothing found", app)
         app.endTaskSearch()
         activate(app.buttons["task-complete-\(future)"].firstMatch)

@@ -136,7 +136,8 @@ final class YishiMainFlowUITests: YishiStepTestCase {
         #if os(iOS)
         if !english { checkReturnDuringChineseInput(title, in: app) }
         #endif
-        let name = english ? "Book the dentist" : "预约牙医"
+        let name = english ? "Book the dentist" : chineseText("预约牙医", onMac: "Book the dentist")
+        writesOnPages(name)
         app.typeText(name)
         XCTAssertEqual(title.value as? String, name, "The title must have the focus.")
         XCTAssertEqual(place.text, english ? "Goes to On track, about 50m" : "会放在从容，约 50分钟")

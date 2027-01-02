@@ -61,9 +61,7 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         activate(play)
         XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 4))
         app.typeKey("h", modifierFlags: .command)
-        let inBackground = NSPredicate { _, _ in app.state != .runningForeground }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: inBackground, object: nil)], timeout: 5),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { app.state != .runningForeground })
         let waitForBreakEnd = expectation(description: "Both timer deadlines pass with Next hidden")
         DispatchQueue.main.asyncAfter(deadline: .now() + 36) { waitForBreakEnd.fulfill() }
         wait(for: [waitForBreakEnd], timeout: 42)
@@ -92,9 +90,8 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         continueAfterFailure = false
         let app = try launchForTimerDelivery()
         let setting = app.staticTexts["timer-time-sensitive-setting"]
-        let enabled = NSPredicate(format: "label == %@", "Time Sensitive on")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: setting)], timeout: 10),
-                       .completed, setting.exists ? setting.label : "No setting")
+        XCTAssertTrue(becomesTrue(within: 10) { setting.exists && setting.label == "Time Sensitive on" },
+                      setting.exists ? setting.label : "No setting")
     }
     #endif
 
@@ -102,12 +99,11 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         continueAfterFailure = false
         let seed = try launchForTimerDelivery(arguments: ["--demo-timer-delivery-seed"])
         let list = seed.staticTexts["timer-delivered-alerts"]
-        let hasBacklog = NSPredicate { _, _ in
+        let hasBacklog = {
             let count = self.timerDeliveryText(list).split(separator: " ").first.flatMap { Int($0) }
             return count.map { $0 >= 10 } ?? false
         }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hasBacklog, object: nil)], timeout: 20),
-                       .completed, timerDeliveryText(list))
+        XCTAssertTrue(becomesTrue(within: 20, hasBacklog), timerDeliveryText(list))
         print("TIMER DELIVERY BEFORE OPENING \(timerDeliveryText(list))")
         seed.terminate()
         let app = try launchForTimerDelivery()
@@ -152,9 +148,7 @@ final class YishiTimerAlertDeliveryUITests: XCTestCase {
         _ expected: String, in app: XCUIApplication, identifier: String = "timer-delivered-alerts", timeout: TimeInterval = 6
     ) {
         let list = app.staticTexts[identifier]
-        let matches = NSPredicate { _, _ in self.timerDeliveryText(list) == expected }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: nil)], timeout: timeout),
-                       .completed, timerDeliveryText(list))
+        XCTAssertTrue(becomesTrue(within: timeout) { timerDeliveryText(list) == expected }, timerDeliveryText(list))
         print("TIMER DELIVERY \(identifier) \(timerDeliveryText(list))")
     }
 

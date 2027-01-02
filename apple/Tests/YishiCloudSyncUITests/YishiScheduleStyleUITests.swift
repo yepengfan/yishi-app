@@ -18,16 +18,16 @@ final class YishiScheduleStyleUITests: XCTestCase {
         waitUntilHittable(running)
 
         let midnight = scheduleElement("schedule-hour-0", app)
-        let atTop = NSPredicate { _, _ in
+        let isAtTop = {
             midnight.exists && column.exists && (0...25).contains(midnight.frame.minY - column.frame.maxY)
         }
         #if os(macOS)
         scroll.scroll(byDeltaX: 0, deltaY: 1200)
         #else
-        for _ in 0..<3 where !atTop.evaluate(with: nil) { scroll.swipeDown(velocity: .fast) }
+        for _ in 0..<3 where !isAtTop() { scroll.swipeDown(velocity: .fast) }
         #endif
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: atTop, object: nil)], timeout: 5),
-                       .completed, "Midnight should be directly below the pinned header.")
+        XCTAssertTrue(becomesTrue(within: 5, isAtTop), "Midnight should be directly below the pinned header.")
+        midnight.waitUntilStill()
         let fixture = "\(language)-\(dark ? "dark" : "light")"
         continueAfterFailure = true
         try assertNoGridInSummary("\(fixture)-today-at-top", app, scroll: scroll)
@@ -39,9 +39,9 @@ final class YishiScheduleStyleUITests: XCTestCase {
         let distance = midnight.frame.midY - target
         let targetFollowingHour = followingHour.frame.midY - distance
         scroll.scroll(byDeltaX: 0, deltaY: -distance)
-        let scrolled = NSPredicate { _, _ in abs(followingHour.frame.midY - targetFollowingHour) < 6 }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: scrolled, object: nil)], timeout: 5),
-                       .completed, "The midnight grid line should have scrolled behind the summary.")
+        XCTAssertTrue(becomesTrue(within: 5) { abs(followingHour.frame.midY - targetFollowingHour) < 6 },
+                      "The midnight grid line should have scrolled behind the summary.")
+        followingHour.waitUntilStill()
         try assertNoGridInSummary("\(fixture)-today-under-summary", app, scroll: scroll)
         let shown = try scheduleTopHour(in: app)
         let today = scheduleDate(in: app)
@@ -64,9 +64,8 @@ final class YishiScheduleStyleUITests: XCTestCase {
     }
 
     private func waitUntilHittable(_ element: XCUIElement) {
-        let ready = NSPredicate { _, _ in element.exists && element.isHittable }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 5),
-                       .completed, element.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 5) { element.exists && element.isHittable }, element.debugDescription)
+        element.waitUntilStill()
     }
 
     private func assertNoGridInSummary(_ name: String, _ app: XCUIApplication, scroll: XCUIElement) throws {
@@ -123,8 +122,8 @@ final class YishiScheduleStyleUITests: XCTestCase {
         let now = app.descendants(matching: .any)["schedule-now-line"].firstMatch
         XCTAssertTrue(reading.waitForExistence(timeout: 5))
         XCTAssertTrue(now.waitForExistence(timeout: 5))
-        let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in reading.isHittable }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { reading.isHittable })
+        reading.waitUntilStill()
         capture("Now marker beside Reading", app)
         let markerOverEvent = try hasMarkerInk(in: reading.frame, nearY: now.frame.midY, app: app)
         let hourLabels = app.descendants(matching: .any).matching(identifier: "schedule-hour-19")

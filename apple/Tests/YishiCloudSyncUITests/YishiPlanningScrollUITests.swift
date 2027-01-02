@@ -66,9 +66,16 @@ extension YishiTaskFirstUITests {
         collapseTimer(app.buttons["collapse-timer"], in: app)
         capture("Running long priority list at top", app)
         let initialTop = card.frame.minY
+        let lastRow = app.buttons["tasks-later"].firstMatch
+        XCTAssertFalse(lastRow.exists && lastRow.isHittable, "The list must be longer than the screen.")
         scrollPriorityList(list, points: 34)
-        capture("Running long priority list at top edge", app)
-        XCTAssertLessThan(card.frame.minY, initialTop - 8)
+        capture("Running long priority list after a short drag", app)
+        // The list can go on by itself after the drag, so the row may have left the screen.
+        let top = (try? card.snapshot())?.frame.minY
+        XCTAssertTrue(top.map { $0 < initialTop - 8 } ?? true, "The list must follow the finger.")
+        app.revealInTaskList(lastRow)
+        capture("Running long priority list at its end", app)
+        app.revealInTaskList(app.buttons["task-details-\(report)"].firstMatch, towardTop: true)
     }
 
     func testTodayHeaderCoversScrolledRowsEnglishLight() throws { try checkTodayHeader(language: "en", dark: false) }

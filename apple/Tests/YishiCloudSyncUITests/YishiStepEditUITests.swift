@@ -155,8 +155,7 @@ extension YishiTaskFirstUITests {
 
     private func waitForValue(of toggle: XCUIElement, checked: Bool) -> Bool {
         let values = checked ? ["Checked", "1"] : ["Unchecked", "0"]
-        let matches = NSPredicate { _, _ in toggle.exists && values.contains(toggle.value.map { "\($0)" } ?? "") }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: nil)], timeout: 5) == .completed
+        return becomesTrue(within: 5) { toggle.exists && values.contains(toggle.value.map { "\($0)" } ?? "") }
     }
 
     #if os(macOS)

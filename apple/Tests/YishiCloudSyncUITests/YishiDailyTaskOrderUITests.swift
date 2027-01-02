@@ -162,9 +162,7 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
             let frames = rows.allElementsBoundByIndex.map(\.frame).sorted { $0.minY < $1.minY }
             return zip(frames, frames.dropFirst()).map { ($1.minY - $0.maxY).rounded() }
         }
-        let settled = NSPredicate { _, _ in gaps() == [8, 0] }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed, "Gaps between the rows: \(gaps())")
+        XCTAssertTrue(becomesTrue(within: 5) { gaps() == [8, 0] }, "Gaps between the rows: \(gaps())")
     }
 
     #elseif os(macOS)
@@ -316,8 +314,8 @@ final class YishiDailyTaskOrderUITests: XCTestCase {
 
     private func assertHero(_ row: XCUIElement) {
         let app = XCUIApplication()
-        let hero = NSPredicate { _, _ in row.exists && app.firstPlanningRow.identifier == row.identifier }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hero, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { row.exists && app.firstPlanningRow.identifier == row.identifier })
+        row.waitUntilStill()
     }
 
     private func assertRows(_ rows: [XCUIElement]) {

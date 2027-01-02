@@ -63,10 +63,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         app.assertNoCompactPauseButton()
         let initialTime = try XCTUnwrap(readout.value as? String)
         XCTAssertNotNil(initialTime.wholeMatch(of: readout == mini ? /Remaining time: .+/ : /[0-9]{1,2}:[0-9]{2}/))
-        let countdownTicks = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value != %@", initialTime), object: readout
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [countdownTicks], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { readout.exists && readout.value as? String != initialTime })
         capture("23 Queue head timing", app)
     }
 
@@ -103,18 +100,14 @@ final class YishiTaskFirstUITests: XCTestCase {
         let start = dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
         capture("20 Scrolled from radar dot", app)
-        let moved = NSPredicate { _, _ in reference.frame.midY < initialY - 50 }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 4),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { reference.frame.midY < initialY - 50 })
         XCTAssertEqual(dot.value as? String, quadrant)
 
         app.swipeDown()
         XCTAssertTrue(dot.isHittable)
         dot.press(forDuration: 0.65)
         tap(app.buttons["Important"].firstMatch)
-        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Important, Urgent") == true }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 4),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { (dot.value as? String)?.hasPrefix("Important, Urgent") == true })
     }
     #endif
 
@@ -237,7 +230,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
         XCTAssertEqual(String(describing: dial.value), preset)
         tap(play)
-        XCTAssertTrue(app.buttons["focus-control-pause.fill"].exists)
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
         captureRunningTimerAndCollapse(collapse, in: app)
         capture("05 Running task after closing the timer", app)
         assertRunningTask(row, in: app, language: language)
@@ -256,7 +249,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
-        XCTAssertTrue(returnControl.exists)
+        XCTAssertTrue(returnControl.waitForExistence(timeout: 5))
         activate(second)
         tap(confirm)
         // The switch starts the timer. The block is recorded, but less than a minute does not move its task first.
@@ -471,14 +464,8 @@ extension YishiTaskFirstUITests {
 
     private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
-        let accessoryTop = app.frame.minY + app.frame.height * 0.75
-        for _ in 0..<3 {
-            if element.exists, element.frame.maxY < accessoryTop, element.isHittable { return }
-            // Scroll the row clear of the tab bar and timer accessory before measuring the label.
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.87))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.60))
-            start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
+        // Scroll the row clear of the tab bar and timer accessory before measuring the label.
+        app.revealInTaskList(element, above: app.frame.minY + app.frame.height * 0.75)
         #endif
         show(element, in: app)
     }

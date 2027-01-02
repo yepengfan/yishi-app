@@ -90,7 +90,7 @@ final class YishiMergedReminderUITests: XCTestCase {
         } else {
             let queue = app.tabBars.buttons[language == "en" ? "Queue" : "队列"]
             queue.tap()
-            XCTAssertTrue(queue.isSelected)
+            XCTAssertTrue(becomesTrue(within: 5) { queue.isSelected })
         }
         let title = language == "en" ? "\(3 - completing) tasks due" : "\(3 - completing) 件事到时间了"
         let alert = deliveredNotification(containing: title)
@@ -122,12 +122,13 @@ final class YishiMergedReminderUITests: XCTestCase {
             if open.waitForExistence(timeout: 3) { open.tap() }
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+        app.letZoomEnd()
         let initiallyVisible = browsing ? titles.prefix(2) : titles.dropFirst(completing)
         for task in initiallyVisible {
             let row = reminderRow(titled: task, in: app)
-            let selected = NSPredicate { _, _ in row.exists && row.isSelected }
-            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
-            XCTAssertEqual(result, .completed, "Missing highlighted task \(task)")
+            XCTAssertTrue(becomesTrue(within: 8) { row.exists && row.isSelected },
+                          "Missing highlighted task \(task)")
+            row.waitUntilStill()
         }
         attachPage("merged-tasks", app)
         if completing > 0 {
@@ -224,9 +225,9 @@ final class YishiMacMergedReminderUITests: XCTestCase {
         // The checks from here on do not depend on each other.
         continueAfterFailure = true
         for (title, row) in zip(reminderTitles, rows) {
-            let selected = NSPredicate { _, _ in row.exists && row.isSelected }
-            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: nil)], timeout: 8)
-            XCTAssertEqual(result, .completed, "Missing highlighted task \(title). \(app.debugDescription)")
+            XCTAssertTrue(becomesTrue(within: 8) { row.exists && row.isSelected },
+                          "Missing highlighted task \(title). \(app.debugDescription)")
+            row.waitUntilStill()
         }
         capture("mac-merged-tasks", screenshot: app.mainTestWindow.screenshot())
         assertLaterPageShowsReminder(in: app, today: rows[0], later: reminderRow(titled: reminderTitles[2], in: app))

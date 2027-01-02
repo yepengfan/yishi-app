@@ -184,6 +184,7 @@ extension XCUIApplication {
         let windowFrame = frame
         #endif
         for _ in 0..<6 {
+            control.waitUntilStill()
             var viewport = form.frame.intersection(windowFrame)
             #if os(iOS)
             let keyboard = keyboards.firstMatch
@@ -211,6 +212,53 @@ extension XCUIApplication {
         }
         XCTFail("Unable to scroll \(control) at \(control.frame) into form \(form.frame) in \(windowFrame)")
     }
+
+    #if os(iOS)
+    /// Drags the task list up or down until the element stands still between the header and the bars at the bottom, and
+    /// can be tapped. On a busy Mac a list goes on by itself after a drag, also when the finger has rested before it
+    /// lifts. So no single drag decides where an element ends. `limit` leaves room for a bar that is not there yet.
+    func revealInTaskList(
+        _ element: XCUIElement, towardTop: Bool = false, above limit: CGFloat = .infinity,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let list = taskPlanningList
+        XCTAssertTrue(list.waitForExistence(timeout: 5), file: file, line: line)
+        let bars = [tabBars.firstMatch, buttons["mini-timer-open"].firstMatch]
+        let maximum = 10
+        let header = navigationBars.firstMatch
+        var towardTop = towardTop
+        var wasSeen = false
+        for drags in 0...maximum {
+            element.waitUntilStill()
+            let top = max(list.frame.minY, header.exists ? header.frame.maxY : 0)
+            let bottom = bars.filter(\.exists).map(\.frame.minY).reduce(min(list.frame.maxY, limit), min)
+            let half = (bottom - top) / 2
+            var distance = towardTop ? half : -half
+            if let frame = try? element.snapshot().frame {
+                let isBetween = frame.minY >= top - 1 && frame.maxY <= bottom + 1
+                // Right after a scroll, XCTest sometimes finds no hit point for a row that is fully visible.
+                if isBetween, becomesTrue(within: 2, { element.exists && element.isHittable }) { return }
+                // Go for the middle. Steps of a fixed size can jump over the right place for a tall row again and again.
+                let missing = (top + bottom) / 2 - frame.midY
+                towardTop = missing > 0
+                distance = min(max(abs(missing), 34), half) * (towardTop ? 1 : -1)
+                wasSeen = true
+            } else if wasSeen {
+                // The last drag went past it, and the list has dropped the row.
+                towardTop.toggle()
+                distance.negate()
+                wasSeen = false
+            }
+            guard drags < maximum else { break }
+            // Drag in the leading margin, so the finger cannot press a row or a dot of the radar.
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0))
+                .withOffset(CGVector(dx: 0, dy: (top + bottom - distance) / 2 - list.frame.minY))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTFail("Unable to reach \(element) with \(maximum) drags.\n\(debugDescription)", file: file, line: line)
+    }
+    #endif
 }
 
 @MainActor
@@ -219,9 +267,7 @@ extension XCUIElement {
     /// AirPods, can cover a control for about 4 seconds.
     func isHittableAfterBanner() -> Bool {
         #if os(macOS)
-        if exists && isHittable { return true }
-        let ready = NSPredicate { _, _ in self.exists && self.isHittable }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10) == .completed
+        return becomesTrue(within: 10) { exists && isHittable }
         #else
         return isHittable
         #endif

@@ -151,8 +151,7 @@ final class YishiTodayWidgetUITests: XCTestCase {
 
     @MainActor
     private func waitForText(_ element: XCUIElement, _ text: String) -> Bool {
-        let matches = NSPredicate(format: "label == %@ OR value == %@", text, text)
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: element)], timeout: 8) == .completed
+        becomesTrue(within: 8) { element.exists && (element.label == text || element.value as? String == text) }
     }
 
     @MainActor
@@ -184,11 +183,8 @@ final class YishiTodayWidgetUITests: XCTestCase {
 }
 
 extension XCUIElement {
-    /// A predicate expectation looks only once per second, so it is asked only when the picture is not there yet.
     @MainActor
     func assertShowsPicture(_ name: String) {
-        if exists, label == name { return }
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: self)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, name)
+        XCTAssertTrue(becomesTrue(within: 5) { exists && label == name }, name)
     }
 }

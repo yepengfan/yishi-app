@@ -151,16 +151,14 @@ final class YishiResumeFirstUITests: XCTestCase {
         let title = app.staticTexts["task-priority-title"].firstMatch
         XCTAssertTrue(restore.waitForExistence(timeout: 5) && title.waitForExistence(timeout: 5))
         XCTAssertFalse(title.frame.intersects(restore.frame), "The title must lie outside the button.")
-        // Lift the header clear of the tab bar. Drag in the leading margin, outside the radar.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
-        start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)),
-                    withVelocity: .slow, thenHoldForDuration: 0.4)
+        app.revealInTaskList(title)
         capture("header-row-manual-order", in: app)
 
         activate(title)
         XCTAssertFalse(restore.waitForNonExistence(timeout: 2), "Tapping the header title must keep the manual order.")
         capture("header-row-after-title-tap", in: app)
 
+        app.revealInTaskList(restore)
         activate(restore)
         XCTAssertTrue(restore.waitForNonExistence(timeout: 5), "The button itself must still restore the order.")
     }
@@ -206,8 +204,8 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func assertHero(_ id: String, in app: XCUIApplication) {
         let task = row(id, in: app)
-        let isHero = NSPredicate { _, _ in task.exists && app.firstPlanningRow.identifier == task.identifier }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isHero, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { task.exists && app.firstPlanningRow.identifier == task.identifier })
+        task.waitUntilStill()
     }
 
     private func assertHeading(_ expected: String, in app: XCUIApplication) {

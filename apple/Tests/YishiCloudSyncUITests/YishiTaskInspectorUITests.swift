@@ -117,8 +117,9 @@ extension YishiTaskFirstUITests {
         paste.tap()
         let allowPaste = app.alerts.buttons["Allow Paste"].firstMatch
         if allowPaste.exists { allowPaste.tap() }
+        XCTAssertTrue(becomesTrue(within: 5) { (title.value as? String)?.contains("Buy milk and eggs") == true },
+                      title.debugDescription)
         let pasted = try XCTUnwrap(title.value as? String)
-        XCTAssertTrue(pasted.contains("Buy milk and eggs"), pasted)
         tap(app.buttons["task-detail-save"].firstMatch)
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         show(details, in: app)
@@ -261,9 +262,10 @@ extension YishiTaskFirstUITests {
         #endif
         expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
-        // The page check reads a line that is half under the title bar wrong, so it must not be English here.
-        let title = chinese ? "重复的测试报告" : "Recurring test report"
-        let notes = chinese ? "带上议程\n附上笔记" : "Bring the agenda\nAttach the notes"
+        // The page check reads a line that is half under the title bar wrong, so it must not have long English words here.
+        let title = chinese ? chineseText("重复的测试报告", onMac: "Run 5 km") : "Recurring test report"
+        let notes = chinese ? chineseText("带上议程\n附上笔记", onMac: "Set off at 7\nPut on a hat")
+            : "Bring the agenda\nAttach the notes"
         writesOnPages(title, notes)
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch
@@ -379,7 +381,8 @@ extension YishiTaskFirstUITests {
     func verifyDailyUndoBanner(complete: XCUIElement, undo: XCUIElement, chinese: Bool, in app: XCUIApplication) {
         reachRecurrenceControl(complete, in: app)
         tap(complete)
-        XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts[chinese ? "已完成 · 下次 明天" : "Completed · Next Tomorrow"]
+            .firstMatch.waitForExistence(timeout: 2))
         undo.pressCompletionUndo()
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
     }
@@ -454,7 +457,7 @@ extension YishiTaskFirstUITests {
         // Keep the press brief so the native popup stays open for the following click.
         anchor.click(forDuration: 0.02, thenDragTo: anchor.withOffset(CGVector(dx: 2, dy: 0)))
         app.menuItems[name].firstMatch.click()
-        XCTAssertEqual(picker.value as? String, name)
+        XCTAssertTrue(becomesTrue(within: 5) { picker.value as? String == name }, picker.debugDescription)
         #else
         tap(picker)
         tap(app.buttons[name].firstMatch)
@@ -471,24 +474,7 @@ extension YishiTaskFirstUITests {
             app.revealTaskEditorControl(element)
             return
         }
-        let list = app.taskPlanningList
-        XCTAssertTrue(list.waitForExistence(timeout: 5))
-        // Judge by position, as on Mac. Right after a scroll, XCTest sometimes fails to find a hit point for a row that is
-        // fully visible.
-        let headerHeight: CGFloat = 32
-        for attempt in 0...8 {
-            let bounds = list.frame
-            let top = bounds.minY + headerHeight
-            let bottom = min(bounds.maxY, app.tabBars.firstMatch.frame.minY)
-            let frame = element.exists ? element.frame : nil
-            if let frame, frame.minY >= top - 1, frame.maxY <= bottom + 1 { return }
-            guard attempt < 8 else { break }
-            let needsEarlierRows = frame.map { $0.minY < top } ?? towardTop
-            let distance = bounds.height * (needsEarlierRows ? 0.3 : -0.3)
-            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
-        }
-        XCTFail("Unable to reach \(element)\n\(app.debugDescription)")
+        app.revealInTaskList(element, towardTop: towardTop)
         #endif
     }
 
