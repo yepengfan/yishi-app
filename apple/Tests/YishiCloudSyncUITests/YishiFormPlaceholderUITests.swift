@@ -219,9 +219,7 @@ extension XCUIElement {
     /// AirPods, can cover a control for about 4 seconds.
     func isHittableAfterBanner() -> Bool {
         #if os(macOS)
-        if exists && isHittable { return true }
-        let ready = NSPredicate { _, _ in self.exists && self.isHittable }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10) == .completed
+        return becomesTrue(within: 10) { exists && isHittable }
         #else
         return isHittable
         #endif

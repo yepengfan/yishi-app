@@ -425,14 +425,15 @@ extension YishiTaskFirstUITests {
         app.navigationBars.buttons.firstMatch.tap()
         #endif
         let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
-        let closed = NSPredicate { _, _ in !field.exists || (field.value as? String) != title }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: closed, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { !field.exists || (field.value as? String) != title })
+        field.waitUntilStill()
     }
 
     func waitForStepPage(titled title: String, in app: XCUIApplication) -> Bool {
         let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
-        let opened = NSPredicate { _, _ in field.exists && (field.value as? String) == title }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: opened, object: nil)], timeout: 5) == .completed
+        guard becomesTrue(within: 5, { field.exists && (field.value as? String) == title }) else { return false }
+        field.waitUntilStill()
+        return true
     }
 
     func waitForStepPageToClose(in app: XCUIApplication) -> Bool {
@@ -440,7 +441,6 @@ extension YishiTaskFirstUITests {
     }
 
     func waitForLabel(of element: XCUIElement, containing text: String) -> Bool {
-        let matches = NSPredicate(format: "label CONTAINS %@", text)
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: element)], timeout: 5) == .completed
+        becomesTrue(within: 5) { element.exists && element.label.contains(text) }
     }
 }

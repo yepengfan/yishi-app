@@ -65,9 +65,8 @@ final class YishiRadarUITests: YishiStepTestCase {
             let callout = app.buttons["radar-callout-\(future)"]
             let row = app.buttons["task-details-\(future)"]
             activate(callout)
-            let visible = NSPredicate { _, _ in row.exists && row.isHittable && row.isSelected }
-            let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-            XCTAssertEqual(result, .completed)
+            XCTAssertTrue(becomesTrue(within: 5) { row.exists && row.isHittable && row.isSelected })
+            row.waitUntilStill()
             XCTAssertTrue(callout.exists)
         }
     }
@@ -77,9 +76,8 @@ final class YishiRadarUITests: YishiStepTestCase {
         let callout = inspectFirstDot(in: app)
         let row = app.buttons["task-details-\(first)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        let visible = NSPredicate { _, _ in row.isHittable && row.isSelected }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { row.isHittable && row.isSelected })
+        row.waitUntilStill()
         let list = app.taskPlanningList
         let originalY = row.frame.minY
         #if os(macOS)

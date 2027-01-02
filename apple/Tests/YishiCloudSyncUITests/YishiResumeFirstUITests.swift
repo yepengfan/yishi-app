@@ -206,8 +206,8 @@ final class YishiResumeFirstUITests: XCTestCase {
 
     private func assertHero(_ id: String, in app: XCUIApplication) {
         let task = row(id, in: app)
-        let isHero = NSPredicate { _, _ in task.exists && app.firstPlanningRow.identifier == task.identifier }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isHero, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { task.exists && app.firstPlanningRow.identifier == task.identifier })
+        task.waitUntilStill()
     }
 
     private func assertHeading(_ expected: String, in app: XCUIApplication) {

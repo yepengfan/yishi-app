@@ -122,8 +122,7 @@ final class YishiLiveActivityRecoveryUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), settings.debugDescription)
         XCTAssertEqual(toggle.value as? String, isOn ? "0" : "1")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", isOn ? "1" : "0"), object: toggle)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { toggle.exists && toggle.value as? String == (isOn ? "1" : "0") })
     }
 
     private func showLockScreen() {

@@ -161,13 +161,11 @@ extension YishiTaskFirstUITests {
     }
 
     private func waitForFieldValue(_ field: XCUIElement, _ value: String) -> Bool {
-        let matches = NSPredicate(format: "value == %@", value)
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: field)], timeout: 5) == .completed
+        becomesTrue(within: 5) { field.exists && field.value as? String == value }
     }
 
     private func isChecked(_ toggle: XCUIElement) -> Bool {
         // iOS reports the spoken state and macOS reports a number.
-        let checked = NSPredicate { _, _ in ["Checked", "已勾选", "1"].contains(toggle.value.map { "\($0)" } ?? "") }
-        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: checked, object: nil)], timeout: 3) == .completed
+        becomesTrue(within: 3) { ["Checked", "已勾选", "1"].contains(toggle.value.map { "\($0)" } ?? "") }
     }
 }

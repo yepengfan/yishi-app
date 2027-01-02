@@ -30,11 +30,8 @@ final class YishiScheduleMidnightUITests: XCTestCase {
 
             previousDay(in: app)
             showBreakdown(row, in: app)
-            let started = NSPredicate { _, _ in row.exists && row.label.contains(self.minutes(10, locale)) }
-            XCTAssertEqual(
-                XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: started, object: nil)], timeout: 5), .completed,
-                row.label
-            )
+            XCTAssertTrue(becomesTrue(within: 5) { row.exists && row.label.contains(minutes(10, locale)) }, row.label)
+            row.waitUntilStill()
             capture("Midnight session on the day it starts \(name)", app)
             app.terminate()
         }

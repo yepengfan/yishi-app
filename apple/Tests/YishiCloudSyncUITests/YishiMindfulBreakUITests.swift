@@ -153,9 +153,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
     }
 
     private func assertValue(_ value: String, of toggle: XCUIElement) {
-        let predicate = NSPredicate(format: "value == %@", value)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: toggle)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 8), .completed, toggle.debugDescription)
+        XCTAssertTrue(becomesTrue(within: 8) { toggle.exists && toggle.value as? String == value }, toggle.debugDescription)
     }
 
     private func startFocus(in app: XCUIApplication, language: String = "en") {
@@ -207,8 +205,7 @@ final class YishiMindfulBreakUITests: XCTestCase {
     private func samples(in app: XCUIApplication) throws -> [Sample] {
         let report = app.staticTexts["mindful-break-samples"]
         XCTAssertTrue(report.waitForExistence(timeout: 8))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Loading"), object: report)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed)
+        XCTAssertTrue(becomesTrue(within: 8) { report.exists && report.label != "Loading" })
         if report.label == "No samples" { return [] }
         return try report.label.split(separator: ";").map { entry in
             let fields = entry.split(separator: "|")

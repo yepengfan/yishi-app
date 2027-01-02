@@ -234,9 +234,9 @@ final class YishiQueueDetailUITests: XCTestCase {
     }
 
     private func assertPromoted(_ item: XCUIElement, above head: XCUIElement) {
-        let moved = NSPredicate { _, _ in item.frame.midY < head.frame.midY }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed, "The moved item should appear above the old head.")
+        XCTAssertTrue(becomesTrue(within: 5) { item.frame.midY < head.frame.midY },
+                      "The moved item should appear above the old head.")
+        item.waitUntilStill()
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {

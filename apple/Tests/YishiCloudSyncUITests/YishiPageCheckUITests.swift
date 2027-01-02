@@ -38,11 +38,17 @@ class YishiStepTestCase: XCTestCase {
 /// quarter of the time of the suites. These two take the place of its methods in this target. They have the same time
 /// limit, but look at once and then ten times a second. That full second also hid entrance animations: the buttons of a
 /// panel that slides in exist while they move, and a press on them is lost. So the first one also waits until the
-/// element stands still, for at most a second.
+/// element stands still, for at most a second. `becomesTrue` does not, so call `waitUntilStill` after it when the next
+/// step reads a place or takes a picture.
 extension XCUIElement {
     func waitForExistence(timeout: TimeInterval) -> Bool {
         guard becomesTrue(within: timeout, { exists }) else { return false }
-        guard elementType != .application else { return true }
+        if elementType != .application { waitUntilStill() }
+        return true
+    }
+    func waitForNonExistence(timeout: TimeInterval) -> Bool { becomesTrue(within: timeout) { !exists } }
+
+    func waitUntilStill() {
         var last: CGRect?
         _ = becomesTrue(within: 1) {
             // Unlike `frame`, a snapshot does not fail the test when the element is gone again.
@@ -50,9 +56,7 @@ extension XCUIElement {
             defer { last = frame }
             return frame == last
         }
-        return true
     }
-    func waitForNonExistence(timeout: TimeInterval) -> Bool { becomesTrue(within: timeout) { !exists } }
 
     #if os(iOS)
     /// Presses this button of a system question if the question comes. The system shows it to tests before its entrance

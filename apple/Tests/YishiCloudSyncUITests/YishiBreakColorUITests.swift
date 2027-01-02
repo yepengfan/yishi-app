@@ -35,12 +35,10 @@ final class YishiBreakColorUITests: XCTestCase {
     }
 
     private func waitForReadoutChange(in mini: XCUIElement, from previous: String?) {
-        let changes = NSPredicate { _, _ in
+        XCTAssertTrue(becomesTrue(within: 5) {
             guard let current = mini.value as? String else { return false }
             return previous != current
-        }
-        let expectation = XCTNSPredicateExpectation(predicate: changes, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+        })
     }
 
     #endif

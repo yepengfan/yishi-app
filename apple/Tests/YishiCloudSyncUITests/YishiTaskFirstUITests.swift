@@ -63,10 +63,7 @@ final class YishiTaskFirstUITests: XCTestCase {
         app.assertNoCompactPauseButton()
         let initialTime = try XCTUnwrap(readout.value as? String)
         XCTAssertNotNil(initialTime.wholeMatch(of: readout == mini ? /Remaining time: .+/ : /[0-9]{1,2}:[0-9]{2}/))
-        let countdownTicks = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value != %@", initialTime), object: readout
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [countdownTicks], timeout: 5), .completed)
+        XCTAssertTrue(becomesTrue(within: 5) { readout.exists && readout.value as? String != initialTime })
         capture("23 Queue head timing", app)
     }
 
@@ -103,18 +100,14 @@ final class YishiTaskFirstUITests: XCTestCase {
         let start = dot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
         capture("20 Scrolled from radar dot", app)
-        let moved = NSPredicate { _, _ in reference.frame.midY < initialY - 50 }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 4),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { reference.frame.midY < initialY - 50 })
         XCTAssertEqual(dot.value as? String, quadrant)
 
         app.swipeDown()
         XCTAssertTrue(dot.isHittable)
         dot.press(forDuration: 0.65)
         tap(app.buttons["Important"].firstMatch)
-        let changed = NSPredicate { _, _ in (dot.value as? String)?.hasPrefix("Important, Urgent") == true }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 4),
-                       .completed)
+        XCTAssertTrue(becomesTrue(within: 4) { (dot.value as? String)?.hasPrefix("Important, Urgent") == true })
     }
     #endif
 

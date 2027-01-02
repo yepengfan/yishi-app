@@ -281,6 +281,7 @@ final class YishiMacSidebarUITests: XCTestCase {
         for round in 1...2 {
             window.buttons[XCUIIdentifierFullScreenWindow].click()
             XCTAssertTrue(wait { window.frame.width > windowedFrame.width }, "The window should enter full screen.")
+            window.waitUntilStill()
             closeTimerUnderSlidInSidebar(app)
             leaveFullScreen(app)
             XCTAssertTrue(wait { window.exists && window.frame == windowedFrame }, "The window should return from full screen.")
@@ -338,9 +339,8 @@ final class YishiMacSidebarUITests: XCTestCase {
         command.click()
     }
 
-    private func wait(_ condition: @escaping () -> Bool) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        return XCTWaiter.wait(for: [expectation], timeout: 6) == .completed
+    private func wait(_ condition: () -> Bool) -> Bool {
+        becomesTrue(within: 6, condition)
     }
 
     func testUserChoicePersistsAcrossRelaunch() {

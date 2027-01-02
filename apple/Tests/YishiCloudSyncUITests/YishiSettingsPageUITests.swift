@@ -240,9 +240,8 @@ final class YishiSettingsPageUITests: XCTestCase {
         XCTAssertTrue(wait { String(describing: element.value ?? "") == value }, element.debugDescription)
     }
 
-    private func wait(for condition: @escaping () -> Bool) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    private func wait(for condition: () -> Bool) -> Bool {
+        becomesTrue(within: 5, condition)
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
