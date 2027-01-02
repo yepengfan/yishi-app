@@ -41,6 +41,8 @@ extension XCUIApplication {
         field.tap()
         #endif
         field.typeText(text)
+        // A search for garbled text also finds nothing.
+        XCTAssertEqual(field.value as? String, text)
     }
 
     func endTaskSearch() {
@@ -138,9 +140,10 @@ final class YishiCompletedPageUITests: XCTestCase {
         activate(app.buttons["task-restore-\(second)"].firstMatch)
         XCTAssertTrue(app.buttons["task-restore-undo"].firstMatch.waitForExistence(timeout: 2))
         attachPage("zh-dark restored", app)
-        app.searchTasks("发票")
+        let missing = chineseText("发票", onMac: "invoice")
+        app.searchTasks(missing)
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-        writesOnPages("发票")
+        writesOnPages(missing)
         attachPage("zh-dark nothing found", app)
     }
 

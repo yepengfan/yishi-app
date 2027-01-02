@@ -261,9 +261,10 @@ extension YishiTaskFirstUITests {
         #endif
         expandRecurringTestWindow(in: app)
         let chinese = language == "zh-Hans"
-        // The page check reads a line that is half under the title bar wrong, so it must not be English here.
-        let title = chinese ? "重复的测试报告" : "Recurring test report"
-        let notes = chinese ? "带上议程\n附上笔记" : "Bring the agenda\nAttach the notes"
+        // The page check reads a line that is half under the title bar wrong, so it must not have long English words here.
+        let title = chinese ? chineseText("重复的测试报告", onMac: "Run 5 km") : "Recurring test report"
+        let notes = chinese ? chineseText("带上议程\n附上笔记", onMac: "Set off at 7\nPut on a hat")
+            : "Bring the agenda\nAttach the notes"
         writesOnPages(title, notes)
         let name = "\(language) \(dark ? "dark" : "light")"
         let save = app.buttons["task-detail-save"].firstMatch

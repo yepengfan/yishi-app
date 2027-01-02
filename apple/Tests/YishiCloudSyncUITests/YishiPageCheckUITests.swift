@@ -66,6 +66,28 @@ extension XCUIElement {
     #endif
 }
 
+#if os(macOS)
+/// XCTest types other characters through the input source Unicode Hex Input. Without it the app gets wrong letters and
+/// XCTest reports nothing. This takes the place of its method, so that no test on the Mac depends on the input sources.
+extension XCUIElement {
+    func typeText(_ text: String) {
+        guard text.unicodeScalars.allSatisfy(\.isASCII) else {
+            return XCTFail("A test on the Mac types only ASCII, not \(text). Use `chineseText(_:onMac:)`.")
+        }
+        self.XCUIAutomation::typeText(text)
+    }
+}
+#endif
+
+/// Chinese text that a test types on iPhone, and the ASCII text that it types on the Mac instead.
+func chineseText(_ text: String, onMac ascii: String) -> String {
+    #if os(macOS)
+    ascii
+    #else
+    text
+    #endif
+}
+
 #if os(iOS)
 extension XCUIApplication {
     /// The app zooms in when it comes back from the system. Its buttons are there at once, but a tap during the zoom is
