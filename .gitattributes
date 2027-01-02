@@ -1,0 +1,2 @@
+# Installed skills stay exactly as published, so git diff --check skips them.
+.agents/skills/design-prototype/** -whitespace

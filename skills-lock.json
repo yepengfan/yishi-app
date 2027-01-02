@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "design-prototype": {
+      "commit": "b9adf2d5e268198b7a0971e359ad35f176f177ae",
+      "computedHash": "2a698144903bb558d7e3b261f3b1df7bc91c91d04001ccd8e58252403838aa48",
+      "ref": "latest",
+      "skillPath": "skills/design-prototype/SKILL.md",
+      "source": "yepengfan/prototype-studio",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
