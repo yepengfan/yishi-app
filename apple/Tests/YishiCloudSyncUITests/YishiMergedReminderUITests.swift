@@ -90,7 +90,7 @@ final class YishiMergedReminderUITests: XCTestCase {
         } else {
             let queue = app.tabBars.buttons[language == "en" ? "Queue" : "队列"]
             queue.tap()
-            XCTAssertTrue(queue.isSelected)
+            XCTAssertTrue(becomesTrue(within: 5) { queue.isSelected })
         }
         let title = language == "en" ? "\(3 - completing) tasks due" : "\(3 - completing) 件事到时间了"
         let alert = deliveredNotification(containing: title)

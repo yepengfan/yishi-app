@@ -184,6 +184,7 @@ extension XCUIApplication {
         let windowFrame = frame
         #endif
         for _ in 0..<6 {
+            control.waitUntilStill()
             var viewport = form.frame.intersection(windowFrame)
             #if os(iOS)
             let keyboard = keyboards.firstMatch
@@ -211,6 +212,47 @@ extension XCUIApplication {
         }
         XCTFail("Unable to scroll \(control) at \(control.frame) into form \(form.frame) in \(windowFrame)")
     }
+
+    #if os(iOS)
+    /// Drags the task list up or down until the element stands still between the header and the bars at the bottom, and
+    /// can be tapped. On a busy Mac a list goes on by itself after a drag, also when the finger has rested before it
+    /// lifts. So no single drag decides where an element ends. `limit` leaves room for a bar that is not there yet.
+    func revealInTaskList(
+        _ element: XCUIElement, towardTop: Bool = false, above limit: CGFloat = .infinity,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let list = taskPlanningList
+        XCTAssertTrue(list.waitForExistence(timeout: 5), file: file, line: line)
+        let bars = [tabBars.firstMatch, buttons["mini-timer-open"].firstMatch]
+        let maximum = 10
+        var towardTop = towardTop
+        var wasSeen = false
+        for drags in 0...maximum {
+            element.waitUntilStill()
+            let top = list.frame.minY + 32
+            let bottom = bars.filter(\.exists).map(\.frame.minY).reduce(min(list.frame.maxY, limit), min)
+            if let frame = try? element.snapshot().frame {
+                let isBetween = frame.minY >= top - 1 && frame.maxY <= bottom + 1
+                // Right after a scroll, XCTest sometimes finds no hit point for a row that is fully visible.
+                if isBetween, becomesTrue(within: 2, { element.exists && element.isHittable }) { return }
+                towardTop = frame.minY < top
+                wasSeen = true
+            } else if wasSeen {
+                // The last drag went past it, and the list has dropped the row.
+                towardTop.toggle()
+                wasSeen = false
+            }
+            guard drags < maximum else { break }
+            // Drag in the leading margin, so the finger cannot press a row or a dot of the radar.
+            let distance = (bottom - top) * (towardTop ? 0.5 : -0.5)
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0))
+                .withOffset(CGVector(dx: 0, dy: (top + bottom - distance) / 2 - list.frame.minY))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTFail("Unable to reach \(element) with \(maximum) drags.\n\(debugDescription)", file: file, line: line)
+    }
+    #endif
 }
 
 @MainActor

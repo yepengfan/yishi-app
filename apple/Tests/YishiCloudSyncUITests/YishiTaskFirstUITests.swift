@@ -230,7 +230,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(dial.waitForExistence(timeout: 5))
         XCTAssertEqual(String(describing: dial.value), preset)
         tap(play)
-        XCTAssertTrue(app.buttons["focus-control-pause.fill"].exists)
+        XCTAssertTrue(app.buttons["focus-control-pause.fill"].waitForExistence(timeout: 5))
         captureRunningTimerAndCollapse(collapse, in: app)
         capture("05 Running task after closing the timer", app)
         assertRunningTask(row, in: app, language: language)
@@ -249,7 +249,7 @@ extension YishiTaskFirstUITests {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("07 Switch confirmation", app)
         tap(matchingButton(app, "timer-switch-cancel", ["Cancel", "取消"]))
-        XCTAssertTrue(returnControl.exists)
+        XCTAssertTrue(returnControl.waitForExistence(timeout: 5))
         activate(second)
         tap(confirm)
         // The switch starts the timer. The block is recorded, but less than a minute does not move its task first.
@@ -464,14 +464,8 @@ extension YishiTaskFirstUITests {
 
     private func showLeadingTimer(_ element: XCUIElement, in app: XCUIApplication) {
         #if os(iOS)
-        let accessoryTop = app.frame.minY + app.frame.height * 0.75
-        for _ in 0..<3 {
-            if element.exists, element.frame.maxY < accessoryTop, element.isHittable { return }
-            // Scroll the row clear of the tab bar and timer accessory before measuring the label.
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.87))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.60))
-            start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
+        // Scroll the row clear of the tab bar and timer accessory before measuring the label.
+        app.revealInTaskList(element, above: app.frame.minY + app.frame.height * 0.75)
         #endif
         show(element, in: app)
     }

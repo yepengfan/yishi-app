@@ -64,7 +64,7 @@ extension YishiTaskFirstUITests {
         tap(app.buttons["focus-control-play.fill"])
         respondToPermissionPrompt()
         let pause = app.buttons["focus-control-pause.fill"]
-        XCTAssertTrue(pause.exists)
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
         let current = app.buttons["focus-current-step"]
         XCTAssertTrue(current.label.contains("Draft"))
         if language == "en" {
@@ -132,14 +132,7 @@ extension YishiTaskFirstUITests {
         #if os(macOS)
         row.doubleClick()
         #else
-        let keyboard = app.keyboards.firstMatch
-        if keyboard.exists, row.frame.maxY > keyboard.frame.minY - 64 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.46))
-            start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -136)),
-                withVelocity: .slow, thenHoldForDuration: 0.15
-            )
-        }
+        app.revealTaskEditorControl(row)
         row.tap()
         #endif
         let field = app.descendants(matching: .any)["step-detail-title"].firstMatch
