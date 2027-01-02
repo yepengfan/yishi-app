@@ -10,6 +10,7 @@ Needs a Mac with Xcode and its iOS simulator. No Apple account, no signing, and 
   Flow.swift       struct Flow: the first page and the navigation
   Data.swift       demo data for all pages
   Pages/*.swift    the pages
+  Components/      only for new components, one folder each
   Walk.swift       taps through the flow like a user
   screens/         written by check, never by hand
 .prototypes/systems/<system>/Setup.swift   wraps every page: tint, theme, demo models
@@ -57,7 +58,7 @@ struct OrdersPage: View {
 
 ## Walk.swift
 
-The reviewer sees the screenshots of the walk and can click **exactly what the walk tapped**. So tap every control that matters, and go back at the end of the main path. The same steps run three times: light, dark, and a larger text size.
+The reviewer sees the screenshots of the walk and can click **exactly what the walk tapped**. So tap every control that matters, and go back at the end of the main path. The same steps run three times: light, dark, and a larger text size. That one is Apple's accessibility size L, with body text of 33 instead of 17 points, so lay pages and components out for it.
 
 ```swift
 import XCTest
@@ -106,19 +107,28 @@ func walk(_ walk: Walk) throws {
 - **A field for several lines needs an `.accessibilityLabel`.** A `TextEditor` has no placeholder, and a `TextField(..., axis: .vertical)` stops saying its placeholder as soon as it has text. So write `TextEditor(text: $note).accessibilityLabel("Note")`. A `TextField` with one line is found by its placeholder, also when it is filled.
 - When a name fits several controls, use a longer text, or give the view `.accessibilityIdentifier("delete-1042")` and tap that.
 - `.draggable` and rows with `.onMove` begin with a long press, and so does a drag inside something that scrolls: `drag("Oak", to: "Shelf", hold: 0.6)`. A drag that changes nothing is an error. A picture during a drag exists only for the Mac.
+- `drag` starts in the middle of a thing, so it cannot turn a dial or move one end of something. Move between two points of it with `other`, and check the result with `see`:
+
+  ```swift
+  try walk.other("Turn the dial to the right") { app in
+      let dial = app.descendants(matching: .any)["Amount"].firstMatch
+      let at = { (x: Double, y: Double) in dial.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+      at(0.5, 0.06).press(forDuration: 0.1, thenDragTo: at(0.94, 0.5))
+  }
+  ```
 - "Not a real control" means a tap gesture or a drawing. Use `Button`, `NavigationLink` or `Toggle`.
 
 ## Checking
 
 ```sh
-check <id> --static    # compiler, icons, project components: a few seconds
+check <id> --static    # builds with Xcode, no simulator: compiler, icons, project components. Seconds
 check <id> --light     # plus the walk in light mode: about a minute
 check <id>             # all three sets: two to three minutes. Only this puts it in the collection
 ```
 
-Work with `--light`, then finish with the full check. **Allow 10 minutes for the command**, or run it in the background: the first one creates a simulator, and checks from other projects wait their turn. If your tool stops it halfway, just run it again.
+Work with `--light`, then finish with the full check. **Allow 10 minutes for the command**, or run it in the background: the first one creates a simulator, and checks from other projects wait their turn. If your tool stops it halfway, just run it again. `find`, `confirm`, `components` and `handover --added` can build the project's package with Xcode, too, which matters if this Mac has rules for that; only the walk starts a simulator.
 
-Errors: compiler errors with file and line; icons, colours and images that do not exist; project components the user did not choose; pages and states the walk never recorded; tapped elements that are not real controls; dark mode that stays light. `handmade` warnings point at gestures and drawings. Look at each one: a coloured shape as a background is fine, a drawn button is not. A drawing that also claims to be a button for accessibility is not recognised.
+Errors: compiler errors with file and line; icons, colours and images that do not exist; project components the user did not choose; pages and states the walk never recorded; tapped elements that are not real controls; dark mode that stays light. `handmade` warnings point at gestures and drawings. Look at each one: a coloured shape as a background is fine, a drawn button is not. If the flow needs something Apple does not have, build it as a [new component](new-components.md): there, drawing is fine. A drawing that also claims to be a button for accessibility is not recognised.
 
 A passing walk does not mean the screens look right. Open all of them, the larger text above all: cut-off or overlapping text, controls that cover each other, empty spaces where a picture should be.
 
@@ -135,17 +145,24 @@ The user can try the prototype by hand, with the button "Open the app" on the re
 
 ## The project's own components
 
-They must be `public`, with a `public init`, in a **local Swift package** inside the project. The package is built where it is; nothing is copied or changed. `find` lists what can be used and gives the reason for everything else.
+They must be `public`, with a `public init`, in a **local Swift package** inside the project. The package is built where it is; nothing is copied or changed. `find` lists what can be used and gives the reason for everything else. Widgets (`Widget`) are left out: the system draws them outside the app, so no page can hold one. Show the view inside it, if that is public.
 
-Not supported: views in an app or extension target (it has its own `@main`), views that are not public, packages that depend on something that must be downloaded, packages with build plug-ins or macros. Tell the user which of these applies. Do not copy the component's code into the prototype, and do not change the project; list it under `missing` or use Apple's.
+To read the package, `find` builds it: usually half a minute, in a large project some minutes, later only what has changed. It leaves up to 1 GB of build files in `~/Library/Caches/design-prototype`, separately for iPhone and Mac, and says at the end how long it took and how much it keeps. It starts no simulator. What is inside `#if` counts only where it is built: iPhone or Mac. Where that depends on a condition of the project, the list names it.
+
+Not supported: views in an app or extension target (it has its own `@main`), views that are not public, packages that depend on something that must be downloaded, packages with build plug-ins or macros. Tell the user which of these applies. Do not copy the component's code into the prototype, and do not change the project; use Apple's, or build a [new component](new-components.md).
 
 - `components <system> PlantRow` shows its parameters and how to create the types they need. Make the values in `Data.swift`.
-- "needs X in the environment": create it in `systems/<system>/Setup.swift`, with `.environment(...)`. All prototypes of that system share this file.
+- "needs X in the environment": create it in `systems/<system>/Setup.swift`, with `.environment(...)`. All prototypes of that system share this file. **Read its initialiser first.** One that asks for a permission, such as notifications, brings up a dialog of iOS, and the check stops there. One that loads from the network shows its failed look. Do not create such a model, and do not work around it: leave the component out and use another.
+- "works without X in the environment": it is optional. Give it none.
+- "X ... is not public": a prototype cannot give it. Use another component, or tell the user that the project would have to make it public.
 - A component that uses the network, the calendar or a login by itself will show its empty or failed look. Prefer one that takes its data as parameters.
 
 ## Storage
 
-One simulator, called "design-prototype (skill)", and the build files of the last three prototypes: together about 5 GB, outside the project. Most of it is what Apple puts into every simulator that has been used. A further size adds a simulator called "design-prototype (skill) 375x667", and the first "Open the app" one called "design-prototype (skill) open": about 1 GB at first, up to 4 GB with use. The apps of the last ten checked prototypes are kept for it, about a megabyte each. `storage` shows the space, `storage --clean` removes all of it, except a simulator in which a prototype is open right now.
+One simulator, called "design-prototype (skill)", and the build files of the last three prototypes: together about 5 GB, outside the project. Most of it is what Apple puts into every simulator that has been used. A further size adds a simulator called "design-prototype (skill) 375x667", and the first "Open the app" one called "design-prototype (skill) open": about 1 GB at first, up to 4 GB with use. The apps of the last ten checked prototypes are kept for it, about a megabyte each. `storage` shows the space, and what of it is shared.
+
+- `storage --clean` removes the build files and kept apps of this project, nothing else. The next `find` or `check` builds them again.
+- `storage --clean --shared` also removes what all projects on this Mac share: the simulators, and the build files and kept apps of the other projects. Their next check makes them again, which takes minutes, and "Open the app" there can need a new check first. **Show the user what `storage` lists and do this only when they say so.** A simulator in which a prototype is open right now stays.
 
 The skill only uses, changes and deletes simulators it made itself. It leaves a mark in each, `design-prototype.json` in the simulator's own folder. If one has the skill's name but no mark, `check` stops before it changes anything and says what to do. **That happens once after an update from 0.3.3 or older, which left no mark.** Ask the user whether that simulator is only the skill's. If so, `storage --adopt <its id>` hands it over; one that holds other apps is refused.
 

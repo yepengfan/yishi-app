@@ -10,6 +10,7 @@ Needs a Mac with macOS 26 or newer and Xcode 26 or newer, no Apple account, no s
   Menus.swift      only for commands in the menu bar: struct Menus: Commands
   Data.swift       demo data for all pages
   Pages/*.swift    the pages
+  Components/      only for new components, one folder each
   Walk.swift       clicks through the flow like a user
   screens/         written by check, never by hand
 .prototypes/systems/<system>/Setup.swift   wraps every page: tint, theme, demo models
@@ -32,7 +33,7 @@ Three more, all optional. Every size is that of the whole window with its title 
 ```
 
 - `window`: how large the app opens with "Open the app". The default is 1200x760.
-- `sizes`: up to four further windows for the pictures. 900x600 and 1440x900 are always taken. From 300x200 to 3840x2160; one larger than the display works, too. **Each adds a third to a half of the time and of the pictures**: the calendar example takes 36 seconds and 6 MB with the usual two, 14 seconds and 3 MB more with 1000x700, and 19 seconds and 3 MB more again with 1920x1080.
+- `sizes`: up to four further windows for the pictures. 900x600 and 1440x900 are always taken. From 300x200 to 3840x2160; one larger than the display works, too. **Each adds a third to a half of the time and of the pictures**: the calendar example takes 45 seconds and 6 MB with the usual two, 14 seconds and 3 MB more with 1000x700, and 19 seconds and 3 MB more again with 1920x1080.
 - `lightOnly`: this state is only taken in light, at every size. The default takes every state in every set, so use it for states where dark mode can show nothing new. It saves time only if the walk leaves the path out, too: put it into `if walk.look == "light" { ... }`. The review page marks such a state with "Light only".
 
 ## Design it for a Mac
@@ -46,6 +47,7 @@ Do not stretch an iPhone screen. Use `NavigationSplitView` with a sidebar, `.too
 - Fix all dates: `Date.now` makes every picture different. Animations are off during the walk.
 - Use nothing that makes macOS ask for a permission: network, printers, notifications, location, calendar, contacts, camera, the user's own folders. Show invented content instead. The check names such code, and a walk is fenced off from all of it: a component that tries by itself shows its failed look, and macOS asks nobody.
 - Use system colours and materials, so dark mode works.
+- Leave out what a Mac app does not have: Live Activities, the Dynamic Island, widgets of the Lock Screen, and views made for them. They build for the Mac like any other view. `find` moves one to "Cannot be used" when the project's code uses it for nothing else, and remarks on a name such as `LockScreenCard`; the others are yours to notice. Look at the name, the folder and where the project uses it, and do not offer it to the user for a Mac prototype.
 - Give a `List` or `Table` a `selection` if its rows are to be clicked.
 - Give every `TextEditor` an `.accessibilityLabel`: it has no placeholder to be found by.
 
@@ -194,4 +196,4 @@ As for iPhone: `public` views in a local Swift package, see [swiftui.md](swiftui
 
 ## Storage
 
-Build files of the last three prototypes, and the apps kept for "Open the app", outside the project. `storage` shows the space, `storage --clean` removes them.
+Build files of the last three prototypes, and the apps kept for "Open the app", outside the project. `storage` shows the space, `storage --clean` removes those of this project. With `--shared` it reaches other projects, see [swiftui.md](swiftui.md#storage).
