@@ -37,6 +37,7 @@ All UI work must follow [docs/design-system.md](docs/design-system.md):
 - Keep the Focus screen graphic-first: task title only, no status words (`READY`/`FOCUSING`), pure SF Symbol glass buttons, and no `+` sign on flow overrun digits.
 - Apply `.monospacedDigit()` to all timers, durations, minute readouts, and time ticks.
 - Keep AI quiet and overridable: no purple AI gradients, no `sparkles` icons, and user overrides always take precedence.
+- Make UI prototypes with the [design-prototype skill](.agents/skills/design-prototype/SKILL.md). Its SwiftUI `check` runs wait for the shared UI lane like every other UI run: hold `lane_lock` from `scripts/ui_lane.py` around them, because the `ios` and `mac` commands there only start `xcodebuild` tests.
 
 ## Testing & Verification (Strict TDD + BDD)
 
