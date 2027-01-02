@@ -225,26 +225,32 @@ extension XCUIApplication {
         XCTAssertTrue(list.waitForExistence(timeout: 5), file: file, line: line)
         let bars = [tabBars.firstMatch, buttons["mini-timer-open"].firstMatch]
         let maximum = 10
+        let header = navigationBars.firstMatch
         var towardTop = towardTop
         var wasSeen = false
         for drags in 0...maximum {
             element.waitUntilStill()
-            let top = list.frame.minY + 32
+            let top = max(list.frame.minY, header.exists ? header.frame.maxY : 0)
             let bottom = bars.filter(\.exists).map(\.frame.minY).reduce(min(list.frame.maxY, limit), min)
+            let half = (bottom - top) / 2
+            var distance = towardTop ? half : -half
             if let frame = try? element.snapshot().frame {
                 let isBetween = frame.minY >= top - 1 && frame.maxY <= bottom + 1
                 // Right after a scroll, XCTest sometimes finds no hit point for a row that is fully visible.
                 if isBetween, becomesTrue(within: 2, { element.exists && element.isHittable }) { return }
-                towardTop = frame.minY < top
+                // Go for the middle. Steps of a fixed size can jump over the right place for a tall row again and again.
+                let missing = (top + bottom) / 2 - frame.midY
+                towardTop = missing > 0
+                distance = min(max(abs(missing), 34), half) * (towardTop ? 1 : -1)
                 wasSeen = true
             } else if wasSeen {
                 // The last drag went past it, and the list has dropped the row.
                 towardTop.toggle()
+                distance.negate()
                 wasSeen = false
             }
             guard drags < maximum else { break }
             // Drag in the leading margin, so the finger cannot press a row or a dot of the radar.
-            let distance = (bottom - top) * (towardTop ? 0.5 : -0.5)
             let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0))
                 .withOffset(CGVector(dx: 0, dy: (top + bottom - distance) / 2 - list.frame.minY))
             start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
